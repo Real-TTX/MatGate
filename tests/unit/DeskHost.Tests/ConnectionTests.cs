@@ -8,6 +8,7 @@ using Xunit;
 namespace Matgate.DeskHost.Tests;
 
 // One event that is not what it should be must not end the connection (and with it every session on it): a viewer that sends a field of the wrong type is dropped, not followed by a restart.
+[Collection("agent log")]
 public sealed class ConnectionTests
 {
     // A plugin that takes events and fails on the one called "x.boom" the way a read of a wrongly typed field does.

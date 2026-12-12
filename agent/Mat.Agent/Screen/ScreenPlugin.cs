@@ -1879,6 +1879,14 @@ internal sealed unsafe class ScreenSession
 
     public void Input(AgentFrame frame)
     {
+        // A flag of the input (d: down, e: extended) that is there but no JSON boolean (a number, a text) is a broken input: read as "false" it would let go of a
+        // key or button the viewer means to press. Such an input is dropped and noted in the log (at most once every ten seconds); the session goes on.
+        if (ScreenInput.BrokenFlag(frame) is { } broken)
+        {
+            AgentLog.WriteLimited("screen.input.flag", $"Screen: input '{frame.Text("t")}' dropped, its flag '{broken}' is no boolean ({frame.Data?[broken]?.ToJsonString()}).");
+            return;
+        }
+
         lock (_inputGate)
         {
             switch (frame.Text("t"))
