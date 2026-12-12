@@ -385,7 +385,7 @@ Umgesetzt im Repo [Real-TTX/ThixDesk](https://github.com/Real-TTX/ThixDesk) (Bra
 - **`ThixDesk.Core`:** `DeskServers` (Konten, eines Standard; erkannt über `/app/api/desk/info`, ohne `api >= 1` abgelehnt; Anmeldung im Browser mit PKCE und `client_id=thixdesk`;
   Token im Tresor), `DeskClient` (Sitzungen, Einladungen), `DeskScreen` (`IScreenBackend` von Mat.Remote für `/app/api/desk/{id}/screen?picture=tiles` mit dem Handshake
   `desk.hello/auth/password/accepted/denied` und `ScreenTiles.Unpack`). Die Typen kommen aus `Mat.Remote.Contracts/Desk`, die Bildschirm-Schnittstellen aus `Mat.Remote`.
-- **UI:** Startseite (rechts „Anderen PC steuern“: Server, Desk-ID, wartende Sitzungen, „QuickDesk erstellen“ → Einladung mit Code und Links; links „Diesen PC freigeben“ als Platzhalter),
+- **UI:** Startseite (rechts „Anderen PC steuern“: Server, Desk-ID, wartende Sitzungen, „QuickDesk erstellen“ → Einladung mit Code und Links; links „Diesen PC freigeben“ als Platzhalter – seit Schritt 9.3a die echte Freigabe mit ID, Kennwort und Nachfrage),
   Einstellungen › Server, Betrachter-Tab (Bild, Maus, Tastatur mit Scancodes, Strg+Alt+Entf, Vollbild-Leiste, Statusleiste; „Warte auf Bestätigung am anderen PC …“, „Abgelehnt“).
 - **Tests:** Core gegen Fake-Server (32), UiTests headless hell/dunkel mit einer ganzen Sitzung gegen den Fake (16), `ThixDesk.exe --self-test` des getrimmten Windows-Pakets.
   **Ende zu Ende** (opt-in `DeskEndToEndTests`): Matgate nativ (`dotnet Matgate.dll`, kein Docker) + `matgate-agent desk --server http://127.0.0.1:18300` im Testmodus
