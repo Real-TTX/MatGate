@@ -450,7 +450,7 @@ that is the **desk mode** below.
   every `screen.monitor` event carries the `picture` the host really makes (`tiles` or `h264`; `width`/`height` are the screen the mouse moves in, `videoWidth`/`videoHeight`
   the video, which is halved where the screen is wider than `maxWidth`). The viewer can change its mind while the session runs: `screen.config { "picture": "tiles" }`
   (its decoder failed) or `"h264"` makes a new encoder that starts with a key picture. The browser (no `picture`) is never switched.
-  ThixDesk decodes with Cisco's OpenH264 (`Mat.Remote/Video/OpenH264Decoder`, fetched from Cisco's server by `OpenH264Binary` on Windows and macOS: a condition of
+  ThixDesk decodes with Cisco's OpenH264 (`Mat.Remote.Screen/Video/OpenH264Decoder`, fetched from Cisco's server by `OpenH264Binary` on Windows and macOS: a condition of
   Cisco's patent licence, which is why the library is never part of a program's own files).
 
 `Matgate.Agent`'s windows are **Avalonia** in the look of **MatDesktop** (`MatDesktop/`,

@@ -6,7 +6,7 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Mat.Desk.Server/Wire/AgentWire.cs Mat.Desk.Server/Wire/AgentWire.cs
 COPY Mat.Remote.Contracts Mat.Remote.Contracts
-COPY Mat.Remote/Video/OpenH264.cs Mat.Remote/Video/OpenH264.cs
+COPY Mat.Remote.Screen/Video/OpenH264.cs Mat.Remote.Screen/Video/OpenH264.cs
 COPY agent/Mat.Agent agent/Mat.Agent
 COPY agent/Matgate.Agent agent/Matgate.Agent
 RUN dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r linux-x64 -o /out -p:Version=0.10.0.1

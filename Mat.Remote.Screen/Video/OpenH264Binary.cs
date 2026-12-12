@@ -1,7 +1,5 @@
 using System.Runtime.InteropServices;
 using System.Security.Cryptography;
-using SharpCompress.Compressors;
-using SharpCompress.Compressors.BZip2;
 
 namespace Matgate.Display.Video;
 
@@ -232,23 +230,10 @@ public static class OpenH264Binary
         var temporary = Path.Combine(folder, package.LibraryFileName + "." + Guid.NewGuid().ToString("N") + ".tmp");
         try
         {
-            using (var packed = new MemoryStream(downloaded))
-            using (var unpacked = BZip2Stream.Create(packed, CompressionMode.Decompress, decompressConcatenated: false))
             using (var output = File.Create(temporary))
             {
-                var copied = 0L;
-                var buffer = new byte[64 * 1024];
-                int read;
-                while ((read = unpacked.Read(buffer, 0, buffer.Length)) > 0)
-                {
-                    copied += read;
-                    if (copied > package.LibraryBytes)
-                    {
-                        throw new InvalidDataException("The unpacked OpenH264 library is larger than Cisco's is.");
-                    }
-
-                    output.Write(buffer, 0, read);
-                }
+                // Never more than the library's size: a larger output is not Cisco's file.
+                BZip2.Decompress(downloaded, output, package.LibraryBytes);
             }
 
             var info = new FileInfo(temporary);
