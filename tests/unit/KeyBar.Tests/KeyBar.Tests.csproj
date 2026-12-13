@@ -17,8 +17,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Compile Include="..\..\..\Matgate\Models\KeyBar.cs" LinkBase="Models" />
-    <Compile Include="..\..\..\Matgate\Models\MatgateUser.cs" LinkBase="Models" />
+    <!-- MatgateUser carries the resolved access (Services/AccessResolver.cs), which is made of the other models -->
+    <Compile Include="..\..\..\Matgate\Models\*.cs" Exclude="..\..\..\Matgate\Models\DeskAdminData.cs" LinkBase="Models" />
+    <Compile Include="..\..\..\Matgate\Services\AccessResolver.cs" LinkBase="Services" />
   </ItemGroup>
 
   <ItemGroup>
