@@ -1092,6 +1092,107 @@ mit Grund aus dem Bildschirm-Helfer (Dienst) ist nur gebaut, nicht getestet (der
 können von Administratoren weiterhin nicht beendet werden.
 
 ---
+### Schritt 14 – USB-Geräte des Betrachters, gespeicherte Computer mit Einstellungen und Profile – **Konzept (13.12.2026), offene Entscheidungen beim Besitzer**
+
+Auftrag des Besitzers (wörtlich): „wir müssen bei MatDesk - einbauen, dass man auch USB Geräte Verbinden kann! Und man Profile bzw Geräte speichern kann und das mit konfigurieren kann“.
+
+#### 14 A – Gespeicherte Computer mit Einstellungen, Profile
+
+**Was es schon gibt (Stand 13.12.2026):**
+
+| Was | Wo | Gespeichert |
+|---|---|---|
+| „Meine Computer“: Favoriten (Name), Gruppen, Notiz, Standardmodus, zuletzt verbunden | Desktop-App (MatDesk Desktop, Schritt 11 C) | MatCloud `favorites`, `computers`, `groups` (Sync) |
+| Monitorwahl je Computer | Desktop-App (`DeskMonitorChoices`, Schritt 12) | nur lokal (`AppSettings.MonitorChoices`, 200 Einträge) |
+| Austausch (Zwischenablage/Ton/Dateien), H.264 | Desktop-App | **global** (Einstellungen › Sitzungen), je Sitzung umschaltbar, nicht je Computer |
+| Qualität | Browser-Betrachter (`matgate.screen.quality.<id>`) | nur im Browser (`localStorage`), Desktop-App hat keine Wahl |
+| Auflösung, Monitor, Ton | Browser-Betrachter (`matgate.screen.resolution.v2.<id>`, `…monitor.v2.<id>`, Ton) | nur dieser Browser (`localStorage`) |
+| Liste „Meine Computer“ | Browser (MatDesk) | **gibt es nicht** – nur „Wartende Sitzungen“, „Verbinden per ID“, Geräte-Seite |
+
+**Neu: ein Satz Verbindungs-Einstellungen** (`DeskConnectionSettings`, `Mat.Remote.Contracts/Desk/DeskProfiles.cs`, JSON, jedes Feld optional – fehlt es, gilt die Ebene darunter):
+
+| Feld | Werte | Wirkung |
+|---|---|---|
+| `mode` | `control` \| `view` | wie heute der Standardmodus |
+| `monitor` | Index ≥ 0 | Monitor beim Öffnen (Index 0 = Hauptbildschirm) |
+| `resolution` | `native` \| `auto` \| `"1920x1080"` | Auflösung des PCs (Regeln aus Schritt 12 gelten weiter) |
+| `quality` | `auto` \| `high` \| `balanced` \| `low` | Bildqualität (`screen.config { quality }`) |
+| `picture` | `h264` \| `tiles` | Bildformat, wenn der Server beides nennt |
+| `clipboard`, `sound`, `files` | bool | Austausch-Schalter beim Start der Sitzung (der Host entscheidet weiter, `DeskGate`) |
+| `usb` | Liste `{ vid, pid, serial?, name, auto }` | USB-Geräte, die beim Verbinden **angeboten** werden (14 B) – `auto: true` = ohne Klick anbieten; die Zustimmung des Kunden bleibt |
+| `fullscreen` | bool | Sitzung im Vollbild öffnen |
+
+**Ebenen** (oben gewinnt): Einstellung am Computer › gewähltes Profil des Computers › Standardprofil › Vorgaben der App. „Profil“ = ein **benannter** Satz (z. B. „Wartung mit Dongle“, „Nur schauen, wenig Bandbreite“), einem Computer oder einer Gruppe zuweisbar.
+
+Wichtig: Alles ist ein **Wunsch des Betrachters**. Der Host entscheidet wie bisher (Austausch-Schalter, Nur-ansehen, USB-Nachfrage); kein Profil umgeht eine Nachfrage am PC. Kein Kennwort, kein Token in einem Profil.
+
+**Speicherort:**
+- **Desktop-App:** das `computers`-Element bekommt `settings` (Form oben) und `profileId`; neue Sammlung **`profiles`** `{ "v":1, "name" (1–60), "settings", "order", "updateDate" }`, Standardprofil = `AppSettings.DefaultProfileId` (lokal) bzw. die bisherigen globalen Einstellungen. Ältere Versionen (ab Schritt 11) erhalten `settings`/`profileId` über `Extra` unverändert; ältere kennen `profiles` nicht und lassen es liegen. Die Monitorwahl wandert von `MonitorChoices` (lokal) nach `settings.monitor` (synchronisiert; der Monitor ist einer des fernen PCs, also auf jedem Betrachter-PC derselbe). MatCloud: nur Beschreibung/Vertragsversion, kein Code.
+- **Browser (MatDesk und Matgate):** neue Seite **„Meine Computer“** (Name, Gruppe, Notiz, Einstellungen, Profil, Verbinden) – gespeichert **am Server je Konto** über die Desk-API (`GET/PUT/DELETE /app/api/desk/computers[/{id}]`, `…/profiles`, `…/groups`; Feature **`computers`** in `/app/api/desk/info`; gemeinsamer Code in `Mat.Desk.Server`, Speicher über `IDeskStore`; MatDesk: Tabellen `SavedComputer`, `ConnectionProfile`, `ComputerGroup`). Der Browser-Betrachter übernimmt beim Öffnen die Einstellungen des Computers statt `localStorage` (Änderung in der Sitzung → „Für diesen Computer merken“).
+- **Abgleich Browser ↔ Desktop-App:** siehe Entscheidung 3.
+
+**Dialog „Einstellungen für <Computer>“** (Desktop-App: Aktion im Eintrag und in der Sitzungsleiste „Als Standard für diesen Computer“; Browser: auf der Seite und im Betrachter): Profil · Modus · Monitor · Auflösung · Qualität · Bildformat · Zwischenablage/Ton/Dateien · USB-Geräte (Liste der eigenen Geräte, je Gerät „automatisch anbieten“) · Vollbild. Jede Zeile zeigt „wie Profil“, bis sie geändert wird.
+
+#### 14 B – USB-Geräte des Betrachters am fernen PC
+
+**Ziel:** Ein USB-Gerät am PC des Supporters (Lizenz-Dongle, Speicherstick, Seriell-Adapter, Drucker, Kartenleser, Sicherheitsschlüssel) erscheint am ferngesteuerten PC, als wäre es dort eingesteckt – für die Dauer der Sitzung.
+
+**Technik: USB/IP, als Bytestrom durch die Bildschirm-Leitung.** Kein eigenes USB-Protokoll: auf dem Betrachter-PC gibt ein USB/IP-Server das Gerät frei (lauscht nur auf 127.0.0.1), auf dem Host-PC hängt ein virtueller Host-Controller es an; die App bzw. der Agent reicht die Bytes **ungelesen** über die vorhandene Leitung (Vermittlung oder Knoten) – keine offenen Ports, kein VPN.
+
+```
+ Betrachter-PC                                  Server/Knoten                 Host-PC (Agent/QuickDesk)
+ Gerät ─ usbipd (127.0.0.1:3240) ◄─TCP─► App ══ screen.usb.data (WS) ══► ══► Agent ◄─TCP─ 127.0.0.1:<zufällig> ◄─ vhci-Treiber (usbip-win2) ─ „Gerät eingesteckt“
+```
+
+**Machbarkeit (Recherche 13.12.2026, Quellen in der Notiz `usb-recherche.md` der Sitzung):**
+
+| Rolle | Windows 10/11 (x64, ARM64) | macOS |
+|---|---|---|
+| **Host hängt an** (virtueller Controller) | **ja** – [usbip-win2](https://github.com/vadimgrn/usbip-win2) 0.9.8.1 (BSD-2, über OSSign von Microsoft signiert, kein Testmodus). Installation mit Admin (startet die USB-3-Hubs kurz neu), danach Anhängen **ohne** Admin (auch aus dem Dienst). Der Treiber baut die TCP-Verbindung selbst → der Agent öffnet dafür einen Loopback-Port | **nein (vorerst)** – ein virtueller Controller braucht Apples beschränkte Berechtigung `com.apple.developer.usb.host-controller-interface` (Antrag über Feedback Assistant, keine öffentlich bekannte Bewilligung); eine Kernel-Erweiterung mit „Reduzierter Sicherheit“ ist Kunden nicht zumutbar |
+| **Betrachter gibt frei** (Export) | **ja** – [usbipd-win](https://github.com/dorssel/usbipd-win) 5.3 (GPL-3, eigenes MSI mit Oracles signiertem VBoxUSB-Treiber). Installation und `bind` mit Admin, danach teilt der Dienst ohne Rechte. **Nicht einbetten** (GPL): als eigenes, unverändertes Paket installieren und nur über TCP ansprechen | **später** – mit eigenem USB/IP-Stub im root-Helfer (IOUSBHost mit Capture); eigene Arbeit, kein fertiges Programm |
+| Browser-Betrachter | – | – | 
+
+**Der Browser kann kein Gerät freigeben** (WebUSB sperrt HID, Speicher, Audio, Video und braucht unter Windows WinUSB). USB gibt es also nur im **Betrachter der Desktop-App**; der Browser-Betrachter zeigt angeschlossene Geräte nur an.
+
+**Gerätearten:** gut über Internet: Bulk/Control/Interrupt (Dongles, Sticks, Seriell, Drucker, Kartenleser, FIDO-Schlüssel) – langsamer, aber stabil auch bei 50–100 ms. **Nicht:** isochrone Geräte (Webcam, Mikrofon, USB-Audio) – über WAN unbrauchbar (Microsoft: < 20 ms; VirtualHere ebenso); die App lehnt sie mit Hinweis ab. TeamViewer und AnyDesk haben keine allgemeine USB-Weiterleitung; RDP kann es nur Windows↔Windows und „für das LAN“.
+
+**Sicherheit (Pflicht):**
+- **Kunde stimmt je Gerät zu.** Frage am PC: „**<Supporter>** möchte das USB-Gerät **„<Name>“** (<Art>, <VID:PID>) an diesen PC anschließen. – Zulassen / Ablehnen“ (Standard Ablehnen). Die Zustimmung gilt für dieses Gerät in dieser Sitzung; „Immer für dieses Gerät von <Supporter>“ nur bei installierten Geräten (unbeaufsichtigt), gespeichert am Host.
+- **Nur im Modus „Steuern“** und nie bei anonymen Verbindungen (sonst würde eine emulierte Tastatur das „Nur ansehen“ aushebeln).
+- **Gesperrt ohne Ausnahme:** Tastatur/Maus (HID-Boot-Schnittstelle, Klasse 03/01/01 und 03/01/02), Hubs (09), Geräte mit isochronen Endpunkten; andere HID-Geräte (FIDO, Dongles) nur mit dem Zusatz „Dieses Gerät kann sich als Eingabegerät melden“. Der **Host** prüft den Deskriptor aus `OP_REP_IMPORT` selbst – was der Betrachter in `screen.usb.offer` behauptet, zählt nicht.
+- Ende der Sitzung (oder „Trennen“ am PC, rote Leiste: „USB: <Name> von <Supporter>“) trennt **immer** alle Geräte; der Betrachter gibt das Gerät am eigenen PC wieder frei (`unbind`). Server-Einstellung **„USB-Weiterleitung“** (Standard an), Host-Schalter wie Zwischenablage/Ton/Dateien (`DeskPolicy.Usb`, Standard an). Protokoll ohne Inhalt.
+- Risiko offen benannt: usbip-win2 nennt sich selbst „nicht produktionsreif“ (Bluescreen möglich, zuletzt 0.9.7.8); Version fest, Prüfsumme fest, Treiber **nur auf Wunsch** installieren.
+
+**Treiber/Installation:**
+- **Host:** Desktop-App „Diesen PC freigeben“/unbeaufsichtigt: Schalter „USB-Geräte des Supporters erlauben“ installiert usbip-win2 einmal (Admin-Rückfrage). Agent-Setup `--usb`. QuickDesk (ohne Installation): fragt **in der Sitzung** beim ersten Gerät „Dafür wird ein Treiber installiert (Administratorrechte)“ – nur nach Klick des Kunden.
+- **Betrachter:** Desktop-App, Einstellungen › USB: „USB-Weiterleitung einrichten“ installiert usbipd-win (Download vom GitHub-Release, Größe/SHA-256 fest wie bei OpenH264, Admin-Rückfrage); das Freigeben (`bind`/`unbind`) eines gewählten Geräts läuft über einen kleinen erhöhten Helfer (einmalige Rückfrage je Gerät, danach gemerkt).
+
+**Desk-API (zusätzlich, abwärtskompatibel, `DeskApi.Version` bleibt 1):**
+
+| Was | Richtung | Inhalt |
+|---|---|---|
+| `GET /app/api/desk/info` | – | `features` + **`usb`**: der Server reicht `screen.usb.*` durch (Vermittlung **und** Knoten) und die Einstellung ist an. Ein Betrachter bietet USB nur an, wenn es dasteht |
+| Host-`hello` `deskFeatures` | Host → Server | + **`usb`** (`HostFeatureUsb`): das Programm kann USB annehmen (Plattform kann es; Treiber da **oder** installierbar) |
+| `screen.desk.features` | Host → Betrachter | `DeskSessionFeatures` + `usb` (bool), `usbReason` (`""`, `no_driver`, `installable`, `platform`, `off`, `view_only`, `anonymous`) |
+| `screen.usb.offer` | Betrachter → Host | `{ session, id, vid, pid, cls, name, maker?, serial? }` – `id` 8–32 Zeichen `[A-Za-z0-9-]`, höchstens 4 Geräte je Sitzung. Nur in „Steuern“ (Server verwirft es sonst) |
+| `screen.usb.state` | Host → Betrachter | `{ session, id, state, reason? }` – `asked`, `installing`, `attached`, `denied`, `blocked` (`class`, `iso`, `off`, `limit`, `busy`, `no_driver`), `detached` (`viewer`, `customer`, `unplugged`, `ended`, `error`) |
+| `screen.usb.data` | beide | `{ session, id, seq }` + Nutzlast ≤ 256 KB: rohe USB/IP-Bytes (Handshake `OP_REQ_IMPORT`/`OP_REP_IMPORT`, dann `CMD_SUBMIT`/`RET_SUBMIT`/`UNLINK`) |
+| `screen.usb.ack` | beide | `{ session, id, bytes }` – Fenster 1 MB je Gerät, damit USB den Bildschirm nicht verstopft |
+| `screen.usb.detach` | beide | `{ session, id, reason }` |
+
+Server (`ScreenOps`): `screen.usb.offer/data/ack/detach` in `FromViewer` (nicht in `WhenWatching`), `screen.usb.data` mit Nutzlast; anonym → verworfen. Ältere Server verwerfen die Frames stumm – darum das Feature. Protokoll: `Desk USB attached/detached` (VID:PID, Name, Bytes, Dauer).
+
+**Host (Mat.Agent, `UsbPlugin` neben `DeskGate`):** Frage am PC (`DeskHostOptions.ConfirmUsb`), Prüfung des Deskriptors, Loopback-Listener je Gerät, Anhängen über `usbip.exe attach -r 127.0.0.1 --tcp-port <p> -b <busid>` (oder libusbip), Trennen bei jedem Ende (`detach` + Neuverbinden-Versuche des Treibers stoppen), Status für Tray/rote Leiste. Testbar ohne Treiber mit einem Fake-Controller (USB/IP-Gegenstelle im Test).
+
+#### Reihenfolge (wie Schritt 13: erst der Kern, gemergt, dann die Clients)
+
+1. **Kern (Matgate):** `DeskConnectionSettings`, USB-Typen/Ops/Features in `Mat.Remote.Contracts/Desk`; `Mat.Desk.Server`: `ScreenOps`, Feature `usb`/`computers`, Einstellung „USB-Weiterleitung“, Computer/Profile/Gruppen-API + `IDeskStore`; `Mat.Agent`: `UsbPlugin` (Frage, Prüfung, Loopback-Brücke, Treiber-Aufruf, Trennen), `DeskPolicy.Usb`, Agent-Setup `--usb`; `AgentScreenPage`: Einstellungen des Computers, „Für diesen Computer merken“, USB-Zustand anzeigen; Matgate-Seite „Meine Computer“. Tests mit Fake-USB/IP-Gegenstelle über echten Relay und Knoten.
+2. **MatDesk:** Submodul, Migration (Tabellen, Einstellung), Seite „Meine Computer“, Viewer.
+3. **Desktop-App + QuickDesk:** Profile/Einstellungen/Sync, USB im Betrachter (usbipd-win einrichten, Gerät wählen, binden, Brücke), Host-Seite (Frage, Treiber, rote Leiste), Windows zuerst.
+4. **Live:** Matgate (ve-docker-1), MatDesk (server1 + Knoten), Desktop-Release.
+
+**Nicht in diesem Schritt:** macOS als Host (Apple-Berechtigung, Antrag stellt der Besitzer), Webcam/Mikrofon über USB (gehört als eigener Kanal wie bei TeamViewer in einen späteren Schritt), LAN-Direktverbindung.
+
 
 ## Entscheidungen (festgelegt am 7.12.2026)
 
