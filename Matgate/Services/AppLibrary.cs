@@ -90,7 +90,7 @@ public static class AppLibrary
         server.IsEnabled && server.Protocol == ServerProtocol.Ssh && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
 
     // What this MatGate offers apps beyond the library (GET /app/api/me "features"): an app asks before it offers it.
-    public static readonly IReadOnlyList<string> Features = ["screen", "terminal"];
+    public static readonly IReadOnlyList<string> Features = ["screen", "terminal", "database", "website"];
 
     public static bool CanCreate(MatgateUser user, bool shared) =>
         shared ? user.IsAdmin || user.CanManageServers : user.IsAdmin || user.CanCreateServers;
