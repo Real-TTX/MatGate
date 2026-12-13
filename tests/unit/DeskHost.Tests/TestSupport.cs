@@ -62,6 +62,15 @@ internal sealed class FrameLog
         }
     }
 
+    // The payload bytes of the frames with this op that have not been taken yet.
+    public long PayloadBytes(string op)
+    {
+        lock (_gate)
+        {
+            return _frames.Where(frame => frame.Op == op).Sum(frame => (long)frame.Payload.Length);
+        }
+    }
+
     public async Task WaitFor(Func<bool> condition, string what = "the condition")
     {
         var deadline = DateTime.UtcNow + Wait;

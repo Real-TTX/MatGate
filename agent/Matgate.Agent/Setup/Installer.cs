@@ -182,6 +182,7 @@ public static class Installer
             config.Roots = [];
             config.Tunnel = false;
             config.TunnelAllow = [];
+            config.UsbAllowed = options.Usb;
             if (options.Origin is not null)
             {
                 config.DeskOrigin = options.Origin;
@@ -199,6 +200,7 @@ public static class Installer
         }
         else
         {
+            config.UsbAllowed = false;
             config.DeskOrigin = "";
             config.DeskSupporter = "";
             config.DeskServerName = "";
