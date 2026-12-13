@@ -195,7 +195,7 @@ In `Mat.Remote` (`ScreenLocal.cs`), nur von ThixGate gesetzt – Matgates Server
 - macOS: Signierung, Notarisierung, Freigaben für das Abfangen von Tasten.
 - Terminal-Steuerelement für Avalonia.
 
-## MatGate für iPhone und iPad (MatMobile `Apps/MatGate`) – Geräte-Anmeldung (Matgate 0.74.0)
+## MatGate für iPhone und iPad (Repository MatGateMobile, `ios/`; bis 13.12.2026 MatMobile `Apps/MatGate`) – Geräte-Anmeldung (Matgate 0.74.0)
 
 Die iOS-App MatGate nutzt dieselbe App-Schnittstelle wie ThixGate (Bibliothek, Durchleitung, Sitzung auf Matgate). Nur die Anmeldung geht
 anders: iOS kann keine Rückkehr auf `http://127.0.0.1:<port>` empfangen, darum meldet sich MatGate wie jede Mat-App auf dem Telefon mit einem
