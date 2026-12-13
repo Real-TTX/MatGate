@@ -38,11 +38,14 @@ namespace Mat.Desk.Server;
 //                                                     its ticket as "Authorization: Bearer" or query "ticket", plus the query of the screen; any other ticket gets 401
 //   POST /api/desk/nodes/heartbeat       Bearer node key  step 13: a relay node's heartbeat (NodeHeartbeat -> NodeHeartbeatAnswer); 404 when the server has no node keys
 //   POST /api/desk/nodes/report          Bearer node key  step 13: the end of a session on a node (NodeSessionReport; 204) - journaled, the host is free again
+//   GET/PUT/DELETE /app/api/desk/computers[/{id}], PUT/DELETE /app/api/desk/groups/{id}, PUT/DELETE /app/api/desk/profiles/{id}, POST /app/api/desk/computers/import
+//                                        Bearer mgd_ or the host program's browser session (DeskServerOptions.BrowserPerson)  step 14 A: the saved computers of the account
+//                                        (DeskComputerPaths, DeskComputerBook; 501 when the IDeskStore keeps none) - DeskEndpoints.Computers.cs
 //
 //   app.MapDeskAppSignIn("login")               the end of the app sign-in (the page that asks the person, /app/authorize, is the host program's):
 //   POST /app/api/token                  anonymous    the app trades its one-time code for its token (AppTokenResponse; 400 invalid_grant); the host's rate limit policy goes on it
 //   POST /app/api/logout                 Bearer mgd_  any app's token: the device and the token go (204)
-public static class DeskEndpoints
+public static partial class DeskEndpoints
 {
     // The services of the desk side. The host program registers IDeskStore, IDeskAudit and IDeskDirectory itself; anything it registered for one of the
     // services here (a registry with the clock of a test) is kept.
@@ -66,6 +69,7 @@ public static class DeskEndpoints
         services.TryAddSingleton(provider => new DeskTickets(provider.GetRequiredService<DeskServerOptions>()));
         services.TryAddSingleton<DeskNodes>();
         services.TryAddSingleton<DeskAnonymous>();
+        services.TryAddSingleton(provider => new DeskComputerBook(provider.GetRequiredService<IDeskStore>()));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, DeskIdCleanup>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<Microsoft.Extensions.Hosting.IHostedService, DeskNodeSweep>());
         return services;
@@ -91,6 +95,7 @@ public static class DeskEndpoints
         app.Map("/r/{session}", RelaySocketAsync).AllowAnonymous();
         app.MapPost(DeskApi.NodeHeartbeatPath, NodeHeartbeatAsync).AllowAnonymous();
         app.MapPost(DeskApi.NodeReportPath, NodeReportAsync).AllowAnonymous();
+        MapComputers(app);
         return app;
     }
 
