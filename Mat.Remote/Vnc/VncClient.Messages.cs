@@ -159,7 +159,7 @@ public sealed partial class VncClient
                 ReadFence(reader);
                 break;
             default:
-                throw new VncException($"The VNC server sent a message Matgate does not know (type {type}).");
+                throw new VncException($"The VNC server sent a message MatGate does not know (type {type}).");
         }
     }
 
@@ -219,7 +219,7 @@ public sealed partial class VncClient
                 break;
             default:
                 // Its length is unknown, so nothing behind it can be read either.
-                throw new VncException($"The VNC server sent a picture packed in a way Matgate did not ask for (encoding {encoding}).");
+                throw new VncException($"The VNC server sent a picture packed in a way MatGate did not ask for (encoding {encoding}).");
         }
 
         var target = _back;

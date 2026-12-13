@@ -528,7 +528,7 @@ public sealed class ServerTests(ITestOutputHelper output)
     {
         var exception = await Assert.ThrowsAsync<VncException>(() => Desktop.ConnectAsync(new VncOptions { Host = Servers!, Port = 5907, Password = "x" }));
         output.WriteLine(exception.Message);
-        Assert.Contains("offers no way of signing in that Matgate knows", exception.Message);
+        Assert.Contains("offers no way of signing in that MatGate knows", exception.Message);
         Assert.Contains("(257)", exception.Message);
     }
 

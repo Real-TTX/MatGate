@@ -115,7 +115,7 @@ internal ref struct WireReader
         {
             1 => U8(),
             2 => U16Be(),
-            _ => throw new RdpProtocolException("A length in the RDP server's answer is not one Matgate can read."),
+            _ => throw new RdpProtocolException("A length in the RDP server's answer is not one MatGate can read."),
         };
     }
 

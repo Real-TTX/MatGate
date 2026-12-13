@@ -174,7 +174,7 @@ internal static unsafe class OpenH264
             || !NativeLibrary.TryGetExport(library, "WelsCreateSVCEncoder", out var create)
             || !NativeLibrary.TryGetExport(library, "WelsDestroySVCEncoder", out var destroy))
         {
-            return $"{LibraryNames[0]} is not the OpenH264 library Matgate knows: it lacks the encoder's functions.";
+            return $"{LibraryNames[0]} is not the OpenH264 library MatGate knows: it lacks the encoder's functions.";
         }
 
         CodecVersion found = default;
@@ -187,14 +187,14 @@ internal static unsafe class OpenH264
 #endif
         {
             var verified = string.Join(", ", VerifiedVersions.Select(each => $"{each.Major}.{each.Minor}.{each.Revision}"));
-            return $"OpenH264 {version} is installed, but Matgate has only verified the binary layout of {verified}.";
+            return $"OpenH264 {version} is installed, but MatGate has only verified the binary layout of {verified}.";
         }
 
         createEncoder = (delegate* unmanaged[Cdecl]<void**, int>)create;
         destroyEncoder = (delegate* unmanaged[Cdecl]<void*, void>)destroy;
         return HasExpectedLayout(createEncoder, destroyEncoder)
             ? null
-            : $"OpenH264 {version} does not have the parameter layout Matgate verified for that version.";
+            : $"OpenH264 {version} does not have the parameter layout MatGate verified for that version.";
     }
 
     // The version number alone is a promise. Here the library fills in its defaults, and a handful of them -

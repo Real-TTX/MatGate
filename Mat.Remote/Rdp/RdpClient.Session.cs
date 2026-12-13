@@ -143,7 +143,7 @@ public sealed partial class RdpClient
                     Data(body);
                     break;
                 case 10:
-                    throw new RdpException("This server passes the session on to another one (a connection broker), which Matgate's own engine cannot follow yet. Open this connection with Guacamole.");
+                    throw new RdpException("This server passes the session on to another one (a connection broker), which MatGate's own engine cannot follow yet. Open this connection with Guacamole.");
             }
         }
     }
@@ -167,7 +167,7 @@ public sealed partial class RdpClient
         }
 
         // A real licence exchange, as terminal servers with client access licences start it.
-        throw new RdpException("This server asks for a Remote Desktop licence (a terminal server). Matgate's own engine cannot do that yet - open this connection with Guacamole.");
+        throw new RdpException("This server asks for a Remote Desktop licence (a terminal server). MatGate's own engine cannot do that yet - open this connection with Guacamole.");
     }
 
     // ---- capabilities -----------------------------------------------------------------------------------

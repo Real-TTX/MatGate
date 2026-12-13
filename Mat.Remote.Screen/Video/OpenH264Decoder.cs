@@ -313,7 +313,7 @@ public sealed unsafe class OpenH264Decoder : IDisposable
         var picture = new BgrxPicture();
         if (Decode(stream.KeyPicture(y, chroma, chroma), picture) != H264Result.Picture || !Matches(picture, y))
         {
-            problem = $"OpenH264 {Version} did not decode a test picture the way Matgate expects: the library's structures are not the ones known.";
+            problem = $"OpenH264 {Version} did not decode a test picture the way MatGate expects: the library's structures are not the ones known.";
             return false;
         }
 

@@ -132,7 +132,7 @@ public sealed partial class RdpClient : IAsyncDisposable
         }
         catch (RdpProtocolException exception)
         {
-            throw new RdpException("The RDP server sent something Matgate does not understand: " + exception.Message, false, exception);
+            throw new RdpException("The RDP server sent something MatGate does not understand: " + exception.Message, false, exception);
         }
         finally
         {
@@ -329,7 +329,7 @@ public sealed partial class RdpClient : IAsyncDisposable
             case EndOfStreamException or IOException or ObjectDisposedException:
                 return new RdpException(EndReason ?? "The RDP server closed the connection.", false, exception);
             case RdpProtocolException:
-                return new RdpException("The RDP server sent something Matgate does not understand: " + exception.Message, false, exception);
+                return new RdpException("The RDP server sent something MatGate does not understand: " + exception.Message, false, exception);
             default:
                 return new RdpException("The connection to the RDP server failed: " + exception.Message, false, exception);
         }

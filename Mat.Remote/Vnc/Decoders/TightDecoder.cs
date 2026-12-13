@@ -41,7 +41,7 @@ internal sealed class TightDecoder : IDisposable
 
         if (method == 9)
         {
-            throw new VncException("The VNC server sent a JPEG picture although Matgate did not ask for any.");
+            throw new VncException("The VNC server sent a JPEG picture although MatGate did not ask for any.");
         }
 
         // The highest bit clear: packed with the zlib stream the next two bits name. 10 and 14 are the same
