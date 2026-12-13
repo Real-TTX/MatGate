@@ -5337,9 +5337,16 @@ public sealed partial class HtmlViews
                     // went (switching tabs or apps, most of all as an installed app): the viewport stayed
                     // "shrunk", and the key bar hung above an empty space where the keyboard had been.
                     const vv = window.visualViewport;
-                    if (vv && keyboardHolder()) {
+                    if (vv && keyboardHolder() && vv.scale <= 1.01) {
+                        // Whatever lies below the visible bottom is the keyboard's - measured against the page
+                        // itself (its fixed body ends where the layout viewport ends), not against innerHeight
+                        // minus a threshold. After a turn of the phone with the keyboard up (twice, most of all),
+                        // iOS shrinks the layout viewport by part of the keyboard: innerHeight then said that only
+                        // 40 px were covered - the suggestions row - which was under the old 120 px threshold, so
+                        // the key bar was told "no keyboard" and sat partly behind it.
                         const visibleBottom = vv.offsetTop + vv.height;
-                        if (window.innerHeight - visibleBottom > 120) {
+                        const pageBottom = Math.max(window.innerHeight, document.body ? document.body.getBoundingClientRect().bottom : 0);
+                        if (pageBottom - visibleBottom > 8) {
                             return visibleBottom;
                         }
                     }
@@ -5478,7 +5485,7 @@ public sealed partial class HtmlViews
                 let keyboardRechecks = [];
                 function recheckKeyboardSoon() {
                     keyboardRechecks.forEach(clearTimeout);
-                    keyboardRechecks = [0, 250, 700, 1500].map(delay => setTimeout(updateViewportHeight, delay));
+                    keyboardRechecks = [0, 150, 400, 800, 1500, 2500].map(delay => setTimeout(updateViewportHeight, delay));
                 }
                 document.addEventListener('visibilitychange', () => {
                     if (document.visibilityState !== 'visible') {
@@ -5492,8 +5499,14 @@ public sealed partial class HtmlViews
                 window.addEventListener('focus', recheckKeyboardSoon);
                 window.MatgateRecheckKeyboard = recheckKeyboardSoon;
                 updateViewportHeight();
-                window.addEventListener('resize', updateViewportHeight, { passive: true });
-                window.addEventListener('orientationchange', updateViewportHeight);
+                // A turn of the phone: iOS sends resize and orientationchange while the keyboard is still being laid
+                // out again, and the last numbers (the landscape keyboard, its suggestions row) often come without an
+                // event of their own. So a turn is looked at again a few times until it has settled.
+                window.addEventListener('resize', () => { updateViewportHeight(); recheckKeyboardSoon(); }, { passive: true });
+                window.addEventListener('orientationchange', () => { updateViewportHeight(); recheckKeyboardSoon(); });
+                if (screen.orientation && typeof screen.orientation.addEventListener === 'function') {
+                    screen.orientation.addEventListener('change', recheckKeyboardSoon);
+                }
                 // Release any held browser-farm slots if the whole app is closed/backgrounded.
                 window.addEventListener('pagehide', () => {
                     tabs.forEach(tab => { releaseBrowserFarm(tab); releaseSessionFiles(tab); });

@@ -313,7 +313,11 @@ public static class AgentTerminalPage
                     if (keyboard && keyboard.boundingRect && keyboard.boundingRect.height > 0) {
                         inset = window.innerHeight - keyboard.boundingRect.top;
                     }
-                    else if (view && window.innerHeight - (view.offsetTop + view.height) > 120) {
+                    // Below the visible bottom is the keyboard's, from the first few pixels on: after a turn of the phone iOS
+                    // shrinks the layout viewport by part of the keyboard, and what is left (the suggestions row) was under
+                    // the old 120 px threshold - the key bar then sat partly behind the keyboard. Only while a field holds it
+                    // and nothing is zoomed.
+                    else if (view && view.scale <= 1.01 && document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName) && window.innerHeight - (view.offsetTop + view.height) > 8) {
                         inset = window.innerHeight - (view.offsetTop + view.height);
                     }
                     applyKeyboardInset(inset);
@@ -322,6 +326,10 @@ public static class AgentTerminalPage
                     window.visualViewport.addEventListener('resize', measureKeyboard);
                     window.visualViewport.addEventListener('scroll', measureKeyboard);
                 }
+                // A turn settles late, often without an event of its own: looked at again a few times.
+                const measureAfterTurn = () => [0, 150, 400, 800, 1500].forEach(delay => setTimeout(measureKeyboard, delay));
+                window.addEventListener('orientationchange', measureAfterTurn);
+                window.addEventListener('resize', measureAfterTurn);
             }
             term.onBinary(data => sendBytes(Uint8Array.from(data, c => c.charCodeAt(0))));
             term.onResize(size => sendControl({ type: 'resize', cols: size.cols, rows: size.rows }));
