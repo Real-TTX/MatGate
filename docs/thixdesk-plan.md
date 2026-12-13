@@ -1092,7 +1092,7 @@ mit Grund aus dem Bildschirm-Helfer (Dienst) ist nur gebaut, nicht getestet (der
 können von Administratoren weiterhin nicht beendet werden.
 
 ---
-### Schritt 14 – USB-Geräte des Betrachters, gespeicherte Computer mit Einstellungen und Profile – **Konzept (13.12.2026), offene Entscheidungen beim Besitzer**
+### Schritt 14 – USB-Geräte des Betrachters, gespeicherte Computer mit Einstellungen und Profile – **Konzept freigegeben (13.12.2026)**
 
 Auftrag des Besitzers (wörtlich): „wir müssen bei MatDesk - einbauen, dass man auch USB Geräte Verbinden kann! Und man Profile bzw Geräte speichern kann und das mit konfigurieren kann“.
 
@@ -1129,7 +1129,7 @@ Wichtig: Alles ist ein **Wunsch des Betrachters**. Der Host entscheidet wie bish
 **Speicherort:**
 - **Desktop-App:** das `computers`-Element bekommt `settings` (Form oben) und `profileId`; neue Sammlung **`profiles`** `{ "v":1, "name" (1–60), "settings", "order", "updateDate" }`, Standardprofil = `AppSettings.DefaultProfileId` (lokal) bzw. die bisherigen globalen Einstellungen. Ältere Versionen (ab Schritt 11) erhalten `settings`/`profileId` über `Extra` unverändert; ältere kennen `profiles` nicht und lassen es liegen. Die Monitorwahl wandert von `MonitorChoices` (lokal) nach `settings.monitor` (synchronisiert; der Monitor ist einer des fernen PCs, also auf jedem Betrachter-PC derselbe). MatCloud: nur Beschreibung/Vertragsversion, kein Code.
 - **Browser (MatDesk und Matgate):** neue Seite **„Meine Computer“** (Name, Gruppe, Notiz, Einstellungen, Profil, Verbinden) – gespeichert **am Server je Konto** über die Desk-API (`GET/PUT/DELETE /app/api/desk/computers[/{id}]`, `…/profiles`, `…/groups`; Feature **`computers`** in `/app/api/desk/info`; gemeinsamer Code in `Mat.Desk.Server`, Speicher über `IDeskStore`; MatDesk: Tabellen `SavedComputer`, `ConnectionProfile`, `ComputerGroup`). Der Browser-Betrachter übernimmt beim Öffnen die Einstellungen des Computers statt `localStorage` (Änderung in der Sitzung → „Für diesen Computer merken“).
-- **Abgleich Browser ↔ Desktop-App:** siehe Entscheidung 3.
+- **Abgleich Browser ↔ Desktop-App (entschieden 13.12.2026): eine Liste am Desk-Server je Konto.** Die Desktop-App liest und schreibt für jedes Server-Konto mit Feature `computers` dieselbe Liste (Computer, Gruppen, Profile, Einstellungen) über die Desk-API wie der Browser. Beim ersten Kontakt übernimmt sie ihre bisherigen MatCloud-Einträge dieses Servers (Name, Gruppe, Notiz, Modus, Monitor) einmal auf den Server (`POST /app/api/desk/computers/import`, gleiche Desk-ID = vorhandener Eintrag gewinnt). Den Favoriten in MatCloud (`favorites`, nur Name) schreibt sie weiter, damit ältere Versionen ihre Liste behalten; `computers`/`groups` in MatCloud bleiben für Server ohne `computers` (ältere Server). MatCloud synchronisiert weiter die Server-Konten. Die Seite „Meine Computer“ gibt es im Browser nur in **MatDesk** (Matgate hat seine Verbindungsliste und bietet nur die API).
 
 **Dialog „Einstellungen für <Computer>“** (Desktop-App: Aktion im Eintrag und in der Sitzungsleiste „Als Standard für diesen Computer“; Browser: auf der Seite und im Betrachter): Profil · Modus · Monitor · Auflösung · Qualität · Bildformat · Zwischenablage/Ton/Dateien · USB-Geräte (Liste der eigenen Geräte, je Gerät „automatisch anbieten“) · Vollbild. Jede Zeile zeigt „wie Profil“, bis sie geändert wird.
 
@@ -1212,6 +1212,8 @@ Server (`ScreenOps`): `screen.usb.offer/data/ack/detach` in `FromViewer` (nicht 
 | Favoriten erweitern | Neue Felder (Gruppe, Notiz, Modus, zuletzt verbunden) in **neuen Sammlungen** `computers` und `groups`, **nicht** im Element `favorites` – ältere ThixDesk-Versionen würden unbekannte Felder dort beim Schreiben verlieren (Schritt 11 C). |
 | Anonym verbinden (11.12.2026) | **Ja**, ohne Konto nur mit Desk-ID + Kennwort + Nachfrage, **höchstens 15 Minuten je Verbindung**, danach neu verbinden; beim Empfänger immer „ANONYME VERBINDUNG“ / „ANONYMOUS CONNECTION“; nie zu Geräten; zu jedem QuickDesk-Host, auch einem mit Einladung, aber immer mit Kennwort (12.12.2026, Schritt 13 A und „Kern“). |
 | Hauptserver (11.12.2026) | **desk.matcloud.info**; desk.thixapps.de bleibt als zweite Adresse derselben Instanz (Schritt 13 B). |
+| USB-Weiterleitung (13.12.2026) | **Windows ↔ Windows zuerst** (Betrachter gibt über usbipd-win frei, Host hängt über usbip-win2 an); Mac später. Treiber **nur auf Wunsch** (Schalter bzw. beim ersten Gerät, Admin-Rückfrage, fester Download mit Prüfsumme), QuickDesk fragt den Kunden in der Sitzung; Zustimmung am PC je Gerät, nur „Steuern“, nie anonym, Tastatur/Maus/Hubs/isochron gesperrt (Schritt 14 B). |
+| Gespeicherte Computer (13.12.2026) | **Am Desk-Server je Konto** (Desk-API, Feature `computers`), Browser und Desktop-App nutzen dieselbe Liste; **benannte Profile + Einzelwerte am Computer** (Schritt 14 A). |
 | Weiterleitung (11.12.2026) | Bildschirmdaten über **Knoten** (`server1.desk.matcloud.info`, später mehrere), die Vermittlung desk.matcloud.info vergibt Tickets und sieht alle Verbindungen (Schritt 13 C). |
 
 ## Risiken
