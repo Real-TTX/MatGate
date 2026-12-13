@@ -29,6 +29,9 @@ public sealed partial class DeskUsb
     // No's (or questions nobody answered) in one session after which its offers are refused (DeskUsbReasons.Limit).
     public const int MaxRefusals = 2;
 
+    // Connections to a device's loopback bridge that are not the controller's (PeerCheck) after which the device ends (detached/error).
+    public const int MaxPeerRejections = 5;
+
     private readonly object _gate = new();
     private readonly Dictionary<(string Session, string Id), Link> _links = [];
     private readonly Dictionary<string, int> _refusals = new(StringComparer.Ordinal);
@@ -55,6 +58,9 @@ public sealed partial class DeskUsb
     public int ChunkBytes { get; init; } = 64 * 1024;
 
     public int Window { get; init; } = DeskUsbLimits.Window;
+
+    // Who may connect to the loopback bridge: on Windows only the controller's kernel-mode socket (WindowsKernelPeerCheck), elsewhere anyone. Tests with a fake controller take anyone.
+    public ILoopbackPeerCheck PeerCheck { get; init; } = LoopbackPeerCheck.ForThisSystem;
 
     // Asked again after the person's yes: the session may still use USB (null) or why not any more (a DeskUsbReasons word). The gate sets it.
     public Func<string, string?>? StillAllowed { get; set; }
@@ -577,13 +583,37 @@ public sealed partial class DeskUsb
         }
     }
 
-    // The controller's one connection: from then on nothing else is taken on the port.
+    // The controller's one connection: from then on nothing else is taken on the port. A connection PeerCheck does not take (another program of this PC was quicker) is closed and the bridge
+    // listens on - until AttachTime is over or MaxPeerRejections such connections came, then the device ends (detached/error).
     private async Task AcceptAsync(Link link, TcpListener listener)
     {
         TcpClient client;
+        var rejections = 0;
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(link.Stop.Token);
+        deadline.CancelAfter(AttachTime);
         try
         {
-            client = await listener.AcceptTcpClientAsync(link.Stop.Token);
+            while (true)
+            {
+                client = await listener.AcceptTcpClientAsync(deadline.Token);
+                if (IsController(link, client))
+                {
+                    break;
+                }
+
+                client.Dispose();
+                if (++rejections >= MaxPeerRejections)
+                {
+                    listener.Stop();
+                    _log?.Invoke($"Desk USB {link.Id}: {rejections} connections to the bridge were not the controller's - the device ends.");
+                    if (Volatile.Read(ref link.Ended) == 0)
+                    {
+                        await EndAsync(link, DeskUsbStates.Detached, DeskUsbReasons.Error);
+                    }
+
+                    return;
+                }
+            }
         }
         catch (Exception exception) when (exception is SocketException or ObjectDisposedException or OperationCanceledException or InvalidOperationException)
         {
@@ -609,6 +639,29 @@ public sealed partial class DeskUsb
 
         _ = Task.Run(() => HostToViewerAsync(link), CancellationToken.None);
         _ = Task.Run(() => ViewerToHostAsync(link), CancellationToken.None);
+    }
+
+    // PeerCheck for one accepted connection; a check that throws counts as a no.
+    private bool IsController(Link link, TcpClient client)
+    {
+        IPEndPoint? remote = null;
+        try
+        {
+            remote = (IPEndPoint)client.Client.RemoteEndPoint!;
+            var local = (IPEndPoint)client.Client.LocalEndPoint!;
+            if (PeerCheck.IsController(remote, local))
+            {
+                return true;
+            }
+
+            _log?.Invoke($"Desk USB {link.Id}: a connection to the bridge from {remote} is not the controller's - closed.");
+            return false;
+        }
+        catch (Exception exception)
+        {
+            _log?.Invoke($"Desk USB {link.Id}: the connection from {remote?.ToString() ?? "?"} could not be checked ({exception.GetType().Name}: {exception.Message}) - closed.");
+            return false;
+        }
     }
 
     // What the controller sends (OP_REQ_IMPORT, CMD_SUBMIT, CMD_UNLINK) goes to the viewer, within the window.

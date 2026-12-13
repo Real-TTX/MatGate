@@ -115,6 +115,9 @@ public sealed class DeskHostOptions
     // What attaches a device; by default usbip-win2 on Windows (UsbipWin2Attacher), nothing elsewhere. Tests give their own.
     public IUsbAttacher? UsbAttacher { get; init; }
 
+    // Who may connect to a device's loopback bridge; by default LoopbackPeerCheck.ForThisSystem (Windows: only the controller's kernel-mode socket). Tests with a fake controller give Anyone.
+    public ILoopbackPeerCheck? UsbPeerCheck { get; init; }
+
     // The person's switch at the start (DeskHost.Policy.Usb).
     public bool AllowUsb { get; init; } = true;
 
@@ -194,7 +197,10 @@ public sealed class DeskHost
         }
 
         var attacher = options.UsbAttacher ?? (OperatingSystem.IsWindows() ? new UsbipWin2Attacher(options.InstallUsbDriver, options.UsbDownloadFolder, options.Log) : null);
-        Usb = new DeskUsb(attacher, options.ConfirmUsb, notice => Notice?.Invoke(notice), options.Log);
+        Usb = new DeskUsb(attacher, options.ConfirmUsb, notice => Notice?.Invoke(notice), options.Log)
+        {
+            PeerCheck = options.UsbPeerCheck ?? LoopbackPeerCheck.ForThisSystem,
+        };
         Usb.Changed += () => Changed?.Invoke();
         _plugin = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
     }
