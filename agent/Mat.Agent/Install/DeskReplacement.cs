@@ -26,7 +26,7 @@ public static class DeskReplacement
 
     private static string Clean(string? text) => (text ?? "").Trim();
 
-    // What the person is told: "Anna Meier (Matgate)", or - for a device that ThixDesk set up for the person themselves - the server it belongs to.
+    // What the person is told: "Anna Meier (MatGate)", or - for a device that ThixDesk set up for the person themselves - the server it belongs to.
     public static string Describe(string? supporter, string? serverName)
     {
         var who = Clean(supporter);
@@ -38,7 +38,7 @@ public static class DeskReplacement
     private static string PipeName => OperatingSystem.IsWindows() ? "matgate-agent-status" : "/tmp/matgate-agent-status";
 
     // What an agent on this PC means for a new device: null when nothing is installed or the agent is an ordinary one (the setup itself refuses to overwrite that); otherwise the words for the dialog -
-    // "Anna Meier (Matgate)" when the installed agent says it is a device for a desk server, and a general sentence when it is installed but does not answer (it may be stopped).
+    // "Anna Meier (MatGate)" when the installed agent says it is a device for a desk server, and a general sentence when it is installed but does not answer (it may be stopped).
     public static string? ExistingDescription()
     {
         if (!ElevatedAgent.IsInstalled)
@@ -62,7 +62,7 @@ public static class DeskReplacement
         }
         catch (Exception exception) when (exception is TimeoutException or IOException or JsonException or UnauthorizedAccessException)
         {
-            return "die bestehende Einrichtung des Matgate-Agents auf diesem PC";
+            return "die bestehende Einrichtung des MatGate-Agents auf diesem PC";
         }
 
         static string? Text(JsonElement element, string name) => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;

@@ -39,16 +39,16 @@ public sealed class SetupOptions
     // The icon in the notification area, started when someone signs in.
     public bool Tray { get; set; } = true;
 
-    // Matgate may bring new versions on its own.
+    // MatGate may bring new versions on its own.
     public bool AutoUpdate { get; set; } = true;
 
-    // The screen in Matgate (desktop, sound, clipboard).
+    // The screen in MatGate (desktop, sound, clipboard).
     public bool Screen { get; set; } = true;
 
     // The tunnel into this machine's network (see AgentConfig.Tunnel).
     public bool Tunnel { get; set; }
 
-    // Matgate's address, for the agent to connect to Matgate itself. Null: whatever is there stays.
+    // Matgate's address, for the agent to connect to MatGate itself. Null: whatever is there stays.
     public string? MatgateUrl { get; set; }
 
     // ---- A device that an app sets up for a desk server (ThixDesk "Unbeaufsichtigter Zugriff", docs/thixdesk-plan.md step 9.3) ----
@@ -66,7 +66,7 @@ public sealed class SetupOptions
     // (POST /api/desk/permit) - in the elevated process, so that nothing exists on the server unless the installation runs. With a Token (ThixDesk) it is not used.
     public string? Permit { get; set; }
 
-    // Who set the device up and for which server (what the Programs list says: "Matgate Agent – Fernwartung durch <Supporter> (<ServerName>)"), and where it came from (DeviceOrigins).
+    // Who set the device up and for which server (what the Programs list says: "MatGate Agent – Fernwartung durch <Supporter> (<ServerName>)"), and where it came from (DeviceOrigins).
     // The permit's answer fills them when the server knows better. Null: whatever is there stays.
     public string? Supporter { get; set; }
 
@@ -77,13 +77,13 @@ public sealed class SetupOptions
     // --replace: the person at the PC knows that a device of somebody else that is set up here is replaced by this one (QuickDesk's dialog said so, ThixDesk asked). Without it the setup refuses (exit 9).
     public bool ReplaceDesk { get; set; }
 
-    // The name Matgate shows. Null: whatever is there stays.
+    // The name MatGate shows. Null: whatever is there stays.
     public string? Name { get; set; }
 
     // The address the agent listens on. Null: 0.0.0.0 (every network interface), as it always was.
     public string? ListenAddress { get; set; }
 
-    // The picture for this machine's start page in Matgate. A path: that picture is taken (a copy of it).
+    // The picture for this machine's start page in MatGate. A path: that picture is taken (a copy of it).
     // Empty: no logo any more. Null: whatever is there stays.
     public string? Logo { get; set; }
 
@@ -94,5 +94,5 @@ public sealed class SetupOptions
     public string Version { get; set; } = "";
 }
 
-// What a finished setup hands back: what Matgate needs to connect, and whether the agent answers.
+// What a finished setup hands back: what MatGate needs to connect, and whether the agent answers.
 public sealed record SetupResult(string Token, string Fingerprint, int Port, bool Listening);

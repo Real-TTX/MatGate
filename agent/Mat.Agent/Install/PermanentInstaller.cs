@@ -10,7 +10,7 @@ namespace Matgate.Agent.Install;
 public static class PermanentInstaller
 {
     // The arguments of the elevated setup. Neither the permit nor any token is among them (a command line can be read by every process): the permit is in permitFile, which only this user can read.
-    // supporter and serverName are what the Programs list will say: "Matgate Agent – Fernwartung durch <supporter> (<serverName>)".
+    // supporter and serverName are what the Programs list will say: "MatGate Agent – Fernwartung durch <supporter> (<serverName>)".
     // replace: the person was told that a device that is on this PC already is replaced (DeskPermanentRequest.Replaces) - without it the setup refuses to replace a device of somebody else (exit 9).
     public static IReadOnlyList<string> SetupArguments(Uri server, string machineName, string permitFile, string supporter, string serverName, bool replace = false) =>
     [
@@ -68,12 +68,12 @@ public static class PermanentInstaller
     {
         ElevatedAgent.SetupOk or ElevatedAgent.SetupNotAnswering => new DeskPermanentResult(true),
         ElevatedAgent.SetupWouldReplace => Failed("Auf diesem PC ist schon eine andere Fernwartung eingerichtet. Sie wird nicht ersetzt, ohne dass Sie es wissen – bitte erst deren Einrichtung entfernen oder es noch einmal anbieten lassen."),
-        ElevatedAgent.SetupForeignAgent => Failed("Auf diesem PC ist schon ein Matgate-Agent eingerichtet, den jemand von Hand installiert hat. Er wird nicht überschrieben – bitte erst dessen Einrichtung entfernen."),
+        ElevatedAgent.SetupForeignAgent => Failed("Auf diesem PC ist schon ein MatGate-Agent eingerichtet, den jemand von Hand installiert hat. Er wird nicht überschrieben – bitte erst dessen Einrichtung entfernen."),
         ElevatedAgent.SetupPermitRefused => Failed("Der Server hat die Freigabe nicht angenommen (sie ist abgelaufen oder schon benutzt). Es wurde nichts eingerichtet."),
         ElevatedAgent.SetupServerUnreachable => Failed("Der Server war nicht erreichbar. Es wurde nichts eingerichtet."),
         ElevatedAgent.SetupSessionEnded => Failed("Die Sitzung war schon zu Ende – ohne sie gilt die Freigabe nicht. Es wurde nichts eingerichtet."),
         ElevatedAgent.SetupRulesRefused => Failed("Der Server erlaubt das gerade nicht (ausgeschaltet, Grenze des Kontos erreicht oder fehlende Rechte). Es wurde nichts eingerichtet."),
-        ElevatedAgent.PackageCheckFailed => Failed("Der Matgate-Agent wurde nach der Prüfung verändert – es wurde nichts eingerichtet."),
+        ElevatedAgent.PackageCheckFailed => Failed("Der MatGate-Agent wurde nach der Prüfung verändert – es wurde nichts eingerichtet."),
         _ => Failed($"Das Einrichten des Agents ist fehlgeschlagen (Code {exit}). Es wurde nichts eingerichtet."),
     };
 

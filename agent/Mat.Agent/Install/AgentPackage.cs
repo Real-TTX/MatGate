@@ -11,7 +11,7 @@ public class AgentSetupException(string message) : Exception(message);
 // The question for administrator rights was declined (UAC: "Nein", the macOS password window closed): nothing was installed. QuickDesk tells the supporter "cancelled".
 public sealed class AgentElevationDeclinedException(string message) : AgentSetupException(message);
 
-// The Matgate agent program as it was loaded and checked: where it is, which version, for which system, and its sha256. The file is HELD open (nobody else may write, rename or delete it)
+// The MatGate agent program as it was loaded and checked: where it is, which version, for which system, and its sha256. The file is HELD open (nobody else may write, rename or delete it)
 // from the check - made through this very handle - until this object is disposed: so it cannot be swapped between the check and the start with administrator rights. On macOS such a
 // lock is only advisory; there the elevated shell command checks Sha256 again on a copy only root can write (ElevatedAgent).
 public sealed class AgentProgram(string path, string version, string platform, string sha256, FileStream? hold) : IDisposable
@@ -28,8 +28,8 @@ public sealed class AgentProgram(string path, string version, string platform, s
     public void Dispose() => hold?.Dispose();
 }
 
-// The Matgate agent (the program an app installs as a service: ThixDesk "Unbeaufsichtigter Zugriff", QuickDesk "Dauerhafter Zugriff"): loaded from the rolling release agent-latest of the
-// public Real-TTX/Matgate repository - the same place Matgate loads its updates from -, checked against the sha256 and the size of its manifest, kept in a folder of the app's. Only a version that
+// The MatGate agent (the program an app installs as a service: ThixDesk "Unbeaufsichtigter Zugriff", QuickDesk "Dauerhafter Zugriff"): loaded from the rolling release agent-latest of the
+// public Real-TTX/Matgate repository - the same place MatGate loads its updates from -, checked against the sha256 and the size of its manifest, kept in a folder of the app's. Only a version that
 // knows what the app needs is taken (minimumVersion). MATGATE_AGENT_FEED (or the older THIXDESK_AGENT_FEED) points to another place (an address). This is the one way for both apps (step 11).
 public static class AgentPackage
 {
@@ -71,7 +71,7 @@ public static class AgentPackage
     // per version below it); userAgent: what the app calls itself towards the release.
     public static async Task<AgentProgram> EnsureAsync(string folder, string minimumVersion, string userAgent, Action<string>? log, CancellationToken cancellationToken)
     {
-        var platform = Platform ?? throw new AgentSetupException("Für dieses System gibt es keinen Matgate-Agent (Windows x64, macOS).");
+        var platform = Platform ?? throw new AgentSetupException("Für dieses System gibt es keinen MatGate-Agent (Windows x64, macOS).");
         var feed = Feed;
         using var http = HandlerForTests is { } handler ? new HttpClient(handler(), disposeHandler: true) : new HttpClient();
         http.Timeout = TimeSpan.FromMinutes(5);
@@ -81,7 +81,7 @@ public static class AgentPackage
             var manifest = await ReadManifestAsync(http, feed, platform, cancellationToken);
             if (!IsNewEnough(manifest.Version, minimumVersion))
             {
-                throw new AgentSetupException($"Der Matgate-Agent in der Veröffentlichung ist die Version {manifest.Version}; hier braucht es mindestens {minimumVersion}. Bitte später noch einmal versuchen.");
+                throw new AgentSetupException($"Der MatGate-Agent in der Veröffentlichung ist die Version {manifest.Version}; hier braucht es mindestens {minimumVersion}. Bitte später noch einmal versuchen.");
             }
 
             var versionFolder = Path.Combine(folder, "agent", manifest.Version);
@@ -97,7 +97,7 @@ public static class AgentPackage
             {
                 if (response.Content.Headers.ContentLength is { } length && length != manifest.Size)
                 {
-                    throw new AgentSetupException("Der Matgate-Agent in der Veröffentlichung wird gerade ausgetauscht – bitte gleich noch einmal versuchen.");
+                    throw new AgentSetupException("Der MatGate-Agent in der Veröffentlichung wird gerade ausgetauscht – bitte gleich noch einmal versuchen.");
                 }
 
                 await using var target = File.Create(partial);
@@ -116,17 +116,17 @@ public static class AgentPackage
             if (loaded is null)
             {
                 File.Delete(path);
-                throw new AgentSetupException("Der geladene Matgate-Agent passt nicht zu seiner Prüfsumme (die Veröffentlichung wird vielleicht gerade ausgetauscht) – bitte gleich noch einmal versuchen.");
+                throw new AgentSetupException("Der geladene MatGate-Agent passt nicht zu seiner Prüfsumme (die Veröffentlichung wird vielleicht gerade ausgetauscht) – bitte gleich noch einmal versuchen.");
             }
 
-            log?.Invoke($"Matgate agent {manifest.Version} ({platform}) loaded from {feed}.");
+            log?.Invoke($"MatGate agent {manifest.Version} ({platform}) loaded from {feed}.");
             return new AgentProgram(path, manifest.Version, platform, manifest.Sha256, loaded);
         }
         catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            log?.Invoke($"Matgate agent from {feed}: {exception.GetType().Name}: {exception.Message}");
-            throw new AgentSetupException("Der Matgate-Agent konnte nicht geladen werden (die Veröffentlichung ist nicht erreichbar oder die Datei nicht schreibbar).");
+            log?.Invoke($"MatGate agent from {feed}: {exception.GetType().Name}: {exception.Message}");
+            throw new AgentSetupException("Der MatGate-Agent konnte nicht geladen werden (die Veröffentlichung ist nicht erreichbar oder die Datei nicht schreibbar).");
         }
     }
 
@@ -141,7 +141,7 @@ public static class AgentPackage
         var size = json?["size"]?.GetValue<long>() ?? 0;
         if (!Version.TryParse(version, out _) || sha256.Length != 64 || size <= 0 || size > MaxBytes)
         {
-            throw new AgentSetupException("Die Veröffentlichung des Matgate-Agents ist nicht lesbar (kein gültiges Manifest).");
+            throw new AgentSetupException("Die Veröffentlichung des MatGate-Agents ist nicht lesbar (kein gültiges Manifest).");
         }
 
         return new Manifest(version, sha256, size);

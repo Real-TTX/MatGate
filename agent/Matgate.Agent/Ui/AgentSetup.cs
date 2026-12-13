@@ -12,8 +12,8 @@ namespace Matgate.Agent.Ui;
 // The setup of the agent in MatDesktop's setup window (SETUP-01, SETUP-02): one window for installing,
 // changing the settings and removing, 600 x 560, the version in the footer (SETUP-07).
 //
-//   Install / change:  Welcome -> Verbindung und Ausfuehrung -> Was Matgate sehen darf -> Betrieb und Aussehen -> Progress -> Finish
-//                      (the values Matgate needs, ready to copy)
+//   Install / change:  Welcome -> Verbindung und Ausfuehrung -> Was MatGate sehen darf -> Betrieb und Aussehen -> Progress -> Finish
+//                      (the values MatGate needs, ready to copy)
 //   Update:            what is installed and what comes, nothing asked -> Progress -> Finish
 //   Uninstall:         what goes, "Auch meine Daten loeschen" (off) -> Progress -> Finish
 //
@@ -73,19 +73,19 @@ internal sealed class AgentSetup
             MatSetupMode.Uninstall =>
             [
                 MatSetupStep.Uninstall(installed is null
-                    ? "Der Matgate Agent ist nicht vollständig installiert; was davon da ist, wird entfernt."
+                    ? "Der MatGate Agent ist nicht vollständig installiert; was davon da ist, wird entfernt."
                     : setup.RemovedText()),
             ],
             MatSetupMode.Update =>
             [
-                MatSetupStep.Welcome(string.Empty, new Notice("Token und Zertifikat bleiben - die Verbindung in Matgate bleibt gültig. Offene Terminals werden beendet.")),
+                MatSetupStep.Welcome(string.Empty, new Notice("Token und Zertifikat bleiben - die Verbindung in MatGate bleibt gültig. Offene Terminals werden beendet.")),
             ],
             _ =>
             [
                 MatSetupStep.Welcome(
                     installed is null
-                        ? "Der Matgate Agent macht diesen Rechner in Matgate erreichbar: seine freigegebenen Ordner im Dateimanager, Programme wie Claude Code in einem Terminal im Browser und den Bildschirm.\n\nMatgate verbindet sich zu diesem Rechner wie zu einem RDP-Server: mit Host, Port und einem Token, das am Ende angezeigt wird."
-                        : "Der Matgate Agent ist auf diesem Rechner eingerichtet. Hier lässt sich ändern, was er anbietet und wie er läuft. Token und Zertifikat bleiben - die Verbindung in Matgate bleibt gültig.",
+                        ? "Der MatGate Agent macht diesen Rechner in MatGate erreichbar: seine freigegebenen Ordner im Dateimanager, Programme wie Claude Code in einem Terminal im Browser und den Bildschirm.\n\nMatGate verbindet sich zu diesem Rechner wie zu einem RDP-Server: mit Host, Port und einem Token, das am Ende angezeigt wird."
+                        : "Der MatGate Agent ist auf diesem Rechner eingerichtet. Hier lässt sich ändern, was er anbietet und wie er läuft. Token und Zertifikat bleiben - die Verbindung in MatGate bleibt gültig.",
                     setup.WelcomeNote()),
                 setup.ConnectionStep(),
                 setup.ContentStep(),
@@ -95,8 +95,8 @@ internal sealed class AgentSetup
 
         var finish = uninstall
             ? MatSetupStep.Finish("Programm, Dienst und Autostart sind entfernt.", offersStart: false)
-            : MatSetupStep.Finish("Diese Werte gehören in Matgate in eine Verbindung vom Typ „Agent“.", offersStart: false, content: setup._details);
-        var window = new MatSetupWindow(new MatSetup(AgentInstall.ProductName, uninstall ? installed?.Version is { Length: > 0 } old ? AgentVersion.Normalize(old) : version : version,
+            : MatSetupStep.Finish("Diese Werte gehören in MatGate in eine Verbindung vom Typ „Agent“.", offersStart: false, content: setup._details);
+        var window = new MatSetupWindow(new MatSetup(AgentInstall.DisplayName, uninstall ? installed?.Version is { Length: > 0 } old ? AgentVersion.Normalize(old) : version : version,
             AgentVersion.ChannelOf(version), mode, steps, async run =>
             {
                 void Report(string line) => run.Progress.Report(new MatSetupReport(line, MatSetupStepState.Done));
@@ -119,7 +119,7 @@ internal sealed class AgentSetup
             InstalledVersion = installed?.Version is { Length: > 0 } installedVersion ? AgentVersion.Normalize(installedVersion) : null,
             Finish = finish,
             DeleteDataText = "Auch meine Daten löschen",
-            DeleteDataDescription = "Token, Zertifikat, freigegebene Ordner und Log. Ohne Haken bleiben sie: eine spätere Installation nimmt dasselbe Token, die Verbindung in Matgate gilt weiter.",
+            DeleteDataDescription = "Token, Zertifikat, freigegebene Ordner und Log. Ohne Haken bleiben sie: eine spätere Installation nimmt dasselbe Token, die Verbindung in MatGate gilt weiter.",
         });
         setup.Window = window;
         return setup;
@@ -170,7 +170,7 @@ internal sealed class AgentSetup
             port.Children.Add(_firewall);
         }
 
-        fields.Children.Add(new MatFormField { Label = "Port", Hint = "Matgate verbindet sich zu diesem Port - wie zu 3389 bei RDP.", Content = port });
+        fields.Children.Add(new MatFormField { Label = "Port", Hint = "MatGate verbindet sich zu diesem Port - wie zu 3389 bei RDP.", Content = port });
 
         if (_windows)
         {
@@ -234,13 +234,13 @@ internal sealed class AgentSetup
         MatSetupOption[] options =
         [
             new("screen", "Bildschirm", _windows
-                ? "Den Rechner aus Matgate bedienen, mit Ton und Zwischenablage"
-                : "Den Rechner aus Matgate bedienen (wo der Agent den Bildschirm dieses Systems zeigen kann)", has?.Screen ?? true),
+                ? "Den Rechner aus MatGate bedienen, mit Ton und Zwischenablage"
+                : "Den Rechner aus MatGate bedienen (wo der Agent den Bildschirm dieses Systems zeigen kann)", has?.Screen ?? true),
             new("claude", "Claude Code", "Im Terminal im Browser; muss auf diesem Rechner installiert sein", has?.Claude ?? true),
             _windows
                 ? new("powershell", "PowerShell", "Ein Terminal auf diesem Rechner", has?.PowerShell ?? false)
                 : new("shell", "Shell", "Ein Terminal auf diesem Rechner (die Login-Shell des Benutzers)", has?.Shell ?? false),
-            new("tunnel", "Tunnel", "Matgate erreicht über diesen Rechner andere Rechner in seinem Netz - RDP, Freigaben, Datenbanken", has?.Tunnel ?? false),
+            new("tunnel", "Tunnel", "MatGate erreicht über diesen Rechner andere Rechner in seinem Netz - RDP, Freigaben, Datenbanken", has?.Tunnel ?? false),
         ];
 
         var add = new Button { Content = "Ordner hinzufügen …", HorizontalAlignment = HorizontalAlignment.Left };
@@ -251,7 +251,7 @@ internal sealed class AgentSetup
         RefreshRoots();
 
         var step = MatSetupStep.WithOptions(null, options);
-        step.Title = "Was Matgate sehen darf";
+        step.Title = "Was MatGate sehen darf";
         // (The window sets the margin of a step's content itself: the distance to the card above is padding.)
         step.Content = new Border
         {
@@ -259,7 +259,7 @@ internal sealed class AgentSetup
             Child = new MatFormField
             {
                 Label = "Freigegebene Ordner",
-                Hint = "Nur diese Ordner sieht Matgate - auch „..“ und Verknüpfungen führen nicht hinaus.",
+                Hint = "Nur diese Ordner sieht MatGate - auch „..“ und Verknüpfungen führen nicht hinaus.",
                 Content = folders,
             },
         };
@@ -272,7 +272,7 @@ internal sealed class AgentSetup
         var has = _installed;
         MatSetupOption[] options =
         [
-            new("updates", "Automatisch aktualisieren", "Über Matgate, wenn kein Terminal offen ist", has?.AutoUpdate ?? true),
+            new("updates", "Automatisch aktualisieren", "Über MatGate, wenn kein Terminal offen ist", has?.AutoUpdate ?? true),
             new("tray", "Symbol im Infobereich", "Status, Verbindungsdaten und Log, für jeden, der sich anmeldet", has?.Tray ?? true),
         ];
 
@@ -293,14 +293,14 @@ internal sealed class AgentSetup
         var fields = new StackPanel { Spacing = 14 };
         fields.Children.Add(new MatFormField
         {
-            Label = "Logo auf der Startseite dieses Rechners in Matgate",
+            Label = "Logo auf der Startseite dieses Rechners in MatGate",
             Hint = "PNG, JPG, WebP, GIF oder SVG, höchstens 1 MB.",
             Content = logo,
         });
         fields.Children.Add(new MatFormField
         {
-            Label = "Matgate-Adresse (optional)",
-            Hint = "Gesetzt, verbindet sich der Agent selbst mit Matgate - für einen Rechner ohne offenen Port, hinter einem Router.",
+            Label = "MatGate-Adresse (optional)",
+            Hint = "Gesetzt, verbindet sich der Agent selbst mit MatGate - für einen Rechner ohne offenen Port, hinter einem Router.",
             Content = _matgateUrl,
         });
         step.Content = new Border
@@ -344,13 +344,13 @@ internal sealed class AgentSetup
 
         if (_roots.Count == 0)
         {
-            _rootRows.Children.Add(new TextBlock { Text = "Kein Ordner freigegeben - Matgate zeigt dann keine Dateien dieses Rechners." }.Themed("MatText.Muted"));
+            _rootRows.Children.Add(new TextBlock { Text = "Kein Ordner freigegeben - MatGate zeigt dann keine Dateien dieses Rechners." }.Themed("MatText.Muted"));
         }
     }
 
     private async Task AddRootAsync()
     {
-        var picked = await Window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Ordner, den Matgate sehen darf", AllowMultiple = false });
+        var picked = await Window.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Ordner, den MatGate sehen darf", AllowMultiple = false });
         if (picked.Count == 0 || picked[0].TryGetLocalPath() is not { Length: > 0 } folder)
         {
             return;
@@ -367,7 +367,7 @@ internal sealed class AgentSetup
             name = OperatingSystem.IsWindows() ? "Laufwerk " + folder[..1] : "Wurzel";
         }
 
-        // Names are the top level in Matgate, so they must be unique.
+        // Names are the top level in MatGate, so they must be unique.
         var unique = name;
         for (var i = 2; _roots.Any(root => root.Name.Equals(unique, StringComparison.OrdinalIgnoreCase)); i++)
         {
@@ -382,7 +382,7 @@ internal sealed class AgentSetup
     {
         var picked = await Window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Logo für Matgate",
+            Title = "Logo für MatGate",
             AllowMultiple = false,
             FileTypeFilter = [new FilePickerFileType("Bilder") { Patterns = AgentLogo.Extensions.Select(extension => "*" + extension).ToList() }],
         });
@@ -415,7 +415,7 @@ internal sealed class AgentSetup
         _logoName.Use(TextBlock.ForegroundProperty, _logo.Length == 0 ? "Mat.TextMuted" : "Mat.Text");
         if (_logo.Length == 0 || AgentLogo.TypeOf(_logo) is "image/svg+xml" or null)
         {
-            // An SVG is shown by Matgate, not here; its name has to do.
+            // An SVG is shown by MatGate, not here; its name has to do.
             return;
         }
 
@@ -426,7 +426,7 @@ internal sealed class AgentSetup
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or InvalidOperationException)
         {
-            // Not readable here: the name is shown, and Matgate decides whether it is a picture.
+            // Not readable here: the name is shown, and MatGate decides whether it is a picture.
         }
     }
 
@@ -471,10 +471,10 @@ internal sealed class AgentSetup
     }
 
     private string RemovedText() => _windows
-        ? $"Entfernt werden {(_installed?.Mode == "service" ? "der Dienst" : "die Anmeldeaufgabe")}, die Firewall-Regel, das Symbol im Infobereich, der Eintrag unter Apps und das Programm in {InstallFolders.Program}. Die Verbindung in Matgate bleibt bestehen, bis sie dort gelöscht wird."
-        : $"Entfernt werden der Dienst, das Symbol im Infobereich und das Programm in {InstallFolders.Program}. Die Verbindung in Matgate bleibt bestehen, bis sie dort gelöscht wird.";
+        ? $"Entfernt werden {(_installed?.Mode == "service" ? "der Dienst" : "die Anmeldeaufgabe")}, die Firewall-Regel, das Symbol im Infobereich, der Eintrag unter Apps und das Programm in {InstallFolders.Program}. Die Verbindung in MatGate bleibt bestehen, bis sie dort gelöscht wird."
+        : $"Entfernt werden der Dienst, das Symbol im Infobereich und das Programm in {InstallFolders.Program}. Die Verbindung in MatGate bleibt bestehen, bis sie dort gelöscht wird.";
 
-    // The last page: whether the agent answers, and what Matgate needs - ready to copy (AGENT-02). On a Mac with
+    // The last page: whether the agent answers, and what MatGate needs - ready to copy (AGENT-02). On a Mac with
     // the screen on, also that macOS asks for its two permissions now (the page has room for one sentence more,
     // not for more: the welcome page says what they are).
     internal void ShowDetails(SetupResult result, bool screen = false)
@@ -482,7 +482,7 @@ internal sealed class AgentSetup
         _details.Children.Clear();
         var mac = screen && (OperatingSystem.IsMacOS() || Machine.SampleMac);
         _details.Children.Add(result.Listening
-            ? new Notice(mac ? $"Läuft auf Port {result.Port}. macOS fragt gleich nach zwei Freigaben: erlauben." : $"Der Agent läuft und wartet auf Port {result.Port} auf Matgate.", "Success")
+            ? new Notice(mac ? $"Läuft auf Port {result.Port}. macOS fragt gleich nach zwei Freigaben: erlauben." : $"Der Agent läuft und wartet auf Port {result.Port} auf MatGate.", "Success")
             : new Notice($"Installiert, aber der Agent antwortet noch nicht auf Port {result.Port}. Das Log liegt in {InstallFolders.Data}.", "Warning"));
         foreach (var field in ConnectionDetails.Fields(result.Token, result.Fingerprint, result.Port))
         {
@@ -491,7 +491,7 @@ internal sealed class AgentSetup
     }
 }
 
-// The values Matgate needs, ready to copy - on the setup's last page and in the tray's window - and the sentence that the password is
+// The values MatGate needs, ready to copy - on the setup's last page and in the tray's window - and the sentence that the password is
 // the only key to this machine (AGENT-02, AGENT-03).
 internal static class ConnectionDetails
 {
@@ -502,6 +502,6 @@ internal static class ConnectionDetails
         // "Token" is what the field is called in Matgate's connection form.
         yield return new MatCopyField("Token", token);
         yield return new MatCopyField("Zertifikat (SHA-256)", fingerprint);
-        yield return new Notice("Das Token ist der einzige Schlüssel zu diesem Rechner – nur in Matgate eintragen.", "Warning") { Margin = new Thickness(0, 8, 0, 0) };
+        yield return new Notice("Das Token ist der einzige Schlüssel zu diesem Rechner – nur in MatGate eintragen.", "Warning") { Margin = new Thickness(0, 8, 0, 0) };
     }
 }

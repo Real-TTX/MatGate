@@ -7,7 +7,7 @@ namespace Matgate.Agent.Desk;
 // What the person at the PC is asked when a supporter offers permanent access ("Dauerhafter Zugriff", docs/thixdesk-plan.md step 11 B). The program shows its own dialog for it: who
 // (Supporter, the account's shown name - the server says it), which server, what it means (this PC will be reachable without asking, also when QuickDesk is not running), how to remove it.
 // The default answer is "No". `Cancelled` fires when the question has become pointless (the supporter left, the time ran out), so the dialog can close itself.
-// Replaces: words for a device that is already set up on this PC and that this would replace ("Anna Meier (Matgate)"), or null - the dialog says it, and the yes covers it.
+// Replaces: words for a device that is already set up on this PC and that this would replace ("Anna Meier (MatGate)"), or null - the dialog says it, and the yes covers it.
 public sealed record DeskPermanentRequest(string Supporter, string Server, CancellationToken Cancelled, string? Replaces = null);
 
 // What the installer is given after the person said yes: the one-time permit, who it is for (what the entry in the Programs list says) and how long it counts.

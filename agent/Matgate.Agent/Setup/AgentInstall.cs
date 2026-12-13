@@ -7,7 +7,11 @@ namespace Matgate.Agent.Setup;
 // commands ask here; Windows' and Unix' own installers do the work.
 internal static class AgentInstall
 {
+    // The installation's technical name (folders, service, task, registry) - kept so that an update finds what is installed.
     public const string ProductName = "Matgate Agent";
+
+    // The name a person reads: windows, the tray, the Programs list, the service's display name.
+    public const string DisplayName = "MatGate Agent";
 
 #if AGENT_WINDOWS
     public static string ProgramFolder => Installer.ProgramFolder;
