@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Mat.Remote.Screen: what a viewer of a screen needs and nothing more - the interfaces between a screen session and the protocol
+    behind it (IScreenBackend, IScreenHost, ScreenTarget ...), and OpenH264 as a decoder (with Cisco's binary fetched on demand).
+    No packages: an app that only shows a picture (MatDesk) takes this instead of all of Mat.Remote, which brings RDP, VNC and the
+    clients for files and databases with their packages. Mat.Remote references it, so Matgate and ThixGate see the same types.
+    The namespaces stay Matgate.Display(.Video), as in Mat.Remote.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Matgate.Display</RootNamespace>
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The engine's encoder binds OpenH264 and converts to I420 through the same internal types; the backends read the page's
+         messages with ScreenJson. -->
+    <InternalsVisibleTo Include="Mat.Remote" />
+    <InternalsVisibleTo Include="Matgate" />
+  </ItemGroup>
+
+</Project>

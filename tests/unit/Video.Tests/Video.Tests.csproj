@@ -20,16 +20,17 @@
 
   <ItemGroup>
     <Compile Include="..\..\..\Mat.Remote\Video\**\*.cs" LinkBase="Video" />
+    <Compile Include="..\..\..\Mat.Remote.Screen\Video\**\*.cs" LinkBase="Video" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The program that prints the library's layout, and what it printed for the verified versions. -->
     <None Include="abi\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <!-- A .bz2 of two blocks made with "bzip2 -1" from the bytes BZip2Tests builds: the unpacker against bzip2 itself. -->
+    <None Include="bzip2\**\*" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- OpenH264Binary (compiled from Mat.Remote/Video) unpacks Cisco's .bz2. -->
-    <PackageReference Include="SharpCompress" Version="0.48.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageReference Include="xunit.v3" Version="4.0.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />

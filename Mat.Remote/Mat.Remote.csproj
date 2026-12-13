@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The screen interfaces and the OpenH264 decoder (Mat.Remote.Screen/), which viewers such as MatDesk take on their own. -->
+    <ProjectReference Include="..\Mat.Remote.Screen\Mat.Remote.Screen.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- File connections (Files/RemoteFiles) and databases (Database/): the same clients for Matgate and ThixGate. -->
     <PackageReference Include="FluentFTP" Version="54.1.2" />
     <PackageReference Include="Microsoft.Data.SqlClient" Version="7.1.2" />

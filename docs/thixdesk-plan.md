@@ -396,6 +396,7 @@ Umgesetzt im Repo [Real-TTX/ThixDesk](https://github.com/Real-TTX/ThixDesk) (Bra
 - **Nicht geprüft:** macOS (nur der macOS-Job der CI), die CI selbst (noch nicht gestartet), die Wirkung von Maus und Taste auf einem echten Windows-Desktop (nur: der Host nimmt sie an).
   Die Links der Einladung (`/desk/quick/{code}/{os}`) laufen ins Leere, bis Schritt 6 die Datei ausliefert. `ThixDesk.exe` ist 61 MB, weil Mat.Remote seine SQL-/SSH-/SMB-Pakete mitbringt –
   ein schlankeres Projekt nur für Verträge und Bildschirm-Schnittstellen wäre ein eigener Schritt (Mat.Remote ist in ThixDesk nur für `IScreenBackend`/`IScreenHost` referenziert).
+  **Erledigt (12.12.2026):** `Mat.Remote.Screen` (Bildschirm-Schnittstellen + OpenH264-Decoder, eigener kleiner BZip2-Leser statt SharpCompress, keine Pakete); MatDesk.Core verweist nur noch darauf – MatDesk.exe (win-x64) 76,8 MB → 53,5 MB.
 
 ### Schritt 6 – QuickDesk (braucht 4; 5 für den Ende-zu-Ende-Test) – **umgesetzt, offen: Signatur und Veröffentlichung (Matgate 0.67.0, QuickDesk 0.1, 8.12.2026)**
 

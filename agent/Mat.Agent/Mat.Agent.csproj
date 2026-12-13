@@ -58,7 +58,7 @@
   <ItemGroup Condition="'$(AgentForWindows)' != 'true'">
     <Compile Remove="Screen/ScreenProbe.cs;SessionNative.cs" />
     <!-- OpenH264 as Matgate itself binds it: the software encoder of the screen on Linux. -->
-    <Compile Include="..\..\Mat.Remote\Video\OpenH264.cs" Link="Unix\Screen\OpenH264.cs" />
+    <Compile Include="..\..\Mat.Remote.Screen\Video\OpenH264.cs" Link="Unix\Screen\OpenH264.cs" />
   </ItemGroup>
 
   <ItemGroup>
