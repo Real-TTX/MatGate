@@ -399,7 +399,7 @@ public sealed partial class HtmlViews
         return $$"""
             <aside class="login-aside">
                 <div class="login-brand">
-                    <span class="login-glyph" aria-hidden="true"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M17 48 V16 H47 V48 H40 V23 H24 V48 Z" fill="currentColor"/></svg></span>
+                    <span class="login-glyph" aria-hidden="true"><img src="{{BrandMarkUri}}" alt=""></span>
                     <span class="login-word"><span>MAT</span>GATE</span>
                 </div>
                 <p class="login-tagline">{{(de ? "Deine Rechner, Dateien und Seiten – von überall, im Browser." : "Your machines, files and pages – from anywhere, in the browser.")}}</p>
@@ -19187,7 +19187,7 @@ public sealed partial class HtmlViews
             : "";
         return $$"""
             <!doctype html>
-            <html lang="{{language}}" data-theme="{{theme}}"{{viewerAttribute}} data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
+            <html lang="{{language}}" data-theme="{{theme}}" data-look="airy"{{viewerAttribute}} data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
             <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19736,17 +19736,14 @@ public sealed partial class HtmlViews
                         text-decoration: none;
                         white-space: nowrap;
                     }
-                    /* The logo at the top left had the two colours of the built-in palette hard-wired
-                       into it - whoever chose another theme or their own accents still saw green on
-                       blue. It is the most visible spot where the second accent colour appears at
-                       all. */
+                    /* The logo at the top left is the app's icon of the icon system (the tile to the edge, cut
+                       to the icon's corner of about 23 %), the same as on the home screen and in the app
+                       stores - in every palette, as every Mat app shows its own icon. */
                     .brand-mark {
                         align-items: center;
-                        background: linear-gradient(135deg, var(--accent), var(--accent-2));
-                        border-radius: var(--radius);
-                        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bg) 28%, transparent);
-                        color: var(--bg);
+                        border-radius: 23%;
                         display: inline-flex;
+                        flex: 0 0 auto;
                         height: 30px;
                         justify-content: center;
                         overflow: hidden;
@@ -19754,8 +19751,9 @@ public sealed partial class HtmlViews
                         width: 30px;
                     }
                     .brand-glyph {
-                        height: 62%;
-                        width: 62%;
+                        display: block;
+                        height: 100%;
+                        width: 100%;
                     }
                     .brand-word span { color: var(--accent); }
                     html[data-ios-standalone="1"] .brand {
@@ -22066,14 +22064,14 @@ public sealed partial class HtmlViews
                         padding: 40px 36px;
                         position: relative;
                     }
-                    /* The mark once more, large and faint, as the panel's own picture. */
+                    /* The gate of the icon once more, large and faint, as the panel's own picture. */
                     .login-aside::after {
                         background: currentColor;
                         bottom: -70px;
                         content: "";
                         height: 300px;
-                        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M17 48 V16 H47 V48 H40 V23 H24 V48 Z'/%3E%3C/svg%3E") center / contain no-repeat;
-                        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M17 48 V16 H47 V48 H40 V23 H24 V48 Z'/%3E%3C/svg%3E") center / contain no-repeat;
+                        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='56 46 144 158'%3E%3Cpath fill-rule='evenodd' d='M62 198V118A66 66 0 0 1 194 118V198Z M98 198V124A30 30 0 0 1 158 124V198Z'/%3E%3C/svg%3E") center / contain no-repeat;
+                        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='56 46 144 158'%3E%3Cpath fill-rule='evenodd' d='M62 198V118A66 66 0 0 1 194 118V198Z M98 198V124A30 30 0 0 1 158 124V198Z'/%3E%3C/svg%3E") center / contain no-repeat;
                         opacity: .08;
                         pointer-events: none;
                         position: absolute;
@@ -22081,17 +22079,16 @@ public sealed partial class HtmlViews
                         width: 300px;
                     }
                     .login-brand { align-items: center; display: inline-flex; gap: 14px; position: relative; z-index: 1; }
+                    /* The app's icon of the icon system, as on the home screen. */
                     .login-glyph {
-                        background: color-mix(in srgb, currentColor 16%, transparent);
-                        border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
-                        border-radius: 16px;
-                        color: inherit;
+                        border-radius: 23%;
+                        box-shadow: 0 6px 16px -6px rgb(0 0 0 / 45%);
                         display: inline-grid;
                         height: 56px;
-                        place-items: center;
+                        overflow: hidden;
                         width: 56px;
                     }
-                    .login-glyph svg { width: 30px; height: 30px; }
+                    .login-glyph img { display: block; height: 100%; width: 100%; }
                     .login-word { color: inherit; font-size: 23px; font-weight: 800; letter-spacing: .14em; }
                     .login-word span { opacity: .78; }
                     .login-tagline { font-size: 17px; font-weight: 600; line-height: 1.45; margin: 6px 0 0; position: relative; z-index: 1; }
@@ -27629,6 +27626,82 @@ public sealed partial class HtmlViews
                             opacity: .68;
                         }
                     }
+                    /* ==== Look airy (MatUi COLOR-12, Heute++) ====
+                       The look of every Mat app since MatUi 0.13: the page tinted with the accent, a soft glow of it
+                       behind the top left corner, cards and menus lying on their shadow instead of inside a line,
+                       fields filled instead of outlined, the main button and the logo on a shadow of the accent.
+                       Only depth and shape change - no control moves, appears or goes. The colours come from the
+                       palette (ThemeService: "Matgate" carries the airy values), so Graphit, Bernstein, a palette
+                       file and the user's own colours get the same shape in their own colours.
+                       Every rule sits in :where(), so it weighs as much as the class it changes and every state
+                       (hover, focus, active, selected) written before still wins. */
+                    :root[data-look="airy"] {
+                        --airy-canvas: radial-gradient(900px 520px at 0 0, color-mix(in srgb, var(--accent) 16%, transparent), transparent 70%);
+                        --airy-shadow-primary: inset 0 1px 0 rgb(255 255 255 / 18%), 0 1px 2px rgb(15 23 42 / 16%), 0 4px 10px -4px color-mix(in srgb, var(--accent) 55%, transparent);
+                        --airy-shadow-logo: inset 0 1px 0 rgb(255 255 255 / 22%), 0 3px 8px -2px color-mix(in srgb, var(--accent) 50%, transparent);
+                        --shadow-card: var(--shadow);
+                        --shadow-pop: var(--shadow-strong);
+                    }
+                    :root[data-look="airy"][data-theme="dark"] {
+                        --airy-canvas: radial-gradient(900px 520px at 0 0, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
+                        --airy-shadow-primary: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(0 0 0 / 50%);
+                        --airy-shadow-logo: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(0 0 0 / 50%);
+                    }
+                    @media (prefers-color-scheme: dark) {
+                        :root[data-look="airy"]:not([data-theme="light"]):not([data-theme="dark"]) {
+                            --airy-canvas: radial-gradient(900px 520px at 0 0, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%);
+                            --airy-shadow-primary: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(0 0 0 / 50%);
+                            --airy-shadow-logo: inset 0 1px 0 rgb(255 255 255 / 22%), 0 1px 2px rgb(0 0 0 / 50%);
+                        }
+                    }
+                    /* The chrome (header, server manager, tab row, status bar) lies on the page itself, without a
+                       surface or a line of its own; the shell's root carries the page colour for the letterbox. */
+                    html[data-look="airy"][data-shell-layout="1"] { background: var(--bg); }
+                    :where(html[data-look="airy"]) :is(body[data-shell-layout="1"], header, .server-manager, .session-statusbar, .shell-page-row) { background-color: var(--bg); }
+                    :where(html[data-look="airy"]) header { border-bottom-color: transparent; }
+                    :where(html[data-look="airy"]) .server-manager { border-right-color: transparent; }
+                    :where(html[data-look="airy"]) .session-statusbar { border-top-color: transparent; }
+                    /* The glow, fixed so that the header shows the same part of it as the page behind. A phone and an
+                       installed app put the status bar right above the header in the one colour of theme-color:
+                       no glow there, so bar and page meet without a seam. Never behind a remote screen. */
+                    @media (min-width: 901px) and (not (display-mode: standalone)) {
+                        :where(html[data-look="airy"]:not([data-viewer])) :is(body, header) { background-image: var(--airy-canvas); background-attachment: fixed; }
+                        :where(html[data-look="airy"]:not([data-viewer])) .server-manager { background-color: transparent; }
+                    }
+                    /* Fewer lines: cards, panels and tiles lie on their shadow. */
+                    :where(html[data-look="airy"]) :is(.panel, .card, .auth-panel, .set-card, .acc-card, .about-card, .connection-choice, .home2-proto-chip, .tool-summary, .home2-new-folder, .set-savebar) {
+                        border-color: transparent;
+                        box-shadow: var(--shadow);
+                    }
+                    :where(html[data-look="airy"]) :is(.panel, .card, .auth-panel, .set-card, .acc-card, .about-card) { border-radius: max(var(--radius-lg, 12px), 12px); }
+                    /* Fields filled instead of outlined; the focus ring stays. */
+                    /* The fill weighs nothing, so a field drawn by its wrapper (a search pill) keeps its own; the
+                       line goes as strongly as the base rule of fields put it there. */
+                    :where(html[data-look="airy"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]), select, textarea)) {
+                        background-color: var(--surface-3);
+                        color: var(--text);
+                    }
+                    :where(html[data-look="airy"]) input:not([type="checkbox"]):not([type="radio"]),
+                    :where(html[data-look="airy"]) :is(select, textarea) { border-color: transparent; }
+                    :where(html[data-look="airy"]) .home2-search { border-color: transparent; box-shadow: var(--shadow); }
+                    /* Buttons: plain ones on a hairline shadow, the main one on a shadow of the accent. */
+                    :where(html[data-look="airy"]) :is(.button, button):where(:not(.primary, .danger)) { border-color: color-mix(in srgb, var(--text) 10%, transparent); }
+                    :where(html[data-look="airy"]) .primary { box-shadow: var(--airy-shadow-primary); }
+                    :where(html[data-look="airy"]) .brand-mark { box-shadow: var(--airy-shadow-logo); }
+                    :where(html[data-look="airy"]) :is(.menu-panel, .hm-panel) { border-color: transparent; box-shadow: var(--shadow-strong); }
+                    :where(html[data-look="airy"]) h1 { letter-spacing: -.02em; }
+                    /* The sign-in card: on its shadow, the brand half in shades of the accent (the icon's own way of
+                       colouring: one hue), the fields filled. */
+                    :where(html[data-look="airy"]) .login-card { border-color: transparent; }
+                    :where(html[data-look="airy"]) .login-aside { background: linear-gradient(150deg, var(--accent), color-mix(in oklab, var(--accent) 62%, var(--accent-2))); }
+                    :where(html[data-look="airy"]) .login-input-wrap input:not([type="checkbox"]):not([type="radio"]) {
+                        background: var(--surface-3);
+                        border-color: transparent;
+                    }
+                    :where(html[data-look="airy"]) .login-input-wrap input:not([type="checkbox"]):not([type="radio"]):focus {
+                        background: var(--surface);
+                        border-color: var(--accent);
+                    }
                 </style>
             </head>
             <body data-shell-layout="{{(shellLayout ? "1" : "0")}}">
@@ -29897,7 +29970,8 @@ public sealed partial class HtmlViews
         var values = themes is not null && palette is not null
             ? themes.Values(palette, dark)
             : ThemeService.FallbackValues(dark);
-        return values.GetValueOrDefault("surface", dark ? "#171d1a" : "#ffffff");
+        // The look airy puts the header on the page colour, so the system bar takes that.
+        return values.GetValueOrDefault("bg", dark ? "#101616" : "#e2e9e9");
     }
 
     private static string ThemeCss(
@@ -30082,7 +30156,7 @@ public sealed partial class HtmlViews
             de
                 ? "Die Farbe der Knöpfe und Hervorhebungen. Matgate hält sie lesbar: der Farbton bleibt, die Helligkeit wird angepasst, wenn die Schrift darauf sonst verschwindet."
                 : "The colour of buttons and highlights. Matgate keeps it readable: the hue stays, the lightness is adjusted when the label on it would otherwise vanish.",
-            "accentOwn", "accentColor", user.AccentColor, values.GetValueOrDefault("accent", "#176b5b"), AccentPresets())
+            "accentOwn", "accentColor", user.AccentColor, values.GetValueOrDefault("accent", "#08714f"), AccentPresets())
             + ColourGroup(
                 de ? "Zweite Akzentfarbe" : "Second accent colour",
                 de
@@ -30094,7 +30168,7 @@ public sealed partial class HtmlViews
                 de
                     ? "Der Grund, auf dem alles liegt. Aus ihm leitet Matgate die Flächen darüber ab - Felder, Linien, Schrift -, damit eine frei gewählte Farbe nicht die Lesbarkeit mitnimmt."
                     : "The ground everything sits on. Matgate derives the surfaces above it - panels, lines, text - so a freely chosen colour does not take readability with it.",
-                "backgroundOwn", "backgroundColor", user.BackgroundColor, values.GetValueOrDefault("bg", "#f4f6f4"), BackgroundPresets());
+                "backgroundOwn", "backgroundColor", user.BackgroundColor, values.GetValueOrDefault("bg", "#e2e9e9"), BackgroundPresets());
 
         return groups + ColourSheet(de);
     }
@@ -30136,8 +30210,8 @@ public sealed partial class HtmlViews
     {
         string[] colours =
         [
-            "#ffffff", "#f4f6f4", "#f3f4f6", "#faf6f0", "#eef2f7",
-            "#0f1412", "#111317", "#15110d", "#0d1420", "#1b1b1f",
+            "#ffffff", "#e2e9e9", "#f3f4f6", "#faf6f0", "#eef2f7",
+            "#101616", "#111317", "#15110d", "#0d1420", "#1b1b1f",
         ];
 
         return string.Join("", colours.Select(colour => $$"""
@@ -30318,7 +30392,7 @@ public sealed partial class HtmlViews
     {
         string[] colours =
         [
-            "#176b5b", "#15609e", "#4a51c4", "#7a3fb5", "#a8307c",
+            "#08714f", "#15609e", "#4a51c4", "#7a3fb5", "#a8307c",
             "#b22a28", "#9a4f16", "#8a6410", "#1a7a4e", "#15707c",
         ];
 
@@ -30333,11 +30407,11 @@ public sealed partial class HtmlViews
         var themes = context.RequestServices.GetService<ThemeService>();
         if (themes is null)
         {
-            return "#176b5b";
+            return "#08714f";
         }
 
         var palette = themes.Resolve(user.PreferredThemeName);
-        return themes.Values(palette, dark: false).GetValueOrDefault("accent", "#176b5b");
+        return themes.Values(palette, dark: false).GetValueOrDefault("accent", "#08714f");
     }
 
     private static string ThemeOptions(HttpContext context, string selectedTheme)
@@ -30536,11 +30610,24 @@ public sealed partial class HtmlViews
         return $"""<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{path}</svg>""";
     }
 
+    // The logo is the app's icon of the icon system (Matthix.Apps docs/ICONS.md, render.mjs MatGate: the tile to the edge, Assets/icons/brand-mark.svg),
+    // as a data address: an <img> keeps the ids of its gradients to itself, and the page needs no request for it.
+    internal static readonly string BrandMarkUri = "data:image/svg+xml;base64," + Convert.ToBase64String(ReadAsset("icons/brand-mark.svg"));
+
+    private static byte[] ReadAsset(string name)
+    {
+        using var stream = typeof(HtmlViews).Assembly.GetManifestResourceStream(name)
+            ?? throw new InvalidOperationException("Embedded asset missing: " + name);
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
+    }
+
     private static string Logo()
     {
-        return """
+        return $$"""
             <span class="brand-mark" aria-hidden="true">
-                <svg class="brand-glyph" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M17 48 V16 H47 V48 H40 V23 H24 V48 Z" fill="currentColor"/></svg>
+                <img class="brand-glyph" src="{{BrandMarkUri}}" alt="">
             </span>
             <span class="brand-word"><span>MAT</span>GATE</span>
             """;

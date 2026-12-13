@@ -55,8 +55,8 @@ public static partial class EndpointMapping
           "display": "fullscreen",
           "display_override": ["fullscreen", "standalone", "minimal-ui"],
           "orientation": "any",
-          "theme_color": "#171d1a",
-          "background_color": "#171d1a",
+          "theme_color": "#101616",
+          "background_color": "#101616",
           "icons": [
             {
               "src": "/icon-192.png",
@@ -101,14 +101,14 @@ public static partial class EndpointMapping
         <title>Matgate</title>
         <style>
           :root {
-            --bg: #f4f6f4; --panel: #ffffff; --text: #1f2725; --muted: #5d6763;
-            --line: #dce2de; --accent: #176b5b; --accent-2: #2b5876;
+            --bg: #e2e9e9; --panel: #ffffff; --text: #1b2321; --muted: #5a6461;
+            --line: #e1e5e8; --accent: #08714f; --accent-2: #2b5876;
             --shadow: 0 10px 24px rgb(31 39 37 / 10%);
           }
           @media (prefers-color-scheme: dark) {
             :root {
-              --bg: #0f1412; --panel: #161c19; --text: #edf2ef; --muted: #a0aca6;
-              --line: #2f3d37; --accent: #5bc2a8; --accent-2: #8cb8e0;
+              --bg: #101616; --panel: #1a1b20; --text: #edf2ef; --muted: #a3aca8;
+              --line: #2a2c32; --accent: #4fc596; --accent-2: #8cb8e0;
               --shadow: 0 12px 28px rgb(0 0 0 / 42%);
             }
           }
@@ -124,8 +124,9 @@ public static partial class EndpointMapping
           }
           .brand { align-items: center; display: inline-flex; gap: 9px; margin-bottom: 26px; }
           .brand-mark {
-            align-items: center; background: var(--accent); border-radius: 8px; color: var(--panel);
-            display: inline-flex; height: 28px; justify-content: center; width: 28px;
+            border-radius: 23%; display: inline-flex; height: 28px; overflow: hidden; width: 28px;
+          }
+          .brand-mark img { display: block; height: 100%; width: 100%;
           }
           .brand-word { font-size: 15px; font-weight: 700; letter-spacing: .14em; }
           .brand-word span { color: var(--accent); }
@@ -163,7 +164,7 @@ public static partial class EndpointMapping
         <main class="card">
           <span class="brand">
             <span class="brand-mark" aria-hidden="true">
-              <svg width="17" height="17" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><path d="M17 48 V16 H47 V48 H40 V23 H24 V48 Z" fill="currentColor"/></svg>
+              <img src="{BRANDMARK}" width="28" height="28" alt="">
             </span>
             <span class="brand-word"><span>MAT</span>GATE</span>
           </span>
@@ -310,6 +311,8 @@ public static partial class EndpointMapping
     private static readonly byte[] PwaIcon512 = ReadIcon("icon-512.png");
     private static readonly byte[] PwaMaskable512 = ReadIcon("maskable-512.png");
     private static readonly byte[] PwaAppleTouch180 = ReadIcon("apple-touch-icon.png");
+    // 16, 32 and 48 px from the same render (before, /favicon.ico answered with the SVG).
+    private static readonly byte[] FaviconIco = ReadIcon("favicon.ico");
 
     private static byte[] ReadIcon(string file)
     {
@@ -340,7 +343,7 @@ public static partial class EndpointMapping
         // "app" and "version" let ThixGate recognise a Matgate when an account is added (docs/thixgate-plan.md).
         app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "matgate", version = HtmlViews.ApplicationVersion() }));
         app.MapMethods("/favicon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
-        app.MapMethods("/favicon.ico", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
+        app.MapMethods("/favicon.ico", new[] { "GET", "HEAD" }, () => Results.File(FaviconIco, "image/x-icon"));
         app.MapMethods("/pwa-icon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
         app.MapMethods("/icon-180.png", new[] { "GET", "HEAD" }, () => Results.File(PwaAppleTouch180, "image/png"));
         app.MapMethods("/icon-192.png", new[] { "GET", "HEAD" }, () => Results.File(PwaIcon192, "image/png"));
@@ -364,7 +367,7 @@ public static partial class EndpointMapping
         app.MapMethods("/offline", new[] { "GET", "HEAD" }, (HttpContext context) =>
         {
             context.Response.Headers.CacheControl = "public, max-age=300";
-            return Results.Content(OfflinePageHtml, "text/html; charset=utf-8");
+            return Results.Content(OfflinePageHtml.Replace("{BRANDMARK}", HtmlViews.BrandMarkUri), "text/html; charset=utf-8");
         });
         app.MapGet("/api/ping", () => Results.Ok(new { serverTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() }))
             .RequireAuthorization();
