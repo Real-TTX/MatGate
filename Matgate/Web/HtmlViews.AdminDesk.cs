@@ -31,6 +31,24 @@ public sealed partial class HtmlViews
             _ => null,
         };
 
+        // Step 14 B: why a USB device ended (DeskUsbReasons; said once, in the line of the device - the column's own reason is for sessions only).
+        string? UsbReason(string? reason) => reason switch
+        {
+            null or "" => null,
+            "viewer" => de ? "vom Supporter" : "by the supporter",
+            "customer" => de ? "am Rechner" : "at the machine",
+            "unplugged" => de ? "abgezogen" : "unplugged",
+            "ended" => de ? "Sitzungsende" : "session ended",
+            "error" => de ? "Fehler" : "error",
+            "timeout" => de ? "keine Antwort" : "no answer",
+            "view_only" => de ? "Nur ansehen" : "view only",
+            "off" => de ? "ausgeschaltet" : "switched off",
+            "class" => de ? "Eingabegerät/Hub gesperrt" : "input device/hub blocked",
+            "iso" => de ? "isochron gesperrt" : "isochronous, blocked",
+            "bad_offer" => de ? "Deskriptor ungültig" : "bad descriptor",
+            _ => reason,
+        };
+
         string ModeName(string mode) => mode switch
         {
             DeskModes.View => de ? "Nur ansehen" : "View only",
@@ -56,6 +74,9 @@ public sealed partial class HtmlViews
             "Desk permanent access installed" => de ? "Dauerhafter Zugriff eingerichtet" : "Permanent access set up",
             "Desk permanent access failed" => de ? "Dauerhafter Zugriff fehlgeschlagen (" + entry.Outcome + ")" : "Permanent access failed (" + entry.Outcome + ")",
             "Desk permanent access refused" => de ? "Dauerhaftes Angebot nicht weitergegeben (" + entry.Outcome + ")" : "Permanent offer not passed on (" + entry.Outcome + ")",
+            // Step 14 B: a USB device of the supporter (Origin: name, VID:PID, id and - when detached - the bytes; EndReason: why it was detached).
+            "Desk USB attached" => (de ? "USB angeschlossen: " : "USB attached: ") + entry.Origin,
+            "Desk USB detached" => (de ? "USB getrennt: " : "USB detached: ") + entry.Origin + (UsbReason(entry.EndReason) is { } why ? " (" + why + ")" : ""),
             _ => null,
         };
 
@@ -89,6 +110,10 @@ public sealed partial class HtmlViews
                         <legend>{{(de ? "Anonyme Verbindungen" : "Anonymous connections")}}</legend>
                         <label class="check"><input type="checkbox" name="anonymousConnections" value="on"{{Checked(desk.Settings.AnonymousConnections)}} data-desk-anonymous> <span>{{(de ? "Anonyme Verbindungen" : "Anonymous connections")}} <span class="muted">– {{(de ? "wer kein Konto hat, darf sich mit ID und Kennwort mit einem QuickDesk-Rechner verbinden – nie mit einem Gerät, immer mit Nachfrage am Rechner, der „ANONYME VERBINDUNG“ zeigt, und höchstens 15 Minuten je Verbindung" : "a viewer without an account may connect to a QuickDesk machine with its ID and password - never to a device, always with the question at the machine, which shows \"ANONYMOUS CONNECTION\", and at most 15 minutes per connection")}}</span></span></label>
                     </fieldset>
+                    <fieldset class="settings-group">
+                        <legend>{{(de ? "USB-Weiterleitung" : "USB redirection")}}</legend>
+                        <label class="check"><input type="checkbox" name="usb" value="on"{{Checked(desk.Settings.Usb)}} data-desk-usb> <span>{{(de ? "USB-Weiterleitung" : "USB redirection")}} <span class="muted">– {{(de ? "ein Supporter darf in einer gesteuerten Sitzung USB-Geräte seines PCs am fernen Rechner anschließen – nie bei „Nur ansehen“ oder anonym, immer mit Zustimmung am Rechner je Gerät" : "a supporter may attach USB devices of their PC to the remote machine in a controlled session - never when only watching or anonymous, always with consent at the machine for each device")}}</span></span></label>
+                    </fieldset>
                     <div class="bf-fields">
                         <label class="bf-field"><span>{{(de ? "Anzeigename" : "Display name")}}</span><input type="text" name="displayName" value="{{A(desk.Settings.DisplayName)}}" maxlength="60" placeholder="MatGate" autocomplete="off"><small class="muted">{{(de ? "So nennen die Apps diesen Server, und so sieht ihn die Person am Rechner („… möchte zugreifen“)." : "What the apps call this server, and what the person at the machine sees (\"... wants to access\").")}}</small></label>
                     </div>
@@ -104,7 +129,7 @@ public sealed partial class HtmlViews
                 <td>{{E(entry.HostName)}} <span class="muted">{{E(DeskApi.FormatId(entry.DeskId))}}</span></td>
                 <td><span class="badge">{{E(entry.HostKind == "device" ? (de ? "Gerät" : "Device") : "QuickDesk")}}</span></td>
                 <td>{{E(ModeOf(entry))}}</td>
-                <td>{{E(DeviceEvent(entry) ?? Outcome(entry.Outcome))}}{{(EndReason(entry.EndReason) is { } why ? " <span class=\"muted\">(" + E(why) + ")</span>" : "")}}</td>
+                <td>{{E(DeviceEvent(entry) ?? Outcome(entry.Outcome))}}{{(!entry.Kind.StartsWith("Desk USB", StringComparison.Ordinal) && EndReason(entry.EndReason) is { } why ? " <span class=\"muted\">(" + E(why) + ")</span>" : "")}}</td>
             </tr>
             """));
         var headers = $$"""<th data-sortable>{{(de ? "Zeit" : "Time")}}</th><th data-sortable>{{(de ? "Wer" : "Who")}}</th><th data-sortable>{{(de ? "Rechner" : "Machine")}}</th><th data-sortable>{{(de ? "Art" : "Kind")}}</th><th data-sortable>{{(de ? "Modus" : "Mode")}}</th><th data-sortable>{{(de ? "Ergebnis" : "Result")}}</th>""";

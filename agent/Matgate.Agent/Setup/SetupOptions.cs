@@ -77,6 +77,9 @@ public sealed class SetupOptions
     // --replace: the person at the PC knows that a device of somebody else that is set up here is replaced by this one (QuickDesk's dialog said so, ThixDesk asked). Without it the setup refuses (exit 9).
     public bool ReplaceDesk { get; set; }
 
+    // Step 14 B, --usb with --desk: the device takes the USB devices of a viewer in control (AgentConfig.UsbAllowed), and the setup installs the USB/IP driver (usbip-win2) now. Off: no USB.
+    public bool Usb { get; set; }
+
     // The name MatGate shows. Null: whatever is there stays.
     public string? Name { get; set; }
 

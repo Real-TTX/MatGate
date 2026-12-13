@@ -103,6 +103,12 @@ internal sealed class ViewerOverlay
 
         var text = Describe(status.Viewer, status.Controls);
         var detail = DescribeOrigin(status.Supporter, status.ServerName);
+        if (status.Usb is { Length: > 0 } usb)
+        {
+            // Step 14 B: the USB devices of the viewer that are attached, under who looks.
+            detail = detail is null ? usb : detail + " · " + usb;
+        }
+
         var captured = Captured(status);
         if (IsShown && (!IsComplete || OverlayLayout.Fingerprint(ScreensOf(ScreensNow()), captured) != _fingerprint))
         {

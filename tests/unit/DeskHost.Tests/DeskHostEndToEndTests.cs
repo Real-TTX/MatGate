@@ -288,7 +288,7 @@ public sealed partial class DeskHostEndToEndTests : IAsyncLifetime
         await viewer.SendAsync(DeskOps.Password, new JsonObject { ["password"] = "Abc234" });
         await Until(() => running.Questions.Asked.Count == 1);
         var question = running.Questions.Asked.Single();
-        Assert.Equal(("Anna Meier", "Matgate", false), (question.Viewer, question.Server, question.Invited));
+        Assert.Equal(("Anna Meier", "MatGate", false), (question.Viewer, question.Server, question.Invited));
         Assert.Equal("Anna Meier", host.Viewer);
 
         running.Questions.Answer.SetResult(true);
@@ -752,7 +752,7 @@ public sealed partial class DeskHostEndToEndTests : IAsyncLifetime
         var viewer = await OpenViewerAsync(id);
         await viewer.SendAsync(DeskOps.Hello);
         await Until(() => output.Text.Contains("Allow? [y/N]"));
-        Assert.Contains("Anna Meier from Matgate wants to control this PC (with the invitation of this program)", output.Text);
+        Assert.Contains("Anna Meier from MatGate wants to control this PC (with the invitation of this program)", output.Text);
 
         input.Type("y");
         await viewer.ExpectAsync(DeskOps.Accepted);

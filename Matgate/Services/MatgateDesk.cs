@@ -81,6 +81,12 @@ public static class MatgateDesk
                 context.RequestServices.GetRequiredService<JsonDataStore>(),
                 context.RequestServices.GetRequiredService<AgentClientPool>(),
                 context.RequestServices.GetRequiredService<ILoggerFactory>());
+            // Step 14 A: the saved computers may also be read and changed by a page of MatGate with the person's sign-in cookie (the browser viewer's "Für diesen Computer merken").
+            options.BrowserPerson = async context =>
+                Guid.TryParse(context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
+                && await context.RequestServices.GetRequiredService<JsonDataStore>().FindUserByIdAsync(id, context.RequestAborted) is { IsEnabled: true } user
+                    ? MatgateDeskDirectory.PersonOf(user)
+                    : null;
         });
     }
 }

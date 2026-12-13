@@ -104,6 +104,13 @@ public static class AgentScreenPage
             .auth .bad { color: #f0a92b; margin: 0; }
             .auth .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
             .auth button.primary { background: #2f6b50; border-color: #4f8a6c; }
+            /* Step 14 B: the viewer's USB devices attached at the PC (only shown - a browser cannot pass a device on), and what became of one, for a moment. */
+            button.usb-chip { background: rgba(59, 130, 246, .14); border-color: #3b82f6; border-radius: 999px; color: #a8c8fb; flex: 0 1 auto; font-size: 12px; font-weight: 600; max-width: 260px; overflow: hidden; padding: 2px 10px; text-overflow: ellipsis; white-space: nowrap; }
+            .usb-toast { background: #18211d; border: 1px solid #33413a; border-left: 3px solid #3b82f6; border-radius: 10px; bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5); left: 16px; max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; pointer-events: none; position: absolute; z-index: 5; }
+            .usb-toast.bad { border-left-color: #f0a92b; }
+            /* Step 14 A: full screen was wished for this computer, but a browser goes there only after a click on the page. */
+            .fs-hint { align-items: center; background: rgba(16, 22, 19, .94); border: 1px solid #4f8a6c; border-radius: 999px; display: flex; gap: 6px; left: 50%; padding: 4px 6px 4px 14px; position: absolute; top: 12px; transform: translateX(-50%); z-index: 5; }
+            .fs-hint button { border-radius: 999px; }
             .hidden { display: none !important; }
             /* Inside MatGate's shell the session toolbar steers the page, as for an RDP session. */
             body.embedded .bar { display: none !important; }
@@ -157,12 +164,14 @@ public static class AgentScreenPage
             <span id="desk-mode" class="desk-mode hidden" role="status" data-mode=""></span>
             <button id="desk-request" type="button" class="desk-request hidden"></button>
             <button id="desk-permanent" type="button" class="desk-permanent hidden"></button>
+            <button id="usb" type="button" class="usb-chip hidden"></button>
             <span id="status" class="status"></span>
             <span id="stats" class="stats wide"></span>
             <select id="monitor" class="hidden"></select>
             <button id="monitor-next" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="12" height="9" rx="1.5"/><path d="M6 18h4M8 14v4M17 8l4 4-4 4M14 12h7"/></svg></button>
             <select id="resolution" class="wide"></select>
             <select id="quality" class="wide"></select>
+            <button id="remember" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/><path d="m9 9 2 2 4-4"/></svg></button>
             <button id="windows-button" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg></button>
             <button id="clip-files" type="button" class="icon clip-files hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span></span></button>
             <button id="cad" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
@@ -176,6 +185,8 @@ public static class AgentScreenPage
             <div id="frame"><canvas id="screen" width="16" height="9"></canvas><img id="pointer" class="hidden" alt=""></div>
             <div id="notice" class="notice"><p id="notice-text"></p><div class="notice-actions"><button id="notice-action" type="button" class="hidden"></button><button id="notice-action-2" type="button" class="hidden secondary"></button></div></div>
             <div id="toast" class="toast hidden"></div>
+            <div id="usb-toast" class="usb-toast hidden" role="status"></div>
+            <div id="fs-hint" class="fs-hint hidden"><span id="fs-hint-text"></span><button id="fs-hint-go" type="button"></button><button id="fs-hint-close" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
             <div id="desk-paused" class="desk-paused hidden" role="status"></div>
             <div id="self-view" class="self-view hidden" role="status"><span id="self-view-text"></span><button id="self-control" type="button"></button></div>
             <div id="perf" class="perf hidden" aria-hidden="true"><div class="perf-text"></div><canvas class="perf-graph"></canvas><div class="perf-legend"></div></div>
@@ -230,6 +241,8 @@ public static class AgentScreenPage
             const toast = $('toast');
             const coarse = matchMedia('(pointer: coarse)').matches;
             const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
+            // What a page around this one left here before this script ran (step 14: window.__screen = { settings, onRememberSettings }) is taken over at the end.
+            const earlyScreen = window.__screen && typeof window.__screen === 'object' ? window.__screen : {};
             window.__screen = { debug: [], frames: 0, audio: 0, clipboard: [], downloads: [] };
             // Inside MatGate's shell (a page tab): no bar here, the session toolbar there steers this page.
             const embedded = (() => {
@@ -336,6 +349,8 @@ public static class AgentScreenPage
             let session = '';
             let sessionOver = false;
             let ended = false;
+            // screen.ready came on the socket that is open now: from then on a screen.config reaches the machine.
+            let screenReady = false;
             let retry = 0;
             let retryTimer = 0;
             // Files picked while the connection was away (on a phone the file picker puts the page in the
@@ -841,7 +856,13 @@ public static class AgentScreenPage
             monitorSelect.title = text.monitor;
             monitorNext.title = say('monitorNext', 'Nächster Bildschirm (Strg+Alt+Umschalt+→)', 'Next monitor (Ctrl+Alt+Shift+→)');
             monitorNext.setAttribute('aria-label', monitorNext.title);
+            // Step 14 A: the monitor the settings of this computer name (applySettings) counts as chosen, instead of the one this browser kept; one the person picks in this page wins
+            // over both. The stored choice is what is left.
+            let settingsMonitor = null;
+            let personMonitor = null;
+            const chosenMonitor = () => personMonitor !== null ? String(personMonitor) : settingsMonitor !== null ? String(settingsMonitor) : localStorage.getItem(monitorKey);
             const chooseMonitor = value => {
+                personMonitor = Number(value);
                 localStorage.setItem(monitorKey, String(value));
                 monitorSelect.value = String(value);
                 send('screen.config', { monitor: Number(value) });
@@ -927,7 +948,7 @@ public static class AgentScreenPage
             // Not chosen by the person: another monitor than the one this window is on, where there is one - looked at whenever the machine says which monitor it shows or
             // which there are (screen.self may come before screen.ready, when the list is not known yet). True when another one was asked for.
             const selfAway = current => {
-                if (!selfSeen || localStorage.getItem(monitorKey) !== null || selfViewer < 0 || selfViewer !== current || monitorList.length < 2) {
+                if (!selfSeen || chosenMonitor() !== null || selfViewer < 0 || selfViewer !== current || monitorList.length < 2) {
                     return false;
                 }
                 const others = monitorList.filter(item => item.index !== selfViewer);
@@ -1079,6 +1100,7 @@ public static class AgentScreenPage
                 hideAuth();
                 ended = false;
                 shown = false;
+                screenReady = false;
                 resetVideo();
                 pending = [];
                 showNotice(text.connecting);
@@ -1128,9 +1150,9 @@ public static class AgentScreenPage
                     ...(kind === 'display' ? { viewWidth: String(sentView.viewWidth), viewHeight: String(sentView.viewHeight) } : {}),
                 });
                 // A monitor only when the person chose one; otherwise the machine shows its primary monitor.
-                const chosenMonitor = localStorage.getItem(monitorKey);
-                if (chosenMonitor !== null && /^[0-9]+$/.test(chosenMonitor)) {
-                    query.set('monitor', chosenMonitor);
+                const chosen = chosenMonitor();
+                if (chosen !== null && /^[0-9]+$/.test(chosen)) {
+                    query.set('monitor', chosen);
                 }
                 else if (selfTarget !== null) {
                     // The viewer sits at this PC: the monitor shown instead of its own, again.
@@ -1161,6 +1183,8 @@ public static class AgentScreenPage
                     setInputPaused(false);
                     showPermanent();
                     stopSound(false);
+                    // The host detaches every USB device when its session goes (step 14 B).
+                    usbGone();
                     if (ended) {
                         return;
                     }
@@ -1317,7 +1341,7 @@ public static class AgentScreenPage
                 }
                 // The offer is over for good (no, no answer, done, failed, refused): another may be made; it is still on its way while it is asked, granted or registered.
                 permanentBusy = state === 'asked' || state === 'granted' || state === 'registered';
-                setInputPaused(permanentBusy);
+                setInputPaused(permanentBusy || usbQuestionOpen());
                 showPermanent();
                 window.__screen.permanent = { state, reason, deskId: data.deskId || '' };
                 if (message) {
@@ -1382,7 +1406,7 @@ public static class AgentScreenPage
                             markTitle();
                             send('screen.config', { selfMark });
                         }
-                        if (localStorage.getItem(monitorKey) === null && !selfAway(data.monitor)) {
+                        if (chosenMonitor() === null && !selfAway(data.monitor)) {
                             // Nothing chosen: the monitor shown instead of the viewer's own, or the primary one (an older machine or server may have opened the first a graphics card lists).
                             const wanted = (selfTarget !== null && monitorList.find(item => item.index === selfTarget)) || monitorList.find(item => item.primary);
                             if (wanted && wanted.index !== data.monitor) {
@@ -1390,6 +1414,9 @@ public static class AgentScreenPage
                                 send('screen.config', { monitor: wanted.index });
                             }
                         }
+                        screenReady = true;
+                        // Settings of this computer that came after the socket's address was made: said now, as the person's choice.
+                        sendLateSettings(data.monitor);
                         if (soundWanted && soundUnlocked) {
                             startSound();
                         }
@@ -1577,6 +1604,23 @@ public static class AgentScreenPage
                     }
                     case 'screen.debug':
                         window.__screen.debug.push(data.text);
+                        break;
+                    // Step 14 B: what became of a USB device of the viewer. A browser offers none itself (only the desktop app can pass one on), it shows what the host says.
+                    case 'screen.usb.state':
+                        onUsbState(data);
+                        break;
+                    case 'screen.usb.data':
+                    case 'screen.usb.ack':
+                        // The bytes of a device belong to the desktop app's USB/IP bridge; nothing for a browser.
+                        break;
+                    case 'screen.usb.detach':
+                        onUsbState({ ...data, state: 'detached' });
+                        break;
+                    case 'screen.desk.features':
+                        // What the host allows in this session (DeskSessionFeatures); for USB only said, never acted on here.
+                        window.__screen.deskFeatures = data;
+                        usbFeature = { usb: !!data.usb, reason: typeof data.usbReason === 'string' ? data.usbReason : '' };
+                        paintUsb();
                         break;
                 }
             };
@@ -3879,6 +3923,301 @@ public static class AgentScreenPage
                 },
             };
             notifyShell();
+
+            // ---- step 14 A: the settings of this computer (docs/thixdesk-plan.md, "Kern Browser-Seite") ---------------
+            // A page around this one (MatDesk) hands over the computer's DeskConnectionSettings (camelCase: mode, monitor, resolution, quality, picture, clipboard, sound,
+            // files, fullScreen, usb), in one of three ways: a <script type="application/json" id="desk-settings"> in the page (rendered by the server, read once before the socket
+            // opens), window.__screen = { settings } set before this script runs, or window.__screen.applySettings(settings) at any time. They count instead of what this browser
+            // kept for the computer (localStorage) and are not written there: monitor and resolution as the person's choice (fitUser), quality, sound, full screen. Mode,
+            // picture and the exchange switches are the embedding page's (the socket address, the handshake) and only kept. A field left out keeps what is there.
+            const qualityFromSettings = { auto: 'auto', high: 'auto', balanced: 'medium', low: 'low' };
+            const qualityToSettings = { auto: 'auto', medium: 'balanced', low: 'low', fast: 'low' };
+            // As DeskConnectionSettings.IsResolution.
+            const isResolution = value => {
+                const size = /^(\d{3,5})x(\d{3,5})$/.exec(value);
+                return value === 'native' || value === 'auto' || (!!size && +size[1] >= 320 && +size[1] <= 16384 && +size[2] >= 200 && +size[2] <= 16384);
+            };
+            let appliedSettings = null;
+            // Settings that came after the socket's address was made: said with screen.config once the machine is ready.
+            let lateSettings = null;
+            const fsHint = $('fs-hint');
+            $('fs-hint-text').textContent = say('fullscreenHint', 'Diese Verbindung öffnet im Vollbild.', 'This connection opens in full screen.');
+            $('fs-hint-go').textContent = say('fullscreenStart', 'Vollbild', 'Full screen');
+            $('fs-hint-close').title = text.close || say('close', 'Schließen', 'Close');
+            $('fs-hint-go').addEventListener('click', () => {
+                fsHint.classList.add('hidden');
+                if (!document.fullscreenElement) {
+                    fullscreenButton.click();
+                }
+            });
+            $('fs-hint-close').addEventListener('click', () => fsHint.classList.add('hidden'));
+            document.addEventListener('fullscreenchange', () => document.fullscreenElement && fsHint.classList.add('hidden'));
+            // A browser goes into full screen only after a click or key on the page: tried, and where it says no, a button that does it with the next click.
+            const startFullscreen = async () => {
+                if (document.fullscreenElement || !document.fullscreenEnabled) {
+                    return;
+                }
+                try {
+                    await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+                    window.__screen.fullscreenHint = false;
+                }
+                catch {
+                    fsHint.classList.remove('hidden');
+                    window.__screen.fullscreenHint = true;
+                }
+            };
+            const applySettings = settings => {
+                if (!settings || typeof settings !== 'object' || Array.isArray(settings)) {
+                    return false;
+                }
+                const shownMonitor = Number(monitorSelect.value);
+                appliedSettings = { ...(appliedSettings || {}), ...settings };
+                window.__screen.settings = appliedSettings;
+                const late = {};
+                if (Number.isInteger(settings.monitor) && settings.monitor >= 0) {
+                    settingsMonitor = settings.monitor;
+                    personMonitor = null;
+                    if (monitorList.some(item => item.index === settings.monitor)) {
+                        monitorSelect.value = String(settings.monitor);
+                    }
+                    late.monitor = settings.monitor;
+                }
+                if (typeof settings.resolution === 'string' && isResolution(settings.resolution)) {
+                    resolution = settings.resolution;
+                    if (![...resolutionSelect.options].some(option => option.value === resolution)) {
+                        resolutionSelect.add(new Option(resolution.replace('x', ' × '), resolution));
+                    }
+                    resolutionSelect.value = resolution;
+                    late.resolution = resolution;
+                }
+                const wantedQuality = typeof settings.quality === 'string' ? qualityFromSettings[settings.quality] : undefined;
+                if (wantedQuality && qualityOffered(wantedQuality)) {
+                    qualitySelect.value = wantedQuality;
+                    followSound();
+                    late.quality = wantedQuality;
+                }
+                if (typeof settings.sound === 'boolean' && settings.sound !== soundWanted) {
+                    soundWanted = settings.sound;
+                    if (!soundWanted && audioContext) {
+                        stopSound(true);
+                    }
+                    else if (soundWanted && soundUnlocked) {
+                        startSound();
+                    }
+                    paintSound();
+                }
+                if (settings.fullScreen === true) {
+                    startFullscreen();
+                }
+                if (socket && socket.readyState === WebSocket.OPEN && screenReady) {
+                    lateSettings = late;
+                    sendLateSettings(shownMonitor);
+                }
+                else if (socket) {
+                    // The address of this socket was made before: once the machine is ready.
+                    lateSettings = { ...(lateSettings || {}), ...late };
+                }
+                notifyShell();
+                return true;
+            };
+            const sendLateSettings = shownMonitor => {
+                const late = lateSettings;
+                lateSettings = null;
+                if (!late) {
+                    return;
+                }
+                const config = {};
+                if (typeof late.quality === 'string') {
+                    config.quality = late.quality;
+                }
+                if (typeof late.monitor === 'number' && late.monitor !== shownMonitor) {
+                    config.monitor = late.monitor;
+                }
+                if (Object.keys(config).length) {
+                    send('screen.config', config);
+                }
+                if (typeof late.resolution === 'string') {
+                    sendResolution(true);
+                }
+                offerColours();
+            };
+            // What is in use now, as DeskConnectionSettings - for "Für diesen Computer merken" (only these four: the rest is not this page's to know).
+            const currentSettings = () => {
+                const settings = { resolution, quality: qualityToSettings[qualitySelect.value] || 'auto', sound: !!soundWanted };
+                // The monitor chosen (in this page or by the settings), else the one shown.
+                const chosen = chosenMonitor();
+                const monitor = chosen !== null && /^[0-9]+$/.test(chosen) ? Number(chosen) : monitorList.length ? Number(monitorSelect.value) : NaN;
+                return Number.isInteger(monitor) && monitor >= 0 ? { monitor, ...settings } : settings;
+            };
+
+            // "Für diesen Computer merken": only where the page around this one says what to do with it (window.__screen.onRememberSettings = settings => ...; it may return a
+            // promise, and false or a rejected one for "did not work"). Matgate itself has no such list and never sets it.
+            const rememberButton = $('remember');
+            let rememberHandler = null;
+            let rememberTimer = 0;
+            rememberButton.title = say('rememberSettings', 'Für diesen Computer merken', 'Remember for this computer');
+            rememberButton.setAttribute('aria-label', rememberButton.title);
+            const showRemember = () => {
+                rememberButton.classList.toggle('hidden', !rememberHandler);
+                notifyShell();
+            };
+            rememberButton.addEventListener('click', async () => {
+                if (!rememberHandler || rememberButton.disabled) {
+                    return;
+                }
+                const settings = currentSettings();
+                window.__screen.remembered = settings;
+                rememberButton.disabled = true;
+                let ok = false;
+                try {
+                    ok = (await rememberHandler(settings)) !== false;
+                }
+                catch {
+                    ok = false;
+                }
+                rememberButton.disabled = false;
+                rememberButton.classList.toggle('on', ok);
+                setStatus(ok
+                    ? say('rememberDone', 'Einstellungen für diesen Computer gemerkt.', 'Settings remembered for this computer.')
+                    : say('rememberFailed', 'Die Einstellungen ließen sich nicht merken.', 'The settings could not be remembered.'), !ok);
+                window.clearTimeout(rememberTimer);
+                rememberTimer = window.setTimeout(() => {
+                    rememberButton.classList.remove('on');
+                    setStatus('');
+                }, 6000);
+            });
+            Object.defineProperty(window.__screen, 'onRememberSettings', {
+                configurable: true,
+                enumerable: true,
+                get: () => rememberHandler,
+                set: fn => {
+                    rememberHandler = typeof fn === 'function' ? fn : null;
+                    showRemember();
+                },
+            });
+            window.__screen.applySettings = applySettings;
+            window.__screen.currentSettings = currentSettings;
+
+            // ---- step 14 B: USB devices of the viewer, as the host reports them -------------------------------------
+            // A browser cannot pass a device on (WebUSB keeps storage, HID and the like to itself, and wants WinUSB on Windows): only the desktop app offers devices. This page
+            // shows what is attached (a chip in the bar) and, for a moment, what became of one - attached in another window of the same viewer, or detached by the person at the PC.
+            const usbChip = $('usb');
+            const usbToast = $('usb-toast');
+            const usbDevices = new Map();
+            let usbFeature = null;
+            let usbToastTimer = 0;
+            const usbHint = () => say('usbBrowserHint', 'USB-Geräte lassen sich nur aus der Desktop-App weiterleiten.', 'USB devices can only be passed on from the desktop app.');
+            const usbBlockedWords = {
+                class: ['usbBlockedClass', 'Tastaturen, Mäuse und USB-Hubs werden nicht weitergeleitet.', 'Keyboards, mice and USB hubs are not passed on.'],
+                iso: ['usbBlockedIso', 'Webcams, Mikrofone und USB-Audio gehen über das Internet nicht.', 'Webcams, microphones and USB audio do not work over the internet.'],
+                off: ['usbBlockedOff', 'Die USB-Weiterleitung ist am PC oder am Server ausgeschaltet.', 'USB forwarding is switched off at the PC or on the server.'],
+                limit: ['usbBlockedLimit', 'In dieser Sitzung geht kein weiteres USB-Gerät (vier angeschlossen oder zweimal abgelehnt).', 'No more USB devices in this session (four attached, or declined twice).'],
+                busy: ['usbBlockedBusy', 'Am PC ist schon eine Frage zu einem USB-Gerät offen.', 'A question about a USB device is open at the PC already.'],
+                no_driver: ['usbBlockedDriver', 'Am PC fehlt der Treiber für USB-Geräte.', 'The PC lacks the driver for USB devices.'],
+                view_only: ['usbBlockedViewOnly', 'USB-Geräte gibt es nur im Modus „Steuern“.', 'USB devices only work in the “Control” mode.'],
+                anonymous: ['usbBlockedAnonymous', 'Bei einer anonymen Verbindung gibt es keine USB-Geräte.', 'An anonymous connection has no USB devices.'],
+                platform: ['usbBlockedPlatform', 'Das System des PCs kann keine USB-Geräte annehmen.', 'The PC\'s system cannot take USB devices.'],
+                bad_offer: ['usbBlockedBadOffer', 'Das Gerät hat sich nicht richtig gemeldet.', 'The device did not describe itself properly.'],
+            };
+            const usbDetachedWords = {
+                customer: ['usbDetachedCustomer', 'Die Person am PC hat „{name}“ getrennt.', 'The person at the PC detached “{name}”.'],
+                unplugged: ['usbDetachedUnplugged', '„{name}“ wurde abgezogen.', '“{name}” was unplugged.'],
+                error: ['usbDetachedError', '„{name}“ wurde nach einem Fehler getrennt.', '“{name}” was detached after an error.'],
+                timeout: ['usbDetachedTimeout', '„{name}“ hat nicht mehr geantwortet und wurde getrennt.', '“{name}” stopped answering and was detached.'],
+            };
+            const usbSay = ([key, de, en], name) => say(key, de, en).replace('{name}', name);
+            const showUsbToast = (message, bad, stay) => {
+                window.clearTimeout(usbToastTimer);
+                usbToast.textContent = message;
+                usbToast.classList.toggle('bad', !!bad);
+                usbToast.classList.remove('hidden');
+                window.__screen.usbToast = message;
+                if (!stay) {
+                    usbToastTimer = window.setTimeout(() => {
+                        usbToast.classList.add('hidden');
+                        window.__screen.usbToast = '';
+                    }, 8000);
+                }
+            };
+            const paintUsb = () => {
+                const names = [...usbDevices.values()].filter(device => device.state === 'attached').map(device => device.name);
+                usbChip.textContent = names.length ? 'USB: ' + names.join(', ') : '';
+                usbChip.classList.toggle('hidden', !names.length);
+                usbChip.title = [say('usbAttachedList', 'Am PC angeschlossene USB-Geräte', 'USB devices attached at the PC') + ': ' + names.join(', '), usbHint()].join('\n');
+                window.__screen.usb = { attached: names, feature: usbFeature };
+            };
+            usbChip.addEventListener('click', () => showUsbToast(usbHint()));
+            const onUsbState = data => {
+                const id = typeof data.id === 'string' ? data.id : '';
+                if (!id) {
+                    return;
+                }
+                const known = usbDevices.get(id);
+                const name = (typeof data.name === 'string' && data.name) || (known && known.name) || say('usbUnnamed', 'USB-Gerät', 'USB device');
+                const state = data.state || '';
+                const reason = data.reason || '';
+                if (state === 'asked' || state === 'installing') {
+                    usbDevices.set(id, { name, state });
+                    showUsbToast(state === 'asked'
+                        ? usbSay(['usbAsked', 'Die Person am PC wird gefragt, ob „{name}“ angeschlossen werden darf ...', 'The person at the PC is asked whether “{name}” may be attached ...'], name)
+                        : usbSay(['usbInstalling', 'Am PC wird der Treiber für USB-Geräte installiert ...', 'The driver for USB devices is being installed on the PC ...'], name), false, true);
+                }
+                else if (state === 'attached') {
+                    usbDevices.set(id, { name, state });
+                    showUsbToast(usbSay(['usbAttached', '„{name}“ ist am PC angeschlossen.', '“{name}” is attached at the PC.'], name));
+                }
+                else if (state === 'denied') {
+                    usbDevices.delete(id);
+                    showUsbToast(reason === 'timeout'
+                        ? usbSay(['usbDeniedTimeout', 'Am PC hat niemand geantwortet – „{name}“ wurde nicht angeschlossen.', 'Nobody at the PC answered – “{name}” was not attached.'], name)
+                        : usbSay(['usbDenied', 'Die Person am PC hat „{name}“ abgelehnt.', 'The person at the PC declined “{name}”.'], name), true);
+                }
+                else if (state === 'blocked') {
+                    usbDevices.delete(id);
+                    const why = usbBlockedWords[reason];
+                    showUsbToast(usbSay(['usbBlocked', '„{name}“ lässt sich nicht an den PC weiterleiten.', '“{name}” cannot be passed on to the PC.'], name) + (why ? ' ' + usbSay(why, name) : ''), true);
+                }
+                else if (state === 'detached') {
+                    const was = usbDevices.get(id);
+                    usbDevices.delete(id);
+                    // Detached by this viewer (the desktop app) or with the session's end: nothing to say; otherwise what happened.
+                    if (was && reason !== 'viewer' && reason !== 'ended') {
+                        showUsbToast(usbSay(usbDetachedWords[reason] || ['usbDetached', '„{name}“ wurde getrennt.', '“{name}” was detached.'], name), true);
+                    }
+                }
+                window.__screen.usbStates = (window.__screen.usbStates || 0) + 1;
+                paintUsb();
+                // While the person at the PC is asked about a device (or its driver is installed) the host drops the viewer's input (DeskUsb.Asking): nothing is sent for nothing.
+                setInputPaused(permanentBusy || usbQuestionOpen());
+            };
+            const usbGone = () => {
+                if (usbDevices.size) {
+                    usbDevices.clear();
+                    paintUsb();
+                }
+            };
+            // A question about a USB device is open at the PC (asked, or the driver is being installed after the yes).
+            function usbQuestionOpen() {
+                return [...usbDevices.values()].some(device => device.state === 'asked' || device.state === 'installing');
+            }
+            paintUsb();
+
+            // What a page around this one left before this script ran, and what the server rendered into the page.
+            if (typeof earlyScreen.onRememberSettings === 'function') {
+                window.__screen.onRememberSettings = earlyScreen.onRememberSettings;
+            }
+            try {
+                const block = document.getElementById('desk-settings');
+                if (block && block.textContent.trim()) {
+                    applySettings(JSON.parse(block.textContent));
+                }
+            }
+            catch {
+                // Unreadable settings: the ones this browser kept count.
+            }
+            if (earlyScreen.settings) {
+                applySettings(earlyScreen.settings);
+            }
 
             connect();
         })();

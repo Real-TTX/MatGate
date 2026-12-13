@@ -1,3 +1,5 @@
+using Mat.Remote.Contracts.Desk;
+
 namespace Mat.Desk.Server;
 
 // Where the desk side keeps what has to outlive a restart. The host program (Matgate: JSON files in its data folder) implements it; the library
@@ -47,6 +49,21 @@ public interface IDeskStore
     IReadOnlyList<DeskRetiredId> LoadRetiredIds() => [];
 
     void SaveRetiredIds(IReadOnlyList<DeskRetiredId> ids)
+    {
+    }
+
+    // ---- Saved computers, groups and profiles of an account (step 14 A, feature "computers", DeskComputerPaths) ----
+    // One DeskComputerList per person, by DeskPerson.Id ("D" format, as the key): read when a request of that person needs it, written whole after each change (DeskComputerBook,
+    // under its lock, one call at a time). The library checks everything (names, limits, the settings, which group and profile exist); the store only keeps the list - all of it,
+    // including DeskConnectionSettings.Extra (fields of a later version). The defaults are for a host program that does not keep them: the Desk-API then does not list "computers" and
+    // answers 501 on its ways.
+
+    bool SupportsComputers => false;
+
+    // The person's list; null when they never saved one.
+    DeskComputerList? LoadComputers(string personId) => null;
+
+    void SaveComputers(string personId, DeskComputerList list)
     {
     }
 }

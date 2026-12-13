@@ -83,7 +83,7 @@ public sealed partial class DeskHostEndToEndTests
         await PermanentStateAsync(viewer, DeskPermanentStates.Asked);
         await Until(() => rig.Asked.Count == 1);
         // The person is asked by name and by server - as the server knows them.
-        Assert.Equal(("Anna Meier", "Matgate"), (rig.Asked[0].Supporter, rig.Asked[0].Server));
+        Assert.Equal(("Anna Meier", "MatGate"), (rig.Asked[0].Supporter, rig.Asked[0].Server));
         Assert.Equal(DeskPermanentStep.Asking, rig.Host.Permanent!.Step);
         Assert.Empty(await _store.GetServersAsync());
 

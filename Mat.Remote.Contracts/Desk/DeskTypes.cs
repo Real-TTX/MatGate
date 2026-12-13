@@ -334,7 +334,9 @@ public static class DeskModeReasons
 // one off or on (the event DeskSessionOps.Features, from the host through the server). A viewer that never gets it (an older host) shows none of
 // the switches. "Clipboard": text and pictures both ways; "Files": the viewer may send files, which land in the host's Downloads folder (and nowhere
 // else); "Audio": the host's sound. MaxFileBytes and MaxFiles are the host's limits for one transfer.
-public sealed record DeskSessionFeatures(string Session, bool Clipboard, bool Files, bool Audio, long MaxFileBytes, int MaxFiles);
+// Step 14: "Usb" = the viewer may offer USB devices (screen.usb.offer); "UsbReason" says why not (DeskUsbReasons: off, no_driver, platform, view_only, anonymous) or "installable" (yes,
+// but the driver is installed first, after asking the person). An older host leaves both out: no USB.
+public sealed record DeskSessionFeatures(string Session, bool Clipboard, bool Files, bool Audio, long MaxFileBytes, int MaxFiles, bool Usb = false, string? UsbReason = null);
 
 // The events of a session beyond the handshake. Like the pictures they are screen events (the AgentWire frame's Data, with "session"), so a
 // server that passes the screen on passes these on as well. The viewer's side of a file transfer reuses the clipboard's upload events:

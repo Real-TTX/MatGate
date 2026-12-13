@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Mat.Desk.Server;
+using Mat.Remote.Contracts.Desk;
 
 namespace Matgate.Services;
 
@@ -13,6 +14,7 @@ namespace Matgate.Services;
 //   desk-retired.json    the hashes of the ids that expired (not given to another PC for a year)
 //   desk-log.json        the journal of desk sessions (the last 500)
 //   app-devices.json     the devices apps were allowed on (only the hash of a token)
+//   desk-computers/<user id>.json   step 14 A: the saved computers, groups and profiles of one account (written whole when they change)
 //
 // Small files, read once, written whole (beside and moved into place). A file of the desk side that cannot be read holds nothing (invitations are made again,
 // devices get new ids), and one that cannot be written stays in memory until the next restart; the tokens of apps are stricter, as they always were:
@@ -32,6 +34,8 @@ public sealed class DeskJsonStore : IDeskStore, IDeskAudit
     private readonly string _retiredPath;
     private readonly string _logPath;
     private readonly string _appDevicesPath;
+    private readonly string _computersFolder;
+    private readonly Dictionary<string, DeskComputerList?> _computers = new(StringComparer.OrdinalIgnoreCase);
     private List<DeskLogEntry>? _log;
 
     public DeskJsonStore(JsonDataStore store)
@@ -48,6 +52,7 @@ public sealed class DeskJsonStore : IDeskStore, IDeskAudit
         _pcIdsPath = Path.Combine(dataDirectory, "desk-pcids.json");
         _retiredPath = Path.Combine(dataDirectory, "desk-retired.json");
         _appDevicesPath = Path.Combine(dataDirectory, "app-devices.json");
+        _computersFolder = Path.Combine(dataDirectory, "desk-computers");
     }
 
     public IReadOnlyList<DeskInvite> LoadInvites() => Read<List<DeskInvite>>(_invitesPath) ?? [];
@@ -76,6 +81,46 @@ public sealed class DeskJsonStore : IDeskStore, IDeskAudit
             : [];
 
     public void SaveAppDevices(IReadOnlyList<AppDevice> devices) => Write(_appDevicesPath, devices, swallowFailure: false);
+
+    // Step 14 A: one file per account; the key is the person's id (anything else is no file name of ours and holds nothing). A list is read once and then kept, so that one that
+    // could not be written stays in memory until the next restart, like the rest.
+    public bool SupportsComputers => true;
+
+    public DeskComputerList? LoadComputers(string personId)
+    {
+        if (ComputersPath(personId) is not { } path)
+        {
+            return null;
+        }
+
+        lock (_computers)
+        {
+            if (!_computers.TryGetValue(path, out var list))
+            {
+                list = Read<DeskComputerList>(path);
+                _computers[path] = list;
+            }
+
+            return list;
+        }
+    }
+
+    public void SaveComputers(string personId, DeskComputerList list)
+    {
+        if (ComputersPath(personId) is not { } path)
+        {
+            return;
+        }
+
+        lock (_computers)
+        {
+            _computers[path] = list;
+            Write(path, list, swallowFailure: true);
+        }
+    }
+
+    private string? ComputersPath(string personId) =>
+        Guid.TryParse(personId, out var id) ? Path.Combine(_computersFolder, id.ToString("D") + ".json") : null;
 
     // One session to the journal: when it has ended (or never began, for a refusal).
     public void Record(DeskLogEntry entry)

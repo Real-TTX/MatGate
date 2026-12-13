@@ -54,6 +54,8 @@ public static partial class EndpointMapping
             QuickDeskUnattended = form["quickDeskUnattended"].ToString() == "on",
             // Step 13: "Anonyme Verbindungen" - a checkbox as well.
             AnonymousConnections = form["anonymousConnections"].ToString() == "on",
+            // Step 14 B: "USB-Weiterleitung" - a checkbox as well.
+            Usb = form["usb"].ToString() == "on",
         });
         return Results.Redirect(EmbedAwareRedirect(context, "/admin?tab=desk"));
     }

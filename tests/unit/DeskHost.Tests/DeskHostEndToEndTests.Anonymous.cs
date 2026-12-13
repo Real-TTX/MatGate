@@ -110,7 +110,7 @@ public sealed partial class DeskHostEndToEndTests
     {
         var question = running.Questions.Asked.Single();
         Assert.True(question.Anonymous);
-        Assert.Equal((DeskApi.AnonymousViewer, "Matgate", false), (question.Viewer, question.Server, question.Invited));
+        Assert.Equal((DeskApi.AnonymousViewer, "MatGate", false), (question.Viewer, question.Server, question.Invited));
         Assert.Equal(limit, question.Limit);
     }
 

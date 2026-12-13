@@ -99,6 +99,18 @@ public static class DeskApi
     public const string HostFeatureAnonymous = "anonymous";
     public const string HostFeatureRelay = "relay";
 
+    // ---- step 14 (docs/thixdesk-plan.md): USB devices of the viewer, saved computers ----
+
+    // "usb": the server passes the screen.usb.* events of a session on (DeskUsbOps; never in "view", never for an anonymous viewer) and the administrator has not switched
+    // USB off (DeskSettings.Usb). A viewer offers its devices only when this is listed AND the host's DeskSessionFeatures.Usb says yes.
+    public const string FeatureUsb = "usb";
+
+    // "computers": the server keeps saved computers, groups and profiles per account (DeskComputerPaths). Browser and app use the same list.
+    public const string FeatureComputers = "computers";
+
+    // The host's side: it can attach a viewer's USB device (its system can; the driver is there or it may install it after asking its person).
+    public const string HostFeatureUsb = "usb";
+
     // POST: an anonymous viewer asks for a session with a host (AnonymousRequest -> AnonymousResponse; AnonymousErrors). Rate-limited, no token.
     public const string AnonymousPath = "/api/desk/anonymous";
 

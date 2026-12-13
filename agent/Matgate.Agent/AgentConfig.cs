@@ -71,6 +71,10 @@ public sealed class AgentConfig : AgentCoreConfig
 
     public string DeskServerName { get; set; } = "";
 
+    // Step 14 B: a DeskManaged device takes the USB devices of a viewer who controls it (setup --desk --usb). Nobody sits at such a device to be asked, so this setting is the answer; the tray
+    // shows every attached device. Off (the default, and after a setup without --usb): no USB.
+    public bool UsbAllowed { get; set; }
+
     public static AgentConfig LoadOrCreate(string path, out bool created)
     {
         created = !File.Exists(path);

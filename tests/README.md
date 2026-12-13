@@ -192,6 +192,11 @@ browser window resized or moved to another screen - a picture area that changed 
 the note, "Trotzdem steuern", another monitor - also when `screen.self` comes before `screen.ready`, and again after
 the socket is opened anew), `w`/`h` on every move (the size kept from when it was computed), the monitor picker
 and its keys, and the pointer a remote desktop moved by itself (it stays hidden when the session hid it).
+`desk-settings-usb.js` as well (step 14): the settings of a saved computer (`#desk-settings` JSON block,
+`window.__screen = { settings }`, `window.__screen.applySettings` before and after `screen.ready`) go with the socket
+or with `screen.config` instead of what the browser kept, "Für diesen Computer merken" hands the values in use to
+`window.__screen.onRememberSettings`, the USB chip and toasts follow `screen.usb.state`; it also runs `node --check`
+on the page's script.
 
 ## Writing another one
 

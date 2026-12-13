@@ -22,6 +22,7 @@ using Matgate.Agent.Ui;
 //                       [--permit-file file --supporter name --server-name name --origin quickdesk]   step 11: instead of --token-file, the one-time permit of a QuickDesk session; it is
 //                                  traded for the device in this elevated process; the Programs list then says "Fernwartung durch <supporter> (<server-name>)"
 //                       [--replace]   with --desk: the person knows that a device of somebody else that is set up here is replaced; without it that is refused (exit code 9)
+//                       [--usb]   with --desk (Windows): the device takes USB devices of a viewer in control (step 14 B) and the USB/IP driver usbip-win2 is installed now
 //                Windows:      [--firewall|--no-firewall] [--mode user|system|service] [--account .\name|LocalSystem]
 //                              [--password pw] [--powershell]
 //                Linux, macOS: [--user name] [--shell]
@@ -362,6 +363,7 @@ static int RunSetup(string[] args)
             case "--server-name": options.ServerName = Matgate.Agent.Desk.DeskPermanentHost.Clean(Next(), "?"); break;
             case "--origin": options.Origin = Mat.Remote.Contracts.Desk.DeviceOrigins.Normalize(Next()); break;
             case "--replace": options.ReplaceDesk = true; break;
+            case "--usb": options.Usb = true; break;
             case "--permit-file":
                 // The one-time permit of "Dauerhafter Zugriff aus QuickDesk" (step 11): from a file that is deleted at once, like the token - never from the command line. It is traded for the device
                 // below, in this elevated process, after it is certain that the setup can run at all.
@@ -528,6 +530,12 @@ static int RunSetup(string[] args)
         return 1;
     }
 
+    if (options.Desk && options.Usb && !options.DryRun)
+    {
+        // Step 14 B: the driver now, while the setup has administrator rights. When it fails the device stays set up; the agent's service tries again at the first device.
+        InstallUsbDriver();
+    }
+
     if (options.Desk)
     {
         // The token came from the server and is the server's to know: it is not printed (the output of an elevated run may be kept somewhere).
@@ -550,6 +558,36 @@ static int RunSetup(string[] args)
     }
 
     return result.Listening || options.DryRun ? 0 : 3;
+}
+
+// The USB/IP driver usbip-win2 (pinned version, size and SHA-256; downloaded into the agent's data folder, run silently - this process has administrator rights). False when it is not there afterwards.
+static bool InstallUsbDriver()
+{
+    if (Matgate.Agent.Desk.UsbipWin2.ForThisSystem is null)
+    {
+        Console.WriteLine("USB devices of a viewer need Windows (x64 or ARM64): the driver is not installed.");
+        return false;
+    }
+
+    if (File.Exists(Matgate.Agent.Desk.UsbipWin2.ExePath))
+    {
+        Console.WriteLine("The USB/IP driver (usbip-win2) is installed already.");
+        return true;
+    }
+
+    try
+    {
+        using var installer = Matgate.Agent.Desk.UsbipWin2.FetchAsync(Path.Combine(AgentInstall.DataFolder, "usbip")).GetAwaiter().GetResult();
+        Console.WriteLine($"Installing the USB/IP driver usbip-win2 {Matgate.Agent.Desk.UsbipWin2.Version} (the USB 3 hubs of this PC restart briefly) ...");
+        var installed = Matgate.Agent.Desk.UsbipWin2.RunInstallerAsync(installer, elevate: false, CancellationToken.None, Console.WriteLine).GetAwaiter().GetResult();
+        Console.WriteLine(installed ? "The USB/IP driver is installed." : "The USB/IP driver could not be installed; the agent tries again when a viewer offers a device.");
+        return installed;
+    }
+    catch (Exception exception) when (exception is HttpRequestException or IOException or InvalidDataException or UnauthorizedAccessException or TaskCanceledException)
+    {
+        Console.WriteLine("The USB/IP driver could not be fetched: " + exception.Message);
+        return false;
+    }
 }
 
 // A hash of this PC's machine id that tells it from another one of the same name: the server keeps it with the device, so that a second installation on the same PC renews the device instead of making
@@ -711,13 +749,28 @@ static async Task RunAgentAsync(string[] args, string version)
     AgentStatus.ServerName = () => config.DeskServerName is { Length: > 0 } serverName ? serverName : null;
     AgentStatus.ViewedMonitor = () => screen.ViewedMonitor;
 
+    // Step 14 B: a device set up with --usb takes the USB devices of a viewer in control - nobody is there to ask, the setting is the yes (AgentConfig.UsbAllowed); the tray names every
+    // attached device in its red bar. The driver is installed only by the setup (--usb), never during a session: installing restarts the USB hubs of a PC nobody sits at. Missing driver = "no_driver". One for all connections.
+    var deskUsb = new Matgate.Agent.Desk.DeskUsb(
+        OperatingSystem.IsWindows()
+            ? new Matgate.Agent.Desk.UsbipWin2Attacher(null, null, AgentLog.Write)
+            : null,
+        config.DeskManaged && config.UsbAllowed ? (_, _) => Task.FromResult(true) : null,
+        log: AgentLog.Write);
+    AgentStatus.Usb = () => deskUsb.Devices.Where(device => device.State == Mat.Remote.Contracts.Desk.DeskUsbStates.Attached).Select(device => $"{device.Name} von {device.Viewer}").ToList() is { Count: > 0 } attached
+        ? "USB: " + string.Join(", ", attached)
+        : null;
+
     // What this agent offers on a connection: everything it has. The tunnel's streams belong to one connection, so the list
     // (and the tunnel in it) is made anew for each.
     // A device an app set up for a desk server (DeskManaged) offers the screen and nothing else: no files (there are no roots anyway), no tunnel, no terminals, and no
     // update plugin either - the server (its operator, or somebody who took it over) must not be able to bring code that then runs as LocalSystem or root; what the agent
     // has been checked against is the package the app installed. A newer agent is the app's to install (it checks the package against the manifest of its release).
     // Step 11: the one thing besides the screen is the instruction to remove itself when the server took the device away (DeskManagementPlugin).
-    IReadOnlyList<IAgentPlugin> Offer() => config.DeskManaged ? [new ScreenAgentPlugin(screen), new Matgate.Agent.Desk.DeskManagementPlugin(() => config.DeskManaged, () => SelfUninstall.Start(AgentLog.Write))] : OfferAll();
+    // Step 14 B: with USB allowed, the screen is wrapped by the plugin that takes the viewer's USB devices (DeskDeviceUsbPlugin).
+    IAgentPlugin DeskScreen() => config.UsbAllowed ? new Matgate.Agent.Desk.DeskDeviceUsbPlugin(new ScreenAgentPlugin(screen), deskUsb) : new ScreenAgentPlugin(screen);
+
+    IReadOnlyList<IAgentPlugin> Offer() => config.DeskManaged ? [DeskScreen(), new Matgate.Agent.Desk.DeskManagementPlugin(() => config.DeskManaged, () => SelfUninstall.Start(AgentLog.Write))] : OfferAll();
 
     IReadOnlyList<IAgentPlugin> OfferAll() =>
     [

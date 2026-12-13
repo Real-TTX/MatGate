@@ -40,6 +40,9 @@ public sealed class DeskSettings
     // Off unless the administrator switches it on; a file from before says nothing: off.
     public bool AnonymousConnections { get; set; }
 
+    // Step 14 B: "USB-Weiterleitung" - the server passes the screen.usb.* events of a session on (feature "usb"); off: it drops them both ways. A file from before says nothing: on.
+    public bool Usb { get; set; } = true;
+
     public static int NormalizeMaxDevices(int value) => value < 1 ? DeskApi.DefaultMaxDevicesPerAccount : Math.Min(value, DeskApi.MaxDevicesPerAccountLimit);
 
     public static string NormalizeMode(string? mode) =>
@@ -171,7 +174,7 @@ public sealed class DeskActiveSession
     public string? Node { get; internal set; }
 }
 
-// The JSON form of DeskSettings (see there): quickDesk and displayName always, maxDevicesPerAccount, quickDeskUnattended and anonymousConnections (step 13) when they differ from the defaults. Unknown names are skipped.
+// The JSON form of DeskSettings (see there): quickDesk and displayName always, maxDevicesPerAccount, quickDeskUnattended and anonymousConnections (step 13) and usb (step 14) when they differ from the defaults. Unknown names are skipped.
 internal sealed class DeskSettingsJson : System.Text.Json.Serialization.JsonConverter<DeskSettings>
 {
     public override DeskSettings Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
@@ -203,6 +206,9 @@ internal sealed class DeskSettingsJson : System.Text.Json.Serialization.JsonConv
                 case "anonymousconnections" when reader.TokenType is System.Text.Json.JsonTokenType.True or System.Text.Json.JsonTokenType.False:
                     settings.AnonymousConnections = reader.GetBoolean();
                     break;
+                case "usb" when reader.TokenType is System.Text.Json.JsonTokenType.True or System.Text.Json.JsonTokenType.False:
+                    settings.Usb = reader.GetBoolean();
+                    break;
                 default:
                     reader.Skip();
                     break;
@@ -230,6 +236,11 @@ internal sealed class DeskSettingsJson : System.Text.Json.Serialization.JsonConv
         if (value.AnonymousConnections)
         {
             writer.WriteBoolean("anonymousConnections", true);
+        }
+
+        if (!value.Usb)
+        {
+            writer.WriteBoolean("usb", false);
         }
 
         writer.WriteEndObject();

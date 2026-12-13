@@ -102,6 +102,24 @@ public sealed class DeskHostOptions
     // DeskRequest.Anonymous in the question ("ANONYME VERBINDUNG" / "ANONYMOUS CONNECTION"), DeskHost.ViewerAnonymous while it runs, and the countdown to DeskHost.SessionUntil. Off: the
     // host does not say it can (deskFeatures "anonymous"), a server sends it no anonymous viewer, and one that comes anyway is refused without asking the person.
     public bool AllowAnonymous { get; init; }
+
+    // Step 14 B, USB devices of the viewer. ConfirmUsb is the question to the person at the PC, one per device (DeskUsbRequest: who, which device, what kind, "kann sich als Eingabegerät melden",
+    // "Dafür wird ein Treiber installiert"); default answer no, the token fires when the question is pointless (the time ran out, the session ended). Without it the program has no USB at all
+    // (no "usb" in the hello, DeskSessionFeatures.Usb false).
+    public Func<DeskUsbRequest, CancellationToken, Task<bool>>? ConfirmUsb { get; init; }
+
+    // Runs the checked usbip-win2 installer with administrator rights (QuickDesk, the desktop app: UsbipWin2.RunInstallerAsync(installer, elevate: true, ...) - UAC). Null: the host cannot install the
+    // driver; without the driver it then refuses devices (no_driver).
+    public Func<VerifiedFile, CancellationToken, Task<bool>>? InstallUsbDriver { get; init; }
+
+    // What attaches a device; by default usbip-win2 on Windows (UsbipWin2Attacher), nothing elsewhere. Tests give their own.
+    public IUsbAttacher? UsbAttacher { get; init; }
+
+    // The person's switch at the start (DeskHost.Policy.Usb).
+    public bool AllowUsb { get; init; } = true;
+
+    // Where the usbip-win2 installer is downloaded to (by default the temp folder).
+    public string? UsbDownloadFolder { get; init; }
 }
 
 // A machine that shares its screen with a supporter through a desk server (QuickDesk, ThixDesk "share this PC"): it asks the server for an ID
@@ -168,15 +186,26 @@ public sealed class DeskHost
         _screen = screen;
         // The notice on the PC (the program's frame and bar) goes around the monitor shown: Changed when that changes.
         screen.ViewedMonitorChanged += () => Changed?.Invoke();
-        Policy = new DeskPolicy(options.AllowClipboard, options.AllowFiles, options.AllowAudio);
+        Policy = new DeskPolicy(options.AllowClipboard, options.AllowFiles, options.AllowAudio, options.AllowUsb);
         if (options is { ConfirmPermanent: { } confirmPermanent, InstallPermanent: { } installPermanent })
         {
             Permanent = new DeskPermanentHost(confirmPermanent, installPermanent, _handshake.IsAccepted, options.ReplacesProvider ?? Matgate.Agent.Install.DeskReplacement.ExistingDescription);
             Permanent.Changed += () => Changed?.Invoke();
         }
 
-        _plugin = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync);
+        var attacher = options.UsbAttacher ?? (OperatingSystem.IsWindows() ? new UsbipWin2Attacher(options.InstallUsbDriver, options.UsbDownloadFolder, options.Log) : null);
+        Usb = new DeskUsb(attacher, options.ConfirmUsb, notice => Notice?.Invoke(notice), options.Log);
+        Usb.Changed += () => Changed?.Invoke();
+        _plugin = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
     }
+
+    // Step 14 B: the USB devices of the viewer at this PC (asked about, being installed, attached) - for the window and the red bar ("USB: <Name> von <Viewer>"). Changed is raised when it changes.
+    public DeskUsb Usb { get; }
+
+    public IReadOnlyList<DeskUsbDevice> UsbDevices => Usb.Devices;
+
+    // The person's "Trennen" for one device (DeskUsbDevice.Id). False when there is none of that id.
+    public Task<bool> DetachUsbAsync(string id) => Usb.DetachAsync(id);
 
     // What the person at the machine lets a viewer do (the clipboard, the sound, files): changeable at any time, also while somebody watches.
     public DeskPolicy Policy { get; }
@@ -326,6 +355,8 @@ public sealed class DeskHost
         finally
         {
             await _handshake.AbortAsync();
+            await Usb.EndAllAsync(DeskUsbReasons.Ended);
+            await Usb.WhenDetachedAsync();
             await StopRelayLegsAsync();
             SetState(State == DeskState.Failed ? DeskState.Failed : DeskState.Stopped);
         }

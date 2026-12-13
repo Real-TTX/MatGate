@@ -12,7 +12,8 @@ public sealed class DeskService(
     IDeskDirectory directory,
     IDeskAudit audit,
     DeskServerOptions options,
-    DeskNodes? nodes = null)
+    DeskNodes? nodes = null,
+    DeskComputerBook? computers = null)
 {
     // The app that signs in for the Desk-API (client_id of /app/authorize).
     public const string App = "thixdesk";
@@ -66,6 +67,17 @@ public sealed class DeskService(
         if (nodes is { AnyHealthy: true })
         {
             features.Add(DeskApi.FeatureRelay);
+        }
+
+        // Step 14: the viewer's USB devices while the administrator lets them through ("USB-Weiterleitung"); the saved computers where the host program keeps them.
+        if (current.Usb)
+        {
+            features.Add(DeskApi.FeatureUsb);
+        }
+
+        if (computers is { Supported: true })
+        {
+            features.Add(DeskApi.FeatureComputers);
         }
 
         return new DeskInfo(

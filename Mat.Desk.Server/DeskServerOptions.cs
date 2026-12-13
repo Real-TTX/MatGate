@@ -74,4 +74,11 @@ public sealed class DeskServerOptions
 
     // The clock of tickets, nodes and held sessions. Tests set it.
     public Func<DateTimeOffset> Clock { get; set; } = () => DateTimeOffset.UtcNow;
+
+    // ---- step 14 A: saved computers ----
+
+    // The person of the host program's own browser session (its sign-in cookie), for the ways of the saved computers (DeskComputerPaths) when a request has no app token: so that the
+    // host program's pages (MatDesk "Meine Computer", the browser viewer's "Für diesen Computer merken") use the same ways as the apps. Null for nobody signed in (or switched off).
+    // A request that changes something this way must come from a page of this server (its Origin header names this host); one from elsewhere gets 403. Unset: only app tokens count.
+    public Func<HttpContext, Task<DeskPerson?>>? BrowserPerson { get; set; }
 }

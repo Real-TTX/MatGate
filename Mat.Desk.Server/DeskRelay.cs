@@ -114,10 +114,16 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         var link = target.Link;
         var state = new SessionState(registry, target, DeskModes.Normalize(request.Mode), request.ModeGiven) { Limit = terms.Limit, Clock = terms.Clock, Active = active, OnUntil = terms.Accepted, Anonymous = terms.Anonymous };
         var decision = new Decision(queue);
+        // Step 14 B: the viewer's USB devices pass only for a viewer with an account and while the server's "USB-Weiterleitung" is on (read at each event: switching it off stops
+        // them at once); attached/detached go into the journal.
+        bool UsbPasses(string op) => !DeskUsbOps.IsUsb(op) || (!terms.Anonymous && settings.Current.Usb);
+        var usb = new DeskUsbJournal(
+            () => new DeskLogEntry { UserId = viewer.UserId, UserName = viewer.UserName, DeskId = target.DeskId, HostName = target.HostName, HostKind = target.Kind, Node = terms.Node },
+            line => Finish(line, terms, final: false));
         var opened = 0;
         var greeted = 0;
         using var deadlines = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, link));
+        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, link), UsbPasses, usb);
         link.ListenScreen(request.Session, listener);
         try
         {
@@ -245,8 +251,13 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                 }
 
                 var watching = target.WatchOnly || state.Mode == DeskModes.View;
-                if (Volatile.Read(ref opened) == 1 && ScreenOps.Allowed(frame.Op, watching) && ScreenOps.SizeAllowed(frame))
+                if (Volatile.Read(ref opened) == 1 && ScreenOps.Allowed(frame.Op, watching) && ScreenOps.SizeAllowed(frame) && UsbPasses(frame.Op))
                 {
+                    if (DeskUsbOps.IsUsb(frame.Op))
+                    {
+                        usb.FromViewer(frame);
+                    }
+
                     // Whatever the viewer says, it speaks for its own session only.
                     var data = frame.Data ?? [];
                     data["session"] = request.Session;
@@ -307,6 +318,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
 
             registry.EndSession(target.DeskId, active);
             decision.TryDecide("none", null);
+            usb.SessionEnded();
             Finish(entry, terms);
         }
     }
@@ -423,8 +435,20 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
     private static DateTimeOffset? SafeTime(AgentFrame frame, string name) =>
         SafeText(frame, name) is { } text && DateTimeOffset.TryParse(text, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.RoundtripKind, out var time) ? time : null;
 
-    private void Finish(DeskLogEntry entry, DeskSessionTerms terms)
+    private void Finish(DeskLogEntry entry, DeskSessionTerms terms, bool final = true)
     {
+        if (!final)
+        {
+            // A line during the session (step 14 B: a USB device): the journal only, where this server keeps one.
+            if (terms.Journal)
+            {
+                audit.Record(entry);
+            }
+
+            logger.LogInformation("{Kind}: {User} on {DeskId} ({Host}): {Device}{Reason}.", entry.Kind, entry.UserName, entry.DeskId, entry.HostName, entry.Origin, entry.EndReason is null ? "" : ", " + entry.EndReason);
+            return;
+        }
+
         entry.Ended = DateTimeOffset.UtcNow;
         if (terms.Journal)
         {
@@ -716,7 +740,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
 
     // What the host says about this session: the handshake and, once accepted, the screen. The viewer sees the handshake as the host said it - except the mode: the viewer is told the
     // one that counts; the host's picture is held back until it has said yes.
-    private sealed class HostListener(string session, ViewerQueue queue, Decision decision, SessionState state, Func<AgentFrame, Task>? onPermanent = null) : IAgentScreenListener
+    private sealed class HostListener(string session, ViewerQueue queue, Decision decision, SessionState state, Func<AgentFrame, Task>? onPermanent, Func<string, bool> passes, DeskUsbJournal usb) : IAgentScreenListener
     {
         public Task OnFrameAsync(AgentFrame frame)
         {
@@ -763,8 +787,13 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     decision.TryDecide(denied, Denied(session, denied));
                     break;
                 default:
-                    if (frame.Op.StartsWith("screen.", StringComparison.Ordinal) && decision.Result == Accepted)
+                    if (frame.Op.StartsWith("screen.", StringComparison.Ordinal) && decision.Result == Accepted && passes(frame.Op))
                     {
+                        if (DeskUsbOps.IsUsb(frame.Op))
+                        {
+                            usb.FromHost(frame);
+                        }
+
                         if (frame.Op == ScreenEnded.Op && state.Limit is not null && SafeText(frame, "reason") == ScreenEnded.TimeLimit)
                         {
                             state.HostEnded(ScreenEnded.TimeLimit);

@@ -14,8 +14,9 @@ namespace Matgate.Web;
 // screen viewer may send. Files copied on the machine are downloaded through screen-clip.
 public static partial class EndpointMapping
 {
-    // Which events of the viewer pass on to the machine: ScreenOps, shared with the desk screen.
-    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly);
+    // Which events of the viewer pass on to the machine: ScreenOps, shared with the desk screen. Not the USB devices of step 14 B: they belong to a desk session
+    // (DeskRelay, with its setting and its journal), and a browser has no device to give.
+    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly) && !DeskUsbOps.IsUsb(op);
 
     private static void MapAgentScreenEndpoints(WebApplication app)
     {
@@ -412,6 +413,37 @@ public static partial class EndpointMapping
                 selfView = de ? "Sie sehen gerade den PC, an dem Sie sitzen – das Bild zeigt sich selbst. Auflösung und Steuerung sind deshalb aus." : "You are looking at the PC you sit at – the picture shows itself. Resolution and control are off for that reason.",
                 selfControl = de ? "Trotzdem steuern" : "Control anyway",
                 selfControlled = de ? "Sie steuern den PC, an dem Sie sitzen." : "You control the PC you sit at.",
+                // Step 14 A: the settings of a saved computer (a page around this one hands them over; Matgate's own page has no "remember" and never shows it).
+                rememberSettings = de ? "Für diesen Computer merken" : "Remember for this computer",
+                rememberDone = de ? "Einstellungen für diesen Computer gemerkt." : "Settings remembered for this computer.",
+                rememberFailed = de ? "Die Einstellungen ließen sich nicht merken." : "The settings could not be remembered.",
+                fullscreenHint = de ? "Diese Verbindung öffnet im Vollbild." : "This connection opens in full screen.",
+                fullscreenStart = de ? "Vollbild" : "Full screen",
+                // Step 14 B: USB devices of the viewer - only shown in the browser, passed on only by the desktop app.
+                usbBrowserHint = de ? "USB-Geräte lassen sich nur aus der Desktop-App weiterleiten." : "USB devices can only be passed on from the desktop app.",
+                usbAttachedList = de ? "Am PC angeschlossene USB-Geräte" : "USB devices attached at the PC",
+                usbUnnamed = de ? "USB-Gerät" : "USB device",
+                usbAsked = de ? "Die Person am PC wird gefragt, ob „{name}“ angeschlossen werden darf ..." : "The person at the PC is asked whether “{name}” may be attached ...",
+                usbInstalling = de ? "Am PC wird der Treiber für USB-Geräte installiert ..." : "The driver for USB devices is being installed on the PC ...",
+                usbAttached = de ? "„{name}“ ist am PC angeschlossen." : "“{name}” is attached at the PC.",
+                usbDenied = de ? "Die Person am PC hat „{name}“ abgelehnt." : "The person at the PC declined “{name}”.",
+                usbDeniedTimeout = de ? "Am PC hat niemand geantwortet – „{name}“ wurde nicht angeschlossen." : "Nobody at the PC answered – “{name}” was not attached.",
+                usbBlocked = de ? "„{name}“ lässt sich nicht an den PC weiterleiten." : "“{name}” cannot be passed on to the PC.",
+                usbBlockedClass = de ? "Tastaturen, Mäuse und USB-Hubs werden nicht weitergeleitet." : "Keyboards, mice and USB hubs are not passed on.",
+                usbBlockedIso = de ? "Webcams, Mikrofone und USB-Audio gehen über das Internet nicht." : "Webcams, microphones and USB audio do not work over the internet.",
+                usbBlockedOff = de ? "Die USB-Weiterleitung ist am PC oder am Server ausgeschaltet." : "USB forwarding is switched off at the PC or on the server.",
+                usbBlockedLimit = de ? "In dieser Sitzung geht kein weiteres USB-Gerät (vier angeschlossen oder zweimal abgelehnt)." : "No more USB devices in this session (four attached, or declined twice).",
+                usbBlockedBusy = de ? "Am PC ist schon eine Frage zu einem USB-Gerät offen." : "A question about a USB device is open at the PC already.",
+                usbBlockedDriver = de ? "Am PC fehlt der Treiber für USB-Geräte." : "The PC lacks the driver for USB devices.",
+                usbBlockedViewOnly = de ? "USB-Geräte gibt es nur im Modus „Steuern“." : "USB devices only work in the “Control” mode.",
+                usbBlockedAnonymous = de ? "Bei einer anonymen Verbindung gibt es keine USB-Geräte." : "An anonymous connection has no USB devices.",
+                usbBlockedPlatform = de ? "Das System des PCs kann keine USB-Geräte annehmen." : "The PC's system cannot take USB devices.",
+                usbBlockedBadOffer = de ? "Das Gerät hat sich nicht richtig gemeldet." : "The device did not describe itself properly.",
+                usbDetached = de ? "„{name}“ wurde getrennt." : "“{name}” was detached.",
+                usbDetachedCustomer = de ? "Die Person am PC hat „{name}“ getrennt." : "The person at the PC detached “{name}”.",
+                usbDetachedUnplugged = de ? "„{name}“ wurde abgezogen." : "“{name}” was unplugged.",
+                usbDetachedError = de ? "„{name}“ wurde nach einem Fehler getrennt." : "“{name}” was detached after an error.",
+                usbDetachedTimeout = de ? "„{name}“ hat nicht mehr geantwortet und wurde getrennt." : "“{name}” stopped answering and was detached.",
                 resolutionLoop = de ? "Die Auflösung des PCs bleibt jetzt, wie sie ist – sie hätte sich sonst immer weiter verkleinert." : "The PC's resolution stays as it is now – it would have kept getting smaller.",
                 sessionRdp = de ? "Remotedesktop-Sitzung {id}" : "Remote desktop session {id}",
                 target = de ? "Bildschirm über den Agent" : "Screen through the agent",
