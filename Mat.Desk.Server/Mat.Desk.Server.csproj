@@ -10,7 +10,7 @@
       node itself (Nodes/DeskRelayNode: AddDeskRelayNode / MapDeskRelayNode - the same library, another host program or the same image in another role).
 
     What the library does not know is where things are kept and who the people are: the host program gives it
-      IDeskStore      invitations, the fixed ids of devices, the settings, the tokens of apps   (Matgate: JSON files in its data folder, as before)
+      IDeskStore      invitations, the fixed ids of devices, the settings, the tokens of apps, the saved computers (step 14)   (Matgate: JSON files in its data folder, as before)
       IDeskAudit      the journal of desk sessions
       IDeskDirectory  the people (by id) and the installed devices they may see and use
     and AddDeskServer / MapDeskApi (DeskEndpoints) put the services and the ways of the Desk-API into the host program's web application.
@@ -23,7 +23,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Mat.Desk.Server</RootNamespace>
-    <VersionPrefix>0.5.0</VersionPrefix>
+    <VersionPrefix>0.6.0</VersionPrefix>
   </PropertyGroup>
 
   <ItemGroup>
