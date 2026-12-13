@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Sockets;
 using System.Text.Json.Nodes;
 using Mat.Remote.Contracts.Desk;
@@ -57,6 +58,8 @@ public sealed class DeskGateUsbTests : IDisposable
             AnswerTime = answerTime ?? DeskUsbLimits.AnswerTime,
             Window = window,
             ChunkBytes = chunk,
+            // Only the fake controller's own connections count as the controller's (the Windows check would see this test process, not the kernel).
+            PeerCheck = Controller,
         };
         Screen = new FakeScreenPlugin();
         Permanent = permanent
@@ -355,6 +358,37 @@ public sealed class DeskGateUsbTests : IDisposable
         await _toViewer.WaitFor(() => Controller.Stopped.Count == 1, "the controller's attempts stopped");
         Assert.Empty(Controller.Unplugged);
         Assert.Equal([DeskNoticeKind.UsbAsked, DeskNoticeKind.UsbRefused], Notices());
+    }
+
+    // ---- who may connect to the bridge
+
+    [Fact]
+    public async Task Connections_that_are_not_the_controllers_are_closed_and_the_controller_still_attaches()
+    {
+        Controller.Intruders = 2;
+
+        await AttachAsync();
+
+        Assert.Equal(2, Controller.IntrudersClosed);
+        Assert.Equal(DeskUsbStates.Attached, Assert.Single(Usb.Devices).State);
+    }
+
+    [Fact]
+    public async Task Too_many_connections_that_are_not_the_controllers_end_the_device()
+    {
+        Controller.Intruders = DeskUsb.MaxPeerRejections;
+        await AcceptAndOpenAsync();
+        await _toViewer.NextAsync(DeskSessionOps.Features);
+        await OfferAsync();
+        Assert.Equal(DeskUsbStates.Asked, (await StateAsync()).Text("state"));
+
+        _usbAnswer.SetResult(true);
+
+        Assert.Equal((DeskUsbStates.Detached, DeskUsbReasons.Error), StateOf(await StateAsync()));
+        Assert.Equal(DeskUsb.MaxPeerRejections, Controller.IntrudersClosed);
+        Assert.Null(Controller.ImportReply);
+        Assert.Empty(Usb.Devices);
+        await _toViewer.WaitFor(() => Controller.Stopped.Count == 1, "the controller's attempts stopped");
     }
 
     // ---- no, and what is refused before asking
@@ -688,9 +722,25 @@ public sealed class DeskGateUsbTests : IDisposable
     private static (string? State, string? Reason) StateOf(AgentFrame state) => (state.Text("state"), state.Text("reason"));
 
     // The virtual host controller as usbip-win2 is: it connects to the bridge's port itself, asks for the bus id, and is plugged in once the import was answered.
-    private sealed class FakeController : IUsbAttacher, IDisposable
+    private sealed class FakeController : IUsbAttacher, ILoopbackPeerCheck, IDisposable
     {
+        private readonly HashSet<int> _ownPorts = [];
         private TcpClient? _client;
+        private int _intrudersClosed;
+
+        // Other programs of this PC that connect to the bridge before the controller does (each waits until the bridge closes its connection).
+        public int Intruders { get; set; }
+
+        public int IntrudersClosed => Volatile.Read(ref _intrudersClosed);
+
+        // The bridge's check: only connections from the controller's own (bound before connecting) ports.
+        public bool IsController(IPEndPoint remote, IPEndPoint local)
+        {
+            lock (_ownPorts)
+            {
+                return remote.Address.Equals(IPAddress.Loopback) && _ownPorts.Contains(remote.Port);
+            }
+        }
         private NetworkStream? _stream;
         private int _attaches;
         private int _installs;
@@ -751,7 +801,31 @@ public sealed class DeskGateUsbTests : IDisposable
                 await hold.Task.WaitAsync(cancellationToken);
             }
 
-            _client = new TcpClient { NoDelay = true };
+            for (var intruder = 0; intruder < Intruders; intruder++)
+            {
+                using var other = new TcpClient();
+                await other.ConnectAsync("127.0.0.1", tcpPort, cancellationToken);
+                try
+                {
+                    var one = new byte[1];
+                    using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                    timeout.CancelAfter(FrameLog.Wait);
+                    Assert.Equal(0, await other.GetStream().ReadAsync(one, timeout.Token));
+                }
+                catch (IOException)
+                {
+                    // Reset instead of closed: closed as well.
+                }
+
+                Interlocked.Increment(ref _intrudersClosed);
+            }
+
+            _client = new TcpClient(new IPEndPoint(IPAddress.Loopback, 0)) { NoDelay = true };
+            lock (_ownPorts)
+            {
+                _ownPorts.Add(((IPEndPoint)_client.Client.LocalEndPoint!).Port);
+            }
+
             await _client.ConnectAsync("127.0.0.1", tcpPort, cancellationToken);
             _stream = _client.GetStream();
             await _stream.WriteAsync(UsbIpBytes.ImportRequest(busId), cancellationToken);
