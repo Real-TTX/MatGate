@@ -750,10 +750,10 @@ static async Task RunAgentAsync(string[] args, string version)
     AgentStatus.ViewedMonitor = () => screen.ViewedMonitor;
 
     // Step 14 B: a device set up with --usb takes the USB devices of a viewer in control - nobody is there to ask, the setting is the yes (AgentConfig.UsbAllowed); the tray names every
-    // attached device in its red bar. The service may install the driver itself when the setup could not (it runs with the rights for it). One for all connections.
+    // attached device in its red bar. The driver is installed only by the setup (--usb), never during a session: installing restarts the USB hubs of a PC nobody sits at. Missing driver = "no_driver". One for all connections.
     var deskUsb = new Matgate.Agent.Desk.DeskUsb(
         OperatingSystem.IsWindows()
-            ? new Matgate.Agent.Desk.UsbipWin2Attacher((installer, token) => Matgate.Agent.Desk.UsbipWin2.RunInstallerAsync(installer, elevate: false, token, AgentLog.Write), Path.Combine(directory, "usbip"), AgentLog.Write)
+            ? new Matgate.Agent.Desk.UsbipWin2Attacher(null, null, AgentLog.Write)
             : null,
         config.DeskManaged && config.UsbAllowed ? (_, _) => Task.FromResult(true) : null,
         log: AgentLog.Write);
