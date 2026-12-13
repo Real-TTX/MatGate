@@ -179,7 +179,7 @@ Beenden“, und endet beim Schließen vollständig (keine Installation, kein Aut
 ## ThixDesk – die App
 
 Aufbau, Gerüst, Design und Verteilung wie **ThixGate** (Avalonia 11.3, MatDesktop-Kopie, .NET 10, Setup, Updates,
-Tray, ThixLauncher, MatDesign-Regeln DESK/TRAY/SETUP). Matgate als Git-Submodul `external/Matgate`.
+Tray, MatLauncher, MatDesign-Regeln DESK/TRAY/SETUP). Matgate als Git-Submodul `external/Matgate`.
 
 ```
 ThixDesk/
@@ -563,7 +563,7 @@ MatDesk ist als **öffentlicher Server** (`https://desk.thixapps.de`, jeder Supp
    - **Nicht geprüft:** die echte Dienst-Installation (Windows-Dienst, macOS LaunchDaemon: braucht Administratorrechte, UAC/Passwortfenster – nur der Ablauf mit einem nachgespielten Prozess und `setup --desk --dry-run`), macOS überhaupt (nur gebaut), der Docker-Build, die Seiten im Browser. **Offen:** der Agent kommt ohne Signatur (Prüfsumme des Manifests derselben Veröffentlichung); ein Matgate-Administrator darf jedes Gerät benutzen (Matgates Rechte; er sieht auch das Token in der Verbindung) – wer das nicht will, richtet kein Gerät auf diesem Server ein; ein Desk-Agent nimmt keine Updates vom Server an, eine neuere Fassung installiert ThixDesk (aus- und wieder einschalten), ein eigener Aktualisieren-Weg mit Signaturprüfung ist offen.
 4. **ThixGate**: Verbindungstyp „Desk“ (Desk-ID @ Konto) mit demselben Betrachter. – **erledigt (ThixGate, PR [Real-TTX/ThixGate#3](https://github.com/Real-TTX/ThixGate/pull/3), 8.12.2026)**: Submodul auf main (Mat.Remote.Contracts), die Sitzung ist der Desk-Modus von `MatgateScreen` (gleiche Leitung und Tiles, `ScreenTiles.Unpack`, plus Handshake `desk.hello/auth/password/accepted/denied`), Anmeldung als `client_id=thixdesk` (die Desk-API nimmt kein anderes Token) über die gemeinsame PKCE-Anmeldung, eigene Seite „Desk“ für die Konten; ohne Zwischenablage, Ton und H.264 (Punkte 1 und 2); ein Desk-Konto gehört dem Computer, die Verbindung trägt deshalb Konto-ID und Server-Adresse und findet über die Adresse das Konto des jeweiligen Computers (Cloud-Sync). **Bewusst offen:** Die Handshake-Zustandsmaschine (`DeskScreen` in ThixDesk, der Desk-Modus von `MatgateScreen` in ThixGate: Phasen, Kennwort-Wiederholung, Ablehnungstexte) ist in beiden Apps eine Kopie; sie gehört als Folgeschritt nach `Mat.Remote(.Contracts)`, damit beide dieselbe Klasse nutzen. **Matgate-Thema:** ThixGate meldet sich als `client_id=thixdesk` an, die Zustimmungsseite fragt deshalb „ThixDesk auf …“ und das Gerät heißt dort ThixDesk – ein eigener Client `thixgate-desk` (oder der Name der anfragenden App) wäre ehrlicher. Ende zu Ende gegen Matgate nativ und echte Agenten im Desk-Modus (Testmodus). Nicht geprüft: macOS (nur CI) und die echte Bildschirmaufnahme des Agenten (in der Sitzung des Testrechners „could not do this“).
 5. **Dateien senden** (Agent-Dateiplugin, nur ein Ziel-Ordner „Downloads“, nur während der Sitzung). – **erledigt (zusammen mit 9.2, siehe unten)**.
-6. MatCloud `desk` 1.24.0, ThixLauncher-Katalog (`docs/catalog.json`), Store-Seite, Website-Tab.
+6. MatCloud `desk` 1.24.0, MatLauncher-Katalog (`docs/catalog.json`), Store-Seite, Website-Tab.
 7. Direkte Verbindung im selben Netz (LAN), wenn Host und Betrachter sich sehen – später.
 
 **Umgesetzt 9.2 und 9.5** (Matgate-Branch `feature/desk-clipboard-files`, ThixDesk-Branch `feature/clipboard-files`, je ein PR; nicht gemergt; das ThixDesk-Submodul steht auf dem Matgate-Branch und ist nach dem Matgate-Merge auf den main-Commit umzustellen).

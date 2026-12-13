@@ -1,7 +1,7 @@
 # ThixGate – Plan
 
 **ThixGate ist ein eigener Remote-Manager** aus der Reihe der Thix-Apps (Avalonia, Windows und macOS, eine Codebasis,
-verteilt über ThixLauncher) – so wie Royal TS oder mRemoteNG: eigene Bibliothek, eigener Tresor für Zugangsdaten,
+verteilt über MatLauncher) – so wie Royal TS oder mRemoteNG: eigene Bibliothek, eigener Tresor für Zugangsdaten,
 eigene Verbindungen. **Er braucht Matgate nicht.**
 
 **Matgate ist optional** – ein Zusatz, den man in ThixGate einrichten kann:
@@ -80,7 +80,7 @@ herauslösen, Daten bleiben kompatibel, Import/Export) – das kann auch paralle
 - **Oberfläche wie Matgate:** Seitenleiste, Tabs (auch als eigene Fenster), Statusleiste (Zustand, Bilder/s, Latenz),
   Rechtsklick-Menüs, eigene Dialoge.
 - **Import:** `.rdp`-Dateien, RDCMan, mRemoteNG (CSV/XML); **Export** der eigenen Bibliothek.
-- Verpackung, Signierung, ThixLauncher-Eintrag.
+- Verpackung, Signierung, MatLauncher-Eintrag.
 
 **Größe:** der größte Brocken, etwa 8–12 Releases.
 
