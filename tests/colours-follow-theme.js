@@ -41,11 +41,14 @@ const contrast = (a, b) => {
   await page.click(".login-submit");
   await sleep(1600);
 
+  // The logo is the app's icon of the icon system (Matgate 0.78.0) - the same in every palette; the accent shows in the
+  // word beside it ("MAT").
   const token = () => page.evaluate(() => {
-    const el = document.querySelector(".brand-mark");
-    if (!el) return null;
-    const s = getComputedStyle(el);
-    return { background: s.backgroundImage, textColour: s.color };
+    const mark = document.querySelector(".brand-mark");
+    const word = document.querySelector(".brand-word span");
+    if (!mark || !word) return null;
+    const icon = mark.querySelector("img");
+    return { icon: icon ? icon.getAttribute("src").slice(0, 26) : null, textColour: getComputedStyle(word).color };
   });
 
   // --- Starting point
@@ -61,7 +64,7 @@ const contrast = (a, b) => {
   await sleep(1800);
   const before = await token();
   console.log("     logo before: " + JSON.stringify(before));
-  check("the logo has a gradient", /linear-gradient/.test(before.background), true);
+  check("the logo is the app icon", before.icon, "data:image/svg+xml;base64,");
 
   // --- Set colours of our own
   await page.goto(BASE + "/account?tab=appearance", { waitUntil: "networkidle" });
@@ -84,11 +87,10 @@ const contrast = (a, b) => {
 
   const afterwards = await token();
   console.log("     logo afterwards: " + JSON.stringify(afterwards));
-  check("the logo changed colour", afterwards.background !== before.background, true);
-  // The chosen shades are corrected for readability against the ground - so what matters is not
-  // the raw value but that both spots changed and are different from each other.
-  const spots = (afterwards.background.match(/rgb([^)]+)/g) || []);
-  check("the logo carries two different accents", spots.length === 2 && spots[0] !== spots[1], true);
+  check("the logo stays the app icon", afterwards.icon, before.icon);
+  // The chosen shade is corrected for readability against the ground - so what matters is not the raw value but
+  // that the brand word changed with it.
+  check("the brand word follows the accent", afterwards.textColour !== before.textColour, true);
 
   // --- The overlay while a connection is being established: that only exists in the shell
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
