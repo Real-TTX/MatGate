@@ -12,7 +12,7 @@ namespace Matgate.Agent.Ui;
 // The icon in the notification area, as every tray of the Mat family (TRAY-01 ... TRAY-05): a separate process in the session of
 // whoever is signed in (the agent runs as the system's service and can show nothing). It only LOOKS at the agent (the status
 // channel, which carries no secret), opens windows and asks - with administrator rights - for the agent to start, stop or
-// restart; it never talks to Matgate. Quitting it ends the icon, never the agent (AGENT-04).
+// restart; it never talks to MatGate. Quitting it ends the icon, never the agent (AGENT-04).
 internal sealed class AgentTray
 {
     // How long a start is given before a silent agent counts as stopped: at sign-in the agent and this icon start together, and a
@@ -61,9 +61,9 @@ internal sealed class AgentTray
     private AgentTray(AgentApp app, IClassicDesktopStyleApplicationLifetime lifetime)
     {
         _lifetime = lifetime;
-        _menu = new MatTrayMenu(AgentInstall.ProductName, AgentVersion.Number, quit: Quit)
+        _menu = new MatTrayMenu(AgentInstall.DisplayName, AgentVersion.Number, quit: Quit)
         {
-            // "Matgate Agent öffnen": the agent has no page of its own and does not know the address of the Matgate that connects
+            // "MatGate Agent öffnen": the agent has no page of its own and does not know the address of the MatGate that connects
             // to it, so it opens Info (TRAY-01: the window, or the web page, or Info).
             Open = ShowInfo,
             Info = ShowInfo,
@@ -234,12 +234,12 @@ internal sealed class AgentTray
             if (status.Viewed)
             {
                 // A machine that is shared must show when somebody looks, even if nobody sits at it to be asked (the desk device of an app: no question at the machine).
-                return (MatState.Custom("Bildschirm wird angesehen", "--mat-accent", MatStateMark.Dot), "Jemand sieht gerade den Bildschirm dieses Rechners über Matgate. Wer und von wann bis wann, steht im Protokoll von Matgate.");
+                return (MatState.Custom("Bildschirm wird angesehen", "--mat-accent", MatStateMark.Dot), "Jemand sieht gerade den Bildschirm dieses Rechners über MatGate. Wer und von wann bis wann, steht im Protokoll von MatGate.");
             }
 
-            // Whether Matgate is connected right now is left out on purpose: Matgate keeps its connection open while idle, so
+            // Whether MatGate is connected right now is left out on purpose: MatGate keeps its connection open while idle, so
             // "connected" said nothing. Who connected when is in the log.
-            return (MatState.Running, $"Bereit für Matgate auf Port {status.Port}. Wer sich wann verbunden hat, steht im Log.");
+            return (MatState.Running, $"Bereit für MatGate auf Port {status.Port}. Wer sich wann verbunden hat, steht im Log.");
         }
 
         if (installed is null && !File.Exists(AgentInstall.InstalledProgram) && !Machine.Sample)
@@ -306,13 +306,13 @@ internal sealed class AgentTray
     internal static MatInfoWindow InfoWindow(MatState state, string detail, AgentStatus.Snapshot? status, SetupOptions? installed, Action? connectionDetails, Action? logFolder)
     {
         var version = status?.Version is { Length: > 0 } running ? AgentVersion.Normalize(running) : AgentVersion.Number;
-        var window = new MatInfoWindow(new MatInfo(AgentInstall.ProductName, version, AgentVersion.ChannelOf(version), state, detail, Facts(status, installed))
+        var window = new MatInfoWindow(new MatInfo(AgentInstall.DisplayName, version, AgentVersion.ChannelOf(version), state, detail, Facts(status, installed))
         {
             Logo = AgentMark.Picture(96),
             Open = connectionDetails,
             OpenLogFolder = logFolder,
         });
-        // The agent has nothing to open but what Matgate needs to reach it.
+        // The agent has nothing to open but what MatGate needs to reach it.
         window.OpenButton.Content = "Verbindungsdaten";
         return window;
     }
@@ -396,7 +396,7 @@ internal sealed class AgentTray
     }
 }
 
-// Host, port, password, fingerprint - what Matgate needs, ready to copy (AGENT-02), with the sentence that the password is the only
+// Host, port, password, fingerprint - what MatGate needs, ready to copy (AGENT-02), with the sentence that the password is the only
 // key (AGENT-03).
 internal sealed class ConnectionWindow : MatWindow
 {
@@ -406,11 +406,11 @@ internal sealed class ConnectionWindow : MatWindow
         Height = 470;
         CanResize = false;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        Title = $"{AgentInstall.ProductName} – Verbindungsdaten";
+        Title = $"{AgentInstall.DisplayName} – Verbindungsdaten";
         var body = new StackPanel { Margin = new Avalonia.Thickness(28, 22, 28, 20) };
         body.Children.Add(new TextBlock
         {
-            Text = "In Matgate eine Verbindung vom Typ „Agent“ anlegen, diese Werte eintragen und „Zertifikat ignorieren“ anhaken.",
+            Text = "In MatGate eine Verbindung vom Typ „Agent“ anlegen, diese Werte eintragen und „Zertifikat ignorieren“ anhaken.",
             TextWrapping = TextWrapping.Wrap,
             Margin = new Avalonia.Thickness(0, 0, 0, 16),
         });
@@ -422,7 +422,7 @@ internal sealed class ConnectionWindow : MatWindow
         var close = new Button { Content = "Schließen", IsCancel = true, IsDefault = true };
         close.Click += (_, _) => Close();
         Content = MatDialogChrome.Compose(
-            MatDialogChrome.Header(AgentMark.Picture(96), AgentInstall.ProductName, "Verbindungsdaten"),
+            MatDialogChrome.Header(AgentMark.Picture(96), AgentInstall.DisplayName, "Verbindungsdaten"),
             new ScrollViewer { Content = body },
             MatDialogChrome.Footer(MatDialogChrome.VersionText(AgentVersion.Number, AgentVersion.Channel), close));
     }

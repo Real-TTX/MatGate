@@ -26,7 +26,7 @@ int main(void)
 
     char *const dialog[] = {
         "/usr/bin/osascript", "-e",
-        "display dialog \"Der Matgate Agent ist auf diesem Mac nicht installiert.\" buttons {\"OK\"} default button 1 with title \"Matgate Agent\" with icon note",
+        "display dialog \"Der MatGate Agent ist auf diesem Mac nicht installiert.\" buttons {\"OK\"} default button 1 with title \"MatGate Agent\" with icon note",
         NULL,
     };
     execv(dialog[0], dialog);

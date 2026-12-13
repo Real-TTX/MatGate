@@ -155,7 +155,7 @@ catch (Exception exception) when (command is "setup" or "install" or "uninstall"
 
 static void PrintHelp(string version)
 {
-    Console.WriteLine($"Matgate agent {version} ({AgentPlatform.Id})");
+    Console.WriteLine($"MatGate agent {version} ({AgentPlatform.Id})");
     Console.WriteLine(OperatingSystem.IsWindows()
         ? "  matgate-agent setup [--port 7488] [--mode user|system|service] [--root Name=C:\\Path ...]"
         : "  sudo matgate-agent setup [--port 7488] [--root Name=/path ...] [--user name] [--no-claude] [--shell]");
@@ -426,7 +426,7 @@ static int RunSetup(string[] args)
         // An agent somebody set up by hand is not for an app to overwrite: its folders, terminals and token are theirs.
         if (!options.DryRun && AgentInstall.IsElevated && AgentInstall.FindExisting() is { Desk: false })
         {
-            Console.WriteLine("A Matgate agent is already installed on this machine (not by an app). Remove it first, or use it: this setup would replace its settings.");
+            Console.WriteLine("A MatGate agent is already installed on this machine (not by an app). Remove it first, or use it: this setup would replace its settings.");
             return 4;
         }
 
@@ -544,7 +544,7 @@ static int RunSetup(string[] args)
     else if (!options.DryRun)
     {
         Console.WriteLine();
-        Console.WriteLine($"In Matgate: connection type Agent, host {Environment.MachineName}, port {result.Port}, \"ignore certificate\".");
+        Console.WriteLine($"In MatGate: connection type Agent, host {Environment.MachineName}, port {result.Port}, \"ignore certificate\".");
         Console.WriteLine($"  connection password: {result.Token}");
         Console.WriteLine($"  certificate SHA-256: {result.Fingerprint}");
     }
@@ -575,7 +575,7 @@ static int RunUninstall(string[] args)
         // "--desk": only what an app set up for a desk server (SetupOptions.Desk) - an agent somebody installed by hand stays.
         if (args.Contains("--desk") && AgentInstall.FindExisting() is { Desk: false })
         {
-            Console.WriteLine("The Matgate agent on this machine was not set up by an app: it stays. Remove it with its own setup.");
+            Console.WriteLine("The MatGate agent on this machine was not set up by an app: it stays. Remove it with its own setup.");
             return 4;
         }
 

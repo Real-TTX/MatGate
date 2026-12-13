@@ -247,7 +247,7 @@ internal sealed class ViewerOverlay
             MinWidth = 0,
             MinHeight = 0,
             WindowStartupLocation = WindowStartupLocation.Manual,
-            Title = AgentInstall.ProductName,
+            Title = AgentInstall.DisplayName,
             Background = Red,
         };
 

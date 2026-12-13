@@ -2,8 +2,8 @@
 # The Mac's installer with a window - optional beside the program itself (which "sudo ./matgate-agent setup"
 # installs from a terminal): a disk image with two apps.
 #
-#   Matgate Agent.app            the setup window: install, change the settings, update
-#   Matgate Agent entfernen.app  the window that removes the installed agent
+#   MatGate Agent.app            the setup window: install, change the settings, update
+#   MatGate Agent entfernen.app  the window that removes the installed agent
 #
 # The agent in the first app is the program as it is downloaded elsewhere, unchanged; each app starts with a
 # small launcher of its own (launcher.c) and is signed without an identity, as the program is.
@@ -16,7 +16,7 @@ version="$2"
 out="$3"
 here="$(cd "$(dirname "$0")" && pwd)"
 work="$(mktemp -d)"
-stage="$work/Matgate Agent"
+stage="$work/MatGate Agent"
 mkdir -p "$stage"
 
 # The icon in every size macOS asks for.
@@ -60,19 +60,19 @@ PLIST
 clang -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -o "$work/setup" "$here/launcher.c"
 clang -O2 -arch arm64 -arch x86_64 -mmacosx-version-min=11.0 -DUNINSTALL -o "$work/uninstall" "$here/launcher.c"
 
-app "Matgate Agent" "com.matgate.agent.setup" "$work/setup"
-cp "$program" "$stage/Matgate Agent.app/Contents/MacOS/matgate-agent"
-chmod 755 "$stage/Matgate Agent.app/Contents/MacOS/matgate-agent"
-app "Matgate Agent entfernen" "com.matgate.agent.uninstall" "$work/uninstall"
+app "MatGate Agent" "com.matgate.agent.setup" "$work/setup"
+cp "$program" "$stage/MatGate Agent.app/Contents/MacOS/matgate-agent"
+chmod 755 "$stage/MatGate Agent.app/Contents/MacOS/matgate-agent"
+app "MatGate Agent entfernen" "com.matgate.agent.uninstall" "$work/uninstall"
 
 # The agent inside keeps its own signature: no --deep, which would sign it anew.
-codesign --force --sign - "$stage/Matgate Agent.app"
-codesign --force --sign - "$stage/Matgate Agent entfernen.app"
-codesign --verify --strict --verbose=2 "$stage/Matgate Agent.app"
-codesign --verify --strict --verbose=2 "$stage/Matgate Agent entfernen.app"
-cmp "$program" "$stage/Matgate Agent.app/Contents/MacOS/matgate-agent"
+codesign --force --sign - "$stage/MatGate Agent.app"
+codesign --force --sign - "$stage/MatGate Agent entfernen.app"
+codesign --verify --strict --verbose=2 "$stage/MatGate Agent.app"
+codesign --verify --strict --verbose=2 "$stage/MatGate Agent entfernen.app"
+cmp "$program" "$stage/MatGate Agent.app/Contents/MacOS/matgate-agent"
 
 rm -f "$out"
-hdiutil create -volname "Matgate Agent" -srcfolder "$stage" -ov -format UDZO "$out" >/dev/null
+hdiutil create -volname "MatGate Agent" -srcfolder "$stage" -ov -format UDZO "$out" >/dev/null
 rm -rf "$work"
 ls -la "$out"

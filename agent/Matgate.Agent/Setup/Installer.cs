@@ -14,8 +14,10 @@ public static class Installer
 {
     // The names of an agent of the Mat family (AGENT-01): service and display name "Matgate Agent", the program matgate-agent.exe, the
     // tray's autostart value "Matgate Agent Tray", the data in %ProgramData%\Matgate Agent, the status pipe matgate-agent-status
-    // (AgentStatus), the Start menu and Installed apps "Matgate Agent".
+    // (AgentStatus), the Start menu shortcut "Matgate Agent". What a person reads - the service's display name and the entry
+    // under Installed apps - is "MatGate Agent" (DisplayName); the technical names stay so that an update finds the installation.
     public const string ProductName = "Matgate Agent";
+    public const string DisplayName = AgentInstall.DisplayName;
     private const string TaskName = "Matgate Agent";
     public const string ServiceName = "Matgate Agent";
     // The name of the service up to version 0.7. An installation from then keeps it until the setup runs again, which replaces it;
@@ -214,7 +216,7 @@ public static class Installer
         if (options.Logo is { Length: > 0 } picture)
         {
             config.Logo = AgentLogo.Store(picture, DataFolder);
-            log("Logo for Matgate: " + Path.GetFileName(picture));
+            log("Logo for MatGate: " + Path.GetFileName(picture));
         }
         else if (options.Logo is not null)
         {
@@ -246,10 +248,10 @@ public static class Installer
                 WindowsNative.GrantServiceLogonRight(runAccount);
             }
 
-            WindowsNative.CreateOrUpdateService(ServiceName, ProductName, commandLine,
+            WindowsNative.CreateOrUpdateService(ServiceName, DisplayName, commandLine,
                 runAccount == "LocalSystem" ? "LocalSystem" : runAccount,
                 runAccount == "LocalSystem" ? "" : options.Password);
-            Run("sc.exe", ["description", ServiceName, "Matgate agent - offers files, programs and the screen of this machine to Matgate."], log);
+            Run("sc.exe", ["description", ServiceName, "MatGate agent - offers files, programs and the screen of this machine to MatGate."], log);
             Run("sc.exe", ["failure", ServiceName, "reset=", "86400", "actions=", "restart/10000/restart/60000/restart/60000"], log);
             if (runAccount == "LocalSystem" && options.Screen)
             {
@@ -571,7 +573,7 @@ public static class Installer
             dynamic shortcut = shell.CreateShortcut(StartMenuShortcut);
             shortcut.TargetPath = InstalledExe;
             shortcut.Arguments = "tray";
-            shortcut.Description = "Matgate Agent - Status und Verbindungsdaten";
+            shortcut.Description = "MatGate Agent - Status und Verbindungsdaten";
             shortcut.IconLocation = InstalledExe + ",0";
             shortcut.Save();
         }
@@ -624,16 +626,16 @@ public static class Installer
 
     // "Matgate Agent – Fernwartung durch Anna Support (Support Schmoldt IT)". The names are cleaned by the caller (no control characters, 60 at most).
     public static string DeskProgramName(string supporter, string? serverName) =>
-        $"{ProductName} – Fernwartung durch {supporter}" + (string.IsNullOrWhiteSpace(serverName) ? "" : $" ({serverName})");
+        $"{DisplayName} – Fernwartung durch {supporter}" + (string.IsNullOrWhiteSpace(serverName) ? "" : $" ({serverName})");
 
     private static void WriteUninstallEntry(SetupOptions options, string runAccount)
     {
         using var key = Registry.LocalMachine.CreateSubKey(UninstallKey);
         // A device that somebody else set up for a supporter says so in the list of programs, where the person at the PC finds it to remove: "Matgate Agent – Fernwartung durch <Supporter> (<Server>)".
-        key.SetValue("DisplayName", options.Desk && options.Supporter is { Length: > 0 } supporter ? DeskProgramName(supporter, options.ServerName) : ProductName);
+        key.SetValue("DisplayName", options.Desk && options.Supporter is { Length: > 0 } supporter ? DeskProgramName(supporter, options.ServerName) : DisplayName);
         // The four parts, as everywhere else (SETUP-07).
         key.SetValue("DisplayVersion", AgentVersion.Number);
-        key.SetValue("Publisher", "Matgate");
+        key.SetValue("Publisher", "MatGate");
         key.SetValue("DisplayIcon", InstalledExe + ",0");
         key.SetValue("InstallLocation", ProgramFolder);
         key.SetValue("UninstallString", $"\"{InstalledExe}\" uninstall --gui");

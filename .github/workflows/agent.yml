@@ -163,14 +163,14 @@ jobs:
           # The disk image opens, and the agent in its app is the program itself.
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/matgate-dmg publish/matgate-agent-${{ matrix.rid }}.dmg >/dev/null
           ls -la "/tmp/matgate-dmg"
-          cmp publish/matgate-agent-${{ matrix.rid }} "/tmp/matgate-dmg/Matgate Agent.app/Contents/MacOS/matgate-agent"
-          codesign --verify --strict --verbose=2 "/tmp/matgate-dmg/Matgate Agent.app"
-          codesign --verify --strict --verbose=2 "/tmp/matgate-dmg/Matgate Agent entfernen.app"
+          cmp publish/matgate-agent-${{ matrix.rid }} "/tmp/matgate-dmg/MatGate Agent.app/Contents/MacOS/matgate-agent"
+          codesign --verify --strict --verbose=2 "/tmp/matgate-dmg/MatGate Agent.app"
+          codesign --verify --strict --verbose=2 "/tmp/matgate-dmg/MatGate Agent entfernen.app"
           if [ "${{ matrix.run }}" = "true" ]; then
-            "/tmp/matgate-dmg/Matgate Agent.app/Contents/MacOS/matgate-agent" --version
+            "/tmp/matgate-dmg/MatGate Agent.app/Contents/MacOS/matgate-agent" --version
           fi
           # What Gatekeeper says of an app without Apple's notarisation: refused, until somebody opens it anyway.
-          spctl --assess --type execute -vv "/tmp/matgate-dmg/Matgate Agent.app" || true
+          spctl --assess --type execute -vv "/tmp/matgate-dmg/MatGate Agent.app" || true
           hdiutil detach /tmp/matgate-dmg >/dev/null
 
       # The screen for real: an X server on the runner, and the agent's own probe finds it, captures a
@@ -333,6 +333,6 @@ jobs:
 
           **Windows:** download matgate-agent.exe, double-click it and press Install. Uninstall: Settings > Apps > Installed apps > Matgate Agent.
 
-          **macOS with a window** (optional): download matgate-agent-osx-arm64.dmg (Apple chip) or matgate-agent-osx-x64.dmg (Intel), open it and double-click Matgate Agent. The app is not notarised by Apple: the first time, macOS refuses it - System Settings > Privacy & Security > Open Anyway. Afterwards allow matgate-agent under Screen & System Audio Recording and Accessibility (macOS asks). Uninstall: Matgate Agent entfernen from the same disk image.
+          **macOS with a window** (optional): download matgate-agent-osx-arm64.dmg (Apple chip) or matgate-agent-osx-x64.dmg (Intel), open it and double-click MatGate Agent. The app is not notarised by Apple: the first time, macOS refuses it - System Settings > Privacy & Security > Open Anyway. Afterwards allow matgate-agent under Screen & System Audio Recording and Accessibility (macOS asks). Uninstall: MatGate Agent entfernen from the same disk image.
 
           **Linux and macOS** (as the system's service): download the program for the machine (matgate-agent-linux-x64, -linux-arm64, -osx-arm64, -osx-x64), then \`chmod +x matgate-agent-* && sudo ./matgate-agent-* setup\`. Uninstall: \`sudo matgate-agent uninstall\` (the program is in /opt/matgate-agent, on macOS in /usr/local/lib/matgate-agent)."
