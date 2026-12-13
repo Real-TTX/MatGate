@@ -354,6 +354,8 @@ app.Use(async (context, next) =>
 
 app.UseAuthentication();
 app.UseAuthorization();
+// A web view that MatGate on iPhone or iPad signed in for one website reaches that website only (EndpointMapping.AppData.cs).
+app.UseAppWebsiteScope();
 
 // A live connection (a WebSocket: a terminal, a remote screen, an agent) of a session from a sign-in service closes when that session
 // ends - MatIdentity's back-channel logout, or the end of a capped session - not only at the session's next request (SsoSessions.Track).
