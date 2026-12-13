@@ -5,8 +5,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 
 namespace Matgate.Services;
 
-// The Matgate sessions that came from a sign-in service (SingleSignOn), and what ends them before their time. MatIdentity decides who may
-// use Matgate and with which role (MatDesign docs/PLATFORM.md "Sign-in with MatIdentity"); a password session of Matgate's own knows
+// The MatGate sessions that came from a sign-in service (SingleSignOn), and what ends them before their time. MatIdentity decides who may
+// use MatGate and with which role (MatDesign docs/PLATFORM.md "Sign-in with MatIdentity"); a password session of MatGate's own knows
 // nothing of that. So a session from a service:
 //   - ends at once when MatIdentity says so through its back-channel logout (POST /signout-backchannel: a session by its "sid", or every
 //     session of a person by "sub") - its next request is nobody's, and its live connections (WebSockets: terminals, remote screens)
@@ -124,7 +124,7 @@ public sealed class SsoSessions
         return users;
     }
 
-    // Whether the session of this cookie still holds. A cookie without the claims is a password session of Matgate's own: it does.
+    // Whether the session of this cookie still holds. A cookie without the claims is a password session of MatGate's own: it does.
     public bool Holds(ClaimsPrincipal principal)
     {
         lock (_gate)

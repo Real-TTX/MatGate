@@ -9,7 +9,7 @@ namespace Matgate.Services;
 // What an app gets as its library (GET /app/api/library): the connections this user may work in with the app's own
 // engine - RDP, VNC, SSH, files (SFTP, FTP, SMB, WebDAV), websites and databases (SQL Server, MySQL, PostgreSQL) with at
 // least "Connect" - and their folders, plus the remote desktops (RDP, VNC) they may only
-// watch: those open as a session on Matgate (GET /app/api/screen), which keeps them read-only. Never a password or a
+// watch: those open as a session on MatGate (GET /app/api/screen), which keeps them read-only. Never a password or a
 // key: the app keeps its own, and what is stored here stays here.
 //
 // Writing back (POST/PUT/DELETE /app/api/connections): the same rules as the connection form - create with "Create
@@ -71,7 +71,7 @@ public static class AppLibrary
         return (server.Host, server.Port);
     }
 
-    // The protocols Matgate runs a session of for an app (GET /app/api/screen).
+    // The protocols MatGate runs a session of for an app (GET /app/api/screen).
     public static bool IsScreenProtocol(ServerProtocol protocol) =>
         protocol is ServerProtocol.Rdp or ServerProtocol.Vnc;
 
@@ -79,17 +79,17 @@ public static class AppLibrary
     public static bool CanUse(MatgateUser user, ServerEndpoint server) =>
         server.IsEnabled && IsAppProtocol(server.Protocol) && AccessResolver.Level(user, server) >= AccessLevel.Connect;
 
-    // May this user see this connection as a session on Matgate? Watching ("read only") is enough: Matgate passes
+    // May this user see this connection as a session on MatGate? Watching ("read only") is enough: MatGate passes
     // no key and no pointer on then.
     public static bool CanWatch(MatgateUser user, ServerEndpoint server) =>
         server.IsEnabled && IsScreenProtocol(server.Protocol) && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
 
-    // May this user open this SSH connection as a terminal on Matgate (GET /app/api/ssh/{id}/terminal)? Matgate signs
+    // May this user open this SSH connection as a terminal on MatGate (GET /app/api/ssh/{id}/terminal)? MatGate signs
     // in with its own login, as in the browser; read-only = the terminal shows, nothing typed goes.
     public static bool CanOpenTerminal(MatgateUser user, ServerEndpoint server) =>
         server.IsEnabled && server.Protocol == ServerProtocol.Ssh && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
 
-    // What this Matgate offers apps beyond the library (GET /app/api/me "features"): an app asks before it offers it.
+    // What this MatGate offers apps beyond the library (GET /app/api/me "features"): an app asks before it offers it.
     public static readonly IReadOnlyList<string> Features = ["screen", "terminal"];
 
     public static bool CanCreate(MatgateUser user, bool shared) =>

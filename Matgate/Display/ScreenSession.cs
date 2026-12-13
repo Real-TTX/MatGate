@@ -6,7 +6,7 @@ using Matgate.Display.Video;
 namespace Matgate.Display;
 
 // One remote screen for one viewer: a remote desktop (RDP or VNC) on one side, the browser's screen page on
-// the other. It speaks the screen protocol of the Matgate agent, so the same page shows both: the picture
+// the other. It speaks the screen protocol of the MatGate agent, so the same page shows both: the picture
 // as H.264, the pointer, sound, the clipboard, the resolution of the viewer's window.
 //
 // The picture is paced by the browser: at most three pictures are on their way (two for the fastest
@@ -1006,7 +1006,7 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
                 ["fps"] = Math.Round(_statFrames / seconds, 1),
                 ["kbps"] = (long)(_statBytes * 8 / 1000 / seconds),
                 ["rtt"] = _statRttCount > 0 ? JsonValue.Create(_statRtt / _statRttCount) : null,
-                // How far the remote desktop is from Matgate (the TCP connection of the session; an app shows it next to its own way).
+                // How far the remote desktop is from MatGate (the TCP connection of the session; an app shows it next to its own way).
                 ["hostRtt"] = _backend is IScreenMeter { RoundTrip: { } host } ? JsonValue.Create(Math.Round(host.TotalMilliseconds, 1)) : null,
                 ["agentMs"] = _statFrames > 0 ? JsonValue.Create(Math.Round(_statEncodeMs / _statFrames, 1)) : null,
                 ["encoder"] = _tiles ? "zlib" : "OpenH264",

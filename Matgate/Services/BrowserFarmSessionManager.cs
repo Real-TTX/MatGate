@@ -4,7 +4,7 @@ using Matgate.Models;
 
 namespace Matgate.Services;
 
-// Tracks live browser-farm sessions Matgate opened, releases them (explicit close, keepalive timeout,
+// Tracks live browser-farm sessions MatGate opened, releases them (explicit close, keepalive timeout,
 // or startup reconciliation) and keeps a bounded, persisted history for the admin UI.
 public sealed class BrowserFarmSessionManager
 {
@@ -218,7 +218,7 @@ public sealed class BrowserFarmSessionManager
         return session;
     }
 
-    // The ephemeral VNC endpoint Matgate launches guacd against for a farm session.
+    // The ephemeral VNC endpoint MatGate launches guacd against for a farm session.
     public ServerEndpoint BuildVncEndpoint(BrowserFarmSession session, ServerEndpoint source)
     {
         return new ServerEndpoint

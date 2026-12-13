@@ -58,7 +58,7 @@ public sealed partial class HtmlViews
 
         entries.Add(new("theme", 0, "", "Darstellung", "Appearance", "theme", ""));
         entries.Add(new("logout", 0, "logout", "Abmelden", "Sign out", "logout", "/logout"));
-        entries.Add(new("about", 0, "", "Über Matgate", "About Matgate", "about", "/about"));
+        entries.Add(new("about", 0, "", "Über MatGate", "About MatGate", "about", "/about"));
         return entries;
     }
 
@@ -219,7 +219,7 @@ public sealed partial class HtmlViews
     // The version, and the way to the page about it (until now only the status bar's (i) led there).
     private static string HeaderFoot(HttpContext context, string cssClass)
     {
-        var about = Language(context) == "de" ? "Über Matgate" : "About Matgate";
-        return $"""<div class="{A(cssClass)}"><span>Matgate {E(ApplicationVersion())}</span><span aria-hidden="true">·</span><a href="/about" data-shell-open-tab="1" data-shell-title="{A(about)}">{E(about)}</a></div>""";
+        var about = Language(context) == "de" ? "Über MatGate" : "About MatGate";
+        return $"""<div class="{A(cssClass)}"><span>MatGate {E(ApplicationVersion())}</span><span aria-hidden="true">·</span><a href="/about" data-shell-open-tab="1" data-shell-title="{A(about)}">{E(about)}</a></div>""";
     }
 }

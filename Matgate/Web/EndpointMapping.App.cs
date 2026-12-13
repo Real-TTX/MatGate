@@ -8,7 +8,7 @@ namespace Matgate.Web;
 
 // The app API (docs/thixgate-plan.md, stage 2): what ThixGate - a remote manager on Windows and macOS - needs from a
 // Matgate. The sign-in goes through the browser and ends in a device token (AppDeviceStore); with it the app reads
-// its library and connects through Matgate to the connections in it (the relay). Every /app/api request carries the
+// its library and connects through MatGate to the connections in it (the relay). Every /app/api request carries the
 // token as "Authorization: Bearer"; the sign-in cookie of the browser counts nowhere here, so there is nothing for a
 // foreign page to forge.
 public static partial class EndpointMapping
@@ -21,9 +21,9 @@ public static partial class EndpointMapping
         app.MapGet("/app/api/library", AppLibraryAsync);
         app.Map("/app/api/relay/{id:guid}", AppRelayAsync);
         app.MapGet("/app/api/relay/{id:guid}/latency", AppRelayLatencyAsync);
-        // Stage 3 (EndpointMapping.AppScreen.cs): a session on Matgate, and writing connections back.
+        // Stage 3 (EndpointMapping.AppScreen.cs): a session on MatGate, and writing connections back.
         app.Map("/app/api/screen/{id:guid}", AppScreenAsync);
-        // An SSH connection as a terminal on Matgate (EndpointMapping.AppSsh.cs).
+        // An SSH connection as a terminal on MatGate (EndpointMapping.AppSsh.cs).
         app.Map("/app/api/ssh/{id:guid}/terminal", AppSshTerminalAsync);
         app.MapPost("/app/api/connections", AppCreateConnectionAsync);
         app.MapPut("/app/api/connections/{id:guid}", AppUpdateConnectionAsync);
@@ -112,7 +112,7 @@ public static partial class EndpointMapping
         var de = HtmlViews.Language(context) == "de";
         if (!AppClients.Allowed.ContainsKey(request.Client))
         {
-            return de ? "Diese App kennt Matgate nicht." : "Matgate does not know this app.";
+            return de ? "Diese App kennt MatGate nicht." : "MatGate does not know this app.";
         }
 
         // An app with the device sign-in signs in only that way (/app/device).
@@ -188,7 +188,7 @@ public static partial class EndpointMapping
         return Results.Redirect(EmbedAwareRedirect(context, "/account?tab=security&saved=device"));
     }
 
-    // The relay: a WebSocket over which Matgate opens one TCP connection to the host and port of exactly this
+    // The relay: a WebSocket over which MatGate opens one TCP connection to the host and port of exactly this
     // connection (a website: those of its address) - no other address, so it is no open proxy. Every protocol of the
     // app library but FTP (its data goes over further connections). It needs "Connect" on the connection (AppLibrary.CanUse);
     // through a tunnel when the connection goes through one. The app runs its own engine over it, with its own login.
@@ -201,7 +201,7 @@ public static partial class EndpointMapping
             return;
         }
 
-        // MatGate (iPhone, iPad) works through the session on Matgate only - its credentials stay on Matgate - so its token opens no relay.
+        // MatGate (iPhone, iPad) works through the session on MatGate only - its credentials stay on MatGate - so its token opens no relay.
         if (!AppClients.MayRelay(device.App))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
@@ -263,7 +263,7 @@ public static partial class EndpointMapping
             user.UserName, server.Name, (DateTimeOffset.UtcNow - started).TotalSeconds, sent, received);
     }
 
-    // How far the host is from Matgate on the open relay of this device to that connection: {"hostMs": 12.3} (null: no relay
+    // How far the host is from MatGate on the open relay of this device to that connection: {"hostMs": 12.3} (null: no relay
     // open, through a tunnel, or the system does not tell). ThixGate shows it next to its own way to Matgate.
     private static async Task<IResult> AppRelayLatencyAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices)
     {

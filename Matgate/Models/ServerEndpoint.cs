@@ -78,7 +78,7 @@ public sealed class ServerEndpoint
     // For Website servers: how it is opened (native proxy vs. a browser-farm VNC session).
     public WebsiteRenderMode WebsiteRenderMode { get; set; } = WebsiteRenderMode.Native;
 
-    // For a natively shown website: always under a path of Matgate's own address, even where websites can
+    // For a natively shown website: always under a path of MatGate's own address, even where websites can
     // have a host name of their own (MATGATE_WEBSITE_HOST). For the rare page that worked the old way only.
     public bool WebsitePathMode { get; set; }
 
@@ -100,7 +100,7 @@ public sealed class ServerEndpoint
     public bool IgnoreCertificate { get; set; } = true;
 
     // How a remote desktop or a terminal is opened - the connection's sub type, like a website's render mode:
-    // "" = Matgate's own engine (its own RDP and VNC clients and SSH, all inside Matgate itself),
+    // "" = MatGate's own engine (its own RDP and VNC clients and SSH, all inside MatGate itself),
     // "guacamole" = Apache Guacamole.
     public string Engine { get; set; } = "";
 
@@ -177,7 +177,7 @@ public sealed class ServerEndpoint
 
     // What really opens this connection here: "matgate", "guacamole" or "" (neither is set up). It is the one
     // the connection asks for; only when that one is not part of this installation does the other one step in
-    // (RDP and VNC of Matgate's own need the H.264 encoder library the image brings along, Guacamole needs
+    // (RDP and VNC of MatGate's own need the H.264 encoder library the image brings along, Guacamole needs
     // its containers).
     public string EffectiveEngine(bool displayEngineAvailable, bool guacamoleAvailable)
     {
@@ -187,7 +187,7 @@ public sealed class ServerEndpoint
         }
 
         var ownAvailable = Protocol == ServerProtocol.Ssh || displayEngineAvailable;
-        // Through a tunnel only Matgate itself can go: Guacamole's guacd connects on its own, from elsewhere.
+        // Through a tunnel only MatGate itself can go: Guacamole's guacd connects on its own, from elsewhere.
         if (TunnelId is not null)
         {
             return ownAvailable ? "matgate" : "";

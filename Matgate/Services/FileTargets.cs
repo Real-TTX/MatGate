@@ -3,7 +3,7 @@ using Matgate.Models;
 
 namespace Matgate.Services;
 
-// A file connection of Matgate as the target of Mat.Remote's RemoteFiles.
+// A file connection of MatGate as the target of Mat.Remote's RemoteFiles.
 public static class FileTargets
 {
     public static FileTarget Of(ServerEndpoint server) => new()

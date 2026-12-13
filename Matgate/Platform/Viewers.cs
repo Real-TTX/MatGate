@@ -2,13 +2,13 @@ using Matgate.Models;
 
 namespace Matgate.Platform;
 
-// The focused views of Matgate (/view/ssh, /view/rdp, /view/vnc): Matgate for one kind of connection, with the same library, engine,
+// The focused views of MatGate (/view/ssh, /view/rdp, /view/vnc): MatGate for one kind of connection, with the same library, engine,
 // credentials and rights - not a copy. A shell such as MatOS puts each on its home screen as an app of its own ("SSH",
 // "Remote Desktop", "VNC"), through the launchers of the platform contract (MatgatePlatform). The page is the session shell of the
 // start page, told to show only this kind and none of the gateway around it (HtmlViews.SessionsWorkspace with a viewer).
 //
 // An icon opens its view with the quick connect of its kind already open (LaunchPath, ?quick=1): click, type the host, Enter. The
-// Terminal (/view/terminal) is the SSH view whose session is a shell on the machine Matgate runs on (TerminalHost): there only when the
+// Terminal (/view/terminal) is the SSH view whose session is a shell on the machine MatGate runs on (TerminalHost): there only when the
 // installation names that machine, and it opens that shell at once instead of asking for a host.
 public sealed record Viewer(string Key, ServerProtocol Protocol, string NameDe, string NameEn, string Accent, string AccentDark)
 {
@@ -32,7 +32,7 @@ public sealed record Viewer(string Key, ServerProtocol Protocol, string NameDe, 
     public string QuickProtocol => Protocol.ToString().ToLowerInvariant();
 
     // The picture on a home screen: a tile of its own colour with the glyph of its kind, so they are told apart at a glance and
-    // none of them looks like Matgate itself.
+    // none of them looks like MatGate itself.
     public string Icon() => $$"""
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="{{NameEn}}">
           <defs>
@@ -94,7 +94,7 @@ public sealed record Viewer(string Key, ServerProtocol Protocol, string NameDe, 
             ? Terminal
             : All.FirstOrDefault(viewer => string.Equals(viewer.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    // What the view lists: the enabled connections of its kind the user may open (canOpen: Matgate's access rule), shared ones first,
+    // What the view lists: the enabled connections of its kind the user may open (canOpen: MatGate's access rule), shared ones first,
     // then by folder and name - the order of the start page.
     public List<ServerEndpoint> Select(IEnumerable<ServerEndpoint> servers, Func<ServerEndpoint, bool> canOpen) =>
         servers

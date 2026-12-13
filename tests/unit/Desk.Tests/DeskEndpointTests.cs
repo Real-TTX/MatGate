@@ -152,7 +152,7 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         var info = await _http.GetFromJsonAsync<DeskInfo>(DeskApi.InfoPath, DeskApi.Json);
 
         Assert.NotNull(info);
-        Assert.Equal((1, "matgate", "Matgate", true, DeskApi.QuickOn), (info.Api, info.Kind, info.Name, info.QuickDesk, info.QuickDeskMode));
+        Assert.Equal((1, "matgate", "MatGate", true, DeskApi.QuickOn), (info.Api, info.Kind, info.Name, info.QuickDesk, info.QuickDeskMode));
         Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "unattended", "quickdesk-unattended"], info.Features);
         Assert.False(string.IsNullOrEmpty(info.Version));
 

@@ -44,7 +44,7 @@ public sealed class DefinitionTests
 
         Assert.Equal(["matgate", "ssh", "rdp", "vnc"], contributes.Launchers.Select(launcher => launcher.Id));
         Assert.Equal(["/", "/view/ssh?quick=1", "/view/rdp?quick=1", "/view/vnc?quick=1"], contributes.Launchers.Select(launcher => launcher.Url));
-        Assert.Equal(["Matgate", "SSH", "Remote Desktop", "VNC"], contributes.Launchers.Select(launcher => launcher.Label));
+        Assert.Equal(["MatGate", "SSH", "Remote Desktop", "VNC"], contributes.Launchers.Select(launcher => launcher.Label));
         // Each its own picture and colour.
         Assert.Equal(4, contributes.Launchers.Select(launcher => launcher.Icon).Distinct().Count());
         Assert.Equal(4, contributes.Launchers.Select(launcher => launcher.Accent).Distinct().Count());
@@ -58,7 +58,7 @@ public sealed class DefinitionTests
 
         Assert.Equal(["matgate", "terminal", "ssh", "rdp", "vnc"], contributes.Launchers.Select(launcher => launcher.Id));
         Assert.Equal(["/", "/view/terminal", "/view/ssh?quick=1", "/view/rdp?quick=1", "/view/vnc?quick=1"], contributes.Launchers.Select(launcher => launcher.Url));
-        Assert.Equal(["Matgate", "Terminal", "SSH", "Remote Desktop", "VNC"], contributes.Launchers.Select(launcher => launcher.Label));
+        Assert.Equal(["MatGate", "Terminal", "SSH", "Remote Desktop", "VNC"], contributes.Launchers.Select(launcher => launcher.Label));
         Assert.Equal("/launcher/terminal.svg", contributes.Launchers[1].Icon);
         Assert.Equal(5, contributes.Launchers.Select(launcher => launcher.Icon).Distinct().Count());
         Assert.Equal(5, contributes.Launchers.Select(launcher => launcher.Accent).Distinct().Count());
@@ -91,7 +91,7 @@ public sealed class DefinitionTests
         foreach (var viewer in Viewer.All)
         {
             Assert.Equal([viewer.Path, viewer.Path + "?new=1", "/"], quick.Where(action => action.Launcher == viewer.Key).Select(action => action.Url));
-            Assert.Equal(["Saved connections", "New saved connection", "All of Matgate"], quick.Where(action => action.Launcher == viewer.Key).Select(action => action.Label));
+            Assert.Equal(["Saved connections", "New saved connection", "All of MatGate"], quick.Where(action => action.Launcher == viewer.Key).Select(action => action.Label));
         }
 
         Assert.Equal(["/view/ssh?quick=1", "/"], quick.Where(action => action.Launcher == Viewer.TerminalKey).Select(action => action.Url));

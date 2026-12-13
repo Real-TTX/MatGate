@@ -11,13 +11,13 @@ public static class SshFailure
     public static string Words(Exception exception, string host, int port) => exception switch
     {
         SocketException { SocketErrorCode: SocketError.HostNotFound or SocketError.NoData or SocketError.TryAgain } =>
-            $"Matgate cannot find {host}: the name is not known where Matgate runs. Use its IP address, or give Matgate your home DNS (MATGATE_DNS_SERVER).",
+            $"MatGate cannot find {host}: the name is not known where MatGate runs. Use its IP address, or give MatGate your home DNS (MATGATE_DNS_SERVER).",
         SocketException { SocketErrorCode: SocketError.ConnectionRefused } =>
             $"{host} refuses connections on port {port}: is SSH running there, on this port?",
         SocketException { SocketErrorCode: SocketError.TimedOut or SocketError.HostUnreachable or SocketError.NetworkUnreachable or SocketError.HostDown } =>
-            $"{host}:{port} does not answer: is it switched on, and may the machine Matgate runs on reach port {port} (a firewall)?",
+            $"{host}:{port} does not answer: is it switched on, and may the machine MatGate runs on reach port {port} (a firewall)?",
         SshOperationTimeoutException =>
-            $"{host}:{port} does not answer: is it switched on, and may the machine Matgate runs on reach port {port} (a firewall)?",
+            $"{host}:{port} does not answer: is it switched on, and may the machine MatGate runs on reach port {port} (a firewall)?",
         SocketException socket =>
             $"{host}:{port} cannot be reached ({socket.SocketErrorCode}).",
         SshConnectionException connection =>

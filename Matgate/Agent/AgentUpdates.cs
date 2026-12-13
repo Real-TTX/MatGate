@@ -6,7 +6,7 @@ using Matgate.Services;
 
 namespace Matgate.Agent;
 
-// The newest agent and the way it gets to the machines: Matgate reads the release (a manifest per system:
+// The newest agent and the way it gets to the machines: MatGate reads the release (a manifest per system:
 // version, sha256, size), keeps the program once it is fetched and checked, and sends it to an agent over
 // the connection that agent already trusts. The agent checks it again before swapping.
 //

@@ -7,8 +7,8 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// RDP and VNC through Matgate's own engine: the browser's screen page (the one of the agent) on one side, a
-// screen session inside Matgate on the other. This is where the connection's host and credentials are added
+// RDP and VNC through MatGate's own engine: the browser's screen page (the one of the agent) on one side, a
+// screen session inside MatGate on the other. This is where the connection's host and credentials are added
 // - the page never sees them - and where only the kinds of message a viewer may send get through.
 public static partial class EndpointMapping
 {
@@ -99,7 +99,7 @@ public static partial class EndpointMapping
         await using var browser = new BrowserScreen(socket);
         if (!DisplayBridge.Available)
         {
-            browser.Post(ScreenError("Matgate's own engine is not available here - this connection opens with Guacamole."));
+            browser.Post(ScreenError("MatGate's own engine is not available here - this connection opens with Guacamole."));
             return;
         }
 

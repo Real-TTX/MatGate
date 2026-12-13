@@ -4,7 +4,7 @@ using Matgate.Models;
 namespace Matgate.Web;
 
 // What the pages show of the sign-in services: the accounts linked to a user (with the groups the service named
-// last - the spelling a group of Matgate is linked to), and the field on a group for linking it.
+// last - the spelling a group of MatGate is linked to), and the field on a group for linking it.
 public sealed partial class HtmlViews
 {
     public static string SsoProviderLabel(string provider) => provider switch
@@ -43,7 +43,7 @@ public sealed partial class HtmlViews
             <tr data-external-login="{{A(login.Provider)}}">
                 <td><strong>{{E(SsoProviderLabel(login.Provider))}}</strong><small class="muted">{{E(login.Email)}}</small></td>
                 <td class="muted">{{(login.LastSignInAt is { } last ? E(last.ToLocalTime().ToString("dd.MM.yyyy HH:mm")) : "-")}}</td>
-                <td>{{(login.LastGroups.Count == 0 ? $"""<span class="muted">{E(de ? "keine" : "none")}</span>""" : string.Join(" ", login.LastGroups.Select(group => SsoGroupChip(group, names))))}}{{(login.LastGroupsIncomplete ? $"""<p class="sso-warning" data-sso-incomplete>{E(de ? "Zu viele Gruppen: Der Dienst hat bei der letzten Anmeldung keine mitgeschickt. Die Gruppen in Matgate sind unverändert geblieben. In Entra unter „Tokenkonfiguration“ auf „Der Anwendung zugewiesene Gruppen“ umstellen." : "Too many groups: the service sent none at the last sign-in. The groups in Matgate were left as they were. In Entra, under \"Token configuration\", switch to \"Groups assigned to the application\".")}</p>""" : "")}}</td>
+                <td>{{(login.LastGroups.Count == 0 ? $"""<span class="muted">{E(de ? "keine" : "none")}</span>""" : string.Join(" ", login.LastGroups.Select(group => SsoGroupChip(group, names))))}}{{(login.LastGroupsIncomplete ? $"""<p class="sso-warning" data-sso-incomplete>{E(de ? "Zu viele Gruppen: Der Dienst hat bei der letzten Anmeldung keine mitgeschickt. Die Gruppen in MatGate sind unverändert geblieben. In Entra unter „Tokenkonfiguration“ auf „Der Anwendung zugewiesene Gruppen“ umstellen." : "Too many groups: the service sent none at the last sign-in. The groups in MatGate were left as they were. In Entra, under \"Token configuration\", switch to \"Groups assigned to the application\".")}</p>""" : "")}}</td>
                 <td class="table-actions">
                     <form method="post" action="/admin/users/{{user.Id}}/unlink" data-confirm="{{A(de ? "Verknüpfung lösen? Dieses Konto meldet sich danach nicht mehr als dieser Benutzer an." : "Unlink? This account then no longer signs in as this user.")}}">
                         {{Csrf(context)}}
@@ -61,8 +61,8 @@ public sealed partial class HtmlViews
             <section class="panel" data-external-logins>
                 <h2>{{(de ? "Anmeldung über Dienste" : "Sign-in services")}}</h2>
                 <p class="muted settings-lead">{{(de
-                    ? "Konten von MatIdentity oder Microsoft, mit denen sich dieser Benutzer anmeldet. „Gruppen“ ist, was der Dienst zuletzt genannt hat; mit Gruppen von Matgate verknüpft werden sie unter Administration → Anmeldung."
-                    : "Accounts of MatIdentity or Microsoft this user signs in with. \"Groups\" is what the service named last; they are linked to groups of Matgate under Administration → Sign-in.")}}</p>
+                    ? "Konten von MatIdentity oder Microsoft, mit denen sich dieser Benutzer anmeldet. „Gruppen“ ist, was der Dienst zuletzt genannt hat; mit Gruppen von MatGate verknüpft werden sie unter Administration → Anmeldung."
+                    : "Accounts of MatIdentity or Microsoft this user signs in with. \"Groups\" is what the service named last; they are linked to groups of MatGate under Administration → Sign-in.")}}</p>
                 {{noPassword}}
                 <div class="table-wrap">
                     <table class="access-table">
@@ -145,14 +145,14 @@ public sealed partial class HtmlViews
         var matIdentity = Card(
             "matIdentity",
             "MatIdentity",
-            de ? "Die Anmeldung der Mat-Familie. In MatIdentity unter Apps eine App für Matgate anlegen; für Gruppen dort „Send the person's groups to the app“ ankreuzen."
-               : "The sign-in of the Mat family. In MatIdentity, add an app for Matgate under Apps; for groups tick \"Send the person's groups to the app\" there.",
+            de ? "Die Anmeldung der Mat-Familie. In MatIdentity unter Apps eine App für MatGate anlegen; für Gruppen dort „Send the person's groups to the app“ ankreuzen."
+               : "The sign-in of the Mat family. In MatIdentity, add an app for MatGate under Apps; for groups tick \"Send the person's groups to the app\" there.",
             config.MatIdentityEnabled,
             Field(de ? "Adresse von MatIdentity" : "MatIdentity's address", "matIdentityAuthority", config.MatIdentityAuthority, "", "url", "https://id.example.com")
             + Field("Client-ID", "matIdentityClientId", config.MatIdentityClientId, "", "text", "matgate")
             + Secret("Client-Secret", "matIdentityClientSecret", config.MatIdentityClientSecret)
             + Field(de ? "Interne Adresse (optional)" : "Internal address (optional)", "matIdentityInternalUrl", config.MatIdentityInternalUrl,
-                de ? "Wie Matgate selbst MatIdentity erreicht, wenn nicht über die öffentliche Adresse - z. B. http://matidentity:2300." : "How Matgate itself reaches MatIdentity when not through the public address - e.g. http://matidentity:2300.",
+                de ? "Wie MatGate selbst MatIdentity erreicht, wenn nicht über die öffentliche Adresse - z. B. http://matidentity:2300." : "How MatGate itself reaches MatIdentity when not through the public address - e.g. http://matidentity:2300.",
                 "url", "http://matidentity:2300"),
             Copy(de ? "Umleitungs-URI für MatIdentity" : "Redirect URI for MatIdentity", origin + "/signin-oidc"),
             Status(Services.SsoProvider.MatIdentity)
@@ -184,15 +184,15 @@ public sealed partial class HtmlViews
             var warning = incomplete == 0
                 ? ""
                 : $"""<p class="sso-warning" data-sso-incomplete>{E(de
-                    ? $"{incomplete} Konto/Konten mit zu vielen Gruppen: Entra schickt dann keine mit, die Gruppen in Matgate bleiben unverändert. Abhilfe: in Entra unter „Tokenkonfiguration“ nur „Der Anwendung zugewiesene Gruppen“ senden - oder App-Rollen nehmen."
-                    : $"{incomplete} account(s) with too many groups: Entra then sends none, the groups in Matgate stay as they are. Remedy: in Entra, under \"Token configuration\", send only \"Groups assigned to the application\" - or use app roles.")}</p>""";
+                    ? $"{incomplete} Konto/Konten mit zu vielen Gruppen: Entra schickt dann keine mit, die Gruppen in MatGate bleiben unverändert. Abhilfe: in Entra unter „Tokenkonfiguration“ nur „Der Anwendung zugewiesene Gruppen“ senden - oder App-Rollen nehmen."
+                    : $"{incomplete} account(s) with too many groups: Entra then sends none, the groups in MatGate stay as they are. Remedy: in Entra, under \"Token configuration\", send only \"Groups assigned to the application\" - or use app roles.")}</p>""";
             return $"""<p class="sso-status" data-sso-status="{provider}">{E(text)}</p>{warning}""";
         }
 
         string Steps(params string[] steps) => $"""<ol class="sso-steps">{string.Join("", steps.Select(step => $"<li>{step}</li>"))}</ol>""";
         var entraSteps = de
             ? Steps(
-                "Im <strong>Entra admin center</strong> unter <em>App-Registrierungen</em> → <em>Neue Registrierung</em>: Name „Matgate“, Konten nur in diesem Verzeichnis, Plattform <em>Web</em> mit der Umleitungs-URI unten.",
+                "Im <strong>Entra admin center</strong> unter <em>App-Registrierungen</em> → <em>Neue Registrierung</em>: Name „MatGate“, Konten nur in diesem Verzeichnis, Plattform <em>Web</em> mit der Umleitungs-URI unten.",
                 "Unter <em>Zertifikate &amp; Geheimnisse</em> einen geheimen Clientschlüssel anlegen und hier eintragen (den <em>Wert</em>, nicht die ID). Er läuft ab - rechtzeitig erneuern.",
                 "Unter <em>Tokenkonfiguration</em> → <em>Gruppenanspruch hinzufügen</em>: <em>Sicherheitsgruppen</em>, bei vielen Gruppen besser <em>Der Anwendung zugewiesene Gruppen</em>. Entra schickt Gruppen als Objekt-ID - die bekommen unten unter „Gruppen der Dienste“ einen Namen.",
                 "Alternativ <em>App-Rollen</em> anlegen (z. B. „Technik“) und unter <em>Unternehmensanwendungen</em> zuweisen: die kommen mit ihrem Namen an.",
@@ -217,8 +217,8 @@ public sealed partial class HtmlViews
             Status(Services.SsoProvider.Entra),
             entraSteps);
 
-        // ---- Groups of the services: everything they named at a sign-in, and everything a group of Matgate is
-        // linked to - each with a name (Entra sends object ids) and the group of Matgate that stands for it.
+        // ---- Groups of the services: everything they named at a sign-in, and everything a group of MatGate is
+        // linked to - each with a name (Entra sends object ids) and the group of MatGate that stands for it.
         var names = config.GroupNames;
         var seen = new Dictionary<string, List<MatgateUser>>(StringComparer.OrdinalIgnoreCase);
         foreach (var user in users)
@@ -256,7 +256,7 @@ public sealed partial class HtmlViews
                         {{Csrf(context)}}<input type="hidden" name="value" value="{{A(value)}}">
                         <div class="sso-group-what"><span class="sso-group-provider">{{E(SsoProviderLabel(provider))}}</span><code title="{{A(value)}}">{{E(raw)}}</code><small class="muted" data-sso-group-people>{{people}}</small></div>
                         <label class="sso-group-name"><span>{{(de ? "Name" : "Name")}}</span><input type="text" name="name" value="{{A(names.TryGetValue(value, out var given) ? given : "")}}" placeholder="{{A(de ? "z. B. Technik" : "e.g. Engineering")}}" maxlength="80" autocomplete="off"></label>
-                        <label class="sso-group-link"><span>{{(de ? "Gruppe in Matgate" : "Group in Matgate")}}</span><select name="group" data-sso-group-select>{{options}}</select></label>
+                        <label class="sso-group-link"><span>{{(de ? "Gruppe in MatGate" : "Group in MatGate")}}</span><select name="group" data-sso-group-select>{{options}}</select></label>
                         <button type="submit" class="button" data-sso-group-save>{{Icon("save")}}<span>{{T(context, "Save")}}</span></button>
                     </form>
                     """;
@@ -265,8 +265,8 @@ public sealed partial class HtmlViews
             <section class="sso-groups" id="sso-groups" data-sso-groups>
                 <h3>{{(de ? "Gruppen der Dienste" : "Groups of the services")}}</h3>
                 <p class="muted">{{(de
-                    ? "Was die Dienste bei einer Anmeldung als Gruppe oder App-Rolle genannt haben. Mit einer Gruppe von Matgate verknüpft, kommt jeder hinein, den der Dienst darin nennt - und wieder heraus, wenn nicht mehr; wer schon angemeldet war, sofort. Entra nennt Gruppen nur mit ihrer Objekt-ID: ein Name hier macht sie lesbar."
-                    : "What the services named as a group or app role at a sign-in. Linked to a group of Matgate, everyone the service names in it is put in - and out again once no longer; who signed in before, right away. Entra names groups by their object ID only: a name here makes them readable.")}}</p>
+                    ? "Was die Dienste bei einer Anmeldung als Gruppe oder App-Rolle genannt haben. Mit einer Gruppe von MatGate verknüpft, kommt jeder hinein, den der Dienst darin nennt - und wieder heraus, wenn nicht mehr; wer schon angemeldet war, sofort. Entra nennt Gruppen nur mit ihrer Objekt-ID: ein Name hier macht sie lesbar."
+                    : "What the services named as a group or app role at a sign-in. Linked to a group of MatGate, everyone the service names in it is put in - and out again once no longer; who signed in before, right away. Entra names groups by their object ID only: a name here makes them readable.")}}</p>
                 {{(groupRows.Length == 0
                     ? $"""<p class="sso-groups-empty muted">{E(de ? "Noch keine. Sobald sich jemand über einen Dienst anmeldet, stehen seine Gruppen hier." : "None yet. As soon as someone signs in through a service, their groups are listed here.")}</p>"""
                     : $"""<div class="sso-group-list">{groupRows}</div>""")}}
@@ -279,8 +279,8 @@ public sealed partial class HtmlViews
         return $$"""
             <section class="panel sso-panel" data-sso-panel>
                 <p class="muted settings-lead">{{(de
-                    ? "Anmelden über einen Dienst statt mit einem Passwort von Matgate. Wer neu kommt, bekommt einen Benutzer ohne Rechte - die kommen über Gruppen von Matgate, die man unten unter „Gruppen der Dienste“ mit Gruppen des Dienstes verknüpft. Ein bestehendes Konto mit derselben Adresse wird erst nach seinem Passwort verknüpft."
-                    : "Sign in through a service instead of with a password of Matgate. Someone new gets a user without rights - those come from groups of Matgate, linked below under \"Groups of the services\" to groups of the service. An existing account with the same address is linked only after its password.")}}</p>
+                    ? "Anmelden über einen Dienst statt mit einem Passwort von Matgate. Wer neu kommt, bekommt einen Benutzer ohne Rechte - die kommen über Gruppen von MatGate, die man unten unter „Gruppen der Dienste“ mit Gruppen des Dienstes verknüpft. Ein bestehendes Konto mit derselben Adresse wird erst nach seinem Passwort verknüpft."
+                    : "Sign in through a service instead of with a password of Matgate. Someone new gets a user without rights - those come from groups of MatGate, linked below under \"Groups of the services\" to groups of the service. An existing account with the same address is linked only after its password.")}}</p>
                 {{fromEnvironment}}
                 <form method="post" action="/admin/sso" class="sso-form" data-sso-form>
                     {{Csrf(context)}}
@@ -366,7 +366,7 @@ public sealed partial class HtmlViews
                         try { await navigator.clipboard.writeText(button.dataset.ssoCopy); } catch { }
                         button.querySelector('span').textContent = {{JsonSerializer.Serialize(de ? "Kopiert" : "Copied")}};
                     }));
-                    // A group of a service: picking the group of Matgate saves at once, like the access rows.
+                    // A group of a service: picking the group of MatGate saves at once, like the access rows.
                     panel.querySelectorAll('[data-sso-group-select]').forEach(select => select.addEventListener('change', () => select.form.requestSubmit()));
                     panel.querySelectorAll('[data-sso-test]').forEach(button => button.addEventListener('click', async () => {
                         const result = button.parentElement.querySelector('[data-sso-test-result]');

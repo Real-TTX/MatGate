@@ -3,7 +3,7 @@ using Mat.Desk.Server;
 
 namespace Matgate.Services;
 
-// What Matgate keeps for the desk side, in files of its data folder - the same files and the same format as before the desk side became the library
+// What MatGate keeps for the desk side, in files of its data folder - the same files and the same format as before the desk side became the library
 // Mat.Desk.Server, so that what was stored is read as it was:
 //
 //   desk-invites.json    the invitations

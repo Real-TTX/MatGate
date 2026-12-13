@@ -72,7 +72,7 @@ public sealed partial class DeskEndpointTests
         var viewer = new Peer(socket!);
         await viewer.SendAsync(DeskOps.Hello, new JsonObject { ["session"] = session.Session });
         var hello = (await host.ExpectAsync(DeskOps.Hello)).Data!;
-        Assert.Equal((DeskApi.AnonymousViewer, "Matgate", true, 900), (hello["viewer"]!.GetValue<string>(), hello["server"]!.GetValue<string>(), hello["anonymous"]!.GetValue<bool>(), hello["limit"]!.GetValue<int>()));
+        Assert.Equal((DeskApi.AnonymousViewer, "MatGate", true, 900), (hello["viewer"]!.GetValue<string>(), hello["server"]!.GetValue<string>(), hello["anonymous"]!.GetValue<bool>(), hello["limit"]!.GetValue<int>()));
         await host.SendAsync(DeskOps.Denied, new JsonObject { ["session"] = session.Session, ["reason"] = DeskDeniedReasons.Declined });
         Assert.Equal(DeskDeniedReasons.Declined, (await viewer.ExpectAsync(DeskOps.Denied)).Data!["reason"]!.GetValue<string>());
         await viewer.ClosedAsync();

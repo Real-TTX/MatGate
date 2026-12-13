@@ -105,7 +105,7 @@ public static class AgentScreenPage
             .auth .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
             .auth button.primary { background: #2f6b50; border-color: #4f8a6c; }
             .hidden { display: none !important; }
-            /* Inside Matgate's shell the session toolbar steers the page, as for an RDP session. */
+            /* Inside MatGate's shell the session toolbar steers the page, as for an RDP session. */
             body.embedded .bar { display: none !important; }
             body.embedded .keys:not(.open) { display: none !important; }
             .keys.open { display: flex; }
@@ -206,7 +206,7 @@ public static class AgentScreenPage
             const german = (document.documentElement.lang || '').toLowerCase().startsWith('de');
             const say = (key, de, en) => text[key] || (german ? de : en);
             const server = document.body.dataset.server;
-            // "agent" (the desktop of an agent's machine) or "display" (RDP/VNC through Matgate's own engine).
+            // "agent" (the desktop of an agent's machine) or "display" (RDP/VNC through MatGate's own engine).
             const kind = document.body.dataset.kind || 'agent';
             const base = document.body.dataset.base || '/api/agent/' + server;
             // What the remote clipboard takes: pictures as PNG (agent), as a Windows bitmap (RDP) or not at all (VNC).
@@ -231,7 +231,7 @@ public static class AgentScreenPage
             const coarse = matchMedia('(pointer: coarse)').matches;
             const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
             window.__screen = { debug: [], frames: 0, audio: 0, clipboard: [], downloads: [] };
-            // Inside Matgate's shell (a page tab): no bar here, the session toolbar there steers this page.
+            // Inside MatGate's shell (a page tab): no bar here, the session toolbar there steers this page.
             const embedded = (() => {
                 try {
                     return !!(window.parent && window.parent !== window && window.parent.MatgateShowAgent);
@@ -312,7 +312,7 @@ public static class AgentScreenPage
                 return;
             }
 
-            // ---- the wire: [4 bytes header length][JSON header][payload], as between Matgate and the agent --
+            // ---- the wire: [4 bytes header length][JSON header][payload], as between MatGate and the agent --
             const encoder = new TextEncoder();
             const decoder = new TextDecoder();
             const encodeFrame = (op, data, payload) => {
@@ -364,7 +364,7 @@ public static class AgentScreenPage
 
             // ---- what is shown: the monitor's size (for input) and the video's size (for the canvas) ------
             const remote = { width: 0, height: 0 };
-            // Whether the machine takes the size of this window (RDP, most VNC servers). A Mac does not: Matgate makes
+            // Whether the machine takes the size of this window (RDP, most VNC servers). A Mac does not: MatGate makes
             // its picture smaller instead, to what this window shows of it - told by viewSize below.
             let resizable = true;
             let zoom = 1;
@@ -388,7 +388,7 @@ public static class AgentScreenPage
                 return rest.height && Math.abs(rest.width - box.width) < 1 ? rest.height : box.height + keyboardInset;
             };
             // The device pixels the whole picture covers at this zoom. A machine that cannot take the size of this
-            // window gets its picture made that small in Matgate - every pixel more would be encoded, sent and thrown
+            // window gets its picture made that small in MatGate - every pixel more would be encoded, sent and thrown
             // away here. Zoomed in, the picture comes larger, up to the machine's own size.
             const viewSize = () => {
                 const box = stage.getBoundingClientRect();
@@ -677,7 +677,7 @@ public static class AgentScreenPage
             // the office network and a phone on the road want different ones -, and a connection opened for
             // the first time starts with the last one chosen. Unless the settings fix one for every new
             // session on every device: then a choice here is for the running session only. The fastest
-            // response is one of Matgate's own engine (RDP, VNC); an agent does not know it.
+            // response is one of MatGate's own engine (RDP, VNC); an agent does not know it.
             const qualityKey = 'matgate.screen.quality.' + server;
             const qualityFixed = document.body.dataset.qualityDefault || '';
             const qualityOptions = [
@@ -713,7 +713,7 @@ public static class AgentScreenPage
             });
             // The machine's resolution: adapted to this window (as RDP does), as the machine has it, or a mode of its own.
             // An agent's PC keeps its resolution unless the person chooses otherwise: "An Fenster anpassen" only scales the picture there ("native"), and changing the PC's own
-            // resolution to the window ("auto") is a choice of its own. A remote desktop or VNC session of Matgate's engine (a session of its own) still fits itself to the window.
+            // resolution to the window ("auto") is a choice of its own. A remote desktop or VNC session of MatGate's engine (a session of its own) still fits itself to the window.
             // The key has a "v2": before, "auto" was the default for agents too, and a stored "auto" from then was no choice - for an agent only a mode chosen by hand is taken over.
             const resolutionKey = 'matgate.screen.resolution.v2.' + server;
             const resolutionDefault = kind === 'agent' ? 'native' : 'auto';
@@ -867,7 +867,7 @@ public static class AgentScreenPage
             monitorNext.addEventListener('click', () => nextMonitor(1));
 
             // The viewer sits at the PC it shows: the machine looks for this mark among the titles of its windows (ScreenFrames.SelfMark) - in this page's title, and in the title
-            // of the page around it where this page may write there (Matgate's shell). It goes again with the next session and when the page goes.
+            // of the page around it where this page may write there (MatGate's shell). It goes again with the next session and when the page goes.
             const selfMark = kind === 'agent' ? 'mg' + Array.from(crypto.getRandomValues(new Uint8Array(8)), value => (value % 36).toString(36)).join('') : '';
             window.__screen.selfMark = selfMark;
             const titled = () => {
@@ -1085,7 +1085,7 @@ public static class AgentScreenPage
                 setStatus(text.connecting);
                 // The session keeps its id as long as it lives - it is part of the address, so a reload, a
                 // network that came back or a tab restored elsewhere comes back to the SAME session where
-                // Matgate kept it. A session that ended gets a new one.
+                // MatGate kept it. A session that ended gets a new one.
                 if (kind !== 'display') {
                     // An agent's screen is the machine's own desktop: there is nothing to come back to but
                     // the desktop itself, and every connection is a session of its own.
@@ -3757,7 +3757,7 @@ public static class AgentScreenPage
                         qualityNoteFixed: text.qualityNoteFixed,
                         qualityForAll: text.qualityForAll,
                         qualityChange: text.qualityChange,
-                        target: kind === 'agent' ? text.target : 'Matgate',
+                        target: kind === 'agent' ? text.target : 'MatGate',
                         scale: text.scale,
                         remoteSize: text.resolution,
                         keyboardResize: text.keyboardResize,

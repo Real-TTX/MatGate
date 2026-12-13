@@ -79,7 +79,7 @@ public sealed partial class HtmlViews
         ["Test TCP ports live."] = "TCP-Ports live pruefen.",
         ["Stream a file and watch transfer speed."] = "Eine Datei streamen und die Übertragungsgeschwindigkeit sehen.",
         ["About"] = "Über",
-        ["About Matgate"] = "Matgate",
+        ["About MatGate"] = "MatGate",
         ["Local login for RDP, VNC, SSH, websites and file access in your home network."] = "Lokale Anmeldung für RDP-, VNC-, SSH-, Website- und Dateizugriffe im Heimnetz.",
         ["Live output streams below."] = "Die Ausgabe laeuft live unten ein.",
         ["Folder view"] = "Ordneransicht",
@@ -99,7 +99,7 @@ public sealed partial class HtmlViews
         ["Email"] = "E-Mail",
         ["Email (optional)"] = "E-Mail (optional)",
         ["Initial setup"] = "Ersteinrichtung",
-        ["Welcome to Matgate! Create the administrator account to get started."] = "Willkommen bei Matgate! Lege zum Start das Administrator-Konto an.",
+        ["Welcome to MatGate! Create the administrator account to get started."] = "Willkommen bei MatGate! Lege zum Start das Administrator-Konto an.",
         ["Confirm password"] = "Passwort bestätigen",
         ["Create admin account"] = "Admin-Konto erstellen",
         ["Please choose a username (3-64 characters)."] = "Bitte einen Benutzernamen wählen (3-64 Zeichen).",
@@ -305,7 +305,7 @@ public sealed partial class HtmlViews
         ["This server is not a file connection."] = "Dieser Server ist keine Dateiverbindung.",
         ["File viewer"] = "Dateiansicht",
         ["Open raw"] = "Rohdatei öffnen",
-        ["Back to Matgate"] = "Zurück zu Matgate",
+        ["Back to MatGate"] = "Zurück zu MatGate",
         ["No preview available"] = "Keine Vorschau verfügbar",
         ["File access failed"] = "Dateizugriff fehlgeschlagen",
         ["Upload queue"] = "Upload-Warteschlange",
@@ -331,8 +331,8 @@ public sealed partial class HtmlViews
         error ??= query["sso"].ToString() switch
         {
             "failed" => de ? "Die Anmeldung über den Dienst hat nicht geklappt. Versuch es noch einmal." : "Signing in through the service did not work. Please try again.",
-            "disabled" => de ? "Dieses Konto ist in Matgate gesperrt." : "This account is disabled in Matgate.",
-            "unreachable" => de ? "Der Anmeldedienst ist gerade nicht erreichbar. Melde dich mit dem Passwort von Matgate an oder versuch es später." : "The sign-in service cannot be reached right now. Sign in with Matgate's password or try again later.",
+            "disabled" => de ? "Dieses Konto ist in MatGate gesperrt." : "This account is disabled in Matgate.",
+            "unreachable" => de ? "Der Anmeldedienst ist gerade nicht erreichbar. Melde dich mit dem Passwort von MatGate an oder versuch es später." : "The sign-in service cannot be reached right now. Sign in with MatGate's password or try again later.",
             _ => null,
         };
         var errorHtml = string.IsNullOrWhiteSpace(error)
@@ -342,8 +342,8 @@ public sealed partial class HtmlViews
         if (linking)
         {
             errorHtml += $"""<div class="notice" data-sso-link-notice>{E(de
-                ? "Für diese Adresse gibt es in Matgate schon ein Konto. Melde dich einmal mit dessen Passwort an - danach geht es auch über den Dienst."
-                : "There already is a Matgate account for this address. Sign in with its password once - from then on the service works as well.")}</div>""";
+                ? "Für diese Adresse gibt es in MatGate schon ein Konto. Melde dich einmal mit dessen Passwort an - danach geht es auch über den Dienst."
+                : "There already is a MatGate account for this address. Sign in with its password once - from then on the service works as well.")}</div>""";
         }
 
         var ssoButtons = sso is null || sso.Providers.Count == 0 || linking
@@ -462,7 +462,7 @@ public sealed partial class HtmlViews
                     {{LoginAside(context)}}
                     <div class="login-pane">
                     <h1 class="login-title">{{T(context, "Initial setup")}}</h1>
-                    <p class="login-sub">{{T(context, "Welcome to Matgate! Create the administrator account to get started.")}}</p>
+                    <p class="login-sub">{{T(context, "Welcome to MatGate! Create the administrator account to get started.")}}</p>
                     {{errorHtml}}
                     <form method="post" action="/setup" class="login-form">
                         <label class="login-field"><span>{{T(context, "Username")}}</span>
@@ -2124,7 +2124,7 @@ public sealed partial class HtmlViews
                 <div class="page-head about-head">
                     <div class="about-copy">
                         <p class="eyebrow">{{T(context, "About")}}</p>
-                        <h1>Matgate</h1>
+                        <h1>MatGate</h1>
                     </div>
                 </div>
                 <section class="panel about-card">
@@ -3211,8 +3211,8 @@ public sealed partial class HtmlViews
             ("vnc", "VNC", de ? "Remote-Desktop" : "Remote Desktop", "vnc", "var(--proto-vnc)"),
             ("sftp", "SFTP", de ? "Sichere Dateien" : "Secure files", "sftp", "var(--proto-sftp)"),
             ("smb", "SMB", de ? "Netzwerkfreigabe" : "Network share", "smb", "var(--proto-smb)"),
-            // The browser: a website or a device's page, fetched by Matgate and shown in the tab.
-            ("website", "Browser", de ? "Webseite oder Gerät über Matgate öffnen (HTTP / HTTPS)" : "Open a website or a device through Matgate (HTTP / HTTPS)", "globe", "var(--proto-website)"),
+            // The browser: a website or a device's page, fetched by MatGate and shown in the tab.
+            ("website", "Browser", de ? "Webseite oder Gerät über MatGate öffnen (HTTP / HTTPS)" : "Open a website or a device through MatGate (HTTP / HTTPS)", "globe", "var(--proto-website)"),
             ("ftp", "FTP", de ? "Dateiübertragung" : "File transfer", "ftp", "var(--proto-ftp)"),
             ("webdav", "WebDAV", de ? "Dateien über HTTP" : "Files over HTTP", "cloud", "var(--proto-webdav)"),
             // Short names: on a phone the home page's tiles are about 70 pixels wide, and a name is never cut.
@@ -3274,7 +3274,7 @@ public sealed partial class HtmlViews
     {
         var protocols = QuickProtocols(de, hiddenQuick, order);
         // The browser may start without an address: its tab has an address bar to type into, with host names
-        // for websites and under a path of Matgate's alike.
+        // for websites and under a path of MatGate's alike.
         const bool blankBrowser = true;
         var browserPlaceholder = de
             ? "z. B. nas.local oder 10.0.0.1:8443  (leer: leerer Browser)"
@@ -3284,7 +3284,7 @@ public sealed partial class HtmlViews
         // "rdp" here would be the wrong protocol the moment RDP is the one the user hid.
         var firstProtocol = protocols.Length > 0 ? protocols[0].Protocol : "rdp";
 
-        // What opens it: RDP, VNC and SSH with Matgate's own engine or with Guacamole, a website in Matgate's own
+        // What opens it: RDP, VNC and SSH with MatGate's own engine or with Guacamole, a website in MatGate's own
         // browser or on the browser farm. Only the choices this installation has are offered (the farm's is
         // shown by the script once the farm answers); with one choice left there is nothing to choose.
         var guacamole = Matgate.Services.GuacamoleLauncher.Available;
@@ -3292,7 +3292,7 @@ public sealed partial class HtmlViews
             <div class="home2-qc-engine hidden" data-home2-qc-field="engine" hidden>
                 <span class="home2-qc-engine-label">{{(de ? "Öffnen mit" : "Open with")}}</span>
                 <div class="home2-qc-engine-options" role="radiogroup" aria-label="{{A(de ? "Öffnen mit" : "Open with")}}">
-                    <button type="button" class="home2-qc-engine-option" role="radio" data-home2-qc-engine="" data-for="remote">{{Icon("monitor")}}<span>Matgate</span></button>
+                    <button type="button" class="home2-qc-engine-option" role="radio" data-home2-qc-engine="" data-for="remote">{{Icon("monitor")}}<span>MatGate</span></button>
                     {{(guacamole ? $"""<button type="button" class="home2-qc-engine-option" role="radio" data-home2-qc-engine="guacamole" data-for="remote">{Icon("server")}<span>Guacamole</span></button>""" : "")}}
                     <button type="button" class="home2-qc-engine-option" role="radio" data-home2-qc-engine="" data-for="web">{{Icon("globe")}}<span>{{(de ? "Integriert" : "Built-in")}}</span></button>
                     <button type="button" class="home2-qc-engine-option" role="radio" data-home2-qc-engine="farm" data-for="web" data-needs-farm hidden>{{Icon("monitor")}}<span>{{(de ? "Browser-Farm" : "Browser farm")}}</span></button>
@@ -4436,7 +4436,7 @@ public sealed partial class HtmlViews
             stPicture = Language(context) == "de" ? "Bild" : "Picture",
             stEncoder = Language(context) == "de" ? "Encoder" : "Encoder",
             stPerFrame = Language(context) == "de" ? "je Bild" : "per frame",
-            stGateway = Language(context) == "de" ? "Matgate" : "Matgate",
+            stGateway = Language(context) == "de" ? "MatGate" : "MatGate",
             stTunnel = Language(context) == "de" ? "Weg" : "Path",
             stSync = Language(context) == "de" ? "Zuletzt synchron" : "Last sync",
             stMessage = Language(context) == "de" ? "Meldung" : "Message",
@@ -4450,7 +4450,7 @@ public sealed partial class HtmlViews
             systemOf = Language(context) == "de" ? "von" : "of",
             systemSwap = Language(context) == "de" ? "Auslagerung" : "Swap",
             systemUptime = Language(context) == "de" ? "Läuft seit" : "Up for",
-            systemHint = Language(context) == "de" ? "Vom Matgate-Agent, alle 3 Sekunden neu." : "From the Matgate agent, every 3 seconds.",
+            systemHint = Language(context) == "de" ? "Vom MatGate-Agent, alle 3 Sekunden neu." : "From the MatGate agent, every 3 seconds.",
             reattachToMain = Language(context) == "de" ? "Zurück ins Hauptfenster" : "Re-attach to main window",
             poppedFocus = Language(context) == "de" ? "Fenster nach vorn holen" : "Bring the window to the front",
             popupBlocked = Language(context) == "de" ? "Pop-ups erlauben, um dies in einem neuen Fenster zu öffnen." : "Allow pop-ups to open this in a new window.",
@@ -4555,8 +4555,8 @@ public sealed partial class HtmlViews
             websiteAddressHint = Language(context) == "de" ? "Adresse eingeben" : "Type an address",
             websiteStartTitle = "Browser",
             websiteStartHint = Language(context) == "de"
-                ? "Gib oben eine Adresse ein – auch eine aus dem Netz, das nur Matgate erreicht, zum Beispiel nas.local oder 10.0.0.1:8443."
-                : "Type an address above – also one from the network only Matgate reaches, for example nas.local or 10.0.0.1:8443.",
+                ? "Gib oben eine Adresse ein – auch eine aus dem Netz, das nur MatGate erreicht, zum Beispiel nas.local oder 10.0.0.1:8443."
+                : "Type an address above – also one from the network only MatGate reaches, for example nas.local or 10.0.0.1:8443.",
             websiteStartSaved = Language(context) == "de" ? "Gespeicherte Websites" : "Saved websites",
             websiteStartRecent = Language(context) == "de" ? "Zuletzt besucht" : "Recently visited",
             websiteStartClear = Language(context) == "de" ? "Liste leeren" : "Clear the list",
@@ -4575,7 +4575,7 @@ public sealed partial class HtmlViews
             connectionUnavailable = Language(context) == "de" ? "Verbindung nicht möglich" : "Connection unavailable",
             guacClientMissing = Language(context) == "de" ? "Der Guacamole-Webclient konnte nicht geladen werden." : "The Guacamole web client could not be loaded.",
             opening = Language(context) == "de" ? "Verbindung wird aufgebaut" : "Opening connection",
-            preparing = Language(context) == "de" ? "Matgate bereitet die Sitzung vor." : "Matgate is preparing the session.",
+            preparing = Language(context) == "de" ? "MatGate bereitet die Sitzung vor." : "MatGate is preparing the session.",
             isOpening = Language(context) == "de" ? "wird geöffnet" : "is opening",
             remoteConnected = Language(context) == "de" ? "Remote-Sitzung ist verbunden." : "Remote session is connected.",
             connectionEnded = Language(context) == "de" ? "Verbindung beendet" : "Connection ended",
@@ -4605,7 +4605,7 @@ public sealed partial class HtmlViews
             clipHasFile = Language(context) == "de" ? "Bild in der Zwischenablage - als Datei einfügen" : "A picture on the clipboard - paste it as a file",
             clipOnlyText = Language(context) == "de" ? "In der Zwischenablage ist nur Text - den fügt Strg+V ein." : "The clipboard holds text only - Ctrl+V pastes that.",
             clipEmpty = Language(context) == "de" ? "Die Zwischenablage ist leer." : "The clipboard is empty.",
-            clipDenied = Language(context) == "de" ? "Der Browser lässt Matgate die Zwischenablage nicht lesen. Erlaube es über das Schloss neben der Adresse - oder füge mit Strg+V ein." : "The browser does not let Matgate read the clipboard. Allow it with the lock next to the address - or paste with Ctrl+V.",
+            clipDenied = Language(context) == "de" ? "Der Browser lässt MatGate die Zwischenablage nicht lesen. Erlaube es über das Schloss neben der Adresse - oder füge mit Strg+V ein." : "The browser does not let MatGate read the clipboard. Allow it with the lock next to the address - or paste with Ctrl+V.",
             clipPasted = Language(context) == "de" ? "Eingefügt" : "Pasted",
             clipLabel = Language(context) == "de" ? "Bild" : "Picture",
             clipOpen = Language(context) == "de" ? "Zwischenablage" : "Clipboard",
@@ -4654,7 +4654,7 @@ public sealed partial class HtmlViews
             copyToTarget = Language(context) == "de" ? "Zielort" : "Target place",
             copyToDone = Language(context) == "de" ? "kopiert" : "copied",
             sendTargetFolder = Language(context) == "de" ? "Zielordner auf dem Server" : "Target folder on the server",
-            sendTargetDrive = Language(context) == "de" ? "Ordner auf dem Matgate-Laufwerk" : "Folder on the Matgate drive",
+            sendTargetDrive = Language(context) == "de" ? "Ordner auf dem MatGate-Laufwerk" : "Folder on the MatGate drive",
             sendTargetDriveHint = Language(context) == "de"
                 ? "Erscheint in der Sitzung als Laufwerk \"Files auf Matgate\"."
                 : "Appears in the session as the \"Files on Matgate\" drive.",
@@ -4741,13 +4741,13 @@ public sealed partial class HtmlViews
             : $$"""
                 <div class="viewer-head" data-viewer-head>
                     <img class="viewer-head-icon" src="{{A(viewer.IconPath)}}" alt="" width="34" height="34">
-                    <span class="viewer-head-name"><strong>{{E(viewer.Name(viewerDe))}}</strong><small>Matgate</small></span>
+                    <span class="viewer-head-name"><strong>{{E(viewer.Name(viewerDe))}}</strong><small>MatGate</small></span>
                     {{(user.IsAdmin || user.CanManageServers || user.CanCreateServers
                         ? $"""<a class="tab-action-button icon-only viewer-head-button" href="{A("/admin/servers/new?return=home&protocol=" + viewer.Protocol)}" data-shell-open-tab="1" data-shell-title="{A(viewerDe ? "Neue Verbindung" : "New connection")}" data-viewer-new title="{A(viewerDe ? "Neue Verbindung" : "New connection")}" aria-label="{A(viewerDe ? "Neue Verbindung" : "New connection")}">{Icon("plus")}</a>"""
                         : "")}}
                 </div>
                 """;
-        // The menu of a focused view, at the end of its tab row (there on a phone too): the theme, the whole of Matgate, signing out -
+        // The menu of a focused view, at the end of its tab row (there on a phone too): the theme, the whole of MatGate, signing out -
         // what the header gives the start page, which a view has not.
         var viewerMenu = viewer is null
             ? ""
@@ -4757,7 +4757,7 @@ public sealed partial class HtmlViews
                     <div class="viewer-menu-panel">
                         <div class="viewer-menu-who"><strong>{{E(user.DisplayName.Length > 0 ? user.DisplayName : user.UserName)}}</strong><small>{{E(user.UserName)}}</small></div>
                         {{ThemeSwitch(context, user, withText: true)}}
-                        <a class="viewer-menu-item" href="/" target="_blank" rel="noopener" data-viewer-full>{{Icon("external-link")}}<span>{{E(viewerDe ? "Ganzes Matgate" : "All of Matgate")}}</span></a>
+                        <a class="viewer-menu-item" href="/" target="_blank" rel="noopener" data-viewer-full>{{Icon("external-link")}}<span>{{E(viewerDe ? "Ganzes MatGate" : "All of MatGate")}}</span></a>
                         {{HeaderLogout(context, inMenu: false)}}
                     </div>
                 </details>
@@ -5433,7 +5433,7 @@ public sealed partial class HtmlViews
                     updateSessionKeyboardShift();
                     updatePageKeyboardInset();
                 };
-                // A page tab (a session of Matgate's own engine, a terminal) is a document of its own: it cannot
+                // A page tab (a session of MatGate's own engine, a terminal) is a document of its own: it cannot
                 // see the device's keyboard, which lay over its bottom - the key bar and the lower part of the
                 // picture with it. The page is told how much the keyboard covers, and ends above it.
                 // Every page tab is told - the one in front what the keyboard covers, the others that it covers
@@ -5467,7 +5467,7 @@ public sealed partial class HtmlViews
                             }
                         }
                         catch {
-                            // A page that is not Matgate's own.
+                            // A page that is not MatGate's own.
                         }
                     });
                     // While room is kept for the keyboard it is looked at again and again: the moment the field
@@ -5636,7 +5636,7 @@ public sealed partial class HtmlViews
                 function showView(view, updateHistory) {
                     activateNewConnectionTab();
                     document.body.dataset.view = 'home';
-                    document.title = `${ui('dashboard')} - Matgate`;
+                    document.title = `${ui('dashboard')} - MatGate`;
 
                     if (updateHistory && location.pathname !== homePath) {
                         history.pushState({ view: 'home' }, '', homePath);
@@ -6152,7 +6152,7 @@ public sealed partial class HtmlViews
                             button.addEventListener('click', () => setQcProtocol(button.dataset.home2QcProto));
                         });
 
-                        // What opens it. Asked for anew with every protocol: Matgate's own engine or Guacamole
+                        // What opens it. Asked for anew with every protocol: MatGate's own engine or Guacamole
                         // for RDP, VNC and SSH, the built-in browser or the browser farm for a website. The
                         // farm's choice is only there once the farm says it is set up.
                         const qcEngineInput = protoDialog.querySelector('[data-home2-qc-engine-input]');
@@ -6641,7 +6641,7 @@ public sealed partial class HtmlViews
                                 }
                                 iframe.title = newTitle;
                                 if (activeShellTabId === entry.id) {
-                                    document.title = `${newTitle} - Matgate`;
+                                    document.title = `${newTitle} - MatGate`;
                                 }
                             }
 
@@ -6716,7 +6716,7 @@ public sealed partial class HtmlViews
                     }
                     releaseInactiveHeldKeys();
                     setWorkspaceVisible(false);
-                    document.title = `${(shellTabs.get(tabId)?.title || ui('dashboard'))} - Matgate`;
+                    document.title = `${(shellTabs.get(tabId)?.title || ui('dashboard'))} - MatGate`;
 
                     shellTabs.forEach(tab => {
                         tab.button.classList.toggle('active', tab.id === tabId);
@@ -6741,7 +6741,7 @@ public sealed partial class HtmlViews
 
                     // An agent terminal keeps running when its tab closes - picking the work up again later, from
                     // another device even, is the point. It ends with "Beenden" (its page or the agent overview).
-                    // A session of Matgate's own engine (RDP, VNC, SSH) ends with its tab.
+                    // A session of MatGate's own engine (RDP, VNC, SSH) ends with its tab.
                     endKeptSession(syncShellTabUrl(tab).url);
 
                     tab.button.remove();
@@ -8017,7 +8017,7 @@ public sealed partial class HtmlViews
                     return fallbackUrl || sourceUrl;
                 }
 
-                // Where a website tab's frame is, under Matgate's address. A page may pretend to lie at the root of
+                // Where a website tab's frame is, under MatGate's address. A page may pretend to lie at the root of
                 // its website (the proxy's script gives it that path, see WebsiteProxyService): it knows better.
                 function websiteFrameUrl(tab) {
                     const inner = tab.websiteUi.frame.contentWindow;
@@ -8025,7 +8025,7 @@ public sealed partial class HtmlViews
                 }
 
                 // A page under a path that left for a root path - "/login", meant as its own - has landed on one
-                // of Matgate's pages, inside the frame. Where the browser lets the page's script catch that jump
+                // of MatGate's pages, inside the frame. Where the browser lets the page's script catch that jump
                 // it never gets here; where it does not (Safari before 26.2), the shell does: the website is
                 // shown as if it lay at the root from now on, and the frame goes where the page wanted to go.
                 function rescueWebsiteFrame(tab) {
@@ -8296,7 +8296,7 @@ public sealed partial class HtmlViews
                     window.clearTimeout(immersiveHintTimer);
                     immersiveHintTimer = window.setTimeout(() => hint.classList.remove('show'), 4500);
                 }
-                // From a page tab (a session of Matgate's own engine): three fingers tapped on the picture.
+                // From a page tab (a session of MatGate's own engine): three fingers tapped on the picture.
                 // Touches inside that page never reach this document, so the page asks.
                 window.MatgateToggleControls = () => {
                     if (!document.documentElement.classList.contains('session-immersive')) {
@@ -8841,7 +8841,7 @@ public sealed partial class HtmlViews
                 };
                 let serverManagerShown = '';
                 // The sessions that are open for a connection: tabs of Guacamole and of the file manager, and
-                // the pages of Matgate's own engine.
+                // the pages of MatGate's own engine.
                 function sessionsOfServer(serverId) {
                     const found = [];
                     for (const tab of tabs.values()) {
@@ -9843,7 +9843,7 @@ public sealed partial class HtmlViews
                             addTabAction('fileArea', areaButton);
                         }
 
-                        // A Matgate agent says what it offers. Its programs (Claude Code, PowerShell, ...) open
+                        // A MatGate agent says what it offers. Its programs (Claude Code, PowerShell, ...) open
                         // in a terminal tab of their own, started in the folder this file tab is showing.
                         if (isAgentTab(tab) && !tab.terminal) {
                             if (tab.agentStatus === undefined) {
@@ -9941,7 +9941,7 @@ public sealed partial class HtmlViews
                     return { kind: match[1], serverId: match[2], api };
                 }
 
-                // An SSH terminal of Matgate's own, in a page tab.
+                // An SSH terminal of MatGate's own, in a page tab.
                 function sshTerminalOf(shellTab) {
                     if (!shellTab || !/^\/ssh\/[0-9a-fA-F-]{36}\/terminal/.test(shellTab.url || '')) {
                         return null;
@@ -10284,7 +10284,7 @@ public sealed partial class HtmlViews
                     return row;
                 }
 
-                // The display dialog of a session of Matgate's own engine (RDP, VNC, an agent's screen), filled
+                // The display dialog of a session of MatGate's own engine (RDP, VNC, an agent's screen), filled
                 // with what the machine offers.
                 function openScreenResolutionDialog(screen) {
                     const api = screen.api;
@@ -10333,7 +10333,7 @@ public sealed partial class HtmlViews
                     // behind the third choice.
                     const choices = state.resolutionOptions || [];
                     // A machine that keeps its own resolution (a Mac) has no sizes to choose: the picture fits the
-                    // window in Matgate, or comes with every pixel.
+                    // window in MatGate, or comes with every pixel.
                     const keepsOwnSize = state.resizable === false;
                     const fixed = keepsOwnSize ? [] : choices.filter(item => item.value !== 'auto' && item.value !== 'native');
                     const chosenFixed = fixed.some(item => item.value === state.resolution);
@@ -10883,7 +10883,7 @@ public sealed partial class HtmlViews
                     newConnectionPanel.classList.remove('hidden');
                     activeShellTabId = '';
                     setWorkspaceVisible(true);
-                    document.title = `${ui('dashboard')} - Matgate`;
+                    document.title = `${ui('dashboard')} - MatGate`;
 
                     shellTabs.forEach(tab => {
                         tab.button.classList.remove('active');
@@ -11329,7 +11329,7 @@ public sealed partial class HtmlViews
                     setWorkspaceVisible(true);
                     newConnectionTab.classList.remove('active');
                     newConnectionPanel.classList.add('hidden');
-                    document.title = `${tabs.get(tabId)?.name || ui('dashboard')} - Matgate`;
+                    document.title = `${tabs.get(tabId)?.name || ui('dashboard')} - MatGate`;
                     shellTabs.forEach(tab => {
                         tab.button.classList.remove('active');
                         tab.panel.classList.add('hidden');
@@ -11358,7 +11358,7 @@ public sealed partial class HtmlViews
                 }
 
                 // Report the session as still open, so the gateway does not sweep away the file areas
-                // it prepared for it. Matgate has no other way to know: the tunnel runs between this
+                // it prepared for it. MatGate has no other way to know: the tunnel runs between this
                 // browser and Guacamole and never touches the gateway.
                 function startSessionKeepalive(tab) {
                     stopSessionKeepalive(tab);
@@ -12136,7 +12136,7 @@ public sealed partial class HtmlViews
                     fileAreaHost = null;
                 }
 
-                // Matgate's own engine: RDP and VNC as a screen, SSH as a terminal - each in
+                // MatGate's own engine: RDP and VNC as a screen, SSH as a terminal - each in
                 // a page tab, steered by the session toolbar. Guacamole shows a connection only when it says so
                 // (or when its own engine is not available here).
                 function ownEnginePath(server) {
@@ -12255,7 +12255,7 @@ public sealed partial class HtmlViews
                                 filePath: isFileProtocol(tab.protocol) ? (tab.filePath || '/') : ''
                             })),
                             activeTabId: activeTab ? activeTab.id : '',
-                            // What was in front of all tabs - this one, a page tab (Matgate's own engine, files, ...)
+                            // What was in front of all tabs - this one, a page tab (MatGate's own engine, files, ...)
                             // or the start page - so it is that again after a restart.
                             front: activeTab ? 'tab' : (activeShellTabId ? 'page' : 'home')
                         };
@@ -13395,7 +13395,7 @@ public sealed partial class HtmlViews
                         showClipState(found);
                     }
                     catch {
-                        what.textContent = uiText.clipDenied || 'The browser does not let Matgate read the clipboard.';
+                        what.textContent = uiText.clipDenied || 'The browser does not let MatGate read the clipboard.';
                     }
                     const pasted = name => (uiText.clipPasted || 'Pasted') + ': ' + name;
                     // Files copied on the machine: downloaded only when asked for, one by one.
@@ -13536,7 +13536,7 @@ public sealed partial class HtmlViews
                             if (fps !== null) {
                                 chips.push({ kind: 'fps', value: fps + ' fps', title: uiText.stFps || 'Frames per second' });
                             }
-                            // Where the session itself does not measure its way there and back (RDP), Matgate's is it.
+                            // Where the session itself does not measure its way there and back (RDP), MatGate's is it.
                             if (m.rtt != null) {
                                 chips.push({ kind: 'latency', value: Math.round(m.rtt) + ' ms', tone: latencyTone(m.rtt), title: uiText.stLatency || 'Latency' });
                             }
@@ -13557,13 +13557,13 @@ public sealed partial class HtmlViews
                         if (!chips.length && gatewayChip) {
                             chips.push(gatewayChip);
                         }
-                        rows.push(gatewayRow, [uiText.stTunnel || 'Path', screen.kind === 'agent' ? 'Agent' : 'Matgate']);
+                        rows.push(gatewayRow, [uiText.stTunnel || 'Path', screen.kind === 'agent' ? 'Agent' : 'MatGate']);
                         return {
                             title: screen.shellTab.title || '', target: described, state: state.status || ui('ready'),
                             tone: state.statusBad ? 'bad' : m ? 'ok' : 'busy', chips, rows, message: '', screen,
                         };
                     }
-                    // A page in a tab (an SSH terminal or a database of Matgate's own, an admin page): its name and
+                    // A page in a tab (an SSH terminal or a database of MatGate's own, an admin page): its name and
                     // what its tab says of it, not "New connection".
                     const pageTab = tab ? null : shellTabs.get(activeShellTabId);
                     if (pageTab) {
@@ -13571,7 +13571,7 @@ public sealed partial class HtmlViews
                         return {
                             title: pageTab.title || '', target: shellTabDescription(pageTab) || '', state: ui('ready'), tone: 'ok',
                             chips: gatewayChip ? [gatewayChip] : [], message: '',
-                            rows: [[uiText.stState || 'State', ui('ready')], gatewayRow, [uiText.stTunnel || 'Path', ownSession ? 'Matgate' : '-']],
+                            rows: [[uiText.stState || 'State', ui('ready')], gatewayRow, [uiText.stTunnel || 'Path', ownSession ? 'MatGate' : '-']],
                         };
                     }
                     if (!tab) {
@@ -14410,7 +14410,7 @@ public sealed partial class HtmlViews
                     }
                 }
 
-                // A Matgate agent opens on its overview: the machine, whether it answers, what it offers -
+                // A MatGate agent opens on its overview: the machine, whether it answers, what it offers -
                 // its plugins, as tiles - and the programs still running on it. Files are one of the plugins
                 // and open in this same tab; a program opens in a terminal tab of its own.
                 const agentGerman = (document.documentElement.lang || '').toLowerCase().startsWith('de');
@@ -14418,7 +14418,7 @@ public sealed partial class HtmlViews
                     checking: agentGerman ? 'Verbinde mit dem Agent ...' : 'Connecting to the agent ...',
                     online: agentGerman ? 'Online' : 'Online',
                     unreachable: agentGerman ? 'Nicht erreichbar' : 'Unreachable',
-                    offlineHint: agentGerman ? 'Matgate erreicht den Agent nicht. Läuft er auf dem Rechner, und stimmen Host, Port und Token?' : 'Matgate cannot reach the agent. Is it running on the machine, and are host, port and token right?',
+                    offlineHint: agentGerman ? 'MatGate erreicht den Agent nicht. Läuft er auf dem Rechner, und stimmen Host, Port und Token?' : 'MatGate cannot reach the agent. Is it running on the machine, and are host, port and token right?',
                     retry: agentGerman ? 'Erneut versuchen' : 'Try again',
                     windows: agentGerman ? 'Fenster des Rechners' : 'Windows of the machine',
                     plugins: agentGerman ? 'Was dieser Rechner anbietet' : 'What this machine offers',
@@ -14615,7 +14615,7 @@ public sealed partial class HtmlViews
                     </div>`;
                 }
 
-                // "Jetzt aktualisieren": Matgate sends the new agent, the agent restarts with it. The overview
+                // "Jetzt aktualisieren": MatGate sends the new agent, the agent restarts with it. The overview
                 // waits for it to come back with the new version - or says that it did not.
                 async function updateAgent(tab, root, status, sessions) {
                     if (sessions.length) {
@@ -15186,8 +15186,8 @@ public sealed partial class HtmlViews
                         return;
                     }
 
-                    // Where the frame points is asked for: a host name of the website's own where Matgate has
-                    // them, the path under Matgate's address otherwise (and for a connection that wants it).
+                    // Where the frame points is asked for: a host name of the website's own where MatGate has
+                    // them, the path under MatGate's address otherwise (and for a connection that wants it).
                     const generation = tab.websiteGeneration = (tab.websiteGeneration || 0) + 1;
                     requestWebsiteSite(tab).then(data => {
                         if (!tabs.has(tab.id) || tab.websiteGeneration !== generation) {
@@ -15243,7 +15243,7 @@ public sealed partial class HtmlViews
                     return data || { available: false };
                 }
 
-                // Under a path of Matgate's. A connection shows its one website there, with the address bar as
+                // Under a path of MatGate's. A connection shows its one website there, with the address bar as
                 // a display; a browser tab (quick connect) takes any address - each website gets a frame of its
                 // own under the path, and the page says which website a frame shows (see updateWebsiteLocation).
                 // What the browser was asked for lately, on this device: the start page of an empty browser tab
@@ -15485,7 +15485,7 @@ public sealed partial class HtmlViews
                         tab.site.live = false;
                         tab.site.attempts += 1;
                         if (tab.site.attempts <= 1) {
-                            // The address ran out (Matgate was restarted, the user signed out elsewhere): a fresh one.
+                            // The address ran out (MatGate was restarted, the user signed out elsewhere): a fresh one.
                             requestWebsiteSite(tab, tab.displayUrl || '')
                                 .then(next => next.available && next.url ? showWebsiteSite(tab, next) : showWebsitePathMode(tab))
                                 .catch(() => showWebsitePathMode(tab));
@@ -15501,7 +15501,7 @@ public sealed partial class HtmlViews
                         }
                         else {
                             // This browser does not keep the website's sign-in under its own host name (it treats
-                            // the host as a stranger to Matgate's): the path under Matgate's address works there.
+                            // the host as a stranger to MatGate's): the path under MatGate's address works there.
                             tab.sitePathOnly = true;
                             showWebsitePathMode(tab);
                         }
@@ -17951,7 +17951,7 @@ public sealed partial class HtmlViews
 
                     if (usesAreaPicker(tab)) {
                         // Pick from what the drive actually offers, rather than typing a path.
-                        sendTargetLabel.textContent = uiText.sendTargetDrive || "Ordner auf dem Matgate-Laufwerk";
+                        sendTargetLabel.textContent = uiText.sendTargetDrive || "Ordner auf dem MatGate-Laufwerk";
                         // This hint was missing, and without it the success message is misleading: the
                         // file is then on the redirected drive, not on the hard disk of the remote
                         // machine. The last step is taken inside the guest.
@@ -18459,7 +18459,7 @@ public sealed partial class HtmlViews
                     }
                 }, true);
                 // An image from the clipboard is a file, just without a name - and without a name
-                // nobody accepts it. Matgate gives it one and sends it the same way as a dragged-in
+                // nobody accepts it. MatGate gives it one and sends it the same way as a dragged-in
                 // file: in the file manager into the open folder, in a session through the send
                 // dialog. Text is left alone; fields and the session itself carry that.
                 function filesFromClipboard(data) {
@@ -18588,7 +18588,7 @@ public sealed partial class HtmlViews
                     window.clearTimeout(refitActionsTimer);
                     refitActionsTimer = window.setTimeout(updateTabActions, 150);
                 }, { passive: true });
-                // When returning to Matgate from another app, mirror the (possibly newly copied) local
+                // When returning to MatGate from another app, mirror the (possibly newly copied) local
                 // clipboard to the active session so the next paste is fresh - without per-click syncing.
                 window.addEventListener('focus', () => {
                     const activeTab = tabs.get(activeTabId);
@@ -18661,7 +18661,7 @@ public sealed partial class HtmlViews
                 }
 
                 const openedTabs = [];
-                // A connection of Matgate's own engine opens as a page tab and comes back with those; only the
+                // A connection of MatGate's own engine opens as a page tab and comes back with those; only the
                 // one asked for by ?open= is opened here.
                 let ownEngineOpened = false;
                 for (const tabState of tabStatesToOpen) {
@@ -18769,7 +18769,7 @@ public sealed partial class HtmlViews
                     <div id="connection-overlay" class="connection-overlay">
                         <div class="connection-dialog">
                             <h1 id="connection-title">Verbindung wird aufgebaut</h1>
-                            <p id="connection-message">Matgate bereitet die Sitzung vor.</p>
+                            <p id="connection-message">MatGate bereitet die Sitzung vor.</p>
                             <div id="connection-actions" class="actions hidden">
                                 <a class="button primary" href="{{A($"/connect/{server.Id}")}}">Neu verbinden</a>
                                 <a class="button" href="/">Dashboard</a>
@@ -18940,7 +18940,7 @@ public sealed partial class HtmlViews
                     terminalState = false;
                     lastError = '';
                     credentialDialog.classList.add('hidden');
-                    setOverlay('Verbindung wird aufgebaut', 'Matgate bereitet die Sitzung vor.', false);
+                    setOverlay('Verbindung wird aufgebaut', 'MatGate bereitet die Sitzung vor.', false);
                     displayRoot.replaceChildren();
 
                     try {
@@ -19187,7 +19187,7 @@ public sealed partial class HtmlViews
         var pwaEnabled = !string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase);
         var cacheControlMarkup = """<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">""";
         var pwaHeadMarkup = pwaEnabled
-            ? """<meta name="application-name" content="Matgate"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="Matgate"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"""
+            ? """<meta name="application-name" content="MatGate"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black"><meta name="apple-mobile-web-app-title" content="MatGate"><link rel="manifest" href="/manifest.webmanifest"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">"""
             : "";
         var pwaRegistrationScript = pwaEnabled
             ? """
@@ -19221,9 +19221,9 @@ public sealed partial class HtmlViews
                 <meta name="theme-color" content="{{A(ThemeBarColour(themes, palette, dark: false))}}" media="(prefers-color-scheme: light)">
                 <meta name="theme-color" content="{{A(ThemeBarColour(themes, palette, dark: true))}}" media="(prefers-color-scheme: dark)">
                 <script>
-                    // The topmost window of Matgate's own: the shell a page sits in as a tab, or the page itself. Not
-                    // window.top: Matgate may itself be shown in a frame of another app (the window of MatOS), whose
-                    // window is not Matgate's shell and cannot even be asked (another origin).
+                    // The topmost window of MatGate's own: the shell a page sits in as a tab, or the page itself. Not
+                    // window.top: MatGate may itself be shown in a frame of another app (the window of MatOS), whose
+                    // window is not MatGate's shell and cannot even be asked (another origin).
                     window.MatgateTop = (function () {
                         var found = window;
                         try {
@@ -19232,7 +19232,7 @@ public sealed partial class HtmlViews
                             }
                         }
                         catch (e) {
-                            // A frame of another origin above: Matgate's own stop here.
+                            // A frame of another origin above: MatGate's own stop here.
                         }
                         return found;
                     })();
@@ -19241,7 +19241,7 @@ public sealed partial class HtmlViews
                         // Relying only on ?embed=1 breaks when an embedded page navigates internally or
                         // is restored via back/bfcache and loses the query - then a second header shows.
                         // Detecting the frame directly (same-origin) is robust in all those cases. Only a
-                        // frame of Matgate's own counts: in the window of another app Matgate is a whole page.
+                        // frame of MatGate's own counts: in the window of another app MatGate is a whole page.
                         if (window.MatgateTop !== window) {
                             document.documentElement.setAttribute('data-embedded', '1');
                         }
@@ -19272,7 +19272,7 @@ public sealed partial class HtmlViews
                         //                each time the device switches. null forgets a kept set; left out, it stays.
                         // A mode alone leaves the palette alone: the server's stays, and so does a set given before
                         // (then the other set of the pair is written). Inline properties that other code wrote on
-                        // <html> are never removed. The same goes to every Matgate page in a same-origin frame below
+                        // <html> are never removed. The same goes to every MatGate page in a same-origin frame below
                         // this one (each with its own function, so it keeps the sets for its own device switches),
                         // never to a frame with somebody else's page in it (a website under the proxy path). Every
                         // [data-theme-choice] gets the matching aria-checked. Returns the mode now in force and
@@ -19377,7 +19377,7 @@ public sealed partial class HtmlViews
                 {{pwaHeadMarkup}}
                 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
                 <link rel="shortcut icon" href="/favicon.ico">
-                <title>{{E(title)}} - Matgate</title>
+                <title>{{E(title)}} - MatGate</title>
                 <style>
                     :root {
                         color-scheme: light;
@@ -19410,7 +19410,7 @@ public sealed partial class HtmlViews
                         --space-8: 32px;
                         --space-10: 40px;
                         --space-12: 48px;
-                        /* Matgate 8/12 gives 6, 10, 12, 14, 16, 20 - Graphit 6/8 gives 4, 8, 10, 10, 12, 16 -
+                        /* MatGate 8/12 gives 6, 10, 12, 14, 16, 20 - Graphit 6/8 gives 4, 8, 10, 10, 12, 16 -
                            Bernstein 12/18 gives 10, 14, 16, 20, 22, 26. */
                         --radius-sm: max(4px, calc(var(--radius, 8px) - 2px));
                         --radius-md: calc(var(--radius, 8px) + 2px);
@@ -20014,7 +20014,7 @@ public sealed partial class HtmlViews
                     .viewer-head-button .icon { height: 18px; width: 18px; }
                     html[data-viewer] .home2-proto-more,
                     html[data-viewer] .home2-quick-section .home2-section-link { display: none !important; }
-                    /* The menu of a view (the theme, the whole of Matgate, signing out), at the end of its tab row. */
+                    /* The menu of a view (the theme, the whole of MatGate, signing out), at the end of its tab row. */
                     .viewer-menu { flex: 0 0 auto; margin-left: auto; position: relative; }
                     .viewer-menu > summary { cursor: pointer; list-style: none; }
                     .viewer-menu > summary::-webkit-details-marker { display: none; }
@@ -26199,7 +26199,7 @@ public sealed partial class HtmlViews
                         overflow: hidden;
                     }
                     .file-area-dialog-body > .connection-panel { display: flex; flex: 1 1 auto; min-width: 0; }
-                    /* The overview of a Matgate agent: the machine, its plugins as tiles, running programs. */
+                    /* The overview of a MatGate agent: the machine, its plugins as tiles, running programs. */
                     .agent-home { background: var(--bg); height: 100%; overflow: auto; }
                     .agent-home-inner { margin: 0 auto; max-width: 1040px; padding: clamp(14px, 3vw, 32px); }
                     /* Who the machine is: its logo (or its icon), its name, and whether it answers. */
@@ -27644,7 +27644,7 @@ public sealed partial class HtmlViews
                        behind the top left corner, cards and menus lying on their shadow instead of inside a line,
                        fields filled instead of outlined, the main button and the logo on a shadow of the accent.
                        Only depth and shape change - no control moves, appears or goes. The colours come from the
-                       palette (ThemeService: "Matgate" carries the airy values), so Graphit, Bernstein, a palette
+                       palette (ThemeService: "MatGate" carries the airy values), so Graphit, Bernstein, a palette
                        file and the user's own colours get the same shape in their own colours.
                        Every rule sits in :where(), so it weighs as much as the class it changes and every state
                        (hover, focus, active, selected) written before still wins. */
@@ -29363,8 +29363,8 @@ public sealed partial class HtmlViews
                         <a href="https://github.com/Real-TTX/Matgate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg" target="_blank" rel="noopener">{{(de ? "Apple-Chip" : "Apple chip")}}</a> ·
                         <a href="https://github.com/Real-TTX/Matgate/releases/download/agent-latest/matgate-agent-osx-x64.dmg" target="_blank" rel="noopener">Intel</a>
                         <span class="muted">{{(de
-                            ? " - öffnen, „Matgate Agent“ doppelklicken. Beim ersten Öffnen lehnt macOS die App ab (nicht von Apple beglaubigt): Systemeinstellungen > Datenschutz & Sicherheit > „Dennoch öffnen“. Danach am Mac „matgate-agent“ unter Bildschirm- & Systemaudioaufnahme und Bedienungshilfen einschalten - macOS fragt selbst."
-                            : " - open it, double-click Matgate Agent. The first time, macOS refuses the app (not notarised by Apple): System Settings > Privacy & Security > Open Anyway. Then switch on \"matgate-agent\" under Screen & System Audio Recording and Accessibility on the Mac - macOS asks.")}}</span></p>
+                            ? " - öffnen, „MatGate Agent“ doppelklicken. Beim ersten Öffnen lehnt macOS die App ab (nicht von Apple beglaubigt): Systemeinstellungen > Datenschutz & Sicherheit > „Dennoch öffnen“. Danach am Mac „matgate-agent“ unter Bildschirm- & Systemaudioaufnahme und Bedienungshilfen einschalten - macOS fragt selbst."
+                            : " - open it, double-click MatGate Agent. The first time, macOS refuses the app (not notarised by Apple): System Settings > Privacy & Security > Open Anyway. Then switch on \"matgate-agent\" under Screen & System Audio Recording and Accessibility on the Mac - macOS asks.")}}</span></p>
                     <p class="muted">{{(de
                         ? "Linux und macOS ohne Fenster (als Dienst des Systems) - in einem Terminal auf dem Rechner, statt linux-x64 auch linux-arm64, osx-arm64 oder osx-x64:"
                         : "Linux and macOS without a window (as the system's service) - in a terminal on the machine; instead of linux-x64 also linux-arm64, osx-arm64 or osx-x64:")}}</p>
@@ -29374,11 +29374,11 @@ public sealed partial class HtmlViews
             <section class="panel server-form-section" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,website,mssql,mysql,postgres">
                 <h2>{{(de ? "Anmeldung" : "Sign-in")}}</h2>
                 <p class="muted conn-lead" data-protocols="website">{{(de
-                    ? "Nur nötig, wenn die Seite Name und Passwort im Dialog des Browsers verlangt, oder für Proxmox (dort meldet Matgate damit an). Die meisten Oberflächen haben ihre eigene Anmeldeseite - dann bleibt das leer."
-                    : "Only needed when the page asks for name and password in the browser's own dialog, or for Proxmox (Matgate signs in with them there). Most applications have a sign-in page of their own - leave this empty then.")}}</p>
+                    ? "Nur nötig, wenn die Seite Name und Passwort im Dialog des Browsers verlangt, oder für Proxmox (dort meldet MatGate damit an). Die meisten Oberflächen haben ihre eigene Anmeldeseite - dann bleibt das leer."
+                    : "Only needed when the page asks for name and password in the browser's own dialog, or for Proxmox (MatGate signs in with them there). Most applications have a sign-in page of their own - leave this empty then.")}}</p>
                 <p class="muted conn-lead" data-protocols="rdp,vnc,ssh">{{(de
-                    ? "Was hier leer bleibt, fragt Matgate beim Verbinden ab."
-                    : "Whatever stays empty here, Matgate asks for when connecting.")}}</p>
+                    ? "Was hier leer bleibt, fragt MatGate beim Verbinden ab."
+                    : "Whatever stays empty here, MatGate asks for when connecting.")}}</p>
                 <div class="conn-grid">
                     {{CredentialChoice(context, server)}}
                     <label data-protocols="rdp,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres" data-credential-own>{{(de ? "Benutzer" : "User")}}
@@ -29465,14 +29465,14 @@ public sealed partial class HtmlViews
                         </label>
                     </div>
                     <div class="conn-grid" data-protocols="website">
-                        <label class="check conn-wide"><input type="checkbox" name="websitePathMode"{{Checked(server?.WebsitePathMode ?? false)}}> {{(de ? "Unter Matgates eigener Adresse öffnen (der alte Weg) – nur Nativ" : "Open under Matgate's own address (the old way) – native only")}}</label>
+                        <label class="check conn-wide"><input type="checkbox" name="websitePathMode"{{Checked(server?.WebsitePathMode ?? false)}}> {{(de ? "Unter Matgates eigener Adresse öffnen (der alte Weg) – nur Nativ" : "Open under MatGate's own address (the old way) – native only")}}</label>
                         <p class="muted conn-wide">{{(Matgate.Services.WebsiteSiteService.Available
                             ? (de
                                 ? $"Nativ geöffnete Websites bekommen hier eine eigene Adresse ({Matgate.Services.WebsiteSiteService.PatternText}) und laufen dort unverändert. Der Haken ist nur für Seiten gedacht, die so nicht gehen."
                                 : $"Natively opened websites get an address of their own here ({Matgate.Services.WebsiteSiteService.PatternText}) and run there unchanged. Tick this only for a page that does not work that way.")
                             : (de
                                 ? "Diese Installation hat keine eigenen Adressen für Websites (MATGATE_WEBSITE_HOST): nativ geöffnete Seiten laufen unter Matgates Adresse und werden dafür umgeschrieben. Oberflächen, die ihre eigene Adresse auswerten (UniFi und andere), gehen so nicht - dafür gibt es die eigenen Adressen oder „via … VNC“."
-                                : "This installation has no addresses of their own for websites (MATGATE_WEBSITE_HOST): natively opened pages run under Matgate's address and are rewritten for it. Applications that read their own address (UniFi and others) do not work that way - that is what the addresses of their own, or \"via … VNC\", are for."))}}</p>
+                                : "This installation has no addresses of their own for websites (MATGATE_WEBSITE_HOST): natively opened pages run under MatGate's address and are rewritten for it. Applications that read their own address (UniFi and others) do not work that way - that is what the addresses of their own, or \"via … VNC\", are for."))}}</p>
                         <label class="check conn-wide"><input type="checkbox" name="websiteFarmToolbar"{{Checked(server?.WebsiteFarmToolbar ?? false)}}> {{(de ? "Browser-Bedienleiste zeigen (sonst Kiosk-Vollbild) – nur VNC-Modi" : "Show browser toolbar (otherwise kiosk fullscreen) – VNC modes only")}}</label>
                         <label class="check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}> {{T(context, "Ignore certificate")}}</label>
                     </div>
@@ -29485,8 +29485,8 @@ public sealed partial class HtmlViews
                                 ? (de ? "Gespeichert. Leer lassen behält sie, eine neue ersetzt sie." : "Stored. Leave empty to keep it, a new one replaces it.")
                                 : "[Interface]\nPrivateKey = ...\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = vpn.example.com:51820\nAllowedIPs = 192.168.1.0/24")}}"></textarea>
                             <small class="muted">{{(de
-                                ? "Die Datei, wie sie der WireGuard-Server ausgibt (wg-quick). Andere Verbindungen wählen diesen Tunnel unter „Verbindung über“. Matgate braucht dafür keine Rechte am Host: wireproxy läuft als normales Programm."
-                                : "The file as the WireGuard server gives it (wg-quick). Other connections pick this tunnel under \"Connect via\". Matgate needs no rights on the host for it: wireproxy runs as an ordinary program.")}}</small>
+                                ? "Die Datei, wie sie der WireGuard-Server ausgibt (wg-quick). Andere Verbindungen wählen diesen Tunnel unter „Verbindung über“. MatGate braucht dafür keine Rechte am Host: wireproxy läuft als normales Programm."
+                                : "The file as the WireGuard server gives it (wg-quick). Other connections pick this tunnel under \"Connect via\". MatGate needs no rights on the host for it: wireproxy runs as an ordinary program.")}}</small>
                         </label>
                     </div>
                     <div class="conn-grid" data-protocols="mssql,mysql,postgres">
@@ -29511,7 +29511,7 @@ public sealed partial class HtmlViews
         return basicSection;
     }
 
-    // "Open as" for RDP, VNC and SSH - the connection's sub type, as a website has its render mode: Matgate's
+    // "Open as" for RDP, VNC and SSH - the connection's sub type, as a website has its render mode: MatGate's
     // own engine or Guacamole. What is not part of this installation is said beside it; the connection then
     // opens with the other one.
     private static string EngineSelect(HttpContext context, ServerEndpoint? server, ServerProtocol protocol)
@@ -29520,15 +29520,15 @@ public sealed partial class HtmlViews
         var engine = ServerEndpoint.NormalizeEngine(server?.Engine);
         var (own, hint) = protocol switch
         {
-            ServerProtocol.Rdp => ("Matgate", de
+            ServerProtocol.Rdp => ("MatGate", de
                 ? "Matgate: H.264 im Browser, Ton, Zwischenablage für Text, Bilder und Dateien, die Auflösung folgt dem Fenster ohne Neuverbindung. Guacamole: der Guacamole-Client mit Laufwerk und Text-Zwischenablage - auch der Weg zu Terminalservern mit Lizenzen und bei Anmeldung nur über Kerberos."
                 : "Matgate: H.264 in the browser, sound, a clipboard for text, pictures and files, the resolution follows the window without reconnecting. Guacamole: the Guacamole client with a drive and a text clipboard - also the way to terminal servers with licences and where sign-in works through Kerberos only."),
-            ServerProtocol.Vnc => ("Matgate", de
+            ServerProtocol.Vnc => ("MatGate", de
                 ? "Matgate: H.264 im Browser, Text-Zwischenablage, die Größe des Desktops folgt dem Fenster, wo der Server es kann. Guacamole: der Guacamole-Client."
                 : "Matgate: H.264 in the browser, a text clipboard, the desktop's size follows the window where the server can. Guacamole: the Guacamole client."),
-            _ => ("Matgate", de
-                ? "Matgate: Terminal direkt aus Matgate, fragt fehlende Zugangsdaten im Terminal ab, Dateien per Einfügen oder Ablegen. Guacamole: das Guacamole-Terminal."
-                : "Matgate: a terminal straight from Matgate, asks for missing credentials in the terminal, files by pasting or dropping. Guacamole: the Guacamole terminal."),
+            _ => ("MatGate", de
+                ? "Matgate: Terminal direkt aus MatGate, fragt fehlende Zugangsdaten im Terminal ab, Dateien per Einfügen oder Ablegen. Guacamole: das Guacamole-Terminal."
+                : "Matgate: a terminal straight from MatGate, asks for missing credentials in the terminal, files by pasting or dropping. Guacamole: the Guacamole terminal."),
         };
 
         var ownAvailable = protocol == ServerProtocol.Ssh || Matgate.Services.DisplayBridge.Available;
@@ -29537,13 +29537,13 @@ public sealed partial class HtmlViews
         {
             note = de
                 ? "Hier steht weder Matgates eigene Engine für RDP und VNC noch Guacamole zur Verfügung - die Verbindung lässt sich so nicht öffnen."
-                : "Neither Matgate's own engine for RDP and VNC nor Guacamole is available here - the connection cannot be opened like this.";
+                : "Neither MatGate's own engine for RDP and VNC nor Guacamole is available here - the connection cannot be opened like this.";
         }
         else if (!ownAvailable)
         {
             note = de
                 ? "Matgates eigene Engine für RDP und VNC steht hier nicht zur Verfügung - die Verbindung öffnet mit Guacamole."
-                : "Matgate's own engine for RDP and VNC is not available here - the connection opens with Guacamole.";
+                : "MatGate's own engine for RDP and VNC is not available here - the connection opens with Guacamole.";
         }
         else if (!Matgate.Services.GuacamoleLauncher.Available)
         {
@@ -29711,7 +29711,7 @@ public sealed partial class HtmlViews
             (ServerProtocol.Rdp, "RDP", de ? "Windows-Remotedesktop" : "Windows remote desktop", "rdp", "#4c8dff"),
             (ServerProtocol.Vnc, "VNC", de ? "Bildschirm eines Rechners" : "A computer's screen", "vnc", "#b06cff"),
             (ServerProtocol.Ssh, "SSH", de ? "Terminal (Linux / Unix)" : "Terminal (Linux / Unix)", "ssh", "#8a7cff"),
-            (ServerProtocol.Agent, "Agent", de ? "Matgate-Agent auf einem Rechner" : "Matgate agent on a computer", "desktop", "#7fd6a8"),
+            (ServerProtocol.Agent, "Agent", de ? "MatGate-Agent auf einem Rechner" : "MatGate agent on a computer", "desktop", "#7fd6a8"),
             (ServerProtocol.Sftp, "SFTP", de ? "Dateien über SSH" : "Files over SSH", "sftp", "#f0a92b"),
             (ServerProtocol.Ftp, "FTP", de ? "Dateiübertragung" : "File transfer", "ftp", "#e0863a"),
             (ServerProtocol.Smb, "SMB", de ? "Windows-Freigabe" : "Windows share", "smb", "#35c07f"),
@@ -29719,7 +29719,7 @@ public sealed partial class HtmlViews
             (ServerProtocol.MsSql, "SQL Server", "Microsoft SQL Server", "database", "#d9534f"),
             (ServerProtocol.MySql, "MySQL", "MySQL / MariaDB", "database", "#00758f"),
             (ServerProtocol.Postgres, "PostgreSQL", de ? "PostgreSQL-Datenbank" : "PostgreSQL database", "database", "#336791"),
-            (ServerProtocol.Website, T(context, "Website (Beta)"), de ? "Webseite oder Gerät über Matgate" : "A website or a device through Matgate", "globe", "#3aa0ff"),
+            (ServerProtocol.Website, T(context, "Website (Beta)"), de ? "Webseite oder Gerät über MatGate" : "A website or a device through MatGate", "globe", "#3aa0ff"),
             (ServerProtocol.WireGuard, "WireGuard", de ? "Tunnel in ein anderes Netz" : "A tunnel into another network", "shield", "#88171a"),
         };
 
@@ -30012,7 +30012,7 @@ public sealed partial class HtmlViews
         var all = themes?.All ?? [];
         if (all.Count == 0)
         {
-            return $"""<option value="{A(ThemeService.DefaultKey)}" selected>Matgate</option>""";
+            return $"""<option value="{A(ThemeService.DefaultKey)}" selected>MatGate</option>""";
         }
 
         var chosen = string.IsNullOrWhiteSpace(selected) ? ThemeService.DefaultKey : selected.Trim();
@@ -30167,8 +30167,8 @@ public sealed partial class HtmlViews
         var groups = ColourGroup(
             de ? "Akzentfarbe" : "Accent colour",
             de
-                ? "Die Farbe der Knöpfe und Hervorhebungen. Matgate hält sie lesbar: der Farbton bleibt, die Helligkeit wird angepasst, wenn die Schrift darauf sonst verschwindet."
-                : "The colour of buttons and highlights. Matgate keeps it readable: the hue stays, the lightness is adjusted when the label on it would otherwise vanish.",
+                ? "Die Farbe der Knöpfe und Hervorhebungen. MatGate hält sie lesbar: der Farbton bleibt, die Helligkeit wird angepasst, wenn die Schrift darauf sonst verschwindet."
+                : "The colour of buttons and highlights. MatGate keeps it readable: the hue stays, the lightness is adjusted when the label on it would otherwise vanish.",
             "accentOwn", "accentColor", user.AccentColor, values.GetValueOrDefault("accent", "#08714f"), AccentPresets())
             + ColourGroup(
                 de ? "Zweite Akzentfarbe" : "Second accent colour",
@@ -30179,8 +30179,8 @@ public sealed partial class HtmlViews
             + ColourGroup(
                 de ? "Hintergrund" : "Background",
                 de
-                    ? "Der Grund, auf dem alles liegt. Aus ihm leitet Matgate die Flächen darüber ab - Felder, Linien, Schrift -, damit eine frei gewählte Farbe nicht die Lesbarkeit mitnimmt."
-                    : "The ground everything sits on. Matgate derives the surfaces above it - panels, lines, text - so a freely chosen colour does not take readability with it.",
+                    ? "Der Grund, auf dem alles liegt. Aus ihm leitet MatGate die Flächen darüber ab - Felder, Linien, Schrift -, damit eine frei gewählte Farbe nicht die Lesbarkeit mitnimmt."
+                    : "The ground everything sits on. MatGate derives the surfaces above it - panels, lines, text - so a freely chosen colour does not take readability with it.",
                 "backgroundOwn", "backgroundColor", user.BackgroundColor, values.GetValueOrDefault("bg", "#e2e9e9"), BackgroundPresets());
 
         return groups + ColourSheet(de);
@@ -30269,8 +30269,8 @@ public sealed partial class HtmlViews
                 """;
             return SettingsCard(title, body,
                 de
-                    ? "Beim Anmelden fragt Matgate nach dem Passwort und danach nach einem Code aus deiner Authenticator-App."
-                    : "When signing in, Matgate asks for the password and then for a code from your authenticator app.",
+                    ? "Beim Anmelden fragt MatGate nach dem Passwort und danach nach einem Code aus deiner Authenticator-App."
+                    : "When signing in, MatGate asks for the password and then for a code from your authenticator app.",
                 id: "set-totp",
                 pillHtml: SetPill(de ? "An" : "On", "success"));
         }
@@ -30278,7 +30278,7 @@ public sealed partial class HtmlViews
         if (!string.IsNullOrWhiteSpace(user.TotpSecret))
         {
             var name = string.IsNullOrWhiteSpace(user.Email) ? user.UserName : user.Email;
-            var uri = TotpService.Uri("Matgate", name, user.TotpSecret);
+            var uri = TotpService.Uri("MatGate", name, user.TotpSecret);
             // Two steps, numbered. "Cancel" sends the empty form below, the only way to switch off in this state -
             // whoever stops here must be able to, and nothing is protected yet, so no password is asked for.
             var body = $$"""
@@ -30332,8 +30332,8 @@ public sealed partial class HtmlViews
             """;
         return SettingsCard(title, notice,
             de
-                ? "Ein Passwort allein kann abhandenkommen. Mit dem zweiten Faktor fragt Matgate beim Anmelden zusätzlich nach einem Code, den deine Authenticator-App alle 30 Sekunden neu ausrechnet - übertragen wird dabei nichts."
-                : "A password alone can go astray. With the second factor Matgate also asks for a code that your authenticator app works out anew every 30 seconds - nothing is transmitted in the process.",
+                ? "Ein Passwort allein kann abhandenkommen. Mit dem zweiten Faktor fragt MatGate beim Anmelden zusätzlich nach einem Code, den deine Authenticator-App alle 30 Sekunden neu ausrechnet - übertragen wird dabei nichts."
+                : "A password alone can go astray. With the second factor MatGate also asks for a code that your authenticator app works out anew every 30 seconds - nothing is transmitted in the process.",
             id: "set-totp",
             pillHtml: SetPill(de ? "Aus" : "Off", "neutral"),
             footHtml: start);

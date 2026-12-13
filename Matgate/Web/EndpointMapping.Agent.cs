@@ -10,7 +10,7 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// Matgate agents: the status of one (what it offers), its terminals in the browser, and the xterm.js
+// MatGate agents: the status of one (what it offers), its terminals in the browser, and the xterm.js
 // files the terminal page needs. Files go through the normal file manager (IFileGatewayService).
 public static partial class EndpointMapping
 {
@@ -55,9 +55,9 @@ public static partial class EndpointMapping
     // Whoever is limited to a folder or to reading on this connection gets no terminal on it.
     private static bool CanUseAgentTerminal(MatgateUser user, ServerEndpoint server) => AccessResolver.CanUseAgentTerminal(user, server);
 
-    // An agent that connects to Matgate itself (its configuration has Matgate's address): for a machine Matgate
+    // An agent that connects to MatGate itself (its configuration has MatGate's address): for a machine MatGate
     // cannot reach. It shows its token; the agent connection with that token is the one it is - compared in
-    // constant time, and a wrong one gets nothing but the status, a little late. From then on Matgate uses this
+    // constant time, and a wrong one gets nothing but the status, a little late. From then on MatGate uses this
     // connection for that agent - files, terminals, screen, tunnel - until it ends.
     internal static async Task AgentAttachAsync(HttpContext context, JsonDataStore store, AgentClientPool agents, ILoggerFactory loggers)
     {
@@ -293,8 +293,8 @@ public static partial class EndpointMapping
                 return Results.NotFound();
             }
 
-            // The file is the machine's, not Matgate's: it is shown as a picture and nothing else. An SVG
-            // opened by its address must not run a script in Matgate's name.
+            // The file is the machine's, not MatGate's: it is shown as a picture and nothing else. An SVG
+            // opened by its address must not run a script in MatGate's name.
             context.Response.Headers.XContentTypeOptions = "nosniff";
             context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
             context.Response.Headers.CacheControl = context.Request.Query.ContainsKey("v")

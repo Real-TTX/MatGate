@@ -10,7 +10,7 @@ using Renci.SshNet.Common;
 
 namespace Matgate.Web;
 
-// SSH in Matgate itself (SSH.NET), shown in the terminal page of the agent's programs (xterm.js): no
+// SSH in MatGate itself (SSH.NET), shown in the terminal page of the agent's programs (xterm.js): no
 // Guacamole, no extra container. A connection without a stored user name or password asks in the terminal,
 // as an SSH client would ("login as:", "password:"), and asks again when the password was wrong.
 public static partial class EndpointMapping
@@ -171,7 +171,7 @@ public static partial class EndpointMapping
 
     // The terminal on an accepted WebSocket - the browser's page and an app's (/app/api/ssh/{id}/terminal) alike:
     // binary frames are the terminal's bytes both ways; text JSON from the client "resize" {cols, rows} and "kill",
-    // from Matgate "ready" {attached}, "error" {message} and "exit" {code}. The query: cols, rows and session (the id a
+    // from MatGate "ready" {attached}, "error" {message} and "exit" {code}. The query: cols, rows and session (the id a
     // client comes back with to get its shell again - kept as long as the user's "keep session" says).
     private static async Task ServeSshTerminalAsync(WebSocket socket, MatgateUser user, ServerEndpoint server, Guid id, HttpContext context, JsonDataStore store)
     {

@@ -27,8 +27,8 @@ public sealed partial class HtmlViews
                     {{options}}
                 </select>
                 <small class="muted">{{(de
-                    ? "Über einen Agent mit eingeschaltetem Tunnel erreicht Matgate Rechner in dessen Netz. Getunnelte Verbindungen öffnet immer Matgates eigene Engine."
-                    : "Through an agent with its tunnel switched on, Matgate reaches machines in its network. Tunnelled connections always open with Matgate's own engine.")}}</small>
+                    ? "Über einen Agent mit eingeschaltetem Tunnel erreicht MatGate Rechner in dessen Netz. Getunnelte Verbindungen öffnet immer Matgates eigene Engine."
+                    : "Through an agent with its tunnel switched on, MatGate reaches machines in its network. Tunnelled connections always open with MatGate's own engine.")}}</small>
             </label>
             """;
     }

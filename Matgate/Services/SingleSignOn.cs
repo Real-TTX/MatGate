@@ -7,14 +7,14 @@ using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 
 namespace Matgate.Services;
 
-// A sign-in service Matgate can send people to, and what it needs for it. Each one is optional and on only when
+// A sign-in service MatGate can send people to, and what it needs for it. Each one is optional and on only when
 // its settings are there:
 //
 //   MatIdentity          MATIDENTITY_AUTHORITY, MATIDENTITY_CLIENT_ID, MATIDENTITY_CLIENT_SECRET
-//                        (MATIDENTITY_INTERNAL_URL: where Matgate itself reaches it, when that differs)
-//                        redirect URI: <Matgate>/signin-oidc - the same names and path as every app of the Mat family
+//                        (MATIDENTITY_INTERNAL_URL: where MatGate itself reaches it, when that differs)
+//                        redirect URI: <MatGate>/signin-oidc - the same names and path as every app of the Mat family
 //   Microsoft Entra ID   MATGATE_ENTRA_TENANT_ID, MATGATE_ENTRA_CLIENT_ID, MATGATE_ENTRA_CLIENT_SECRET
-//                        redirect URI: <Matgate>/signin-entra
+//                        redirect URI: <MatGate>/signin-entra
 //
 // MATGATE_SSO_ONLY=true hides the password form on the sign-in page (it stays reachable with /login?local=1 -
 // the way in when the service is down).
@@ -62,8 +62,8 @@ public sealed class SsoSettings
 
 // Who the service says signed in - the same shape for every service.
 // GroupsIncomplete: the service has more groups for the person than it sent (Entra "group overage").
-// Role: MatIdentity's claim "role" - the person's role in Matgate when MatIdentity decides the roles of the app ("admin" or "user", the
-// roles Matgate names at GET /api); empty when Matgate gives the rights itself (MatDesign docs/PLATFORM.md "Sign-in with MatIdentity").
+// Role: MatIdentity's claim "role" - the person's role in MatGate when MatIdentity decides the roles of the app ("admin" or "user", the
+// roles MatGate names at GET /api); empty when MatGate gives the rights itself (MatDesign docs/PLATFORM.md "Sign-in with MatIdentity").
 public sealed record ExternalIdentity(string Provider, string Issuer, string Subject, string Email, bool EmailVerified, string Name, string UserName, IReadOnlyList<string> Groups, bool GroupsIncomplete = false, string Role = "")
 {
     public const string AdminRole = "admin";
@@ -72,7 +72,7 @@ public sealed record ExternalIdentity(string Provider, string Issuer, string Sub
 
 public static class SingleSignOn
 {
-    // Where a sign-in through a service lands for the moment it takes Matgate to find or make the user: a short
+    // Where a sign-in through a service lands for the moment it takes MatGate to find or make the user: a short
     // cookie of its own, never the session.
     public const string ExternalScheme = "Matgate.External";
 
@@ -164,7 +164,7 @@ public static class SingleSignOn
             };
             options.Events.OnRedirectToIdentityProviderForSignOut = context =>
             {
-                // Matgate's own cookie is gone by now: the sign-out hands the ID token over (SignOutAtServiceAsync).
+                // MatGate's own cookie is gone by now: the sign-out hands the ID token over (SignOutAtServiceAsync).
                 if (context.Properties.Items.TryGetValue(IdTokenHintItem, out var hint) && !string.IsNullOrEmpty(hint))
                 {
                     context.ProtocolMessage.IdTokenHint = hint;
@@ -220,15 +220,15 @@ public static class SingleSignOn
             preferred.Length > 0 ? preferred : email,
             groups,
             GroupsIncomplete(principal),
-            // Only MatIdentity decides a role in Matgate; Entra's roles are app roles, linked to groups like groups.
+            // Only MatIdentity decides a role in MatGate; Entra's roles are app roles, linked to groups like groups.
             provider == SsoProvider.MatIdentity ? Claim("role").ToLowerInvariant() : "");
     }
 
     // The administrator flag a sign-in leaves a user with: MatIdentity's role when it decides the role - "admin" makes an administrator,
     // "user" a user - else what the user had. Only when a shell bound MatIdentity (followRole: SsoSettingsService.MatIdentityFixed, MatOS
-    // registers Matgate there with the roles of its /api): an app set up by hand in MatIdentity gets whatever role MatIdentity hands out
-    // by default, and Matgate's rights there come from its groups, as always. A role Matgate does not name changes nothing. The last
-    // enabled administrator stays one - a role given away in MatIdentity must not lock everybody out of Matgate's administration.
+    // registers MatGate there with the roles of its /api): an app set up by hand in MatIdentity gets whatever role MatIdentity hands out
+    // by default, and MatGate's rights there come from its groups, as always. A role MatGate does not name changes nothing. The last
+    // enabled administrator stays one - a role given away in MatIdentity must not lock everybody out of MatGate's administration.
     public static bool AdminAfterSignIn(MatgateUser user, string role, IEnumerable<MatgateUser> all, bool followRole = true)
     {
         if (!followRole || role is not (ExternalIdentity.AdminRole or ExternalIdentity.UserRole))
@@ -317,8 +317,8 @@ public static class SingleSignOn
         return changed;
     }
 
-    // Sends Matgate's own requests to the service (its discovery document, keys, the token) to an internal address
-    // when the public one is not reachable from where Matgate runs (a container next to it).
+    // Sends MatGate's own requests to the service (its discovery document, keys, the token) to an internal address
+    // when the public one is not reachable from where MatGate runs (a container next to it).
     private sealed class InternalAddressHandler(Uri publicBase, Uri internalBase) : DelegatingHandler(new HttpClientHandler())
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)

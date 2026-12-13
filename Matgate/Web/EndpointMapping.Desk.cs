@@ -10,8 +10,8 @@ namespace Matgate.Web;
 //   GET  /app/api/desk/info, POST /api/desk/quick, GET /api/desk/attach, GET /app/api/desk/sessions, POST /app/api/desk/invites,
 //   GET  /app/api/desk/{deskId}/screen, GET /desk/quick/{invite}/{system}
 //
-// stay at the addresses they always had. What is Matgate's own is here: the settings form of Administration -> Remote maintenance and the page "QuickDesk erstellen"
-// (the pages need Matgate's sign-in, its look and its language). Matgate tells the library what it needs in MatgateDesk.AddMatgateDesk.
+// stay at the addresses they always had. What is MatGate's own is here: the settings form of Administration -> Remote maintenance and the page "QuickDesk erstellen"
+// (the pages need MatGate's sign-in, its look and its language). MatGate tells the library what it needs in MatgateDesk.AddMatgateDesk.
 //
 //   POST /admin/desk/settings            admin        QuickDesk on/off/only with an invitation, the name the apps show, devices per account, permanent access from QuickDesk,
 //                                                     anonymous connections (step 13)

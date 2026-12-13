@@ -3,7 +3,7 @@ using Matgate.Services.Database;
 
 namespace Matgate.Services;
 
-// A database connection of Matgate as the target of Mat.Remote's DatabaseGateway.
+// A database connection of MatGate as the target of Mat.Remote's DatabaseGateway.
 public static class DatabaseTargets
 {
     public static DatabaseTarget Of(ServerEndpoint server) => new()

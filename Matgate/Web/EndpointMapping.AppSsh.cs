@@ -5,11 +5,11 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// An SSH connection as a terminal on Matgate for an app (MatGate on iPhone and iPad): the same terminal as the browser's
-// page (EndpointMapping.Ssh.cs, ServeSshTerminalAsync) - Matgate signs in with its stored login or asks IN the terminal
+// An SSH connection as a terminal on MatGate for an app (MatGate on iPhone and iPad): the same terminal as the browser's
+// page (EndpointMapping.Ssh.cs, ServeSshTerminalAsync) - MatGate signs in with its stored login or asks IN the terminal
 // ("login as:", "password:"), the shell stays for the user's "keep session" time and the app gets it back with the same
 // `session` - but authenticated by the device token (Bearer) instead of the browser's cookie, so without the Origin check.
-// The login stays on Matgate, as for the screen socket.
+// The login stays on MatGate, as for the screen socket.
 public static partial class EndpointMapping
 {
     private static async Task AppSshTerminalAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices)

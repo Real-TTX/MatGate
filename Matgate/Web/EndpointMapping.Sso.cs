@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.DataProtection;
 namespace Matgate.Web;
 
 // Signing in through a sign-in service (SingleSignOn): the button on the sign-in page leads to the service, the
-// service back to /login/sso/done, and there Matgate finds the user by the service's account - or makes one (with
+// service back to /login/sso/done, and there MatGate finds the user by the service's account - or makes one (with
 // no rights: those come from groups) - or, when a user with that address exists already, asks once for its
 // password before linking the two. Then the user is signed in like everyone else (CompleteSignInAsync). The
 // groups the service names decide the membership in the groups linked to them, at every sign-in.
@@ -24,7 +24,7 @@ public static partial class EndpointMapping
         app.MapPost("/admin/sso/test", SsoTestAsync).RequireAuthorization();
         app.MapPost("/admin/sso/group", SsoGroupAsync).RequireAuthorization();
         // MatIdentity ends sessions here, server to server (OpenID Connect Back-Channel Logout 1.0): anonymous, its signed token
-        // is the proof. MatOS registers <Matgate's internal address>/signout-backchannel for it.
+        // is the proof. MatOS registers <MatGate's internal address>/signout-backchannel for it.
         app.MapPost("/signout-backchannel", BackchannelLogoutAsync).AllowAnonymous();
     }
 
@@ -133,13 +133,13 @@ public static partial class EndpointMapping
         catch (Exception exception) when (!context.Response.HasStarted && exception is InvalidOperationException or HttpRequestException or IOException or TaskCanceledException)
         {
             context.RequestServices.GetRequiredService<ILogger<SsoSessions>>()
-                .LogWarning(exception, "Sign-out at MatIdentity: the service cannot be reached; signed out in Matgate only");
+                .LogWarning(exception, "Sign-out at MatIdentity: the service cannot be reached; signed out in MatGate only");
             return null;
         }
     }
 
     // One group of a service (Administration -> Sign-in, "Groups of the services"): its name, and which group of
-    // Matgate stands for it. "keep" leaves the links as they are (it is linked to several), "" links it to none.
+    // MatGate stands for it. "keep" leaves the links as they are (it is linked to several), "" links it to none.
     private static async Task<IResult> SsoGroupAsync(HttpContext context, JsonDataStore store, HtmlViews views, SsoSettingsService sso)
     {
         var admin = await RequireAdminAsync(context, store);
@@ -261,7 +261,7 @@ public static partial class EndpointMapping
         return Results.Redirect(EmbedAwareRedirect(context, "/admin?tab=sso"));
     }
 
-    // "Check the connection": the service's discovery document, read from where Matgate reads it - with the values in
+    // "Check the connection": the service's discovery document, read from where MatGate reads it - with the values in
     // the form (not yet saved). Says what the service calls itself, or why it could not be reached.
     private static async Task<IResult> SsoTestAsync(HttpContext context, JsonDataStore store, SsoSettingsService sso)
     {
@@ -441,7 +441,7 @@ public static partial class EndpointMapping
             login.Issuer = identity.Issuer;
             login.Email = identity.Email;
             login.LastSignInAt = DateTimeOffset.UtcNow;
-            // MatIdentity decides the role when MatOS bound it (the person who installed Matgate is its administrator): followed at every sign-in.
+            // MatIdentity decides the role when MatOS bound it (the person who installed MatGate is its administrator): followed at every sign-in.
             user.IsAdmin = SingleSignOn.AdminAfterSignIn(user, identity.Role, all, followRole);
             // More groups than the service sent: the list from before stays, and so do the memberships.
             login.LastGroupsIncomplete = identity.GroupsIncomplete;

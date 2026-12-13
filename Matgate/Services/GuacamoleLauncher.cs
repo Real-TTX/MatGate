@@ -9,8 +9,8 @@ public sealed class GuacamoleLauncher
 {
     private static readonly byte[] ZeroIv = new byte[16];
 
-    // Whether this installation has Guacamole at all. A stack without it (Matgate alone) says so with
-    // MATGATE_GUACAMOLE=off; connections then open with Matgate's own engine.
+    // Whether this installation has Guacamole at all. A stack without it (MatGate alone) says so with
+    // MATGATE_GUACAMOLE=off; connections then open with MatGate's own engine.
     public static bool Available { get; private set; } = true;
 
     public static void Configure(IConfiguration configuration)
@@ -53,7 +53,7 @@ public sealed class GuacamoleLauncher
         if (!ServerEndpoint.IsGuacamoleProtocol(server.Protocol))
         {
             return Task.FromResult(GuacamoleLaunchResult.Failed(
-                "Dateiverbindungen werden im Matgate-Dateimanager gestartet."));
+                "Dateiverbindungen werden im MatGate-Dateimanager gestartet."));
         }
 
         var secret = SecretUtil.FirstNonEmpty(
@@ -139,13 +139,13 @@ public sealed class GuacamoleLauncher
             parameters["resize-method"] = "reconnect";
             parameters["enable-wallpaper"] = "false";
 
-            // Windows labels a redirected drive as "<share> on <client>". The client is called Matgate
-            // (instead of the default "Guacamole") and the share "Files" - together "Files on Matgate"
-            // instead of the doubled "Matgate on Matgate".
+            // Windows labels a redirected drive as "<share> on <client>". The client is called MatGate
+            // (instead of the default "Guacamole") and the share "Files" - together "Files on MatGate"
+            // instead of the doubled "MatGate on MatGate".
             parameters["client-name"] = "Matgate";
 
             // Redirect a drive into the session so files can be transferred like real RDP (drag &
-            // drop / upload in Matgate). Matgate assembles the directory guacd serves: a scratch
+            // drop / upload in MatGate). MatGate assembles the directory guacd serves: a scratch
             // folder for this session plus a link to every file area the user may use.
             //
             // If the file areas are not shared with guacd, there is nothing to assemble and the
@@ -246,7 +246,7 @@ public sealed class GuacamoleLauncher
         return Convert.ToBase64String(Encoding.UTF8.GetBytes($"{connectionName}\0c\0json"));
     }
 
-    // The example key shipped with guacamole-auth-json (and older Matgate defaults). It is public,
+    // The example key shipped with guacamole-auth-json (and older MatGate defaults). It is public,
     // so a token signed with it is forgeable by anyone — refuse it outright.
     private const string KnownPublicSecret = "0123456789abcdeffedcba9876543210";
 

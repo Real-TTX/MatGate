@@ -5,7 +5,7 @@ using Matgate.Models;
 
 namespace Matgate.Services;
 
-// The file explorer of a Matgate agent. The agent's tree is "/<shared folder>/..."; a per-user
+// The file explorer of a MatGate agent. The agent's tree is "/<shared folder>/..."; a per-user
 // restriction (FileRootPath on the effective server) narrows it further, exactly as for SFTP.
 public sealed partial class FileGatewayService
 {

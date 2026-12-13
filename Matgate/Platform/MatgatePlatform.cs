@@ -4,21 +4,21 @@ using MatPlatform;
 
 namespace Matgate.Platform;
 
-// Matgate as an app of the platform contract of the Mat apps (MatDesign docs/PLATFORM.md, contract 2), on the shared package MatPlatform
-// (the folder MatPlatform/, a copy - never edited here). It describes Matgate at GET /api and answers its values: what a shell such as MatOS
-// shows on its page of the app, and what Matgate adds to the home screen there - Matgate itself, its Terminal (TerminalHost) and its three
+// MatGate as an app of the platform contract of the Mat apps (MatDesign docs/PLATFORM.md, contract 2), on the shared package MatPlatform
+// (the folder MatPlatform/, a copy - never edited here). It describes MatGate at GET /api and answers its values: what a shell such as MatOS
+// shows on its page of the app, and what MatGate adds to the home screen there - MatGate itself, its Terminal (TerminalHost) and its three
 // focused views (Viewers) as apps of their own, each with its picture and a menu, and a tile for the administrators.
 //
-// The variables are all optional; without them Matgate is what it always was:
+// The variables are all optional; without them MatGate is what it always was:
 //   MAT_API_KEY            the key of /api/* (a shell sets it)
-//   MAT_FRAME_ANCESTORS    who may show Matgate in a frame (MatOS's window); MatPlatform writes the headers
-//   MATIDENTITY_*          the sign-in through MatIdentity: Matgate's own (SingleSignOn), the variables have the names of every Mat app
+//   MAT_FRAME_ANCESTORS    who may show MatGate in a frame (MatOS's window); MatPlatform writes the headers
+//   MATIDENTITY_*          the sign-in through MatIdentity: MatGate's own (SingleSignOn), the variables have the names of every Mat app
 //   MATGATE_TERMINAL_HOST  the machine of the Terminal (MATGATE_TERMINAL_PORT, 22): without it there is no Terminal
 public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) : IMatPlatformState, IMatPlatformHealth
 {
     public const string AppId = "matgate";
 
-    // The colour of Matgate in the Mat family (MatDesign AppRegistry).
+    // The colour of MatGate in the Mat family (MatDesign AppRegistry).
     public const string Accent = "#0a7d57";
 
     public static void Describe(MatPlatformBuilder o) => Describe(o, TerminalHost.Current);
@@ -28,7 +28,7 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
     {
         var T = o.T;
         var german = o.Language == "de";
-        o.App(AppId, "Matgate",
+        o.App(AppId, "MatGate",
             T("Ein Login für das ganze Netz: Remotedesktops, Terminals, Dateien, Datenbanken und Websites im Browser",
               "One login for your whole network: remote desktops, terminals, files, databases and websites in the browser"),
             Matgate.Web.HtmlViews.ApplicationVersion(), "/favicon.svg", Accent);
@@ -49,7 +49,7 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
         o.Tile(new MatStateItem("vncConnections", "VNC") { Icon = "tv" });
 
         // The page of the app in the shell opens what its icons open: the Terminal, or the quick connect of a kind.
-        o.LinkAction("open", T("Matgate öffnen", "Open Matgate"), "external", "/");
+        o.LinkAction("open", T("MatGate öffnen", "Open MatGate"), "external", "/");
         foreach (var viewer in viewers)
         {
             o.LinkAction(ActionKey(viewer), viewer.Name(german), IconOf(viewer), viewer.LaunchPath);
@@ -57,17 +57,17 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
 
         o.LinkAction("administration", T("Verwaltung", "Administration"), "settings", "/admin");
 
-        // The roles MatIdentity may give a person in Matgate (its mode "Admin"): the first is the administration of Matgate, the other a
-        // user whose connections come from groups and shares, as always. Without a role from MatIdentity Matgate gives the rights itself.
+        // The roles MatIdentity may give a person in MatGate (its mode "Admin"): the first is the administration of MatGate, the other a
+        // user whose connections come from groups and shares, as always. Without a role from MatIdentity MatGate gives the rights itself.
         o.Role(ExternalIdentity.AdminRole, T("Administrator", "Administrator"));
         o.Role(ExternalIdentity.UserRole, T("Benutzer", "User"));
 
-        // Contract 2: the sign-in through MatIdentity (Matgate's own, see SingleSignOn); the address and the window come with every app.
+        // Contract 2: the sign-in through MatIdentity (MatGate's own, see SingleSignOn); the address and the window come with every app.
         o.Consumes(MatCapabilities.IdentityOidc, optional: true);
 
-        // The home screen of a shell: Matgate itself and its focused views as apps of their own. One click connects: the Terminal opens
+        // The home screen of a shell: MatGate itself and its focused views as apps of their own. One click connects: the Terminal opens
         // the shell of this machine, SSH, Remote Desktop and VNC open with the quick connect of their kind (?quick=1), the host to type.
-        o.Launcher("matgate", "Matgate", "/favicon.svg", "/", accent: Accent);
+        o.Launcher("matgate", "MatGate", "/favicon.svg", "/", accent: Accent);
         foreach (var viewer in viewers)
         {
             o.Launcher(viewer.Key, viewer.Name(german), viewer.IconPath, viewer.LaunchPath, accent: viewer.Accent);
@@ -94,11 +94,11 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
 
         foreach (var viewer in viewers)
         {
-            o.QuickAction(viewer.Key, T("Ganzes Matgate", "All of Matgate"), "external", "/");
+            o.QuickAction(viewer.Key, T("Ganzes MatGate", "All of MatGate"), "external", "/");
         }
 
         // What runs now and what there is, for the administrators: the values are the whole gateway's, not one person's.
-        o.Widget(new MatWidget("sessions", T("Matgate", "Matgate"), MatWidgetKinds.Tiles, "medium")
+        o.Widget(new MatWidget("sessions", T("MatGate", "MatGate"), MatWidgetKinds.Tiles, "medium")
         {
             Items = ["screens", "sshConnections", "rdpConnections", "vncConnections"],
             Icon = "shield",
@@ -124,7 +124,7 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
         => State(await store.GetServersAsync(ct), await store.GetUsersAsync(ct), display.Held.Values.Count(held => !held.Screen.Completion.IsCompleted));
 
     // The values of the tiles: the enabled connections (a WireGuard tunnel is a way in, not a connection), by kind; the enabled users;
-    // the screens of Matgate's own engine that run now.
+    // the screens of MatGate's own engine that run now.
     public static IReadOnlyDictionary<string, MatStateValue> State(IEnumerable<ServerEndpoint> allServers, IEnumerable<MatgateUser> allUsers, int screens)
     {
         var servers = allServers.Where(server => server.IsEnabled).ToList();
@@ -154,7 +154,7 @@ public sealed class MatgatePlatform(JsonDataStore store, DisplayBridge display) 
             checks.Add(new MatHealthCheck("data", "down", call.T("Die Daten sind nicht lesbar.", "The data cannot be read.")));
         }
 
-        // A remote session needs an engine: Matgate's own (with its H.264 encoder) or Guacamole.
+        // A remote session needs an engine: MatGate's own (with its H.264 encoder) or Guacamole.
         checks.Add(DisplayBridge.Available || GuacamoleLauncher.Available
             ? new MatHealthCheck("engine", "ok")
             : new MatHealthCheck("engine", "degraded", call.T("Weder die eigene Engine noch Guacamole ist verfügbar.", "Neither the own engine nor Guacamole is available.")));

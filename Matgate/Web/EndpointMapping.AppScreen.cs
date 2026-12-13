@@ -8,14 +8,14 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// The app API, stage 3 (docs/thixgate-plan.md): a session that runs on Matgate - for connections whose login only
-// Matgate knows, and for those the user may only watch - and writing connections back from the app.
+// The app API, stage 3 (docs/thixgate-plan.md): a session that runs on MatGate - for connections whose login only
+// MatGate knows, and for those the user may only watch - and writing connections back from the app.
 public static partial class EndpointMapping
 {
-    // A remote desktop (RDP, VNC) run by Matgate's own engine for an app: the same screen protocol as the browser's
+    // A remote desktop (RDP, VNC) run by MatGate's own engine for an app: the same screen protocol as the browser's
     // screen page (AgentWire frames: screen.ready, screen.monitor, screen.cursor, screen.auth, screen.ended ...), but
     // the picture comes as "screen.tiles" - compressed pieces of the screen the app draws itself - instead of H.264.
-    // The login is Matgate's: the stored one, or what the user types when Matgate asks (screen.auth). Read-only
+    // The login is MatGate's: the stored one, or what the user types when MatGate asks (screen.auth). Read-only
     // for this user: the picture comes, nothing they press goes. The clipboard goes both ways unless watching (screen.clip.*); screen.stats
     // carries hostRtt, how far the remote desktop is from Matgate. Ends with the socket.
     private static async Task AppScreenAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices, DisplayBridge bridge)
@@ -78,7 +78,7 @@ public static partial class EndpointMapping
         screen.OnEvent = app.Post;
         try
         {
-            // The app's messages go on while the connection is being made: Matgate may ask for a login first.
+            // The app's messages go on while the connection is being made: MatGate may ask for a login first.
             var forwarding = Task.Run(() => ForwardBrowserAsync(socket, screen, watchOnly, context.RequestAborted));
             var opening = screen.OpenAsync(context.RequestAborted);
             if (await Task.WhenAny(opening, forwarding) != opening)

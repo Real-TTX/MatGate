@@ -14,7 +14,7 @@ public static partial class EndpointMapping
         app.MapPost("/api/website/{id:guid}/site", WebsiteSiteOpenAsync).RequireAuthorization();
     }
 
-    // Requests for a website's host name never reach Matgate's own pages: they are answered here, before
+    // Requests for a website's host name never reach MatGate's own pages: they are answered here, before
     // sign-in and routing - a website has paths like /login and /api of its own.
     public static void UseWebsiteSites(this WebApplication app)
     {
@@ -43,7 +43,7 @@ public static partial class EndpointMapping
     }
 
     // A browser tab where websites have no host names of their own: the frame stays under a path of
-    // Matgate's, and the address bar still takes any address - each website gets a frame of its own there
+    // MatGate's, and the address bar still takes any address - each website gets a frame of its own there
     // (see WebsiteProxyService.Browse). Without an address the tab starts empty.
     private static async Task<IResult> WebsiteBrowseUnderPathAsync(HttpContext context, ServerEndpoint server, string typed)
     {
@@ -77,7 +77,7 @@ public static partial class EndpointMapping
 
     // The shell asks where a website tab's frame should point. With host names for websites that is an
     // address under the website's own name, carrying a ticket that lets this browser in; without, the shell
-    // falls back to the path under Matgate's address.
+    // falls back to the path under MatGate's address.
     private static async Task<IResult> WebsiteSiteOpenAsync(Guid id, HttpContext context, JsonDataStore store, WebsiteSiteService sites)
     {
         var access = await RequireWebsiteServerAsync(id, context, store);
@@ -110,7 +110,7 @@ public static partial class EndpointMapping
         if (typed.Length > 0)
         {
             // An address from the address bar: within this website, or - in a browser tab - anywhere.
-            // Only a browser tab has Matgate find out whether a machine speaks https: a connection stays on its own.
+            // Only a browser tab has MatGate find out whether a machine speaks https: a connection stays on its own.
             address = WebsiteSiteService.ParseAddress(server.WebsiteBrowse ? await WebsiteProxyService.WithSchemeAsync(typed, context.RequestAborted) : typed);
             if (address is null)
             {
@@ -216,7 +216,7 @@ public static partial class EndpointMapping
 
         if (path.Equals(WebsiteSiteService.Reserved + "go", StringComparison.Ordinal))
         {
-            // From this website to another address: through Matgate where this tab may, directly otherwise.
+            // From this website to another address: through MatGate where this tab may, directly otherwise.
             context.Response.Headers.CacheControl = "no-store";
             if (!Uri.TryCreate(context.Request.Query["u"].ToString(), UriKind.Absolute, out var address)
                 || (address.Scheme != Uri.UriSchemeHttp && address.Scheme != Uri.UriSchemeHttps))
@@ -246,10 +246,10 @@ public static partial class EndpointMapping
     private static async Task WebsiteSiteDeniedAsync(HttpContext context)
     {
         var german = HtmlViews.Language(context) == "de";
-        var title = german ? "Diese Adresse gehört zu einer Matgate-Sitzung" : "This address belongs to a Matgate session";
+        var title = german ? "Diese Adresse gehört zu einer MatGate-Sitzung" : "This address belongs to a MatGate session";
         var text = german
-            ? "Sie ist abgelaufen oder für diesen Browser nicht geöffnet. Öffne die Website in Matgate noch einmal."
-            : "It has expired, or it was not opened for this browser. Open the website in Matgate once more.";
+            ? "Sie ist abgelaufen oder für diesen Browser nicht geöffnet. Öffne die Website in MatGate noch einmal."
+            : "It has expired, or it was not opened for this browser. Open the website in MatGate once more.";
         context.Response.StatusCode = StatusCodes.Status403Forbidden;
         context.Response.ContentType = "text/html; charset=utf-8";
         context.Response.Headers.CacheControl = "no-store";

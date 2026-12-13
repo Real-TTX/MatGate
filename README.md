@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="docs/images/logo.png" width="104" alt="Matgate" />
+<img src="docs/images/logo.png" width="104" alt="MatGate" />
 
-# Matgate
+# MatGate
 
 ### One login for your whole network – in the browser.
 
@@ -30,13 +30,13 @@ One Docker stack. No cloud. No client to install.
 
 ---
 
-## 💡 Why Matgate
+## 💡 Why MatGate
 
 Your network is full of things you sometimes need to reach: a Windows box over RDP, a Linux server over
 SSH, the NAS share, a database, the router's web UI. Usually that means an RDP client here, an SSH client
 there, a VPN, a bookmark and a password list.
 
-Matgate puts all of it behind **one web UI and one login**. Every machine is a tile, every session is a
+MatGate puts all of it behind **one web UI and one login**. Every machine is a tile, every session is a
 tab, and every credential is stored **encrypted** in one place. It runs on a home or office server in
 Docker, works from a laptop or a phone, and can be installed as an app (PWA).
 
@@ -45,7 +45,7 @@ Docker, works from a laptop or a phone, and can be installed as an app (PWA).
 <td width="33%" valign="top">
 
 **🖥️ Remote sessions**<br/>
-RDP, VNC and SSH through Matgate's own engine (H.264 in the browser) or Apache Guacamole.
+RDP, VNC and SSH through MatGate's own engine (H.264 in the browser) or Apache Guacamole.
 
 </td>
 <td width="33%" valign="top">
@@ -57,7 +57,7 @@ SFTP, FTP, SMB and agent folders in one file manager: copy between connections, 
 <td width="33%" valign="top">
 
 **🌐 Websites**<br/>
-Internal admin UIs through Matgate's proxy, each under its own address if you like, plus a built-in browser.
+Internal admin UIs through MatGate's proxy, each under its own address if you like, plus a built-in browser.
 
 </td>
 </tr>
@@ -93,14 +93,14 @@ docker compose -f docker-compose.simple.yml up -d
 ```
 
 Open **http://localhost:8088**. On the first start a **setup wizard** creates your administrator account.
-Then add your first connection and click it. Matgate **generates and keeps its own keys**, so there is
+Then add your first connection and click it. MatGate **generates and keeps its own keys**, so there is
 nothing to configure.
 
 Three ready-made stacks are in this repo, all with prebuilt images:
 
 | File | What you get |
 |---|---|
-| [`docker-compose.simple.yml`](docker-compose.simple.yml) | RDP, VNC and SSH through Matgate's own engine, files, native websites. **Without Guacamole**, nothing to configure |
+| [`docker-compose.simple.yml`](docker-compose.simple.yml) | RDP, VNC and SSH through MatGate's own engine, files, native websites. **Without Guacamole**, nothing to configure |
 | [`docker-compose.yml`](docker-compose.yml) | **Both engines** (a choice per connection), plus the usual options: own admin, HTTPS, home DNS, pinned keys |
 | [`docker-compose.full.yml`](docker-compose.full.yml) | All of that **plus the browser farm** ("via Chromium / Firefox VNC" websites) |
 
@@ -164,7 +164,7 @@ volumes:
 
 ### 🖥️ Remote sessions
 
-- **RDP, VNC and SSH in the browser.** Use Matgate's own engine or Guacamole, chosen per connection
+- **RDP, VNC and SSH in the browser.** Use MatGate's own engine or Guacamole, chosen per connection
   ([compare them](#-two-engines)).
 - **RDP clipboard for text, pictures and files**, both ways. Ctrl+V puts files into the Explorer window that
   is open on the remote desktop. Copied and pasted inside the session, it stays the session's own clipboard -
@@ -179,11 +179,11 @@ volumes:
   the home) with the path typed, a Guacamole session through its drive.
 - **Tabs** that you can drag, and **sessions that outlive the browser**. A reload, a lost network or a closed
   app finds the very same session again, on another device too.
-- **Already open?** If you open a connection that already has a session somewhere, Matgate asks whether to
+- **Already open?** If you open a connection that already has a session somewhere, MatGate asks whether to
   *bring it here* or start a *new session*, so the same Windows user is not signed in twice.
 - **Fastest response** quality: fewer colours (16 bit) and short buffers for the lowest latency.
 - **Pop a session out** into a window of its own and hand it back with one click, handy on several monitors.
-- **Real fullscreen** (safe-area aware on iPhone), clipboard sync and a compact status bar - a dot for the state, frames a second, latency (coloured) and data rate; a click shows frame time, picture, encoder and Matgate's own latency and a graph of the last minute (frames a second, latency, data rate; a small line of it in the bar), and switches the numbers into the picture - small (one line), medium (two) or large (two and the graph). It can be switched off under *Settings → Sessions*.
+- **Real fullscreen** (safe-area aware on iPhone), clipboard sync and a compact status bar - a dot for the state, frames a second, latency (coloured) and data rate; a click shows frame time, picture, encoder and MatGate's own latency and a graph of the last minute (frames a second, latency, data rate; a small line of it in the bar), and switches the numbers into the picture - small (one line), medium (two) or large (two and the graph). It can be switched off under *Settings → Sessions*.
 - **A scale instead of a resolution**: fit to window at 50 %, 100 %, 150 %, …
 - **A password that is not stored** is asked for when connecting.
 
@@ -198,9 +198,9 @@ volumes:
 - The **device keyboard** leaves the picture reachable. A swipe on the key bar or another control does not
   move the app around it. Nothing of the app is selected by accident.
 
-### 🛰️ The Matgate agent
+### 🛰️ The MatGate agent
 
-A small program on a machine that Matgate connects to, or that connects to Matgate (no open port
+A small program on a machine that MatGate connects to, or that connects to MatGate (no open port
 needed). [→ Agent documentation](agent/README.md)
 
 - **The real screen** of a Windows or Linux machine (sign-in screen included) and a first version for macOS.
@@ -221,7 +221,7 @@ needed). [→ Agent documentation](agent/README.md)
 
 ### 🌐 Websites
 
-- **Native** mode for internal admin UIs (router, NAS, hypervisor, …). Matgate fetches the pages, so the
+- **Native** mode for internal admin UIs (router, NAS, hypervisor, …). MatGate fetches the pages, so the
   browser never talks to the device itself.
 - **An address of its own** per website (`<label>.web.example.com`), for apps that no path proxy can show
   ([setup](#-websites-under-an-address-of-their-own)).
@@ -234,7 +234,7 @@ needed). [→ Agent documentation](agent/README.md)
 - **SQL Server, MySQL / MariaDB and PostgreSQL** in one small **SQL studio**: an object explorer with
   databases, tables and views (columns, keys, indexes, foreign keys), procedures and functions, each with a
   menu - rows, a SELECT, **script as CREATE**, the structure.
-- A real **SQL editor** (CodeMirror, served by Matgate itself): colours per server, **completion** of tables and
+- A real **SQL editor** (CodeMirror, served by MatGate itself): colours per server, **completion** of tables and
   columns, queries in tabs that are there again after a reload, run the **selection** (Ctrl+Enter / F5),
   **several results**, **cancel**, a **history**, and **export** of every row as CSV or JSON.
 - Rows a page at a time, sorted by a column. **Read only** stays read only, in the editor too.
@@ -266,8 +266,8 @@ needed). [→ Agent documentation](agent/README.md)
 - Live **network tools**: ping, DNS lookup, port check, download test.
 - **Desktop app ThixGate**: a remote manager for Windows and macOS signs in through the browser (password, second
   factor, single sign-on as always, then *Allow ThixGate on this device*), shows the RDP, VNC and SSH connections
-  you may work in – without passwords – and connects to them **through Matgate** with its own engine. A remote
-  desktop whose password only Matgate knows, or that you may only watch, runs **as a session on Matgate** and its
+  you may work in – without passwords – and connects to them **through MatGate** with its own engine. A remote
+  desktop whose password only MatGate knows, or that you may only watch, runs **as a session on MatGate** and its
   picture goes to the app. With the rights to, the app also creates, changes and deletes connections here (never a
   password). Each device is listed under *Settings → Security → Devices* and signed out there with one click.
 - **Remote maintenance for ThixDesk and QuickDesk** (the *Desk-API v1*, [docs/thixdesk-plan.md](docs/thixdesk-plan.md)): a customer
@@ -285,21 +285,21 @@ needed). [→ Agent documentation](agent/README.md)
   `https://github.com/Real-TTX/Matgate/releases/download/quickdesk-latest/` - this repository's public release, which ThixDesk's CI fills; an address, or a folder with `quickdesk.json` and the files), is checked
   against the manifest (sha256, size) once when it is kept in the data folder (`quickdesk/`), and is sent from there; the Mac zip gets its app folder renamed on the way, on the zip's bytes (nothing is unpacked or packed again, nothing is held in memory). The server's own address in the name is
   `MAT_PUBLIC_URL` where it is set, else the address of the request – it must be one the other computer can use (https; a name is shorter than 200 characters).
-  **Watch or control, and one ID per PC** (step 10 of the plan): a supporter connects *view only* (picture and sound, nothing reaches the machine - the host program, this server and the agent of an installed device each drop the input) or *control* (the default); the person at the machine is asked with the mode named ("wants to **watch** your screen" / "wants to **control** your PC"), a watching viewer can *request control* (the person is asked again, default no) and the person can take it back at any time while the session goes on. Matgate's browser screen shows the mode (the pill *View only* / *Controlling*) and offers *Request control*, and *Administration → Remote maintenance* lists the running sessions with their mode and has a *Mode* column in the journal. A PC computes a key from its machine id and this server's address (`PcKey`, nothing is written to disk) and gets **the same Desk-ID every time** from this server (`desk-pcids.json`: only the hash of the key, the id and the last use); an id that nobody used for 90 days expires and is not given to another PC for a year (`desk-retired.json`: hashes only). A second host of the same PC is turned away with `409 id_in_use` while the first one is connected; the host program then takes a random ID for that start (`FixedIdBusy`). The entry of a PC is made when its host connects, not by the registration alone. `GET /app/api/desk/info` lists the features `viewmode` and `pcid`. 
+  **Watch or control, and one ID per PC** (step 10 of the plan): a supporter connects *view only* (picture and sound, nothing reaches the machine - the host program, this server and the agent of an installed device each drop the input) or *control* (the default); the person at the machine is asked with the mode named ("wants to **watch** your screen" / "wants to **control** your PC"), a watching viewer can *request control* (the person is asked again, default no) and the person can take it back at any time while the session goes on. MatGate's browser screen shows the mode (the pill *View only* / *Controlling*) and offers *Request control*, and *Administration → Remote maintenance* lists the running sessions with their mode and has a *Mode* column in the journal. A PC computes a key from its machine id and this server's address (`PcKey`, nothing is written to disk) and gets **the same Desk-ID every time** from this server (`desk-pcids.json`: only the hash of the key, the id and the last use); an id that nobody used for 90 days expires and is not given to another PC for a year (`desk-retired.json`: hashes only). A second host of the same PC is turned away with `409 id_in_use` while the first one is connected; the host program then takes a random ID for that start (`FixedIdBusy`). The entry of a PC is made when its host connects, not by the registration alone. `GET /app/api/desk/info` lists the features `viewmode` and `pcid`. 
 ![View only](docs/images/desk-mode-view.png) ![Controlling](docs/images/desk-mode-control.png)
   Endpoints: GET /app/api/desk/info, POST /api/desk/quick (10 a minute per address), /api/desk/attach,
-  GET /app/api/desk/sessions, POST /app/api/desk/invites, /app/api/desk/{id}/screen, GET /desk/quick/{invitation}/{system}; the types are in Mat.Remote.Contracts/Desk, the server side in the library `Mat.Desk.Server` (`AddDeskServer` and `MapDeskApi` put it into a web application; what is kept goes through `IDeskStore`, the journal through `IDeskAudit`, people and installed devices through `IDeskDirectory` - Matgate answers all three with its data folder, its users and its rights, and MatDesk will with its own). The endpoints stay at the addresses they always had.
+  GET /app/api/desk/sessions, POST /app/api/desk/invites, /app/api/desk/{id}/screen, GET /desk/quick/{invitation}/{system}; the types are in Mat.Remote.Contracts/Desk, the server side in the library `Mat.Desk.Server` (`AddDeskServer` and `MapDeskApi` put it into a web application; what is kept goes through `IDeskStore`, the journal through `IDeskAudit`, people and installed devices through `IDeskDirectory` - MatGate answers all three with its data folder, its users and its rights, and MatDesk will with its own). The endpoints stay at the addresses they always had.
 
-  **Permanent access from QuickDesk, devices per account, the administrator's overview** (step 11 of the plan): in a running, accepted QuickDesk session the supporter can *offer permanent access*; the person at the machine decides in a dialog of its own (default *Decline*, nothing happens without their yes), the server then issues a one-time permit (10 minutes, once, bound to the session, the PC's key and the supporter), and the installer - started with administrator rights, so the question of Windows or macOS is the second yes - trades it for a device of the **supporter's** account (origin *quickdesk*, the PC's fixed ID) and installs the agent as a service; the Programs list then says "Matgate Agent - Fernwartung durch <supporter> (<server>)", and a PC that is shared without anybody being asked shows a red frame and a bar while somebody looks. A device that is taken away on the server makes its agent remove itself. *Administration → Remote maintenance* has the setting *Permanent access from QuickDesk* (default on), *Devices per account* (default 25; it was ten) and a list of all devices with their origin and supporter. The features `unattended` and `quickdesk-unattended` of `GET /app/api/desk/info` say what a server does; the library `Mat.Desk.Server` does all of it for Matgate and MatDesk alike (the host program only answers where a device lives and whose it is).
+  **Permanent access from QuickDesk, devices per account, the administrator's overview** (step 11 of the plan): in a running, accepted QuickDesk session the supporter can *offer permanent access*; the person at the machine decides in a dialog of its own (default *Decline*, nothing happens without their yes), the server then issues a one-time permit (10 minutes, once, bound to the session, the PC's key and the supporter), and the installer - started with administrator rights, so the question of Windows or macOS is the second yes - trades it for a device of the **supporter's** account (origin *quickdesk*, the PC's fixed ID) and installs the agent as a service; the Programs list then says "MatGate Agent - Fernwartung durch <supporter> (<server>)", and a PC that is shared without anybody being asked shows a red frame and a bar while somebody looks. A device that is taken away on the server makes its agent remove itself. *Administration → Remote maintenance* has the setting *Permanent access from QuickDesk* (default on), *Devices per account* (default 25; it was ten) and a list of all devices with their origin and supporter. The features `unattended` and `quickdesk-unattended` of `GET /app/api/desk/info` say what a server does; the library `Mat.Desk.Server` does all of it for MatGate and MatDesk alike (the host program only answers where a device lives and whose it is).
 
-  **Anonymous connections and relay nodes** (step 13 of the plan): when an administrator switches on *Anonymous connections* under *Administration → Remote maintenance* (default off), a viewer without an account reaches a QuickDesk host - QuickDesk or "share this PC", also one that started with an invitation - with its ID and password: `POST /api/desk/anonymous` (ten tries a minute per address, thirty an hour per ID) answers the session, the address of its socket (`…/r/{session}`) and a signed one-time ticket (Ed25519, 60 seconds). Never a device of the unattended access (`403 not_anonymous`), always the password and the question at the machine, which names the viewer "Anonym" and shows ANONYME VERBINDUNG / ANONYMOUS CONNECTION, and at most **15 minutes per connection** from the yes: the host and the server both end the session then (`screen.ended` with `time_limit`); connecting again asks the password and the question again. *Remote maintenance* lists running anonymous sessions with their end and can end them (*Beenden*); the journal names them with the address they came from. The screen of such a session runs on a **relay node** when one is healthy and the host can open a second socket there (a node is a web application with `AddDeskRelayNode`/`MapDeskRelayNode` from `Mat.Desk.Server` that reports to Matgate with its own key from `MATGATE_DESK_NODE_KEYS`), otherwise on Matgate itself over the host's attach socket. Signed-in viewers stay on Matgate. `GET /app/api/desk/info` lists `anonymous` while it is allowed and `relay` while a node is healthy.
+  **Anonymous connections and relay nodes** (step 13 of the plan): when an administrator switches on *Anonymous connections* under *Administration → Remote maintenance* (default off), a viewer without an account reaches a QuickDesk host - QuickDesk or "share this PC", also one that started with an invitation - with its ID and password: `POST /api/desk/anonymous` (ten tries a minute per address, thirty an hour per ID) answers the session, the address of its socket (`…/r/{session}`) and a signed one-time ticket (Ed25519, 60 seconds). Never a device of the unattended access (`403 not_anonymous`), always the password and the question at the machine, which names the viewer "Anonym" and shows ANONYME VERBINDUNG / ANONYMOUS CONNECTION, and at most **15 minutes per connection** from the yes: the host and the server both end the session then (`screen.ended` with `time_limit`); connecting again asks the password and the question again. *Remote maintenance* lists running anonymous sessions with their end and can end them (*Beenden*); the journal names them with the address they came from. The screen of such a session runs on a **relay node** when one is healthy and the host can open a second socket there (a node is a web application with `AddDeskRelayNode`/`MapDeskRelayNode` from `Mat.Desk.Server` that reports to MatGate with its own key from `MATGATE_DESK_NODE_KEYS`), otherwise on MatGate itself over the host's attach socket. Signed-in viewers stay on Matgate. `GET /app/api/desk/info` lists `anonymous` while it is allowed and `relay` while a node is healthy.
 
 ### 🔐 Users & operation
 
-- Local users with username, email and password, plus a **first-run setup wizard**. **Single sign-on** with MatIdentity and Microsoft Entra ID, with their groups mapped onto Matgate groups.
+- Local users with username, email and password, plus a **first-run setup wizard**. **Single sign-on** with MatIdentity and Microsoft Entra ID, with their groups mapped onto MatGate groups.
 - **Permissions with levels and inheritance**: read only, connect, edit or manage - per connection, per folder (and everything below) or on all connections, for users and groups. Every connection and folder shows **who has access and why**.
 - **Groups** with members; **read only** really is read only - screen and terminal only to watch, files and SQL only to read.
-- Credentials **encrypted at rest** (AES-GCM). `/guacamole` sits behind the Matgate login.
+- Credentials **encrypted at rest** (AES-GCM). `/guacamole` sits behind the MatGate login.
 - **One settings page** with sections. A save bar shows what is unsaved. Light, dark or system theme
   with your own colours.
 - **English and German**, installable **PWA**.
@@ -314,7 +314,7 @@ there is to open; a dot marks an open session.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/ssh.png" alt="An SSH terminal in the browser" /><br/><sub><b>SSH</b> in Matgate's own terminal</sub></td>
+<td width="50%"><img src="docs/images/ssh.png" alt="An SSH terminal in the browser" /><br/><sub><b>SSH</b> in MatGate's own terminal</sub></td>
 <td width="50%"><img src="docs/images/database.png" alt="The database browser" /><br/><sub><b>Databases</b>: tables, rows and your own SQL</sub></td>
 </tr>
 <tr>
@@ -352,7 +352,7 @@ there is to open; a dot marks an open session.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/agent-overview-desktop.png" alt="An agent's start page in Matgate" /><br/><sub>An agent's <b>start page</b>: screen, terminals, folders</sub></td>
+<td width="50%"><img src="docs/images/agent-overview-desktop.png" alt="An agent's start page in MatGate" /><br/><sub>An agent's <b>start page</b>: screen, terminals, folders</sub></td>
 <td width="50%"><img src="docs/images/agent-setup-connection.png" alt="The agent's setup" /><br/><sub>The <b>setup</b> on Windows, Linux and macOS</sub></td>
 </tr>
 </table>
@@ -363,22 +363,22 @@ there is to open; a dot marks an open session.
 
 Every RDP, VNC and SSH connection has an **Open as** setting:
 
-| | **Matgate** (own engine) | **Guacamole** |
+| | **MatGate** (own engine) | **Guacamole** |
 |---|---|---|
-| RDP | Matgate's own RDP client (TLS, NLA with NTLM), the picture as H.264 decoded by the browser (WebCodecs) | guacd and the Guacamole client |
+| RDP | MatGate's own RDP client (TLS, NLA with NTLM), the picture as H.264 decoded by the browser (WebCodecs) | guacd and the Guacamole client |
 | RDP clipboard | text, pictures and **files**, both ways | text; files through the session's drive |
 | RDP window size | follows the window without reconnecting (Display Control) | reconnects at the new size |
 | RDP sound, drive | sound; no drive yet | the drive `Files` with the file areas |
 | VNC | own client (VNC password, VeNCrypt, Apple Remote Desktop); text clipboard; resizes where the server can | guacd; per-session scale |
-| SSH | in Matgate (SSH.NET, xterm.js); asks for a missing user or password; pasted files go to the home folder | Guacamole's terminal; files through its SFTP dialog |
-| Needs | nothing, it is part of Matgate | the `guacd` and `guacamole` containers |
+| SSH | in MatGate (SSH.NET, xterm.js); asks for a missing user or password; pasted files go to the home folder | Guacamole's terminal; files through its SFTP dialog |
+| Needs | nothing, it is part of MatGate | the `guacd` and `guacamole` containers |
 
 The engine a connection asks for is the one that opens it. If that engine is not installed, the other one
 takes over, and the connection form says so. "Via Chromium / Firefox VNC" websites need Guacamole and the
-browser farm. Matgate's own engine needs a browser with WebCodecs: a current Edge, Chrome, Firefox or
+browser farm. MatGate's own engine needs a browser with WebCodecs: a current Edge, Chrome, Firefox or
 Safari.
 
-Guacamole is still the way for what Matgate's RDP client does not do yet: a drive in the session, terminal
+Guacamole is still the way for what MatGate's RDP client does not do yet: a drive in the session, terminal
 servers that hand out Remote Desktop licences, sign-in through Kerberos only, and servers that only know
 the old RDP encryption or the CredSSP scheme from before 2018.
 
@@ -398,23 +398,23 @@ the old RDP encryption or the CredSSP scheme from before 2018.
 | `MATGATE_DNS_SERVER` / `MATGATE_DNS_SEARCH` | – | Your home DNS, so names like `nas` or `pc-terminal` resolve |
 | `BrowserFarm__BaseUrl` | – | Where the optional browser farm lives, until it is set under Administration → Browser farm |
 | `MAT_API_KEY` | – | The key of the platform API `/api/*` (MatOS sets it), see [On MatOS](#-on-matos) |
-| `MAT_FRAME_ANCESTORS` | – | The origins that may show Matgate in a frame (MatOS's window), separated by spaces |
+| `MAT_FRAME_ANCESTORS` | – | The origins that may show MatGate in a frame (MatOS's window), separated by spaces |
 | `MATGATE_TERMINAL_HOST` | – | The machine of the **Terminal** app, reached over SSH (MatOS sets `host.docker.internal`); without it there is no Terminal |
 | `MATGATE_TERMINAL_PORT` | `22` | Its SSH port |
-| `MATGATE_DESK_NODE_KEYS` | – | The desk relay nodes that may report to this server, as `name=key` pairs separated by commas (`server1=secret1,server2=secret2`; a key speaks for its own node only, an entry without a name counts for nothing); without it every desk session runs on Matgate itself |
+| `MATGATE_DESK_NODE_KEYS` | – | The desk relay nodes that may report to this server, as `name=key` pairs separated by commas (`server1=secret1,server2=secret2`; a key speaks for its own node only, an entry without a name counts for nothing); without it every desk session runs on MatGate itself |
 
 ### 🧩 On MatOS
 
-Matgate speaks the platform contract of the Mat apps (contract 2, [MatDesign](https://github.com/Real-TTX/MatDesign)
+MatGate speaks the platform contract of the Mat apps (contract 2, [MatDesign](https://github.com/Real-TTX/MatDesign)
 `docs/PLATFORM.md`, through a copy of its package in `Matgate/MatPlatform/`), so MatOS installs it from its store and
-connects it by itself. None of it is needed on its own: without the variables Matgate is what it always was.
+connects it by itself. None of it is needed on its own: without the variables MatGate is what it always was.
 
-- **`GET /api`** describes Matgate (its tiles, links and what it adds to a home screen), **`GET /api/health`** says whether it
+- **`GET /api`** describes MatGate (its tiles, links and what it adds to a home screen), **`GET /api/health`** says whether it
   is well (`ok`, or `degraded` without an engine for remote sessions), both without a sign-in; **`GET /api/state`** answers the
   numbers (connections by kind, open screens, users) with the key `MAT_API_KEY` in `X-Api-Key`.
-- **Apps on the home screen that connect with one click**: Matgate itself, the **Terminal** (with `MATGATE_TERMINAL_HOST`) and
+- **Apps on the home screen that connect with one click**: MatGate itself, the **Terminal** (with `MATGATE_TERMINAL_HOST`) and
   three **focused views** of it - **SSH** (`/view/ssh`), **Remote Desktop** (`/view/rdp`) and **VNC** (`/view/vnc`) - each
-  with a picture of its own (`/launcher/<kind>.svg`). A view is Matgate for one kind of connection, not a copy: the same
+  with a picture of its own (`/launcher/<kind>.svg`). A view is MatGate for one kind of connection, not a copy: the same
   connections, engine, stored credentials and rights. On the left the connections of that kind (search, favourites, recently
   used, folders), on the right the sessions as tabs, no menus of the gateway around it; on a phone the list first and then the
   session over the whole screen. Its tabs are its own, kept apart from the start page's.
@@ -422,23 +422,23 @@ connects it by itself. None of it is needed on its own: without the variables Ma
     host (`/view/ssh?quick=1`): click the icon, type the host, Enter. SSH needs no user name or password there - the terminal
     asks `login as:` and the password. Closing the dialog leaves the view with the saved connections. Without the right to
     connect quickly the view opens as it is.
-  - **Terminal** (`/view/terminal`) opens a shell on the machine Matgate runs on at once: SSH to `MATGATE_TERMINAL_HOST`
+  - **Terminal** (`/view/terminal`) opens a shell on the machine MatGate runs on at once: SSH to `MATGATE_TERMINAL_HOST`
     (`MATGATE_TERMINAL_PORT`, 22), named *Terminal*, the login asked in the terminal. The address comes only from the variable;
     each user has one such connection, stored nowhere, that comes back with the tabs. It needs the right to connect quickly
     (else the view says so); *Open terminal* starts another once the tab is closed. Without the variable there is no Terminal
     app and no `/view/terminal`.
-  - The menu of each icon: *Saved connections* (the view), *New saved connection* (`?new=1`) and *All of Matgate*; Matgate's
+  - The menu of each icon: *Saved connections* (the view), *New saved connection* (`?new=1`) and *All of MatGate*; MatGate's
     own menu has the Terminal, SSH, Remote Desktop and VNC. Administrators get a tile with the open screens and the
     connections by kind.
-- **The window of MatOS**: with `MAT_FRAME_ANCESTORS` Matgate may be shown in it. In a frame of another app Matgate stays a
+- **The window of MatOS**: with `MAT_FRAME_ANCESTORS` MatGate may be shown in it. In a frame of another app MatGate stays a
   whole page with its own header; only its own tabs hide theirs.
-- **The one sign-in**: MatOS binds MatIdentity and hands Matgate the `MATIDENTITY_*` variables below. Then those hold for
+- **The one sign-in**: MatOS binds MatIdentity and hands MatGate the `MATIDENTITY_*` variables below. Then those hold for
   MatIdentity whatever *Administration → Sign-in* saved (the card shows them, not to be changed), and the sign-in page goes
   straight on to MatIdentity - a person comes from MatOS signed in. `/login?local=1` is the way in with a password,
   as always; after signing out the page stays. What was saved for MatIdentity holds again once the variables are gone.
-- **MatIdentity decides, also later**: bound by MatOS (which registers Matgate there with the roles of its `/api`), MatIdentity's
+- **MatIdentity decides, also later**: bound by MatOS (which registers MatGate there with the roles of its `/api`), MatIdentity's
   role `admin` or `user` is followed at every sign-in (the last administrator stays one). MatIdentity set up by hand under
-  *Administration → Sign-in* leaves the rights to Matgate's groups, as before.
+  *Administration → Sign-in* leaves the rights to MatGate's groups, as before.
   A session that came from MatIdentity:
   - ends at once when MatIdentity says so (back-channel logout, `POST /signout-backchannel`: *sign out everywhere*, a
     disabled account, access taken away). At that moment:
@@ -452,11 +452,11 @@ connects it by itself. None of it is needed on its own: without the variables Ma
     Set up by hand, a session keeps the usual 30 days (sliding), as before;
   - stays all of this when its cookie is issued anew (another language, theme or name).
 
-  Signing out in Matgate ends the session at MatIdentity too (end-session, back through `/signout-callback-oidc`). `/api/*`
-  takes MatIdentity's tokens for Matgate's client as well as the key.
-- **A view's menu** (the dots at the end of its tab row) has the theme, the whole of Matgate and signing out.
-- Websites under host names of their own get no frame headers of `MAT_FRAME_ANCESTORS`: they are framed by Matgate's page.
-- The catalog entry for MatOS is [`docs/matos/matgate.yml`](docs/matos/matgate.yml): Matgate alone, its own engine, no
+  Signing out in MatGate ends the session at MatIdentity too (end-session, back through `/signout-callback-oidc`). `/api/*`
+  takes MatIdentity's tokens for MatGate's client as well as the key.
+- **A view's menu** (the dots at the end of its tab row) has the theme, the whole of MatGate and signing out.
+- Websites under host names of their own get no frame headers of `MAT_FRAME_ANCESTORS`: they are framed by MatGate's page.
+- The catalog entry for MatOS is [`docs/matos/matgate.yml`](docs/matos/matgate.yml): MatGate alone, its own engine, no
   Guacamole, and the Terminal on the host (`MATGATE_TERMINAL_HOST: host.docker.internal`, mapped to the host by its
   `extra_hosts`; the host needs an SSH server).
 
@@ -470,28 +470,28 @@ there, these environment variables do the same (a stack set up that way keeps wo
 | Variable | Meaning |
 |---|---|
 | `MATIDENTITY_AUTHORITY` / `_CLIENT_ID` / `_CLIENT_SECRET` | Sign in with **MatIdentity**. Redirect URI: `https://<matgate>/signin-oidc` |
-| `MATIDENTITY_INTERNAL_URL` | Where Matgate itself reaches MatIdentity, when that is not the public address (a container next to it) |
+| `MATIDENTITY_INTERNAL_URL` | Where MatGate itself reaches MatIdentity, when that is not the public address (a container next to it) |
 | `MATGATE_ENTRA_TENANT_ID` / `_CLIENT_ID` / `_CLIENT_SECRET` | Sign in with **Microsoft Entra ID**. Redirect URI: `https://<matgate>/signin-entra` |
 | `MATGATE_SSO_ONLY` | `true` hides the password form; `/login?local=1` still shows it, as the way in when the service is down |
 
-- **Someone new** gets a Matgate user on the first sign-in, with **no rights**. Those come from groups.
+- **Someone new** gets a MatGate user on the first sign-in, with **no rights**. Those come from groups.
 - **An existing user** with the same e-mail address is linked only after **its password** has been entered
   once. The address alone does not prove that it is the same person.
 - **Groups**: under Administration → Sign-in, *Groups of the services* lists every group (or app role) a
-  service named at a sign-in. Each gets a name there (Entra sends object IDs) and the Matgate group that stands
+  service named at a sign-in. Each gets a name there (Entra sends object IDs) and the MatGate group that stands
   for it; whoever signed in before is sorted in at once. At every sign-in the user is put into the linked groups
   the service names, and taken out of those it no longer names.
 - **MatIdentity** sends the groups when *Send the person's groups to the app* is ticked on the app's access
   page.
 - **Entra** sends them once the app registration has a *groups claim* (Token configuration); the Entra card
   lists the steps of the registration. App roles count as well, as `entra:<role>`, and arrive with their name.
-  With more than 200 groups Entra sends none: Matgate then leaves the user's groups as they were and says so on
+  With more than 200 groups Entra sends none: MatGate then leaves the user's groups as they were and says so on
   the user page and the Sign-in page. Choose *Groups assigned to the application* there.
-- A second factor is the service's business. Matgate's own TOTP applies to its password sign-in.
+- A second factor is the service's business. MatGate's own TOTP applies to its password sign-in.
 
 ### 🔑 Pin your keys
 
-On the first start Matgate puts two keys into the `matgate-secrets` volume:
+On the first start MatGate puts two keys into the `matgate-secrets` volume:
 
 - `master.key` encrypts stored passwords **at rest**.
 - `guac.key` signs the Guacamole session tokens and **must match** between `matgate` and `guacamole`.
@@ -513,35 +513,35 @@ From then on the keys come from `.env` and are never made again.
 
 A native website can be shown in two ways.
 
-**Under a path of Matgate's address** (`https://matgate.example.com/website/<id>/…/proxy/`) works with
-nothing but Matgate's own host name. Matgate rewrites every address in the pages. That is enough for pages
+**Under a path of MatGate's address** (`https://matgate.example.com/website/<id>/…/proxy/`) works with
+nothing but MatGate's own host name. MatGate rewrites every address in the pages. That is enough for pages
 that only link to themselves. It cannot work for apps that read their own address or send the browser to
 `/login` at the root. UniFi is one of those.
 
 **Under a host name of its own** (`https://<label>.web.example.com/`) the website keeps its own paths,
-cookies and storage, and nothing has to be rewritten. Its scripts also run outside Matgate's origin. It
+cookies and storage, and nothing has to be rewritten. Its scripts also run outside MatGate's origin. It
 needs three things, once, for all websites:
 
-1. A **wildcard DNS** record that points where Matgate's own name points: `*.web.example.com`.
+1. A **wildcard DNS** record that points where MatGate's own name points: `*.web.example.com`.
 2. A **certificate** for that wildcard and **one route in your reverse proxy** that sends those names to
-   Matgate with the host name unchanged.
-3. `MATGATE_WEBSITE_HOST=*.web.example.com`. Matgate puts a 20-character label where the `*` is.
+   MatGate with the host name unchanged.
+3. `MATGATE_WEBSITE_HOST=*.web.example.com`. MatGate puts a 20-character label where the `*` is.
    `web-*.example.com` works too, and so does `*.example.com` if your wildcard already catches everything.
 
-The names must belong to the **same site** as Matgate (the same registered domain), because browsers only
-keep cookies for a framed page within one site. If they do not, Matgate falls back to the path. Locally,
-`*.mg.localhost` with Matgate opened as `http://mg.localhost:8088` works without any DNS.
+The names must belong to the **same site** as MatGate (the same registered domain), because browsers only
+keep cookies for a framed page within one site. If they do not, MatGate falls back to the path. Locally,
+`*.mg.localhost` with MatGate opened as `http://mg.localhost:8088` works without any DNS.
 
 Access is checked per host: the label names the user and the connection, and a cookie for that host name
 (handed out against a one-time ticket) proves the browser is that user's. Signing out, deleting the
 connection or switching the account off closes the address. A connection can also ask for the path
-explicitly ("Open under Matgate's own address").
+explicitly ("Open under MatGate's own address").
 
 ---
 
 ## 💾 Data & files
 
-Everything Matgate keeps lives under the data directory (`./data`, mounted at `/data`):
+Everything MatGate keeps lives under the data directory (`./data`, mounted at `/data`):
 
 ```
 /data
@@ -572,10 +572,10 @@ Files exchanged with sessions have their own volume (`matgate-files`):
 └─ session/<id>/            one session: what the session sees as its drive
 ```
 
-An RDP session through Guacamole gets a drive named **Matgate** with the areas the user may use, next to a
+An RDP session through Guacamole gets a drive named **MatGate** with the areas the user may use, next to a
 `Session` folder for this sitting alone. An admin hands out each area per user under *Administration →
 Users*. There is no read-only in between on purpose: one system user serves the drive to every session, so
-the filesystem cannot tell two Matgate users apart.
+the filesystem cannot tell two MatGate users apart.
 
 - **Changes take effect on the next connect.** A running session keeps what it was given.
 - **Quick connect gets `Session` only**, because its target host is typed in at connect time.
@@ -643,11 +643,11 @@ connection, on a **folder** or on **all connections**.
 | Part | Technology |
 |---|---|
 | Server | **ASP.NET Core (.NET 10)**, server-rendered HTML, the client is **plain JavaScript** with no build step |
-| RDP / VNC | Matgate's own clients in C# (`Matgate/Display`), written from Microsoft's and the RFB specification, encoded as H.264 with OpenH264, decoded by the browser with WebCodecs |
+| RDP / VNC | MatGate's own clients in C# (`Matgate/Display`), written from Microsoft's and the RFB specification, encoded as H.264 with OpenH264, decoded by the browser with WebCodecs |
 | SSH | in-process with SSH.NET, shown in xterm.js |
-| Guacamole | Matgate mints short-lived, encrypted auth tokens per launch |
+| Guacamole | MatGate mints short-lived, encrypted auth tokens per launch |
 | Files | in-process **SFTP** (SSH.NET), **FTP** (FluentFTP), **SMB** (SMBLibrary) |
-| Desk-API | Mat.Remote.Contracts/Desk (the shared types), Mat.Desk.Server (the server side as a library for Matgate and MatDesk: DeskRegistry ids and invitations, DeskService, DeskRelay the handshake between viewer and host, AppDeviceStore the tokens of apps, QuickDeskFiles the QuickDesk program renamed, the throttles, AgentLink the connection of a host, DeskAnonymous the anonymous viewers, Nodes/ the tickets, the coordinator's node registry and the relay node, `MapDeskApi` the ways), Services/DeskJsonStore + MatgateDesk (Matgate's files, users and rights for it), Web/EndpointMapping.Desk.cs (Matgate's pages and settings form) |
+| Desk-API | Mat.Remote.Contracts/Desk (the shared types), Mat.Desk.Server (the server side as a library for MatGate and MatDesk: DeskRegistry ids and invitations, DeskService, DeskRelay the handshake between viewer and host, AppDeviceStore the tokens of apps, QuickDeskFiles the QuickDesk program renamed, the throttles, AgentLink the connection of a host, DeskAnonymous the anonymous viewers, Nodes/ the tickets, the coordinator's node registry and the relay node, `MapDeskApi` the ways), Services/DeskJsonStore + MatgateDesk (MatGate's files, users and rights for it), Web/EndpointMapping.Desk.cs (MatGate's pages and settings form) |
 | Agent | one Avalonia program for Windows, Linux and macOS ([details](agent/README.md)) |
 | Browser farm | a small Python control API over a pool of `Xvfb + x11vnc + browser` slots, no Docker socket |
 | Storage | JSON files; passwords encrypted with AES-GCM |
@@ -667,6 +667,6 @@ system.
 
 <div align="center">
 
-Matgate is actively developed and licensed under the [MIT License](LICENSE).
+MatGate is actively developed and licensed under the [MIT License](LICENSE).
 
 </div>

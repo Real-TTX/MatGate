@@ -4,7 +4,7 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// The focused views (Platform/Viewers.cs): /view/ssh, /view/rdp and /view/vnc show Matgate for one kind of connection - the list of
+// The focused views (Platform/Viewers.cs): /view/ssh, /view/rdp and /view/vnc show MatGate for one kind of connection - the list of
 // those connections on the left (search, favourites, recently used, folders), the sessions as tabs on the right, on a phone the list
 // first and then the session over the whole screen. It is the session shell of the start page, with the same connections, engine,
 // credentials and rights; only what is shown is narrowed. A shell such as MatOS puts each on its home screen as an app of its own.

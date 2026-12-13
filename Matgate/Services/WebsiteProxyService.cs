@@ -599,14 +599,14 @@ public sealed class WebsiteProxyService
 
                 // ---- the root illusion -----------------------------------------------------------------
                 // An application that takes its route from its own address (UniFi does) finds nothing it knows
-                // under /website/<...>/proxy/login - and sends the browser to "/login", which is Matgate's.
+                // under /website/<...>/proxy/login - and sends the browser to "/login", which is MatGate's.
                 // The page's address cannot be lied about, but it can be CHANGED: within one origin a page may
                 // set its own path. So the page is given the path it has on its website, and from then on
                 // location.pathname says "/login". What it loads still has to come through the proxy: the
                 // hooks below turn every address of this origin into one under the proxy path, and a jump to
                 // a root path is caught (the Navigation API here, the shell where a browser has none).
                 const matgatePath = /^\/website\/[0-9a-f-]{32,36}\//i;
-                // The address this document has under Matgate, whatever it pretends to be.
+                // The address this document has under MatGate, whatever it pretends to be.
                 function realHref() {
                     const path = window.location.pathname;
                     const real = path.startsWith(proxyPrefix) || matgatePath.test(path) ? path : proxyPrefix + path.replace(/^\/+/, '');
@@ -735,7 +735,7 @@ public sealed class WebsiteProxyService
                     }
 
                     // A page that pretends to lie at the root: "app.js" next to it would be asked for at
-                    // Matgate's root. Whatever resolves to this origin belongs under the proxy path.
+                    // MatGate's root. Whatever resolves to this origin belongs under the proxy path.
                     if (rootMode && value.charAt(0) !== '#') {
                         try {
                             const resolved = new URL(value, document.baseURI);
@@ -752,7 +752,7 @@ public sealed class WebsiteProxyService
                 }
 
                 // A browser tab: an address of another website is not left to the browser - which would ask
-                // that machine itself, from wherever the user sits - but handed to Matgate, which takes the
+                // that machine itself, from wherever the user sits - but handed to MatGate, which takes the
                 // tab there. Null for everything that stays within this website.
                 function hopUrl(value) {
                     if (!hopPrefix || typeof value !== 'string' || !value) {
@@ -1424,14 +1424,14 @@ public sealed class WebsiteProxyService
                 window.EventSource = patchConstructor(originalEventSource, rewriteUrl);
                 window.Worker = patchConstructor(originalWorker, rewriteUrl);
 
-                // Neutralize service workers. Every proxied site shares the Matgate origin, so a site's
-                // service worker would install on Matgate itself, run without these URL-rewriting shims,
+                // Neutralize service workers. Every proxied site shares the MatGate origin, so a site's
+                // service worker would install on MatGate itself, run without these URL-rewriting shims,
                 // and could hijack unrelated pages. Present the API but make registration fail cleanly so
                 // apps fall back to their no-service-worker path.
                 try {
                     if (navigator.serviceWorker) {
                         const swNoop = () => {};
-                        const swReject = () => Promise.reject(new DOMException('Service workers are disabled behind the Matgate proxy.', 'SecurityError'));
+                        const swReject = () => Promise.reject(new DOMException('Service workers are disabled behind the MatGate proxy.', 'SecurityError'));
                         const swStub = {
                             register: swReject,
                             getRegistration: () => Promise.resolve(undefined),
@@ -1455,7 +1455,7 @@ public sealed class WebsiteProxyService
                     // Some browsers expose navigator.serviceWorker as non-configurable; ignore.
                 }
 
-                // Namespace IndexedDB per proxied target. Databases live on the shared Matgate origin, so
+                // Namespace IndexedDB per proxied target. Databases live on the shared MatGate origin, so
                 // without a per-session prefix every proxied site would see and clobber the others' data.
                 try {
                     const idbFactory = window.indexedDB;
@@ -1606,7 +1606,7 @@ public sealed class WebsiteProxyService
                 // What a page's script starts (location.href = ..., location.assign, a reload): the hooks above
                 // do not take in every browser - location is not theirs to patch -, the Navigation API does where
                 // it exists. Two things are caught: a jump to a root path of this origin - that is the website's
-                // "/login", not Matgate's - and, in a browser tab, a jump to another website.
+                // "/login", not MatGate's - and, in a browser tab, a jump to another website.
                 if (window.navigation && typeof window.navigation.addEventListener === 'function') {
                     window.navigation.addEventListener('navigate', event => {
                         if (!event.cancelable || event.hashChange || event.downloadRequest != null || event.formData
@@ -1679,7 +1679,7 @@ public sealed class WebsiteProxyService
                     window.addEventListener('auxclick', followLink);
 
                     // And a form that is sent to another website: one that asks (GET) becomes an address,
-                    // one that posts keeps its body - Matgate answers with a redirect that repeats it.
+                    // one that posts keeps its body - MatGate answers with a redirect that repeats it.
                     window.addEventListener('submit', event => {
                         const form = event.target;
                         if (event.defaultPrevented || !(form instanceof HTMLFormElement)) {
@@ -1771,14 +1771,14 @@ public sealed class WebsiteProxyService
         }
     }
 
-    // ---- a browser tab under a path of Matgate's ------------------------------------------------------
+    // ---- a browser tab under a path of MatGate's ------------------------------------------------------
     // A quick-connect website is a browser: its tab goes from website to website. Under a path each website
     // gets a frame of its own - /website/<connection>/<frame>/proxy/ - so that what the browser keeps for
     // one (cookies are bound to that path) is never sent to the next. The frame of the website the tab
     // started with is the tab's own id; any other is derived from the tab and the website's origin, so
     // coming back to a website finds its sign-in again.
 
-    // Where the frame for this address is, as a path under Matgate's address.
+    // Where the frame for this address is, as a path under MatGate's address.
     public string Browse(HttpContext context, ServerEndpoint server, Guid tabId, Uri address)
     {
         var origin = address.GetLeftPart(UriPartial.Authority).ToLowerInvariant();
@@ -1925,7 +1925,7 @@ public sealed class WebsiteProxyService
     }
 
     // Sessions were never let go of before: every quick-connect website left its HTTP client behind until
-    // Matgate restarted. A browser tab makes one per website it visits, so what nobody has used for longer
+    // MatGate restarted. A browser tab makes one per website it visits, so what nobody has used for longer
     // than a quick-connect endpoint lives is dropped when a new one is made.
     private void SweepIdleSessions()
     {
@@ -2297,7 +2297,7 @@ public sealed class WebsiteProxyService
         {
             // Every current browser drops SameSite=None without Secure - silently and with no replacement.
             // That is exactly what happens when an internal application sets its cookies over HTTP while
-            // Matgate is reached over HTTPS from outside: the login cookie never arrives, and the application
+            // MatGate is reached over HTTPS from outside: the login cookie never arrives, and the application
             // sends the user back to its sign-in page.
             if (Regex.IsMatch(cookie, @"(?i);\s*SameSite=None\b")
                 && !Regex.IsMatch(cookie, @"(?i);\s*Secure\b"))
@@ -2509,7 +2509,7 @@ public sealed class WebsiteProxyService
             Signature = signature;
             RootTabId = rootTabId;
             RootMode = server.WebsiteBrowse;
-            // A browser tab follows links to other websites through Matgate (see WebsiteGoAsync).
+            // A browser tab follows links to other websites through MatGate (see WebsiteGoAsync).
             HopPrefix = server.WebsiteBrowse && rootTabId != Guid.Empty
                 ? $"/website/{server.Id:D}/{rootTabId:D}/go?u="
                 : "";
