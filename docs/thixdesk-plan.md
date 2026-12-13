@@ -1,6 +1,6 @@
 # ThixDesk, QuickDesk, MatDesk – Konzept und Plan
 
-Stand: 12.12.2026 (Schritte 1–12 live, Schritt 13: Kern umgesetzt, Clients und Betrieb offen) · Entwurf zum Abarbeiten in kleinen Schritten (je Schritt eine Sitzung, ein Branch, ein PR)
+Stand: 13.12.2026 (Schritte 1–14 live; Schritt 14 USB nur Windows ↔ Windows, nicht auf echter Hardware geprüft) · Entwurf zum Abarbeiten in kleinen Schritten (je Schritt eine Sitzung, ein Branch, ein PR)
 
 ## Kurz
 
@@ -1092,7 +1092,7 @@ mit Grund aus dem Bildschirm-Helfer (Dienst) ist nur gebaut, nicht getestet (der
 können von Administratoren weiterhin nicht beendet werden.
 
 ---
-### Schritt 14 – USB-Geräte des Betrachters, gespeicherte Computer mit Einstellungen und Profile – **Konzept freigegeben (13.12.2026)**
+### Schritt 14 – USB-Geräte des Betrachters, gespeicherte Computer mit Einstellungen und Profile – **live (13.12.2026): MatGate 0.81.0 (PR #25) auf matgate.schmoldt.it, Mat.Desk.Server 0.6.0, Mat.Agent 0.10.0, Agent 0.25.0 in agent-latest, MatDesk 0.3.40 auf desk.matcloud.info (PR Real-TTX/MatDesk#12, Migration DeskComputersUsb, Sicherung ~/backups/matdesk-before-step14-20261213-1955.dump), MatDesk-App/QuickDesk 0.6 (PR Real-TTX/MatDeskDesktop#25)**. Nach Review behoben: Eingabepause während der USB-Frage, HID-Report-Prüfung, Fehlerstatus, Trennen im Hintergrund, Grenzen für `Extra`/Anfragen. **Offen:** USB Ende zu Ende auf echter Hardware (usbipd-win + usbip-win2), macOS (Host braucht Apples Berechtigung, Betrachter eigener Exporter), usbipd lauscht auf allen Schnittstellen solange ein Gerät gebunden ist, jede Bindung eine UAC-Rückfrage, Brücke nimmt die erste Loopback-Verbindung (keine Prüfung auf den Kernel), Vollbildleiste ohne USB-Knopf, QuickDesk unsigniert
 
 Auftrag des Besitzers (wörtlich): „wir müssen bei MatDesk - einbauen, dass man auch USB Geräte Verbinden kann! Und man Profile bzw Geräte speichern kann und das mit konfigurieren kann“.
 
