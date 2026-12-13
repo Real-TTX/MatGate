@@ -1341,7 +1341,7 @@ public static class AgentScreenPage
                 }
                 // The offer is over for good (no, no answer, done, failed, refused): another may be made; it is still on its way while it is asked, granted or registered.
                 permanentBusy = state === 'asked' || state === 'granted' || state === 'registered';
-                setInputPaused(permanentBusy);
+                setInputPaused(permanentBusy || usbQuestionOpen());
                 showPermanent();
                 window.__screen.permanent = { state, reason, deskId: data.deskId || '' };
                 if (message) {
@@ -4111,8 +4111,8 @@ public static class AgentScreenPage
                 class: ['usbBlockedClass', 'Tastaturen, Mäuse und USB-Hubs werden nicht weitergeleitet.', 'Keyboards, mice and USB hubs are not passed on.'],
                 iso: ['usbBlockedIso', 'Webcams, Mikrofone und USB-Audio gehen über das Internet nicht.', 'Webcams, microphones and USB audio do not work over the internet.'],
                 off: ['usbBlockedOff', 'Die USB-Weiterleitung ist am PC oder am Server ausgeschaltet.', 'USB forwarding is switched off at the PC or on the server.'],
-                limit: ['usbBlockedLimit', 'Es sind schon vier USB-Geräte angeschlossen.', 'Four USB devices are attached already.'],
-                busy: ['usbBlockedBusy', 'Für dieses Gerät läuft schon eine Anfrage.', 'A request for this device is open already.'],
+                limit: ['usbBlockedLimit', 'In dieser Sitzung geht kein weiteres USB-Gerät (vier angeschlossen oder zweimal abgelehnt).', 'No more USB devices in this session (four attached, or declined twice).'],
+                busy: ['usbBlockedBusy', 'Am PC ist schon eine Frage zu einem USB-Gerät offen.', 'A question about a USB device is open at the PC already.'],
                 no_driver: ['usbBlockedDriver', 'Am PC fehlt der Treiber für USB-Geräte.', 'The PC lacks the driver for USB devices.'],
                 view_only: ['usbBlockedViewOnly', 'USB-Geräte gibt es nur im Modus „Steuern“.', 'USB devices only work in the “Control” mode.'],
                 anonymous: ['usbBlockedAnonymous', 'Bei einer anonymen Verbindung gibt es keine USB-Geräte.', 'An anonymous connection has no USB devices.'],
@@ -4187,6 +4187,8 @@ public static class AgentScreenPage
                 }
                 window.__screen.usbStates = (window.__screen.usbStates || 0) + 1;
                 paintUsb();
+                // While the person at the PC is asked about a device (or its driver is installed) the host drops the viewer's input (DeskUsb.Asking): nothing is sent for nothing.
+                setInputPaused(permanentBusy || usbQuestionOpen());
             };
             const usbGone = () => {
                 if (usbDevices.size) {
@@ -4194,6 +4196,10 @@ public static class AgentScreenPage
                     paintUsb();
                 }
             };
+            // A question about a USB device is open at the PC (asked, or the driver is being installed after the yes).
+            function usbQuestionOpen() {
+                return [...usbDevices.values()].some(device => device.state === 'asked' || device.state === 'installing');
+            }
             paintUsb();
 
             // What a page around this one left before this script ran, and what the server rendered into the page.

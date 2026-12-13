@@ -244,4 +244,39 @@ public sealed partial class DeskServerTests
         Assert.Equal("Vom Browser", Assert.Single((await ListAsync(Token(MemoryDirectory.Supporter))).Computers).Name);
         Assert.Equal(HttpStatusCode.Unauthorized, (await _http.SendAsync(Browser(HttpMethod.Get, DeskComputerPaths.Computers, person: "gone"))).StatusCode);
     }
+
+    [Fact]
+    public async Task Fields_of_a_later_version_are_kept_only_within_their_limits_and_bodies_only_up_to_theirs()
+    {
+        var sue = Token(MemoryDirectory.Supporter);
+        var path = DeskComputerPaths.Computers + "/" + PcA;
+        JsonObject Body(int fields, int length)
+        {
+            var body = JsonSerializer.SerializeToNode(new DeskSavedComputer(PcA, "123456789", "PC", Settings: new DeskConnectionSettings { FullScreen = true }), DeskApi.Json)!.AsObject();
+            for (var index = 0; index < fields; index++)
+            {
+                body["settings"]![$"later{index}"] = new string('x', length);
+            }
+
+            return body;
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await PutAsync(path, sue, Body(DeskComputerLimits.MaxExtraFields, 10))).StatusCode);
+        Assert.Equal((HttpStatusCode.BadRequest, "bad_settings"), await ErrorOfAsync(await PutAsync(path, sue, Body(DeskComputerLimits.MaxExtraFields + 1, 1))));
+        Assert.Equal((HttpStatusCode.BadRequest, "bad_settings"), await ErrorOfAsync(await PutAsync(path, sue, Body(1, DeskComputerLimits.MaxExtraBytes))));
+        Assert.Equal("extra", new DeskConnectionSettings { Extra = new() { ["a"] = JsonSerializer.SerializeToElement(new string('y', 5000)) } }.Problem());
+        Assert.Equal(DeskComputerLimits.MaxExtraFields, Assert.Single((await ListAsync(sue)).Computers).Settings!.Extra!.Count);
+
+        // A body over 64 KB (a note far too long would be refused anyway, but it is not even read), an import over 2 MB: 413.
+        var huge = await PutAsync(path, sue, new DeskSavedComputer(PcA, "123456789", "PC", Note: new string('n', DeskComputerLimits.MaxBodyBytes)));
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "too_large"), await ErrorOfAsync(huge));
+        var group = await PutAsync(DeskComputerPaths.Groups + "/" + GroupA, sue, new DeskComputerGroup(GroupA, new string('g', DeskComputerLimits.MaxBodyBytes)));
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "too_large"), await ErrorOfAsync(group));
+        var many = Enumerable.Range(0, 30_000).Select(index => new DeskSavedComputer(Guid.NewGuid(), "123456789", "PC " + index, Note: "Notiz")).ToList();
+        var import = await _http.SendAsync(Request(HttpMethod.Post, DeskComputerPaths.Import, sue, new DeskComputerImport(many, [])));
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "too_large"), await ErrorOfAsync(import));
+        // Within the limit the import is read as before.
+        var some = await _http.SendAsync(Request(HttpMethod.Post, DeskComputerPaths.Import, sue, new DeskComputerImport([.. many.Take(3)], [])));
+        Assert.Equal(HttpStatusCode.OK, some.StatusCode);
+    }
 }

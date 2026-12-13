@@ -82,8 +82,11 @@ public sealed class DeskDeviceUsbPlugin(IAgentPlugin screen, DeskUsb usb) : IAge
             }
             else if (frame.Op == "screen.close")
             {
+                // The screen closes first; the devices end after it (the controller lets go of them in the background).
                 _sessions.TryRemove(id, out _);
+                await screen.EventAsync(frame, send);
                 await usb.EndSessionAsync(id, DeskUsbReasons.Ended);
+                return;
             }
         }
 

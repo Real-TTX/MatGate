@@ -77,9 +77,11 @@ internal sealed class DeskUsbJournal(Func<DeskLogEntry> template, Action<DeskLog
             device.Attached = DateTimeOffset.UtcNow;
             Write("Desk USB attached", id, device, DeskUsbStates.Attached, null, detached: false);
         }
-        else if (state == DeskUsbStates.Detached && _devices.TryGetValue(id, out var device) && device.Attached is not null)
+        else if (state is DeskUsbStates.Detached or DeskUsbStates.Blocked or DeskUsbStates.Denied && _devices.TryGetValue(id, out var device) && device.Attached is not null)
         {
-            Detached(id, device, Text(frame, "reason") ?? DeskUsbReasons.Ended);
+            // Any end of an attached device: detached, or blocked by what the host saw later (a keyboard in a report descriptor) - written with its own reason and time, not as "ended"
+            // with the session.
+            Detached(id, device, Text(frame, "reason") ?? (state == DeskUsbStates.Detached ? DeskUsbReasons.Ended : state));
         }
     }
 

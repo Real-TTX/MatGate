@@ -57,11 +57,13 @@ public sealed class DeskGate : IAgentPlugin
             // After the person's yes the device is attached only when the session may still use USB.
             usb.StillAllowed = UsbRefusal;
             handshake.Changed += () => _ = UsbFeatureChangedAsync();
+            // While the person is asked about a USB device the viewer's input is held back (as for permanent access).
+            usb.Changed += PauseChanged;
         }
 
         if (permanent is not null)
         {
-            permanent.Changed += PermanentChanged;
+            permanent.Changed += PauseChanged;
         }
 
         _screen = screen;
@@ -81,15 +83,16 @@ public sealed class DeskGate : IAgentPlugin
             }
 
             StopSound();
-            if (_usb is not null)
-            {
-                await _usb.EndSessionAsync(end.Session, DeskUsbReasons.Ended);
-            }
-
             if (end.Send is { } send)
             {
                 var close = new JsonObject { ["session"] = end.Session, ["reason"] = end.Reason };
                 await _screen.EventAsync(new AgentFrame { Kind = "evt", Op = "screen.close", Data = close }, Guard(send));
+            }
+
+            // The screen first: the devices end after it (their controller lets go in the background).
+            if (_usb is not null)
+            {
+                await _usb.EndSessionAsync(end.Session, DeskUsbReasons.Ended);
             }
         };
         _policy.Changed += () => _ = PolicyChangedAsync();
@@ -99,14 +102,17 @@ public sealed class DeskGate : IAgentPlugin
 
     public DeskPolicy Policy => _policy;
 
-    // Watching, or the person at the PC is being asked about permanent access: then nothing of the viewer reaches the machine (step 11 B). Otherwise a supporter in control mode could click
-    // "Erlauben" in the person's dialog himself, and the question the person must answer would be answered by the one who asks.
-    private bool HeldToView(string? session) => _handshake.IsViewOnly(session) || _permanent is { InputPaused: true };
+    // Watching, or the person at the PC is being asked about permanent access (step 11 B) or about a USB device of the viewer (step 14 B): then nothing of the viewer reaches the machine.
+    // Otherwise a supporter in control mode could click "Erlauben"/"Zulassen" in the person's dialog himself, and the question the person must answer would be answered by the one who asks.
+    private bool HeldToView(string? session) => _handshake.IsViewOnly(session) || InputPaused;
 
-    // The question about permanent access has opened: what the viewer held down at that moment (a key, a mouse button) is let go; from then on the input is dropped (HeldToView).
-    private void PermanentChanged()
+    // One of the person's questions is open (the session's mode stays as it is).
+    private bool InputPaused => _permanent is { InputPaused: true } || _usb is { Asking: true };
+
+    // A question (permanent access, a USB device) has opened: what the viewer held down at that moment (a key, a mouse button) is let go; from then on the input is dropped (HeldToView).
+    private void PauseChanged()
     {
-        var paused = _permanent is { InputPaused: true };
+        var paused = InputPaused;
         bool opened;
         lock (_imageUploads)
         {
@@ -691,13 +697,19 @@ public sealed class DeskGate : IAgentPlugin
 
     // ---- USB devices of the viewer (step 14 B)
 
-    // Why this session may not use USB right now (a DeskUsbReasons word), or null: only a session that was accepted, in control (not watching, not held while the person is asked about
-    // permanent access), with an account, and only while the person allows USB.
+    // Why this session may not attach a USB device right now (a DeskUsbReasons word), or null: only a session that was accepted, in control (not watching, not while the person is asked about
+    // permanent access), with an account, and only while the person allows USB. The question about a USB device itself is no reason (DeskUsb answers a second offer "busy" meanwhile, and the
+    // device the person just said yes to must still attach).
     private string? UsbRefusal(string session) =>
+        UsbFlowRefusal(session) ?? (_permanent is { InputPaused: true } ? DeskUsbReasons.ViewOnly : null);
+
+    // Why the devices of this session may not move bytes: only what ends them (USB off, the session gone, anonymous, real view mode). A paused input (a question of the person) does not
+    // stop a device that is attached - a memory stick must not break because the person is asked something.
+    private string? UsbFlowRefusal(string session) =>
         !_policy.Usb ? DeskUsbReasons.Off
         : !_handshake.IsAccepted(session) ? DeskUsbReasons.Off
         : _handshake.IsAnonymous(session) ? DeskUsbReasons.Anonymous
-        : HeldToView(session) ? DeskUsbReasons.ViewOnly
+        : _handshake.IsViewOnly(session) ? DeskUsbReasons.ViewOnly
         : null;
 
     private (bool Usb, string? Reason) UsbFeature(string session) => _usb is null ? (false, DeskUsbReasons.Off) : _usb.Feature(UsbRefusal(session));
@@ -725,12 +737,13 @@ public sealed class DeskGate : IAgentPlugin
             return;
         }
 
-        var refusal = UsbRefusal(session);
-        if (refusal is not null && frame.Op is DeskUsbOps.Data or DeskUsbOps.Ack)
+        if (frame.Op is DeskUsbOps.Data or DeskUsbOps.Ack && UsbFlowRefusal(session) is not null)
         {
             // Nothing of a device flows while the session may not use USB (its devices were detached when that began).
             return;
         }
+
+        var refusal = UsbRefusal(session);
 
         await _usb.EventAsync(frame, session, _handshake.Viewer ?? "?", send, refusal);
     }

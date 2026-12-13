@@ -33,6 +33,14 @@ public static class DeskComputerLimits
     public const int MaxName = 60;
     public const int MaxNote = 500;
     public const int MaxUsbRules = 20;
+
+    // DeskConnectionSettings.Extra (fields of a later version, kept unread): at most this many fields and this many bytes as JSON - a server keeps the lists in memory.
+    public const int MaxExtraFields = 32;
+    public const int MaxExtraBytes = 4 * 1024;
+
+    // Request bodies of the computers API (PUT of one entry, the import of the app).
+    public const int MaxBodyBytes = 64 * 1024;
+    public const int MaxImportBytes = 2 * 1024 * 1024;
 }
 
 // One set of connection settings. Every field is optional: null = the level below counts (computer > its profile > its group's profile > the default profile > the app).
@@ -126,6 +134,11 @@ public sealed record DeskConnectionSettings
             usb.Any(rule => rule.Vid is < 0 or > 0xFFFF || rule.Pid is < 0 or > 0xFFFF || rule.Serial?.Length > 128 || rule.Name?.Length > DeskComputerLimits.MaxName)))
         {
             return "usb";
+        }
+
+        if (Extra is { Count: > 0 } extra && (extra.Count > DeskComputerLimits.MaxExtraFields || JsonSerializer.SerializeToUtf8Bytes(extra).Length > DeskComputerLimits.MaxExtraBytes))
+        {
+            return "extra";
         }
 
         return null;

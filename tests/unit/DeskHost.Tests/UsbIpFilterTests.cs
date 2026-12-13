@@ -302,4 +302,178 @@ public sealed class UsbIpFilterTests
         over[^7] = 9;
         Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckConfiguration(over).Blocked);
     }
+
+    // ---- HID report descriptors, the device descriptor, the other speed, answers with an error status
+
+    // A descriptor is asked for (`setup`) and answered with `answer` (`status`: what the device says of the transfer).
+    private UsbIpVerdict Asked(byte[] setup, byte[] answer, uint seqnum = 1, int status = 0, UsbIpFilter? filter = null)
+    {
+        filter ??= _filter;
+        var length = setup[6] | (setup[7] << 8);
+        Assert.True(filter.FromHost(Submit(seqnum, @in: true, 0, length, setup), _toViewer).IsGo);
+        return filter.FromViewer(Return(seqnum, answer, status: status), _toHost);
+    }
+
+    private static UsbIpFilter ImportedAs(int offeredClass)
+    {
+        var filter = new UsbIpFilter(offeredClass);
+        Assert.True(filter.FromHost(ImportRequest(Bus), new ArrayBufferWriter<byte>()).IsGo);
+        Assert.True(filter.FromViewer(ImportReply(Bus), new ArrayBufferWriter<byte>()).IsGo);
+        return filter;
+    }
+
+    [Theory]
+    [InlineData("keyboard")]
+    [InlineData("mouse")]
+    [InlineData("extended")]
+    [InlineData("range")]
+    [InlineData("page-after-usage")]
+    public void A_report_descriptor_of_a_keyboard_or_mouse_is_blocked_without_a_boot_interface(string kind)
+    {
+        Imported();
+        Assert.True(Configured(Configuration(1, SecurityKey)).IsGo);
+        var before = _toHost.WrittenCount;
+        byte[] report = kind switch
+        {
+            "keyboard" => KeyboardReport,
+            "mouse" => MouseReport,
+            // Usage as 4 bytes (page 1, usage 6) on another page.
+            "extended" => [0x06, 0xD0, 0xF1, 0x0B, 0x06, 0x00, 0x01, 0x00, 0xA1, 0x01, 0xC0],
+            // Usage Minimum 1 .. Maximum 8 of Generic Desktop holds the keyboard.
+            "range" => [0x05, 0x01, 0x19, 0x01, 0x29, 0x08, 0xA1, 0x01, 0xC0],
+            // The usage comes before its page.
+            _ => [0x09, 0x07, 0x05, 0x01, 0xA1, 0x01, 0xC0],
+        };
+
+        var verdict = Asked(GetReport(report.Length), report, seqnum: 2);
+
+        Assert.Equal((UsbIpVerdictKind.Blocked, DeskUsbReasons.Class), (verdict.Kind, verdict.Reason));
+        Assert.Equal(before, _toHost.WrittenCount);
+    }
+
+    [Fact]
+    public void A_security_keys_report_goes_through_unchanged_also_with_a_long_item_and_push_pop()
+    {
+        Imported();
+        Assert.True(Configured(Configuration(1, SecurityKey)).IsGo);
+        Assert.True(Asked(GetReport(FidoReport.Length), FidoReport, seqnum: 2).IsGo);
+        Assert.Equal(Return(2, FidoReport), _toHost.WrittenSpan[^(48 + FidoReport.Length)..].ToArray());
+
+        byte[] other = [0xFE, 0x02, 0x10, 0xAA, 0xBB, 0xA4, 0x05, 0x01, 0xB4, .. FidoReport];
+        Assert.True(Asked(GetDescriptor(0x22, other.Length, 0x81), other, seqnum: 3).IsGo);
+        Assert.Null(UsbIpFilter.CheckReport(FidoReport));
+    }
+
+    [Theory]
+    [InlineData(new byte[] { 0xA1, 0x01 })]
+    [InlineData(new byte[] { 0xC0 })]
+    [InlineData(new byte[] { 0x06, 0xD0 })]
+    [InlineData(new byte[] { 0xB4 })]
+    [InlineData(new byte[] { 0xF1, 0x00 })]
+    [InlineData(new byte[] { 0x0C })]
+    [InlineData(new byte[] { 0xFE, 0x09, 0x10, 0x00 })]
+    public void A_report_descriptor_that_does_not_add_up_is_a_bad_offer(byte[] report)
+    {
+        Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckReport(report));
+    }
+
+    [Fact]
+    public void HID_in_a_device_not_offered_as_HID_is_blocked()
+    {
+        var filter = ImportedAs(0x08);
+        var configuration = Configuration(1, MassStorage, SecurityKey);
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetConfiguration(configuration.Length), configuration, filter: filter).Reason);
+
+        var asked = ImportedAs(0xFF);
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetReport(FidoReport.Length), FidoReport, filter: asked).Reason);
+
+        var device = ImportedAs(0x00);
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetDescriptor(1, 18), DeviceDescriptor(0x03), filter: device).Reason);
+
+        // Offered as HID: the security key goes, and is known as one.
+        var hid = ImportedAs(0x03);
+        Assert.True(Asked(GetConfiguration(configuration.Length), configuration, filter: hid).IsGo);
+        Assert.True(hid.SawOtherHid);
+    }
+
+    [Theory]
+    [InlineData(0x09, DeskUsbReasons.Class)]
+    [InlineData(0x01, DeskUsbReasons.Isochronous)]
+    [InlineData(0x0E, DeskUsbReasons.Isochronous)]
+    [InlineData(0x10, DeskUsbReasons.Isochronous)]
+    public void The_device_descriptor_the_device_gives_counts_not_only_the_import(int deviceClass, string reason)
+    {
+        Imported();
+        var before = _toHost.WrittenCount;
+
+        var verdict = Asked(GetDescriptor(1, 8), DeviceDescriptor(deviceClass)[..8]);
+
+        Assert.Equal((UsbIpVerdictKind.Blocked, reason), (verdict.Kind, verdict.Reason));
+        Assert.Equal(before, _toHost.WrittenCount);
+    }
+
+    [Fact]
+    public void A_plain_device_descriptor_goes_and_one_that_is_none_is_a_bad_offer()
+    {
+        Imported();
+        Assert.True(Asked(GetDescriptor(1, 18), DeviceDescriptor()).IsGo);
+        Assert.Equal(Return(1, DeviceDescriptor()), _toHost.WrittenSpan[^66..].ToArray());
+
+        var bad = DeviceDescriptor();
+        bad[0] = 9;
+        Assert.Equal(DeskUsbReasons.BadOffer, Asked(GetDescriptor(1, 18), bad, seqnum: 2).Reason);
+    }
+
+    [Fact]
+    public void An_answer_with_an_error_status_is_checked_all_the_same_and_counts_for_nothing()
+    {
+        Imported();
+        var keyboard = Configuration(1, Keyboard);
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetConfiguration(keyboard.Length), keyboard, status: -32).Reason);
+
+        var other = ImportedAs(0x03);
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetReport(KeyboardReport.Length), KeyboardReport, status: -71, filter: other).Reason);
+
+        // A complete configuration with an error status passes, but SET_CONFIGURATION of it is still refused.
+        var third = ImportedAs(0x08);
+        var stick = Configuration(1, MassStorage);
+        Assert.True(Asked(GetConfiguration(stick.Length), stick, status: -32, filter: third).IsGo);
+        Assert.Equal(DeskUsbReasons.BadOffer, third.FromHost(Submit(2, false, 0, 0, SetConfiguration(1)), _toViewer).Reason);
+    }
+
+    [Fact]
+    public void Short_interfaces_or_endpoints_and_more_bytes_than_the_total_are_bad_offers()
+    {
+        var shortInterface = Configuration(1, MassStorage);
+        shortInterface[9] = 8;
+        Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckConfiguration(shortInterface).Blocked);
+
+        var shortEndpoint = Configuration(1, MassStorage);
+        shortEndpoint[18] = 6;
+        Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckConfiguration(shortEndpoint).Blocked);
+
+        // The keyboard after wTotalLength would once have gone unread.
+        var stick = Configuration(1, MassStorage);
+        byte[] longer = [.. stick, 9, 0x04, 1, 0, 1, 0x03, 0x01, 0x01, 0];
+        Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckConfiguration(longer).Blocked);
+        Imported();
+        Assert.Equal(DeskUsbReasons.BadOffer, Configured(longer, asked: longer.Length).Reason);
+    }
+
+    [Fact]
+    public void The_other_speed_configuration_is_checked_like_the_configuration_but_does_not_allow_set_configuration()
+    {
+        Imported();
+        var keyboard = Configuration(1, Keyboard);
+        keyboard[1] = 0x07;
+        Assert.Equal(DeskUsbReasons.Class, Asked(GetDescriptor(7, keyboard.Length), keyboard).Reason);
+
+        var filter = ImportedAs(0x08);
+        var stick = Configuration(1, MassStorage);
+        stick[1] = 0x07;
+        Assert.True(Asked(GetDescriptor(7, stick.Length), stick, filter: filter).IsGo);
+        Assert.Equal(DeskUsbReasons.BadOffer, filter.FromHost(Submit(2, false, 0, 0, SetConfiguration(1)), _toViewer).Reason);
+        // Of the wrong type: not one.
+        Assert.Equal(DeskUsbReasons.BadOffer, UsbIpFilter.CheckConfiguration(Configuration(1, MassStorage), 0x07).Blocked);
+    }
 }

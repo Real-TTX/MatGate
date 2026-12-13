@@ -2,6 +2,7 @@
 // or registered) the host drops all input of the viewer, and the browser page says so ("Eingaben pausiert, bis der
 // Kunde antwortet.") and sends no mouse or keyboard input - without changing the mode (view/control). With done,
 // declined, timeout, failed, cancelled, refused, or the end of the session it is over, and the mode counts again.
+// Step 14 B: the same while a question about a USB device of the viewer is open (screen.usb.state asked/installing).
 //
 // Needs no Matgate and no agent: the page is taken from Matgate/Agent/AgentScreenPage.cs, served by Playwright under
 // a made-up loopback address (WebCodecs need a secure context), and its socket is played by the test (page.routeWebSocket). So it runs anywhere:
@@ -192,6 +193,38 @@ const readFrame = buffer => {
     await sleep(500);
     g = await geometry();
     check("full screen with the bar away: the note is at the top again", g.noteTop < 20, true);
+    await s.context.close();
+  }
+
+  // ---- step 14 B: a question about a USB device of the viewer pauses the input the same way (DeskUsb.Asking) -----------
+  {
+    const s = await open("control", null);
+    const usb = async (state, id, reason) => {
+      s.sockets[s.sockets.length - 1].send(frame("screen.usb.state", { session: "s", id: id || "dev-00000001", name: "Stick", state, reason: reason || "" }));
+      await sleep(150);
+    };
+    await usb("asked");
+    let shown = await s.shown();
+    check("usb asked: the note is shown, the mode stays", [shown.visible, shown.text, shown.mode], [true, ENGLISH, "control"]);
+    check("usb asked: no input is sent", await s.useInput(), 0);
+    await usb("installing");
+    check("usb installing: still paused", [(await s.shown()).visible, await s.useInput()], [true, 0]);
+    await usb("attached");
+    check("usb attached: the note is gone, input goes out", [(await s.shown()).visible, (await s.useInput()) > 0], [false, true]);
+    await usb("asked", "dev-00000002");
+    check("usb second device asked: paused again", (await s.shown()).visible, true);
+    await usb("denied", "dev-00000002");
+    check("usb denied: free again", [(await s.shown()).visible, (await s.useInput()) > 0], [false, true]);
+    // Both questions at once: the end of one does not lift the other's pause.
+    await s.permanent("asked");
+    await usb("asked", "dev-00000003");
+    await usb("detached", "dev-00000003", "timeout");
+    check("usb over, permanent still asked: paused", (await s.shown()).visible, true);
+    await usb("asked", "dev-00000004");
+    await s.permanent("declined");
+    check("permanent over, usb still asked: paused", [(await s.shown()).visible, await s.useInput()], [true, 0]);
+    await usb("blocked", "dev-00000004", "class");
+    check("both over: free", [(await s.shown()).visible, (await s.useInput()) > 0], [false, true]);
     await s.context.close();
   }
 

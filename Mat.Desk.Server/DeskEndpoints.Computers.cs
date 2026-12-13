@@ -40,7 +40,13 @@ public static partial class DeskEndpoints
             return Refused(context);
         }
 
-        return Guid.TryParse(id, out var key) ? Answer(book.PutComputer(person, key, await ReadAsync<DeskSavedComputer>(context))) : Error(DeskComputerBook.Problem.BadRequest);
+        if (!Guid.TryParse(id, out var key))
+        {
+            return Error(DeskComputerBook.Problem.BadRequest);
+        }
+
+        var (computer, tooLarge) = await ReadBoundedAsync<DeskSavedComputer>(context, DeskComputerLimits.MaxBodyBytes);
+        return tooLarge ? TooLarge() : Answer(book.PutComputer(person, key, computer));
     }
 
     private static async Task<IResult> DeleteComputerAsync(string id, HttpContext context, DeskService desk, DeskComputerBook book, DeskServerOptions options)
@@ -60,7 +66,13 @@ public static partial class DeskEndpoints
             return Refused(context);
         }
 
-        return Guid.TryParse(id, out var key) ? Answer(book.PutGroup(person, key, await ReadAsync<DeskComputerGroup>(context))) : Error(DeskComputerBook.Problem.BadRequest);
+        if (!Guid.TryParse(id, out var key))
+        {
+            return Error(DeskComputerBook.Problem.BadRequest);
+        }
+
+        var (group, tooLarge) = await ReadBoundedAsync<DeskComputerGroup>(context, DeskComputerLimits.MaxBodyBytes);
+        return tooLarge ? TooLarge() : Answer(book.PutGroup(person, key, group));
     }
 
     private static async Task<IResult> DeleteGroupAsync(string id, HttpContext context, DeskService desk, DeskComputerBook book, DeskServerOptions options)
@@ -80,7 +92,13 @@ public static partial class DeskEndpoints
             return Refused(context);
         }
 
-        return Guid.TryParse(id, out var key) ? Answer(book.PutProfile(person, key, await ReadAsync<DeskProfile>(context))) : Error(DeskComputerBook.Problem.BadRequest);
+        if (!Guid.TryParse(id, out var key))
+        {
+            return Error(DeskComputerBook.Problem.BadRequest);
+        }
+
+        var (profile, tooLarge) = await ReadBoundedAsync<DeskProfile>(context, DeskComputerLimits.MaxBodyBytes);
+        return tooLarge ? TooLarge() : Answer(book.PutProfile(person, key, profile));
     }
 
     private static async Task<IResult> DeleteProfileAsync(string id, HttpContext context, DeskService desk, DeskComputerBook book, DeskServerOptions options)
@@ -100,7 +118,8 @@ public static partial class DeskEndpoints
             return Refused(context);
         }
 
-        return Answer(book.Import(person, await ReadAsync<DeskComputerImport>(context)));
+        var (import, tooLarge) = await ReadBoundedAsync<DeskComputerImport>(context, DeskComputerLimits.MaxImportBytes);
+        return tooLarge ? TooLarge() : Answer(book.Import(person, import));
     }
 
     // Who asks: the person of a ThixDesk token, else the one of the host program's browser session. Forbidden: a credential that counts for something else.
@@ -158,6 +177,51 @@ public static partial class DeskEndpoints
 
     private static IResult Refused(HttpContext context) =>
         context.Items.ContainsKey(ForbiddenItem) ? Results.Json(new { error = "forbidden" }, statusCode: StatusCodes.Status403Forbidden) : Results.Unauthorized();
+
+    // A body over the limit: 413 {"error":"too_large"}, read no further than the limit (DeskComputerLimits.MaxBodyBytes, MaxImportBytes).
+    private static IResult TooLarge() => Results.Json(new { error = "too_large" }, statusCode: StatusCodes.Status413PayloadTooLarge);
+
+    private static async Task<(T? Value, bool TooLarge)> ReadBoundedAsync<T>(HttpContext context, int limit)
+        where T : class
+    {
+        if (context.Request.ContentLength > limit)
+        {
+            return (null, true);
+        }
+
+        if (!context.Request.HasJsonContentType())
+        {
+            return (null, false);
+        }
+
+        using var body = new MemoryStream();
+        var chunk = new byte[16 * 1024];
+        while (true)
+        {
+            var read = await context.Request.Body.ReadAsync(chunk, context.RequestAborted);
+            if (read == 0)
+            {
+                break;
+            }
+
+            if (body.Length + read > limit)
+            {
+                return (null, true);
+            }
+
+            body.Write(chunk, 0, read);
+        }
+
+        body.Position = 0;
+        try
+        {
+            return (await System.Text.Json.JsonSerializer.DeserializeAsync<T>(body, DeskApi.Json, context.RequestAborted), false);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return (null, false);
+        }
+    }
 
     private static IResult Answer<T>(DeskComputerBook.Result<T> result) => result.Ok ? Results.Json(result.Value, DeskApi.Json) : Error(result.Problem);
 

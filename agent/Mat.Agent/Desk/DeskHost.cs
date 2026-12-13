@@ -356,6 +356,7 @@ public sealed class DeskHost
         {
             await _handshake.AbortAsync();
             await Usb.EndAllAsync(DeskUsbReasons.Ended);
+            await Usb.WhenDetachedAsync();
             await StopRelayLegsAsync();
             SetState(State == DeskState.Failed ? DeskState.Failed : DeskState.Stopped);
         }

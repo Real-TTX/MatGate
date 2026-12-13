@@ -184,4 +184,32 @@ public sealed partial class DeskServerTests
         Assert.False(ScreenOps.SizeAllowed(new AgentFrame { Kind = "evt", Op = DeskUsbOps.Data, Data = new JsonObject { ["x"] = new string('<', 20_000) } }));
         Assert.False(ScreenOps.SizeAllowed(new AgentFrame { Kind = "evt", Op = DeskUsbOps.Offer, Payload = new byte[ScreenOps.SmallFrameBytes + 1] }));
     }
+
+    [Theory]
+    [InlineData(DeskUsbStates.Blocked, DeskUsbReasons.Class, DeskUsbReasons.Class)]
+    [InlineData(DeskUsbStates.Denied, null, DeskUsbStates.Denied)]
+    [InlineData(DeskUsbStates.Detached, DeskUsbReasons.Customer, DeskUsbReasons.Customer)]
+    public void A_device_that_ends_after_it_was_attached_is_journaled_with_its_own_reason_and_time(string state, string? reason, string written)
+    {
+        var lines = new List<DeskLogEntry>();
+        var journal = new DeskUsbJournal(() => new DeskLogEntry(), lines.Add);
+        AgentFrame Frame(string op, JsonObject data, byte[]? payload = null)
+        {
+            data["session"] = Session;
+            data["id"] = UsbId;
+            return new AgentFrame { Kind = "evt", Op = op, Data = data, Payload = payload ?? [] };
+        }
+
+        journal.FromViewer(Frame(DeskUsbOps.Offer, new JsonObject { ["name"] = "Stick", ["vid"] = 1, ["pid"] = 2 }));
+        journal.FromHost(Frame(DeskUsbOps.State, new JsonObject { ["state"] = DeskUsbStates.Attached }));
+        journal.FromViewer(Frame(DeskUsbOps.Data, new JsonObject { ["seq"] = 0 }, new byte[100]));
+
+        journal.FromHost(Frame(DeskUsbOps.State, new JsonObject { ["state"] = state, ["reason"] = reason }));
+        journal.SessionEnded();
+
+        Assert.Equal(["Desk USB attached", "Desk USB detached"], lines.Select(line => line.Kind));
+        Assert.Equal((written, "Stick 0001:0002 #dev-0001, 100 bytes"), (lines[1].EndReason, lines[1].Origin));
+        // The time it was attached, not the session's.
+        Assert.InRange(lines[1].Started, lines[0].Started.AddSeconds(-1), lines[0].Started);
+    }
 }

@@ -65,8 +65,8 @@ public static class DeskUsbReasons
     public const string Class = "class";          // keyboard/mouse (HID boot), hub
     public const string Isochronous = "iso";      // webcam, microphone, USB audio: not usable over the internet
     public const string Off = "off";              // the person or the server switched USB off
-    public const string Limit = "limit";          // DeskUsbLimits.MaxDevices
-    public const string Busy = "busy";            // the id is in use / a question is open
+    public const string Limit = "limit";          // DeskUsbLimits.MaxDevices, or the person said no (or nothing) twice in this session
+    public const string Busy = "busy";            // the id is in use / a question is open (one at a time)
     public const string NoDriver = "no_driver";   // the virtual host controller is not installed and cannot be
     public const string ViewOnly = "view_only";
     public const string Anonymous = "anonymous";
@@ -86,7 +86,8 @@ public static class DeskUsbReasons
 }
 
 // viewer -> host. Id: 8-32 characters [A-Za-z0-9-], chosen by the viewer per attach. Vid/Pid/Class/Name are what the viewer SAYS - the host shows them in its
-// question but decides by the descriptor of the import. BusId is the USB/IP bus id of the device at the viewer's usbipd (the host asks it in OP_REQ_IMPORT).
+// question but decides by the descriptor of the import - except Class 3 (HID): a device with any HID interface must be offered with Class 3 (the question then says it may act as an
+// input device), the host blocks HID it sees in a device offered otherwise. BusId is the USB/IP bus id of the device at the viewer's usbipd (the host asks it in OP_REQ_IMPORT).
 public sealed record DeskUsbOffer(
     string Session,
     string Id,

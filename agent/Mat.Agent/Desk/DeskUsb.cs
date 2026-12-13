@@ -19,13 +19,20 @@ public sealed record DeskUsbDevice(string Session, string Id, string Name, strin
 // detached, whatever the offer said).
 //
 // The caller (DeskGate, DeskDeviceUsbPlugin) says whether the session may use USB at all (only an accepted session in control, never anonymous, the person's switch DeskPolicy.Usb): what it
-// refuses comes in as `refusal`. This class keeps the rest: at most DeskUsbLimits.MaxDevices per session, ids of 8-32 [A-Za-z0-9-], one question per id, the platform and the driver. Every end
-// detaches: EndSessionAsync (the session ended, control was taken back), EndConnection (the connection is gone), EndAllAsync (USB switched off, the program stops), DetachAsync (the person's
-// "Trennen"), and the viewer's own screen.usb.detach.
+// refuses comes in as `refusal`. This class keeps the rest: at most DeskUsbLimits.MaxDevices per session, ids of 8-32 [A-Za-z0-9-], one open question at a time (Busy), no more offers after
+// MaxRefusals no's or unanswered questions in a session (Limit), the platform and the driver. While a question is open (Asking, also while the driver is installed) the caller holds the
+// viewer's input back - the viewer must not click "Zulassen" himself. Every end detaches: EndSessionAsync (the session ended, control was taken back), EndConnection (the connection is gone),
+// EndAllAsync (USB switched off, the program stops), DetachAsync (the person's "Trennen"), and the viewer's own screen.usb.detach. An end tells the viewer at once; the controller is unplugged
+// in the background (usbip.exe may take its time), WhenDetachedAsync waits for that.
 public sealed partial class DeskUsb
 {
+    // No's (or questions nobody answered) in one session after which its offers are refused (DeskUsbReasons.Limit).
+    public const int MaxRefusals = 2;
+
     private readonly object _gate = new();
     private readonly Dictionary<(string Session, string Id), Link> _links = [];
+    private readonly Dictionary<string, int> _refusals = new(StringComparer.Ordinal);
+    private readonly HashSet<Task> _detaching = [];
     private readonly IUsbAttacher? _attacher;
     private readonly Func<DeskUsbRequest, CancellationToken, Task<bool>>? _confirm;
     private readonly Action<DeskNotice> _notice;
@@ -52,8 +59,20 @@ public sealed partial class DeskUsb
     // Asked again after the person's yes: the session may still use USB (null) or why not any more (a DeskUsbReasons word). The gate sets it.
     public Func<string, string?>? StillAllowed { get; set; }
 
-    // A device came, changed its state or went (any thread): the window and the tray show Devices.
+    // A device came, changed its state or went, a question opened or closed (any thread): the window and the tray show Devices, the gate holds the input while Asking.
     public event Action? Changed;
+
+    // A question about a device is open (asked, or the driver is installed after the yes): the viewer's input must not reach the machine meanwhile.
+    public bool Asking
+    {
+        get
+        {
+            lock (_gate)
+            {
+                return _links.Values.Any(link => link.Question);
+            }
+        }
+    }
 
     // The program can take USB devices: it asks the person (ConfirmUsb), the system can attach, the driver is there or can be installed. The host says "usb" in its hello only then.
     public bool Offered => _confirm is not null && _attacher is { Platform: true } attacher && (attacher.Available || attacher.CanInstall);
@@ -162,6 +181,16 @@ public sealed partial class DeskUsb
             {
                 if (_links.ContainsKey((session, id)))
                 {
+                    reason = DeskUsbReasons.Busy;
+                }
+                else if (_refusals.GetValueOrDefault(session) >= MaxRefusals)
+                {
+                    // The person said no (or nothing) often enough: no more questions in this session.
+                    reason = DeskUsbReasons.Limit;
+                }
+                else if (_links.Values.Any(open => open.Question))
+                {
+                    // One question at a time.
                     reason = DeskUsbReasons.Busy;
                 }
                 else if (_links.Keys.Count(key => key.Session == session) >= DeskUsbLimits.MaxDevices)
@@ -273,10 +302,30 @@ public sealed partial class DeskUsb
     }
 
     // The session ended (DeskUsbReasons.Ended), control was taken back (ViewOnly), ...: every device of it goes.
-    public Task EndSessionAsync(string session, string reason, string state = DeskUsbStates.Detached) => EndWhereAsync(link => link.Session == session, state, reason);
+    public Task EndSessionAsync(string session, string reason, string state = DeskUsbStates.Detached)
+    {
+        if (reason == DeskUsbReasons.Ended)
+        {
+            lock (_gate)
+            {
+                _refusals.Remove(session);
+            }
+        }
+
+        return EndWhereAsync(link => link.Session == session, state, reason);
+    }
 
     // Every device (USB switched off: Off; the program stops: Ended).
     public Task EndAllAsync(string reason, string state = DeskUsbStates.Detached) => EndWhereAsync(_ => true, state, reason);
+
+    // The controller has let go of every device that ended so far (the program waits for this before it stops).
+    public Task WhenDetachedAsync()
+    {
+        lock (_detaching)
+        {
+            return Task.WhenAll([.. _detaching]);
+        }
+    }
 
     // The connection is gone: the devices whose session came on it go (nothing can be told any more).
     public void EndConnection(Func<AgentFrame, Task> send) => _ = EndWhereAsync(link => Equals(link.Send, send), DeskUsbStates.Detached, DeskUsbReasons.Ended);
@@ -318,13 +367,17 @@ public sealed partial class DeskUsb
 
         public CancellationTokenSource Stop { get; } = new();
 
-        public UsbIpFilter Filter { get; } = new();
+        // The filter knows the class of the offer: HID in a device not offered as HID is blocked (the question said nothing of input).
+        public UsbIpFilter Filter { get; } = new(cls);
 
         public Channel<byte[]> ToHost { get; } = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
 
         public SemaphoreSlim WindowOpened { get; } = new(0);
 
         public volatile string State = DeskUsbStates.Asked;
+
+        // The question is open (or the driver is being installed after the yes).
+        public volatile bool Question = true;
 
         public int Ended;
 
@@ -373,6 +426,7 @@ public sealed partial class DeskUsb
                 }
                 catch (OperationCanceledException) when (!stop.IsCancellationRequested)
                 {
+                    CountRefusal(link.Session);
                     await EndAsync(link, DeskUsbStates.Detached, DeskUsbReasons.Timeout);
                     return;
                 }
@@ -386,6 +440,11 @@ public sealed partial class DeskUsb
 
             if (!yes)
             {
+                if (!stop.IsCancellationRequested)
+                {
+                    CountRefusal(link.Session);
+                }
+
                 await EndAsync(link, DeskUsbStates.Denied, null);
                 return;
             }
@@ -396,7 +455,12 @@ public sealed partial class DeskUsb
                 return;
             }
 
-            if (!_attacher.Available)
+            if (_attacher.Available)
+            {
+                // Answered: the viewer's input may reach the machine again.
+                AnswerClosed(link);
+            }
+            else
             {
                 await SetStateAsync(link, DeskUsbStates.Installing);
                 bool installed;
@@ -415,6 +479,8 @@ public sealed partial class DeskUsb
                     await EndAsync(link, DeskUsbStates.Blocked, DeskUsbReasons.NoDriver);
                     return;
                 }
+
+                AnswerClosed(link);
             }
 
             var listener = new TcpListener(IPAddress.Loopback, 0);
@@ -476,13 +542,38 @@ public sealed partial class DeskUsb
             _notice(new DeskNotice(DeskNoticeKind.UsbAttached, link.Name));
             await SendQuietAsync(link.Send, State(link.Session, link.Id, DeskUsbStates.Attached, null, link.Name));
         }
-        catch (Exception exception) when (exception is SocketException or ObjectDisposedException or OperationCanceledException or IOException)
+        catch (Exception exception)
         {
+            // Whatever went wrong (a socket, the driver, a callback of the program): the device ends as an error - it never hangs in "asked" or "installing".
             if (Volatile.Read(ref link.Ended) == 0)
             {
-                _log?.Invoke($"Desk USB {link.Id}: {exception.Message}");
+                _log?.Invoke($"Desk USB {link.Id}: {exception.GetType().Name}: {exception.Message}");
                 await EndAsync(link, DeskUsbStates.Detached, DeskUsbReasons.Error);
             }
+        }
+    }
+
+    // The question about this device is over (after the yes, and after the driver was installed).
+    private void AnswerClosed(Link link)
+    {
+        if (link.Question)
+        {
+            link.Question = false;
+            Changed?.Invoke();
+        }
+    }
+
+    private void CountRefusal(string session)
+    {
+        lock (_gate)
+        {
+            if (_refusals.Count >= 256 && !_refusals.ContainsKey(session))
+            {
+                // Sessions that never ended properly: their counts go rather than grow for ever.
+                _refusals.Clear();
+            }
+
+            _refusals[session] = _refusals.GetValueOrDefault(session) + 1;
         }
     }
 
@@ -652,8 +743,8 @@ public sealed partial class DeskUsb
         await SendQuietAsync(link.Send, State(link.Session, link.Id, state, null, link.Name));
     }
 
-    // The one way a device ends: the bridge stops, the controller unplugs it (before the connection closes, so that it does not try to reconnect) and stops every attempt to reach the
-    // port, the viewer is told the state, the person is told.
+    // The one way a device ends: the bridge stops, the viewer is told the state and the person is told - at once, so that the caller's ordered event loop never waits for the driver -, then,
+    // in the background, the controller unplugs it (before the connection closes, so that it does not try to reconnect) and stops every attempt to reach the port.
     private async Task EndAsync(Link link, string state, string? reason)
     {
         if (Interlocked.Exchange(ref link.Ended, 1) != 0)
@@ -680,24 +771,13 @@ public sealed partial class DeskUsb
             wasAttached = link.WasAttached;
         }
 
-        if (port is not null && _attacher is not null)
-        {
-            await _attacher.DetachAsync(port, link.TcpPort, link.BusId);
-        }
-
         try
         {
+            // No further connection to the port (the one the controller made stays until it is unplugged).
             link.Listener?.Stop();
-            link.Client?.Dispose();
         }
         catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
         {
-        }
-
-        if (port is null && attachStarted && _attacher is not null)
-        {
-            // The import never finished: no port to unplug, but the controller must not try again.
-            await _attacher.DetachAsync(null, link.TcpPort, link.BusId);
         }
 
         if (wasAttached)
@@ -707,8 +787,63 @@ public sealed partial class DeskUsb
 
         _notice(new DeskNotice(wasAttached ? DeskNoticeKind.UsbDetached : DeskNoticeKind.UsbRefused, link.Name));
         Changed?.Invoke();
-        await SendQuietAsync(link.Send, State(link.Session, link.Id, state, reason, link.Name));
         link.WindowOpened.Release();
+        var unplug = Task.Run(() => UnplugAsync(link, port, attachStarted), CancellationToken.None);
+        lock (_detaching)
+        {
+            _detaching.Add(unplug);
+        }
+
+        _ = unplug.ContinueWith(
+            done =>
+            {
+                lock (_detaching)
+                {
+                    _detaching.Remove(done);
+                }
+            },
+            CancellationToken.None,
+            TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        await SendQuietAsync(link.Send, State(link.Session, link.Id, state, reason, link.Name));
+    }
+
+    // The controller lets go of the device (usbip.exe detach, then the connection closes, then no more attempts). Never throws: a failure is written down.
+    private async Task UnplugAsync(Link link, int? port, bool attachStarted)
+    {
+        try
+        {
+            if (port is not null && _attacher is not null)
+            {
+                await _attacher.DetachAsync(port, link.TcpPort, link.BusId);
+            }
+
+            CloseConnection(link);
+            if (port is null && attachStarted && _attacher is not null)
+            {
+                // The import never finished: no port to unplug, but the controller must not try again.
+                await _attacher.DetachAsync(null, link.TcpPort, link.BusId);
+            }
+        }
+        catch (Exception exception)
+        {
+            _log?.Invoke($"Desk USB {link.Id}: the controller did not let go of it: {exception.GetType().Name}: {exception.Message}");
+        }
+        finally
+        {
+            CloseConnection(link);
+        }
+    }
+
+    private static void CloseConnection(Link link)
+    {
+        try
+        {
+            link.Client?.Dispose();
+        }
+        catch (Exception exception) when (exception is SocketException or ObjectDisposedException)
+        {
+        }
     }
 
     private static AgentFrame State(string session, string id, string state, string? reason, string? name) => new()
