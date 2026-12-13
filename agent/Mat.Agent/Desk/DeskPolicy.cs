@@ -3,11 +3,13 @@ namespace Matgate.Agent.Desk;
 // What the person at a desk host lets a viewer do beyond looking and steering: the clipboard (text and pictures, both ways), the machine's sound,
 // and receiving files into the Downloads folder. The person can change it at any time - also during a session; the viewer is told (DeskGate sends
 // DeskSessionFeatures), and what is switched off stops at once, whatever the viewer sends. Nothing of it happens before the person said yes.
-public sealed class DeskPolicy(bool clipboard = true, bool files = true, bool audio = true)
+// Step 14 B: Usb - the viewer may offer its USB devices (each one is still asked for, DeskUsb); switched off, every attached device is detached.
+public sealed class DeskPolicy(bool clipboard = true, bool files = true, bool audio = true, bool usb = true)
 {
     private volatile bool _clipboard = clipboard;
     private volatile bool _files = files;
     private volatile bool _audio = audio;
+    private volatile bool _usb = usb;
 
     public bool Clipboard => _clipboard;
 
@@ -15,10 +17,12 @@ public sealed class DeskPolicy(bool clipboard = true, bool files = true, bool au
 
     public bool Audio => _audio;
 
+    public bool Usb => _usb;
+
     // Something was switched: the gate tells the viewer and ends what is no longer allowed.
     public event Action? Changed;
 
-    public void Set(bool? clipboard = null, bool? files = null, bool? audio = null)
+    public void Set(bool? clipboard = null, bool? files = null, bool? audio = null, bool? usb = null)
     {
         var changed = false;
         if (clipboard is { } newClipboard && newClipboard != _clipboard)
@@ -36,6 +40,12 @@ public sealed class DeskPolicy(bool clipboard = true, bool files = true, bool au
         if (audio is { } newAudio && newAudio != _audio)
         {
             _audio = newAudio;
+            changed = true;
+        }
+
+        if (usb is { } newUsb && newUsb != _usb)
+        {
+            _usb = newUsb;
             changed = true;
         }
 
@@ -66,6 +76,13 @@ public enum DeskNoticeKind
     // The viewer listens to this machine's sound, or stopped.
     SoundStarted,
     SoundStopped,
+
+    // Step 14 B (Detail: the device's name as the viewer gave it): the person is asked about a USB device of the viewer; it is attached ("USB: <Name> von <Viewer>"); it is detached again;
+    // it was refused (denied, blocked, the question timed out - before it was ever attached).
+    UsbAsked,
+    UsbAttached,
+    UsbDetached,
+    UsbRefused,
 }
 
 // Something the person at the machine is to see: a viewer's use of the clipboard, sound or files. The host shows it (QuickDesk: in its bar and window)

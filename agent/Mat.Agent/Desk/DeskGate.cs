@@ -36,16 +36,29 @@ public sealed class DeskGate : IAgentPlugin
     private readonly Dictionary<string, ImageUpload> _imageUploads = [];
     // The connection's sender as the screen plugin gets it, one wrapper per connection (Guard).
     private readonly Dictionary<Func<AgentFrame, Task>, Func<AgentFrame, Task>> _guards = [];
+    private readonly DeskUsb? _usb;
     private bool _audio;
     private bool _inputPaused;
+    // Step 14 B: the session whose screen is open (features were sent) and what it was last told about USB - told again when that changes (control granted or taken back).
+    private readonly object _usbLock = new();
+    private (string Session, bool Usb, string? Reason)? _usbTold;
 
     // relay (step 13): what the host does with the server's desk.relay (open the session's relay leg; it returns at once, and tells a failure on the attach socket the host has at that moment).
     // Without it the host does not say it can ("relay" in its hello).
+    // usb (step 14 B): the USB devices of the viewer (DeskUsb). Without it, or when it cannot (no question, no driver, not this system), the host does not say "usb" and refuses every offer.
     public DeskGate(IAgentPlugin screen, DeskHandshake handshake, DeskPolicy? policy = null, DeskFiles? files = null, Action<DeskNotice>? notice = null, DeskPermanentHost? permanent = null,
-        Func<DeskRelayOrder, Task>? relay = null)
+        Func<DeskRelayOrder, Task>? relay = null, DeskUsb? usb = null)
     {
         _permanent = permanent;
         _relay = relay;
+        _usb = usb;
+        if (usb is not null)
+        {
+            // After the person's yes the device is attached only when the session may still use USB.
+            usb.StillAllowed = UsbRefusal;
+            handshake.Changed += () => _ = UsbFeatureChangedAsync();
+        }
+
         if (permanent is not null)
         {
             permanent.Changed += PermanentChanged;
@@ -68,6 +81,11 @@ public sealed class DeskGate : IAgentPlugin
             }
 
             StopSound();
+            if (_usb is not null)
+            {
+                await _usb.EndSessionAsync(end.Session, DeskUsbReasons.Ended);
+            }
+
             if (end.Send is { } send)
             {
                 var close = new JsonObject { ["session"] = end.Session, ["reason"] = end.Reason };
@@ -135,6 +153,11 @@ public sealed class DeskGate : IAgentPlugin
             features.Add(DeskApi.HostFeaturePermanent);
         }
 
+        if (_usb is { Offered: true })
+        {
+            features.Add(DeskApi.HostFeatureUsb);
+        }
+
         hello["deskFeatures"] = features;
     }
 
@@ -168,7 +191,7 @@ public sealed class DeskGate : IAgentPlugin
         return answer;
     }
 
-    public bool TakesEvent(string op) => DeskHandshake.TakesEvent(op) || _screen.TakesEvent(op);
+    public bool TakesEvent(string op) => DeskHandshake.TakesEvent(op) || DeskUsbOps.IsUsb(op) || _screen.TakesEvent(op);
 
     public async Task EventAsync(AgentFrame frame, Func<AgentFrame, Task> send)
     {
@@ -208,6 +231,13 @@ public sealed class DeskGate : IAgentPlugin
         }
 
         var session = frame.Text("session");
+        if (DeskUsbOps.IsUsb(frame.Op))
+        {
+            // Step 14 B: decided here, never given to the screen.
+            await UsbEventAsync(frame, session, send);
+            return;
+        }
+
         if (!_handshake.IsAccepted(session, send))
         {
             return;
@@ -255,6 +285,7 @@ public sealed class DeskGate : IAgentPlugin
     public void Detached(Func<AgentFrame, Task> send)
     {
         _handshake.AbortAsync(send).GetAwaiter().GetResult();
+        _usb?.EndConnection(send);
         if (_handshake.Viewer is null)
         {
             _permanent?.SessionEnded(null);
@@ -272,6 +303,12 @@ public sealed class DeskGate : IAgentPlugin
     // The person took control back: whatever the viewer held down on the machine is let go, what it was sending (files, a picture for the clipboard) is dropped.
     private async Task ControlRevokedAsync(string session)
     {
+        // A USB device of the viewer is input of the viewer: it goes as well.
+        if (_usb is not null)
+        {
+            await _usb.EndSessionAsync(session, DeskUsbReasons.ViewOnly);
+        }
+
         _files.DiscardAll();
         lock (_imageUploads)
         {
@@ -590,7 +627,13 @@ public sealed class DeskGate : IAgentPlugin
 
     private Task SendFeaturesAsync(string session, Func<AgentFrame, Task> send)
     {
-        var features = new DeskSessionFeatures(session, _policy.Clipboard, _policy.Files, _policy.Audio, DeskFiles.MaxFileBytes, DeskFiles.MaxFiles);
+        var (usb, usbReason) = UsbFeature(session);
+        lock (_usbLock)
+        {
+            _usbTold = (session, usb, usbReason);
+        }
+
+        var features = new DeskSessionFeatures(session, _policy.Clipboard, _policy.Files, _policy.Audio, DeskFiles.MaxFileBytes, DeskFiles.MaxFiles, usb, usbReason);
         return send(new AgentFrame
         {
             Kind = "evt",
@@ -604,6 +647,12 @@ public sealed class DeskGate : IAgentPlugin
     {
         try
         {
+            if (!_policy.Usb && _usb is not null)
+            {
+                // Switched off: every device goes at once (also one that is still being asked about).
+                await _usb.EndAllAsync(DeskUsbReasons.Off);
+            }
+
             if (_handshake.AcceptedSession is not { } session || _handshake.SenderOf(session) is not { } send)
             {
                 return;
@@ -637,6 +686,97 @@ public sealed class DeskGate : IAgentPlugin
         catch (Exception exception) when (exception is InvalidOperationException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or OperationCanceledException)
         {
             // The connection is gone; the next session starts from the policy anyway.
+        }
+    }
+
+    // ---- USB devices of the viewer (step 14 B)
+
+    // Why this session may not use USB right now (a DeskUsbReasons word), or null: only a session that was accepted, in control (not watching, not held while the person is asked about
+    // permanent access), with an account, and only while the person allows USB.
+    private string? UsbRefusal(string session) =>
+        !_policy.Usb ? DeskUsbReasons.Off
+        : !_handshake.IsAccepted(session) ? DeskUsbReasons.Off
+        : _handshake.IsAnonymous(session) ? DeskUsbReasons.Anonymous
+        : HeldToView(session) ? DeskUsbReasons.ViewOnly
+        : null;
+
+    private (bool Usb, string? Reason) UsbFeature(string session) => _usb is null ? (false, DeskUsbReasons.Off) : _usb.Feature(UsbRefusal(session));
+
+    private async Task UsbEventAsync(AgentFrame frame, string? session, Func<AgentFrame, Task> send)
+    {
+        if (session is null || _usb is null || !DeskUsbOps.FromViewer(frame.Op))
+        {
+            if (session is not null && frame.Op == DeskUsbOps.Offer && frame.Text("id") is { Length: > 0 and <= 64 } refusedId && _handshake.IsAccepted(session, send))
+            {
+                await send(UsbRefused(session, refusedId, DeskUsbReasons.Off));
+            }
+
+            return;
+        }
+
+        if (!_handshake.IsAccepted(session, send))
+        {
+            // Not a session this person let in (or not on this connection): an offer is answered "off", anything else is dropped.
+            if (frame.Op == DeskUsbOps.Offer && frame.Text("id") is { Length: > 0 and <= 64 } id && !id.Any(char.IsControl))
+            {
+                await send(UsbRefused(session, id, DeskUsbReasons.Off));
+            }
+
+            return;
+        }
+
+        var refusal = UsbRefusal(session);
+        if (refusal is not null && frame.Op is DeskUsbOps.Data or DeskUsbOps.Ack)
+        {
+            // Nothing of a device flows while the session may not use USB (its devices were detached when that began).
+            return;
+        }
+
+        await _usb.EventAsync(frame, session, _handshake.Viewer ?? "?", send, refusal);
+    }
+
+    private static AgentFrame UsbRefused(string session, string id, string reason) => new()
+    {
+        Kind = "evt",
+        Op = DeskUsbOps.State,
+        Data = JsonSerializer.SerializeToNode(new DeskUsbState(session, id, DeskUsbStates.Blocked, reason), DeskApi.Json)!.AsObject(),
+    };
+
+    // The handshake changed (control granted or taken back): the viewer whose screen is open is told when what it may do with USB changed.
+    private async Task UsbFeatureChangedAsync()
+    {
+        string session;
+        lock (_usbLock)
+        {
+            if (_usbTold is not { } told)
+            {
+                return;
+            }
+
+            session = told.Session;
+            if (!_handshake.IsAccepted(session))
+            {
+                _usbTold = null;
+                return;
+            }
+
+            if (UsbFeature(session) == (told.Usb, told.Reason))
+            {
+                return;
+            }
+        }
+
+        if (_handshake.SenderOf(session) is not { } send)
+        {
+            return;
+        }
+
+        try
+        {
+            await SendFeaturesAsync(session, send);
+        }
+        catch (Exception exception) when (exception is InvalidOperationException or System.Net.WebSockets.WebSocketException or ObjectDisposedException or OperationCanceledException)
+        {
         }
     }
 }
