@@ -317,7 +317,7 @@ jobs:
           ls -la release
           version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' release/matgate-agent.json)"
           gh release view agent-latest >/dev/null 2>&1 || \
-            gh release create agent-latest --title "Matgate agent (latest)" --prerelease \
+            gh release create agent-latest --title "MatGate agent (latest)" --prerelease \
               --notes "The newest agent from main."
           # The programs first, then what names them: a manifest never points at a file that is not there yet.
           gh release upload agent-latest release/matgate-agent.exe release/matgate-agent.exe.sha256 --clobber
@@ -329,9 +329,9 @@ jobs:
             if [ -f "$image" ]; then gh release upload agent-latest "$image" --clobber; else echo "not built: $image"; fi
           done
           gh release upload agent-latest release/*.json --clobber
-          gh release edit agent-latest --notes "Matgate agent ${version} (${GITHUB_SHA::7}).
+          gh release edit agent-latest --title "MatGate agent (latest)" --notes "MatGate agent ${version} (${GITHUB_SHA::7}).
 
-          **Windows:** download matgate-agent.exe, double-click it and press Install. Uninstall: Settings > Apps > Installed apps > Matgate Agent.
+          **Windows:** download matgate-agent.exe, double-click it and press Install. Uninstall: Settings > Apps > Installed apps > MatGate Agent.
 
           **macOS with a window** (optional): download matgate-agent-osx-arm64.dmg (Apple chip) or matgate-agent-osx-x64.dmg (Intel), open it and double-click MatGate Agent. The app is not notarised by Apple: the first time, macOS refuses it - System Settings > Privacy & Security > Open Anyway. Afterwards allow matgate-agent under Screen & System Audio Recording and Accessibility (macOS asks). Uninstall: MatGate Agent entfernen from the same disk image.
 
