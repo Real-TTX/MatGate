@@ -31,6 +31,8 @@ public static partial class EndpointMapping
         app.MapPost("/account/devices/{id:guid}/remove", RemoveAppDeviceAsync).RequireAuthorization();
         // The device sign-in for apps that cannot receive a redirect (MatGate on iPhone and iPad): EndpointMapping.AppDevice.cs.
         MapAppDeviceEndpoints(app);
+        // Databases and websites for an app, the login on MatGate (EndpointMapping.AppData.cs).
+        MapAppDataEndpoints(app);
     }
 
     // "Allow ThixGate on ANNA-PC?" - for the user signed in in this browser (the cookie sends everyone else to the

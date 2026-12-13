@@ -38,7 +38,10 @@ public static partial class EndpointMapping
 
     private static async Task<(DatabaseAccess? Access, IResult? Result)> RequireDatabaseAsync(Guid id, HttpContext context, JsonDataStore store, bool api)
     {
-        var user = await RequireUserAsync(context, store);
+        // An app (MatGate on iPhone and iPad) comes with its device token: EndpointMapping.AppData.cs found its user before, and
+        // there is no cookie to forge, so no CSRF header either.
+        var appUser = AppDataUser(context);
+        var user = appUser ?? await RequireUserAsync(context, store);
         if (user is null)
         {
             return (null, Results.Unauthorized());
@@ -50,7 +53,7 @@ public static partial class EndpointMapping
             return (null, Results.NotFound(new { error = HtmlViews.Translate(context, "This server is not shared with you.") }));
         }
 
-        if (api && !ValidateCsrfHeader(context))
+        if (api && appUser is null && !ValidateCsrfHeader(context))
         {
             return (null, Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") }));
         }
