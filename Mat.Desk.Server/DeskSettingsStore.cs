@@ -37,6 +37,7 @@ public sealed class DeskSettingsStore
                 MaxDevicesPerAccount = _settings.MaxDevicesPerAccount,
                 QuickDeskUnattended = _settings.QuickDeskUnattended,
                 AnonymousConnections = _settings.AnonymousConnections,
+                Usb = _settings.Usb,
             });
             _store.SaveSettings(Copy(_settings));
         }
@@ -59,6 +60,7 @@ public sealed class DeskSettingsStore
         MaxDevicesPerAccount = DeskSettings.NormalizeMaxDevices(settings.MaxDevicesPerAccount),
         QuickDeskUnattended = settings.QuickDeskUnattended,
         AnonymousConnections = settings.AnonymousConnections,
+        Usb = settings.Usb,
     };
 
     private static DeskSettings Copy(DeskSettings settings) => new()
@@ -68,5 +70,6 @@ public sealed class DeskSettingsStore
         MaxDevicesPerAccount = settings.MaxDevicesPerAccount,
         QuickDeskUnattended = settings.QuickDeskUnattended,
         AnonymousConnections = settings.AnonymousConnections,
+        Usb = settings.Usb,
     };
 }

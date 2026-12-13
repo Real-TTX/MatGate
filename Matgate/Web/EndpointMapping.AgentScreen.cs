@@ -14,8 +14,9 @@ namespace Matgate.Web;
 // screen viewer may send. Files copied on the machine are downloaded through screen-clip.
 public static partial class EndpointMapping
 {
-    // Which events of the viewer pass on to the machine: ScreenOps, shared with the desk screen.
-    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly);
+    // Which events of the viewer pass on to the machine: ScreenOps, shared with the desk screen. Not the USB devices of step 14 B: they belong to a desk session
+    // (DeskRelay, with its setting and its journal), and a browser has no device to give.
+    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly) && !DeskUsbOps.IsUsb(op);
 
     private static void MapAgentScreenEndpoints(WebApplication app)
     {

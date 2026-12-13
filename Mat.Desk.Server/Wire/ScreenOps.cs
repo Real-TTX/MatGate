@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Mat.Remote.Contracts.Desk;
 
 namespace Matgate.Agent;
 
@@ -16,6 +17,9 @@ public static class ScreenOps
         "screen.windows", "screen.window",
         // The viewer's game controllers and microphone, for a machine that can take them.
         "screen.pad", "screen.mic",
+        // Step 14 B: the viewer's USB devices (DeskUsbOps.FromViewer) - never when watching; the desk relay drops them for an anonymous viewer and when the server's
+        // "USB-Weiterleitung" is off (UsbAllowed).
+        DeskUsbOps.Offer, DeskUsbOps.Data, DeskUsbOps.Ack, DeskUsbOps.Detach,
     ];
 
     // What a viewer who may only watch still sends: acknowledgements, the wish for a fresh picture, its size and
@@ -26,6 +30,10 @@ public static class ScreenOps
     ];
 
     public static bool Allowed(string op, bool watchOnly) => watchOnly ? WhenWatching.Contains(op) : FromViewer.Contains(op);
+
+    // Step 14 B: whether a screen.usb.* event of a session may pass at all, either way (the rest of the events: always). Never for a viewer without an account, never when the
+    // server's setting "USB-Weiterleitung" (DeskSettings.Usb) is off; "view" is Allowed's (the host's state events still reach a watching viewer).
+    public static bool UsbAllowed(string op, bool anonymous, bool usbOn) => !DeskUsbOps.IsUsb(op) || (!anonymous && usbOn);
 
     // What a viewer may send in one frame, by op: the clipboard and the microphone carry a payload (the other side takes up to AgentWire.MaxMessageBytes); everything else is a few
     // numbers or a word and is dropped above this size - a viewer who may only watch, or one who has no business sending more, must not be able to hand the machine a big message.
@@ -41,6 +49,14 @@ public static class ScreenOps
         }
 
         // The header as it goes out (escaped): a text of "<" grows to six times its size.
-        return frame.Payload.Length + (frame.Data is null ? 0 : System.Text.Encoding.UTF8.GetByteCount(frame.Data.ToJsonString())) <= SmallFrameBytes;
+        var header = frame.Data is null ? 0 : System.Text.Encoding.UTF8.GetByteCount(frame.Data.ToJsonString());
+
+        // Step 14 B: a USB data frame carries up to DeskUsbLimits.MaxChunk of raw USB/IP bytes, its header is as small as any other.
+        if (frame.Op == DeskUsbOps.Data)
+        {
+            return frame.Payload.Length <= DeskUsbLimits.MaxChunk && header <= SmallFrameBytes;
+        }
+
+        return frame.Payload.Length + header <= SmallFrameBytes;
     }
 }

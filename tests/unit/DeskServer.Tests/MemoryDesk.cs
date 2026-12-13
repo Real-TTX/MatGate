@@ -44,13 +44,13 @@ internal sealed class MemoryDesk : IDeskStore, IDeskAudit
         }
     }
 
-    public DeskSettings LoadSettings() => new() { QuickDesk = Settings.QuickDesk, DisplayName = Settings.DisplayName, MaxDevicesPerAccount = Settings.MaxDevicesPerAccount, QuickDeskUnattended = Settings.QuickDeskUnattended, AnonymousConnections = Settings.AnonymousConnections };
+    public DeskSettings LoadSettings() => new() { QuickDesk = Settings.QuickDesk, DisplayName = Settings.DisplayName, MaxDevicesPerAccount = Settings.MaxDevicesPerAccount, QuickDeskUnattended = Settings.QuickDeskUnattended, AnonymousConnections = Settings.AnonymousConnections, Usb = Settings.Usb };
 
     public void SaveSettings(DeskSettings settings)
     {
         lock (_gate)
         {
-            Settings = new DeskSettings { QuickDesk = settings.QuickDesk, DisplayName = settings.DisplayName, MaxDevicesPerAccount = settings.MaxDevicesPerAccount, QuickDeskUnattended = settings.QuickDeskUnattended, AnonymousConnections = settings.AnonymousConnections };
+            Settings = new DeskSettings { QuickDesk = settings.QuickDesk, DisplayName = settings.DisplayName, MaxDevicesPerAccount = settings.MaxDevicesPerAccount, QuickDeskUnattended = settings.QuickDeskUnattended, AnonymousConnections = settings.AnonymousConnections, Usb = settings.Usb };
         }
     }
 
@@ -87,6 +87,29 @@ internal sealed class MemoryDesk : IDeskStore, IDeskAudit
         lock (_gate)
         {
             Retired = [.. ids.Select(retired => new DeskRetiredId { IdHash = retired.IdHash, Retired = retired.Retired })];
+        }
+    }
+
+    // Step 14 A: the saved computers of each person, by the key the library gives (the person's id). A test switches them off to be a host program that keeps none.
+    public bool KeepsComputers { get; set; } = true;
+
+    public Dictionary<string, Mat.Remote.Contracts.Desk.DeskComputerList> Computers { get; } = [];
+
+    public bool SupportsComputers => KeepsComputers;
+
+    public Mat.Remote.Contracts.Desk.DeskComputerList? LoadComputers(string personId)
+    {
+        lock (_gate)
+        {
+            return Computers.TryGetValue(personId, out var list) ? list : null;
+        }
+    }
+
+    public void SaveComputers(string personId, Mat.Remote.Contracts.Desk.DeskComputerList list)
+    {
+        lock (_gate)
+        {
+            Computers[personId] = list;
         }
     }
 
