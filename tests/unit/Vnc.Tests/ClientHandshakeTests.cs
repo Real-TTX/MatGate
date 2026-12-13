@@ -368,7 +368,7 @@ public class ClientHandshakeTests
 
         await using var client = new VncClient(server.Options(password: "x"), new RecordingHandler());
         var exception = await Assert.ThrowsAsync<VncException>(() => client.ConnectAsync(CancellationToken.None).WaitAsync(ScriptedServer.Patience));
-        Assert.Contains("offers no way of signing in that Matgate knows", exception.Message);
+        Assert.Contains("offers no way of signing in that MatGate knows", exception.Message);
         Assert.Contains("(129)", exception.Message);
         await server.FinishAsync();
     }

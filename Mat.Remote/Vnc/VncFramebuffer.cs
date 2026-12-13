@@ -52,7 +52,7 @@ internal sealed class VncFramebuffer
     {
         if (width < 0 || height < 0 || width > MaxSize || height > MaxSize)
         {
-            throw new VncException($"The VNC server announced a desktop of {width} x {height} pixels; the largest Matgate takes is {MaxSize} x {MaxSize}.");
+            throw new VncException($"The VNC server announced a desktop of {width} x {height} pixels; the largest MatGate takes is {MaxSize} x {MaxSize}.");
         }
 
         Width = width;

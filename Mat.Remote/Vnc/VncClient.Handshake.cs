@@ -314,7 +314,7 @@ public sealed partial class VncClient
 
             return decided <= 255
                 ? [(byte)decided]
-                : throw new VncException($"The VNC server at {Target} wants a way of signing in that Matgate does not know ({decided}).");
+                : throw new VncException($"The VNC server at {Target} wants a way of signing in that MatGate does not know ({decided}).");
         }
 
         var count = (await wire.ReadAsync(1).ConfigureAwait(false))[0];
@@ -360,7 +360,7 @@ public sealed partial class VncClient
 
         if (best == 0)
         {
-            throw new VncException($"The VNC server at {Target} offers no way of signing in that Matgate knows (it offers: {VncSecurity.Describe(offered.Select(type => (int)type))}).");
+            throw new VncException($"The VNC server at {Target} offers no way of signing in that MatGate knows (it offers: {VncSecurity.Describe(offered.Select(type => (int)type))}).");
         }
 
         return best;
@@ -422,7 +422,7 @@ public sealed partial class VncClient
 
         if (otherRank == 0)
         {
-            throw new VncException($"The VNC server at {Target} offers no way of signing in that Matgate knows (it offers: {VncSecurity.Describe(offered.Select(type => (int)type))}; within VeNCrypt: {VncSecurity.Describe(inside)}).");
+            throw new VncException($"The VNC server at {Target} offers no way of signing in that MatGate knows (it offers: {VncSecurity.Describe(offered.Select(type => (int)type))}; within VeNCrypt: {VncSecurity.Describe(inside)}).");
         }
 
         Log($"VNC: VeNCrypt has nothing better to offer at {Target} ({VncSecurity.Describe(inside)}); connecting again without it.");

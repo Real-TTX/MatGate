@@ -133,7 +133,7 @@ public sealed partial class RdpClient
         if (reader.Remaining < 8)
         {
             // No negotiation at all: a server that only knows RDP's own, old encryption.
-            throw new RdpException("The RDP server only offers the old RDP encryption, which Matgate's own engine does not support.");
+            throw new RdpException("The RDP server only offers the old RDP encryption, which MatGate's own engine does not support.");
         }
 
         var type = reader.U8();
@@ -144,19 +144,19 @@ public sealed partial class RdpClient
         {
             throw value switch
             {
-                2 => new RdpException("The RDP server only allows the old RDP encryption, which Matgate's own engine does not support."),
+                2 => new RdpException("The RDP server only allows the old RDP encryption, which MatGate's own engine does not support."),
                 3 => new RdpException("The RDP server has no certificate for a secure connection."),
                 // Network Level Authentication is required and Matgate did not offer it for want of a password.
                 5 when !HasCredentials => new RdpException("The RDP server wants a user name and password before it shows anything.", true),
-                5 => new RdpException("The RDP server wants a kind of sign-in Matgate's own engine does not support."),
-                6 => new RdpException("The RDP server wants a client certificate, which Matgate's own engine does not support."),
-                _ => new RdpException("The RDP server and Matgate found no common way to secure the connection."),
+                5 => new RdpException("The RDP server wants a kind of sign-in MatGate's own engine does not support."),
+                6 => new RdpException("The RDP server wants a client certificate, which MatGate's own engine does not support."),
+                _ => new RdpException("The RDP server and MatGate found no common way to secure the connection."),
             };
         }
 
         if (type != 0x02 || (value & (ProtocolSsl | ProtocolHybrid | ProtocolHybridEx)) == 0)
         {
-            throw new RdpException("The RDP server and Matgate found no common way to secure the connection.");
+            throw new RdpException("The RDP server and MatGate found no common way to secure the connection.");
         }
 
         _selectedProtocol = value;
@@ -478,7 +478,7 @@ public sealed partial class RdpClient
                 case 0x0C02:
                     if (block.Remaining >= 8 && (block.U32() != 0 || block.U32() != 0))
                     {
-                        throw new RdpException("The RDP server insists on the old RDP encryption, which Matgate's own engine does not support.");
+                        throw new RdpException("The RDP server insists on the old RDP encryption, which MatGate's own engine does not support.");
                     }
 
                     break;
