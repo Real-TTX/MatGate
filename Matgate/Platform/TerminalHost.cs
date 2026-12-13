@@ -4,7 +4,7 @@ using Matgate.Models;
 
 namespace Matgate.Platform;
 
-// The Terminal of a shell such as MatOS: a shell on the machine Matgate runs on, reached over SSH at the address the installation names
+// The Terminal of a shell such as MatOS: a shell on the machine MatGate runs on, reached over SSH at the address the installation names
 // (MATGATE_TERMINAL_HOST; MatOS sets host.docker.internal, which its compose file maps to the host). The address comes only from here,
 // never from a request. Without the variable there is no Terminal: no launcher, no view, no connection.
 //
@@ -44,7 +44,7 @@ public sealed record TerminalHost(string Host, int Port)
 
     public static bool MayOpen(MatgateUser user) => user.IsAdmin || user.CanQuickConnect;
 
-    // The connection of this user to the machine: theirs, enabled, Matgate's own engine, no login stored.
+    // The connection of this user to the machine: theirs, enabled, MatGate's own engine, no login stored.
     public ServerEndpoint ServerFor(MatgateUser user, bool german) => new()
     {
         Id = IdFor(user.Id),

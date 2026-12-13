@@ -186,7 +186,7 @@ public sealed class SessionPreferences
     // Stretch the remote image to fill the whole window (may distort the aspect ratio).
     public bool StretchToWindow { get; set; }
 
-    // --- Touch (Matgate's own engine: RDP, VNC, the agent's screen) ---
+    // --- Touch (MatGate's own engine: RDP, VNC, the agent's screen) ---
     // How a finger makes a right click: "both" (holding it still, or tapping with two fingers), "two" (only two
     // fingers - holding still does nothing of its own), "long" (only holding still).
     public string TouchRightClick { get; set; } = "both";
@@ -262,7 +262,7 @@ public sealed class SessionPreferences
     public static bool IsKnownAction(string key) => SortableActions.Contains(key);
 
     // --- Sessions that outlive the browser ---
-    // How many minutes a session of Matgate's own engine (RDP, VNC, SSH) keeps running after its browser
+    // How many minutes a session of MatGate's own engine (RDP, VNC, SSH) keeps running after its browser
     // went away - a reload, a phone that lost its network, another device. The open tabs are kept on the
     // server with it, so whoever signs in again finds everything where it was. 0: a session ends with its
     // browser, and the tabs are the browser's own.
@@ -274,7 +274,7 @@ public sealed class SessionPreferences
         KeepSessionChoices.Contains(minutes) ? minutes : 0;
 
     // Start where it was left, always: the open tabs live on the server (on every device the same, and through
-    // an update of Matgate), the one last in front comes to the front again, and the sessions run on for at
+    // an update of MatGate), the one last in front comes to the front again, and the sessions run on for at
     // least RestoreAllMinutes - so an app closed on the phone and opened again finds its sessions running.
     public bool RestoreAll { get; set; }
 
@@ -312,7 +312,7 @@ public sealed class SessionPreferences
     public bool PasteAsKeystrokes { get; set; }
 
     // --- Picture ---
-    // The picture quality a new screen session starts with (RDP, VNC and agent screens through Matgate's own
+    // The picture quality a new screen session starts with (RDP, VNC and agent screens through MatGate's own
     // engine). Empty means "as last used on this device": every device keeps the choice made in a session's
     // Display dialog, which is how it worked before this setting existed. A string and not an enum, because
     // the data file has no enum converter and would store a number.
@@ -332,9 +332,9 @@ public sealed class SessionPreferences
 // drive of a remote session, next to the session's own scratch folder.
 //
 // Deliberately two levels per area - handed over or not at all. The drive is served by a single
-// system user, so the filesystem cannot tell two Matgate users apart; a "read-only" in between could
+// system user, so the filesystem cannot tell two MatGate users apart; a "read-only" in between could
 // not be enforced and would only look like a guarantee. Anything finer belongs in the file manager,
-// where Matgate itself serves every request.
+// where MatGate itself serves every request.
 public sealed class FileSharePermissions
 {
     // Shared by everyone who has it: the gateway-wide exchange folder.
@@ -367,7 +367,7 @@ public sealed class FileAccessRule
     public string SubPath { get; set; } = "";
 }
 
-// One account of a sign-in service, linked to a Matgate user: found again by the service and its subject (the
+// One account of a sign-in service, linked to a MatGate user: found again by the service and its subject (the
 // account's id there, which never changes - unlike a name or an address).
 public sealed class ExternalLogin
 {
@@ -385,10 +385,10 @@ public sealed class ExternalLogin
     public DateTimeOffset? LastSignInAt { get; set; }
 
     // The groups (and app roles) the service named at the last sign-in, as "<provider>:<value>" - what a group
-    // of Matgate can be linked to. Shown on the user's page, so that nobody has to guess the spelling.
+    // of MatGate can be linked to. Shown on the user's page, so that nobody has to guess the spelling.
     public List<string> LastGroups { get; set; } = [];
 
     // True when the service said there are more groups than it puts into a sign-in (Entra above ~200 groups):
-    // LastGroups is then the list from before, and the groups of Matgate were left as they were.
+    // LastGroups is then the list from before, and the groups of MatGate were left as they were.
     public bool LastGroupsIncomplete { get; set; }
 }

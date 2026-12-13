@@ -14,7 +14,7 @@ namespace Matgate.Services;
 // (127.0.0.1) instead of its host, and whatever connects to that port is carried to the host - so every engine
 // (RDP, VNC, SSH, files, databases) goes through the tunnel without knowing of it. Two kinds of tunnel:
 //
-// - a Matgate agent standing in that network: "tcp.open" to it, then "tcp.data" both ways over its connection;
+// - a MatGate agent standing in that network: "tcp.open" to it, then "tcp.data" both ways over its connection;
 // - WireGuard: wireproxy (a WireGuard client that runs as an ordinary program, no kernel module and no rights on
 //   the host) is started with the tunnel's configuration and offers the network behind it as a SOCKS5 proxy on
 //   127.0.0.1; a connection goes through that proxy.

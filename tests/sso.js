@@ -79,7 +79,7 @@ const idp = async (method, url, body) => {
       "-e", "MATGATE_ADMIN_USER=root", "-e", "MATGATE_ADMIN_PASSWORD=sso-test-only-pw", "-e", "MATGATE_ADMIN_EMAIL=root@example.com",
       "-e", "MATGATE_GUACAMOLE=off", "-e", "MATGATE_AGENT_UPDATE_URL=http://127.0.0.1:9/",
       "matgate-tests-matgate"]);
-    await waitFor(GATE + "/login", "Matgate");
+    await waitFor(GATE + "/login", "MatGate");
 
     // ---- the Matgate side: a local user with the account's address, a connection, a group linked to "Technik"
     const root = await (await b.newContext({ viewport: { width: 1300, height: 900 } })).newPage();

@@ -5,15 +5,15 @@ using Matgate.Models;
 
 namespace Matgate.Agent;
 
-// Matgate's connections to its agents - one WebSocket per agent, opened when first needed and kept
-// while it lives. Matgate connects to the agent (host, port, token), like it connects to an RDP server.
+// MatGate's connections to its agents - one WebSocket per agent, opened when first needed and kept
+// while it lives. MatGate connects to the agent (host, port, token), like it connects to an RDP server.
 public sealed class AgentClientPool(ILogger<AgentClientPool> logger)
 {
     private readonly ConcurrentDictionary<Guid, AgentLink> _links = new();
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _connecting = new();
 
-    // Connections the agents opened themselves (an agent with Matgate's address set, see /api/agent/attach): used
-    // first, for a machine Matgate could not reach.
+    // Connections the agents opened themselves (an agent with MatGate's address set, see /api/agent/attach): used
+    // first, for a machine MatGate could not reach.
     private readonly ConcurrentDictionary<Guid, AgentLink> _attached = new();
 
     public void Attach(Guid serverId, AgentLink link)
@@ -28,7 +28,7 @@ public sealed class AgentClientPool(ILogger<AgentClientPool> logger)
 
     public void Detach(Guid serverId, AgentLink link) => _attached.TryRemove(new KeyValuePair<Guid, AgentLink>(serverId, link));
 
-    // A connection that is gone (deleted, or given a new token): whatever is open for it - the agent's own connection or one Matgate made - is let go.
+    // A connection that is gone (deleted, or given a new token): whatever is open for it - the agent's own connection or one MatGate made - is let go.
     public void DetachAll(Guid serverId)
     {
         if (_attached.TryRemove(serverId, out var attached))

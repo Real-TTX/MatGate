@@ -7,7 +7,7 @@
 # same connections, engine, credentials and rights, one kind each.
 x-matos:
   id: matgate
-  name: Matgate
+  name: MatGate
   tagline: Remote desktops and terminals in the browser
   description: >-
     One login for your whole network. Remote desktops (RDP, VNC) and terminals (SSH) through Matgate's own engine, files over SFTP,

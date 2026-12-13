@@ -27,7 +27,7 @@ public sealed class KeyBarButton
 }
 
 // The key bar's one translation: what a button's keys are on each of the three kinds of session.
-//   - the screen page (RDP and VNC through Matgate's own engine, an agent's screen): scan codes, with the
+//   - the screen page (RDP and VNC through MatGate's own engine, an agent's screen): scan codes, with the
 //     keysym beside them for VNC; a character goes as text, which every engine turns into the right key
 //   - the terminal page (SSH, an agent's programs): the bytes a terminal sends for the key
 //   - Guacamole sessions: keysyms

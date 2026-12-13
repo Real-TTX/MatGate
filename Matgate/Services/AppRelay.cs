@@ -10,7 +10,7 @@ namespace Matgate.Services;
 public static class AppRelay
 {
     // The open relays: the TCP connection to the host, by the device and connection it is for - so the app can ask how far
-    // the host is from Matgate (GET /app/api/relay/{id}/latency) next to how far Matgate is from itself.
+    // the host is from MatGate (GET /app/api/relay/{id}/latency) next to how far MatGate is from itself.
     private static readonly ConcurrentDictionary<Socket, (Guid Device, Guid Server)> Open = new();
 
     // Keeps a relay's connection to the host until it is disposed.
@@ -20,7 +20,7 @@ public static class AppRelay
         return new Untrack(socket);
     }
 
-    // The round trip from Matgate to the host of the newest open relay of this device to this connection (null: none open,
+    // The round trip from MatGate to the host of the newest open relay of this device to this connection (null: none open,
     // or the system does not tell).
     public static TimeSpan? HostRoundTrip(Guid device, Guid server) =>
         Open.Where(entry => entry.Value == (device, server)).Select(entry => TcpRoundTrip.Of(entry.Key)).LastOrDefault(roundTrip => roundTrip is not null);

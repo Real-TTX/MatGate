@@ -4,9 +4,9 @@ using Matgate.Display.Video;
 
 namespace Matgate.Services;
 
-// Matgate's own engine for RDP and VNC. The protocol clients (Matgate/Display) run inside Matgate itself:
+// MatGate's own engine for RDP and VNC. The protocol clients (Matgate/Display) run inside MatGate itself:
 // each viewer gets a session that connects to the remote desktop and speaks the screen protocol of the
-// Matgate agent - H.264 pictures, the pointer, sound, a clipboard with files - so the browser shows it with
+// MatGate agent - H.264 pictures, the pointer, sound, a clipboard with files - so the browser shows it with
 // the same page.
 public sealed class DisplayBridge
 {
@@ -17,7 +17,7 @@ public sealed class DisplayBridge
         _loggers = loggers;
     }
 
-    // Whether RDP and VNC can use Matgate's own engine here (otherwise Guacamole shows them). The one thing it
+    // Whether RDP and VNC can use MatGate's own engine here (otherwise Guacamole shows them). The one thing it
     // needs from outside is the H.264 encoder library, which the container image brings along.
     public static bool Available => H264Encoder.IsAvailable;
 
@@ -124,7 +124,7 @@ public sealed class DisplayBridge
             tiles);
     }
 
-    // Windows' keyboard layout ids (KLID) for the layouts Matgate's connection form offers.
+    // Windows' keyboard layout ids (KLID) for the layouts MatGate's connection form offers.
     public static uint KeyboardLayoutId(string? layout) => (layout ?? "").Trim().ToLowerInvariant() switch
     {
         "de-de-qwertz" => 0x00000407,

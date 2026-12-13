@@ -81,7 +81,7 @@ public sealed partial class HtmlViews
         var panels = string.Join("", new[]
         {
             SettingsPanel(context, "profile", tab == "profile", Title("profile"),
-                de ? "Wie du in Matgate heißt und wie man dich erreicht." : "Your name in Matgate and how to reach you.",
+                de ? "Wie du in MatGate heißt und wie man dich erreicht." : "Your name in MatGate and how to reach you.",
                 ProfileSection(context, user), Saved("profile")),
             SettingsPanel(context, "appearance", tab == "appearance", Title("appearance"),
                 de ? "Hell oder dunkel, Farbschema und eigene Farben – gilt auf jedem Gerät, auf dem du angemeldet bist." : "Light or dark, colour scheme and your own colours – applies on every device you are signed in on.",
@@ -125,7 +125,7 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         var themes = context.RequestServices.GetService<ThemeService>();
-        var scheme = themes?.Resolve(user.PreferredThemeName).Name ?? "Matgate";
+        var scheme = themes?.Resolve(user.PreferredThemeName).Name ?? "MatGate";
         var mode = NormalizeThemeCode(user.PreferredTheme) switch
         {
             "light" => de ? "Hell" : "Light",
@@ -225,7 +225,7 @@ public sealed partial class HtmlViews
             de ? "Jedes Schema hat einen hellen und einen dunklen Satz – die Wahl oben entscheidet, welcher gilt." : "Every scheme has a light and a dark set – the choice above decides which one applies.");
         var colours = SettingsCard(de ? "Eigene Farben" : "Your own colours",
             ColourGroups(context, user),
-            de ? "Statt der Farben des Schemas. Matgate passt sie an, wo sie sonst schlecht lesbar wären." : "Instead of the scheme's colours. Matgate adjusts them where they would be hard to read.");
+            de ? "Statt der Farben des Schemas. MatGate passt sie an, wo sie sonst schlecht lesbar wären." : "Instead of the scheme's colours. MatGate adjusts them where they would be hard to read.");
 
         return $$"""
             <form id="set-form-appearance" method="post" action="/account" class="set-form" data-settings-form>
@@ -421,7 +421,7 @@ public sealed partial class HtmlViews
             + SwitchRow("holdRing", prefs.HoldRing,
                 de ? "Kreis beim Rechtsklick zeigen" : "Show the right-click circle",
                 de ? "Der Kreis, der sich beim langen Drücken füllt. Aus: der Rechtsklick kommt trotzdem, nur ohne Anzeige." : "The circle that fills while holding. Off: the right click still comes, just without it."),
-            de ? "Für RDP, VNC und Bildschirme über den Agent (Matgates eigene Engine)." : "For RDP, VNC and screens through the agent (Matgate's own engine).");
+            de ? "Für RDP, VNC und Bildschirme über den Agent (Matgates eigene Engine)." : "For RDP, VNC and screens through the agent (MatGate's own engine).");
         var keyboard = SettingsCard(de ? "Tastatur" : "Keyboard",
             SwitchRow("systemCombos", prefs.SystemCombos,
                 de ? "Browser-Tasten durchreichen (Vollbild)" : "Pass browser keys through (fullscreen)",
@@ -439,7 +439,7 @@ public sealed partial class HtmlViews
                     : $"All tabs the same on every device, also after an update; the tab last in front comes to the front again, and the sessions run on for at least {SessionPreferences.RestoreAllMinutes} minutes - closing the app on the phone and opening it again finds them as they were."),
             de
                 ? "Neu geladen, Netz weg, anderes Gerät: so lange laufen RDP-, VNC- und SSH-Sitzungen über Matgates eigene Engine weiter. Ein geschlossener Tab beendet seine Sitzung sofort; Guacamole-Sitzungen verbinden sich neu."
-                : "Reloaded, network lost, another device: this is how long RDP, VNC and SSH sessions through Matgate's own engine keep running. Closing a tab ends its session at once; Guacamole sessions reconnect.");
+                : "Reloaded, network lost, another device: this is how long RDP, VNC and SSH sessions through MatGate's own engine keep running. Closing a tab ends its session at once; Guacamole sessions reconnect.");
         var bar = SettingsCard(de ? "Sitzungsleiste" : "Session bar",
             SwitchRow("statusBar", prefs.StatusBar,
                 de ? "Statusleiste unten anzeigen" : "Show the status bar at the bottom",

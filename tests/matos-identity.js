@@ -104,7 +104,7 @@ const source = () => {
     "-e", "MATIDENTITY_AUTHORITY=" + IDP + "/", "-e", "MATIDENTITY_CLIENT_ID=matgate", "-e", "MATIDENTITY_CLIENT_SECRET=" + app.clientSecret,
     "-e", "MATIDENTITY_INTERNAL_URL=http://" + IDP_CONTAINER + ":2300",
     IMAGE]);
-  await waitFor(GATE + "/api/health", "Matgate");
+  await waitFor(GATE + "/api/health", "MatGate");
 
   const b = await chromium.launch({ headless: true });
   try {

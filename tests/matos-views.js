@@ -82,7 +82,7 @@ const headersFor = (host, path) => new Promise((resolve, reject) => {
   check("GET /api names Matgate on contract 2", [api.contract, api.app && api.app.id], [2, "matgate"]);
   const launchers = (api.contributes && api.contributes.launchers) || [];
   check("its launchers: Matgate, the Terminal and the three views, each one click from a connection", launchers.map(l => [l.id, l.url, l.label]),
-    [["matgate", "/", "Matgate"], ...(TERMINAL_USER ? [["terminal", "/view/terminal", "Terminal"]] : []),
+    [["matgate", "/", "MatGate"], ...(TERMINAL_USER ? [["terminal", "/view/terminal", "Terminal"]] : []),
       ["ssh", "/view/ssh?quick=1", "SSH"], ["rdp", "/view/rdp?quick=1", "Remote Desktop"], ["vnc", "/view/vnc?quick=1", "VNC"]]);
   const quick = (api.contributes && api.contributes.quickActions) || [];
   check("every quick action belongs to a launcher and opens a page anyone may open", quick.every(q => launchers.some(l => l.id === q.launcher) && !/^\/admin/.test(q.url || "")), true);

@@ -54,7 +54,7 @@ public sealed class SsoSettingsService
         _current = Build(WithBinding(Load()));
     }
 
-    // MatIdentity set by a shell (MatOS binds identity.oidc and hands Matgate MATIDENTITY_AUTHORITY, _CLIENT_ID, _CLIENT_SECRET,
+    // MatIdentity set by a shell (MatOS binds identity.oidc and hands MatGate MATIDENTITY_AUTHORITY, _CLIENT_ID, _CLIENT_SECRET,
     // _INTERNAL_URL - MatDesign docs/PLATFORM.md "Bindings"): then those variables hold for MatIdentity whatever sso.json says, the
     // administration shows them without letting them be changed, and what was saved there comes back once the variables are gone.
     public bool MatIdentityFixed =>

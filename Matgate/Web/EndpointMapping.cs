@@ -46,8 +46,8 @@ public static partial class EndpointMapping
 
     private const string PwaManifestJson = """
         {
-          "name": "Matgate",
-          "short_name": "Matgate",
+          "name": "MatGate",
+          "short_name": "MatGate",
           "description": "Gateway for your home network",
           "id": "/",
           "start_url": "/",
@@ -98,7 +98,7 @@ public static partial class EndpointMapping
         <!-- An empty icon on purpose: without it the browser asks for /favicon.ico, and a request
              that cannot succeed is the last thing this page needs. -->
         <link rel="icon" href="data:,">
-        <title>Matgate</title>
+        <title>MatGate</title>
         <style>
           :root {
             --bg: #e2e9e9; --panel: #ffffff; --text: #1b2321; --muted: #5a6461;
@@ -172,7 +172,7 @@ public static partial class EndpointMapping
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 4-2.4"/><path d="M1.5 8.5a15 15 0 0 1 5-3.1"/><path d="M15 10.1a10 10 0 0 1 4 2.4"/><path d="M17.5 5.4a15 15 0 0 1 5 3.1"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
           </div>
           <h1 id="title">No connection</h1>
-          <p id="text">Matgate cannot be reached right now. Either the network is gone, or the gateway is restarting.</p>
+          <p id="text">MatGate cannot be reached right now. Either the network is gone, or the gateway is restarting.</p>
           <button id="retry" type="button">Try again</button>
           <p class="status" id="status"></p>
         </main>
@@ -180,11 +180,11 @@ public static partial class EndpointMapping
           var de = (navigator.language || "").toLowerCase().indexOf("de") === 0;
           var words = de
             ? { title: "Keine Verbindung",
-                text: "Matgate ist gerade nicht erreichbar. Entweder ist das Netz weg, oder das Gateway startet neu.",
+                text: "MatGate ist gerade nicht erreichbar. Entweder ist das Netz weg, oder das Gateway startet neu.",
                 retry: "Erneut versuchen", checking: "Wird geprüft ...", back: "Verbindung da - lädt neu ...",
                 next: function (s) { return "Nächster Versuch in " + s + " s"; } }
             : { title: "No connection",
-                text: "Matgate cannot be reached right now. Either the network is gone, or the gateway is restarting.",
+                text: "MatGate cannot be reached right now. Either the network is gone, or the gateway is restarting.",
                 retry: "Try again", checking: "Checking ...", back: "Back - reloading ...",
                 next: function (s) { return "Next try in " + s + " s"; } };
 
@@ -340,7 +340,7 @@ public static partial class EndpointMapping
         MapAppEndpoints(app);
         MapDeskEndpoints(app);
         MapViewEndpoints(app);
-        // "app" and "version" let ThixGate recognise a Matgate when an account is added (docs/thixgate-plan.md).
+        // "app" and "version" let ThixGate recognise a MatGate when an account is added (docs/thixgate-plan.md).
         app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "matgate", version = HtmlViews.ApplicationVersion() }));
         app.MapMethods("/favicon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
         app.MapMethods("/favicon.ico", new[] { "GET", "HEAD" }, () => Results.File(FaviconIco, "image/x-icon"));
@@ -407,7 +407,7 @@ public static partial class EndpointMapping
         app.MapPost("/setup", SetupSubmitAsync).RequireRateLimiting("login");
 
         // Cookie-only auth probe for the edge proxy's forward_auth on /guacamole* (returns 200/401,
-        // never a redirect) so the Guacamole webapp is only reachable by a signed-in Matgate user.
+        // never a redirect) so the Guacamole webapp is only reachable by a signed-in MatGate user.
         app.MapMethods("/internal/guac-authz", new[] { "GET", "HEAD" }, async (HttpContext context, JsonDataStore store) =>
         {
             var user = await CurrentUserAsync(context, store);
@@ -1239,7 +1239,7 @@ public static partial class EndpointMapping
 
         if (!proxy.HasTarget(context, access.Server!, tabId))
         {
-            // A browser tab that has no page yet, or a frame Matgate no longer knows where it was sent.
+            // A browser tab that has no page yet, or a frame MatGate no longer knows where it was sent.
             return Results.NotFound();
         }
 
@@ -1247,13 +1247,13 @@ public static partial class EndpointMapping
         return Results.Empty;
     }
 
-    // A browser tab under a path of Matgate's follows a link or a redirect to another website: the page's
-    // script and the redirects Matgate passes on send the frame here, and from here it goes to that
+    // A browser tab under a path of MatGate's follows a link or a redirect to another website: the page's
+    // script and the redirects MatGate passes on send the frame here, and from here it goes to that
     // website's own frame. Anywhere: 0.27.0 let a page send the tab only to machines inside the network
     // and showed a page of its own for the rest - which stopped the owner's own names (they resolve to the
     // public address) and was not what he wanted from a browser. Whoever may quick-connect may open any
-    // address anyway. What it costs is known: under a path every page runs under Matgate's own address;
-    // the separation that keeps a page away from Matgate is a host name of its own (MATGATE_WEBSITE_HOST).
+    // address anyway. What it costs is known: under a path every page runs under MatGate's own address;
+    // the separation that keeps a page away from MatGate is a host name of its own (MATGATE_WEBSITE_HOST).
     private static async Task<IResult> WebsiteGoAsync(
         Guid id,
         Guid tabId,
@@ -2490,13 +2490,13 @@ public static partial class EndpointMapping
         }
 
         // Everything below starts a Guacamole session. An installation without Guacamole gets here only for
-        // what Matgate's own engine cannot open (yet).
+        // what MatGate's own engine cannot open (yet).
         if (!GuacamoleLauncher.Available)
         {
             var german = HtmlViews.Language(context) == "de";
             var reason = ServerEndpoint.IsWebsiteProtocol(server.Protocol)
                 ? (german ? "Websites in einem entfernten Browser brauchen Guacamole, das hier nicht eingerichtet ist." : "Websites in a remote browser need Guacamole, which is not set up here.")
-                : (german ? "Für diese Verbindung steht hier weder Matgates eigene Engine noch Guacamole zur Verfügung." : "Neither Matgate's own engine nor Guacamole is available here for this connection.");
+                : (german ? "Für diese Verbindung steht hier weder Matgates eigene Engine noch Guacamole zur Verfügung." : "Neither MatGate's own engine nor Guacamole is available here for this connection.");
             return Results.BadRequest(new { error = reason });
         }
 
@@ -2579,7 +2579,7 @@ public static partial class EndpointMapping
     }
 
     // Client heartbeat while a session tab is open, and its counterpart when the tab goes away. Both
-    // are owner-scoped: without them Matgate never learns that a session ended, because the tunnel
+    // are owner-scoped: without them MatGate never learns that a session ended, because the tunnel
     // runs between the browser and Guacamole and never touches the gateway.
     private static async Task<IResult> SessionKeepaliveAsync(
         string id, HttpContext context, JsonDataStore store, FileShareService fileShares)
@@ -2729,7 +2729,7 @@ public static partial class EndpointMapping
             var message = error switch
             {
                 "address" => de ? "Das ist keine Adresse (http:// oder https://)." : "That is no address (http:// or https://).",
-                "timeout" => de ? "Keine Antwort - läuft die Farm, und erreicht Matgate sie unter dieser Adresse?" : "No answer - is the farm running, and does Matgate reach it at this address?",
+                "timeout" => de ? "Keine Antwort - läuft die Farm, und erreicht MatGate sie unter dieser Adresse?" : "No answer - is the farm running, and does MatGate reach it at this address?",
                 "HTTP 401" or "HTTP 403" => de ? "Die Farm lehnt ab: das Token stimmt nicht." : "The farm refuses: the token is wrong.",
                 _ => (de ? "Nicht erreichbar: " : "Not reachable: ") + error,
             };
@@ -5539,12 +5539,12 @@ public static partial class EndpointMapping
 
         var isWebsite = ServerEndpoint.IsWebsiteProtocol(protocol);
         var target = (form["host"].ToString() ?? "").Trim();
-        // The browser is Matgate's own: the page is fetched by Matgate and shown in the tab - never the
+        // The browser is MatGate's own: the page is fetched by MatGate and shown in the tab - never the
         // browser farm's picture of one. Without an address it is a tab with an address bar to type into,
         // with host names for websites and without them.
         var blankBrowser = isWebsite && string.IsNullOrWhiteSpace(target);
-        // What opens it, as chosen in the dialog: Guacamole instead of Matgate's own engine, or the browser
-        // farm's picture of a website instead of Matgate's own browser. The farm needs an address to open.
+        // What opens it, as chosen in the dialog: Guacamole instead of MatGate's own engine, or the browser
+        // farm's picture of a website instead of MatGate's own browser. The farm needs an address to open.
         var engineChoice = (form["engine"].ToString() ?? "").Trim().ToLowerInvariant();
         var onFarm = isWebsite && engineChoice == "farm";
         if (onFarm && blankBrowser)
@@ -5994,7 +5994,7 @@ public static partial class EndpointMapping
             protocol = ServerProtocol.Rdp;
         }
 
-        // Local is Matgate's own file areas, and their directory is this form's file root. Saving a
+        // Local is MatGate's own file areas, and their directory is this form's file root. Saving a
         // connection with it would hand its creator the gateway's filesystem, so it is not a protocol
         // a form may choose - the areas are built from the permissions, never entered.
         if (protocol == ServerProtocol.Local)

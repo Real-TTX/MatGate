@@ -30,7 +30,7 @@ public static partial class EndpointMapping
         var client = request?.Client?.Trim() ?? "";
         if (!AppClients.DeviceSignIn.Contains(client))
         {
-            return DeviceError(StatusCodes.Status400BadRequest, "invalid_client", "Matgate does not know this app.", "client");
+            return DeviceError(StatusCodes.Status400BadRequest, "invalid_client", "MatGate does not know this app.", "client");
         }
 
         var now = DateTimeOffset.UtcNow;

@@ -407,7 +407,7 @@ public sealed class ThemeService
         yield return new ThemeDefinition
         {
             Key = DefaultKey,
-            Name = "Matgate",
+            Name = "MatGate",
             // MatUi's look airy (COLOR-12): a page tinted with the app's green (#0a7d57 mixed 6 % into #eef0f3 in
             // oklab), white cards on a soft shadow, hardly any lines. The accent is the icon's green one step
             // darker: the text on an accent fill is --bg, and the tinted page needs 4.5:1 there too.

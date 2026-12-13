@@ -65,7 +65,7 @@ public static class AgentTerminalPage
             // "agent" (a program on an agent's machine) or "ssh"; where the socket is.
             const kind = document.body.dataset.kind || 'agent';
             const base = document.body.dataset.base || '/api/agent/' + server;
-            // Inside Matgate's shell the session toolbar steers the page; the bar only shows on its own.
+            // Inside MatGate's shell the session toolbar steers the page; the bar only shows on its own.
             const embedded = (() => {
                 try {
                     return !!(window.parent && window.parent !== window && window.parent.MatgateShowAgent);

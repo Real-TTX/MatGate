@@ -4,8 +4,8 @@ using Matgate.Models;
 
 namespace Matgate.Services;
 
-// The apps that may ask Matgate for a sign-in (/app/authorize, client_id): ThixGate (the remote manager) and ThixDesk (remote maintenance, the Desk-API v1).
-// The tokens themselves are the library's (AppDeviceStore); which apps are allowed is Matgate's choice.
+// The apps that may ask MatGate for a sign-in (/app/authorize, client_id): ThixGate (the remote manager) and ThixDesk (remote maintenance, the Desk-API v1).
+// The tokens themselves are the library's (AppDeviceStore); which apps are allowed is MatGate's choice.
 public static class AppClients
 {
     public static readonly IReadOnlyDictionary<string, string> Allowed = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -19,11 +19,11 @@ public static class AppClients
     public static readonly IReadOnlySet<string> DeviceSignIn = new HashSet<string>(StringComparer.Ordinal) { "matgate-ios" };
 
     // Whether a device of this app may open the relay (a TCP connection to the host, the app logging in itself). MatGate may not: it uses the
-    // session on Matgate only, so the passwords stay on Matgate - the least it needs.
+    // session on MatGate only, so the passwords stay on MatGate - the least it needs.
     public static bool MayRelay(string app) => !DeviceSignIn.Contains(app);
 }
 
-// Matgate's part of the desk side (the library Mat.Desk.Server): its data folder for what is kept (DeskJsonStore) and its users, rights and agent
+// MatGate's part of the desk side (the library Mat.Desk.Server): its data folder for what is kept (DeskJsonStore) and its users, rights and agent
 // connections for who may see and use what (MatgateDeskDirectory). Program.cs calls AddMatgateDesk; so does a test that wants the desk side of Matgate.
 public static class MatgateDesk
 {
@@ -40,9 +40,9 @@ public static class MatgateDesk
         return services.AddDeskServer(options =>
         {
             options.Kind = Mat.Remote.Contracts.Desk.DeskApi.KindMatgate;
-            options.DefaultName = "Matgate";
+            options.DefaultName = "MatGate";
             options.Version = Web.HtmlViews.ApplicationVersion;
-            // Where QuickDesk comes from and is kept: Matgate's settings as they always were (the release of this repository unless MATGATE_QUICKDESK_URL says another feed,
+            // Where QuickDesk comes from and is kept: MatGate's settings as they always were (the release of this repository unless MATGATE_QUICKDESK_URL says another feed,
             // the files in the data folder so that a restart of the container keeps them).
             if (Environment.GetEnvironmentVariable("MATGATE_QUICKDESK_URL") is { Length: > 0 } feed)
             {
@@ -57,7 +57,7 @@ public static class MatgateDesk
             options.QuickDeskCacheFolder = Path.Combine(
                 Environment.GetEnvironmentVariable("MATGATE_DATA_DIR") is { Length: > 0 } data ? data : Path.GetTempPath(), "quickdesk");
             // Step 13: the relay nodes that may report here, each with its key (MATGATE_DESK_NODE_KEYS, comma-separated "name=key" pairs, e.g. "server1=secret1,server2=secret2" - a
-            // key speaks for its node only; none: no nodes, every session runs on Matgate itself).
+            // key speaks for its node only; none: no nodes, every session runs on MatGate itself).
             options.NodeKeys = (Environment.GetEnvironmentVariable("MATGATE_DESK_NODE_KEYS") ?? "")
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();
@@ -75,7 +75,7 @@ public static class MatgateDesk
 
                 return new Uri($"{context.Request.Scheme}://{context.Request.Host}{context.Request.PathBase}");
             };
-            // An installed agent with Matgate's address: its token is the one of its connection (the same as /api/agent/attach).
+            // An installed agent with MatGate's address: its token is the one of its connection (the same as /api/agent/attach).
             options.AttachAgent = context => Web.EndpointMapping.AgentAttachAsync(
                 context,
                 context.RequestServices.GetRequiredService<JsonDataStore>(),
@@ -85,7 +85,7 @@ public static class MatgateDesk
     }
 }
 
-// The people and the installed devices of Matgate for the desk side: users by id, the agents that connected themselves and the rights on them
+// The people and the installed devices of MatGate for the desk side: users by id, the agents that connected themselves and the rights on them
 // (AccessResolver - the same as in the browser).
 public sealed class MatgateDeskDirectory(JsonDataStore store, AgentClientPool agents) : IDeskDirectory
 {
@@ -95,7 +95,7 @@ public sealed class MatgateDeskDirectory(JsonDataStore store, AgentClientPool ag
     public async Task<DeskPerson?> FindPersonAsync(Guid userId, CancellationToken cancellationToken) =>
         await store.FindUserByIdAsync(userId, cancellationToken) is { } user ? PersonOf(user) : null;
 
-    // The agents that connected themselves (an agent with Matgate's address) and that this user may connect to.
+    // The agents that connected themselves (an agent with MatGate's address) and that this user may connect to.
     public async Task<IReadOnlyList<DeskDeviceOffer>> OnlineDevicesAsync(DeskPerson person, CancellationToken cancellationToken)
     {
         if (await store.FindUserByIdAsync(person.Id, cancellationToken) is not { } user)
@@ -152,7 +152,7 @@ public sealed class MatgateDeskDirectory(JsonDataStore store, AgentClientPool ag
 
     // ---- devices an app registers ("Unbeaufsichtigter Zugriff", docs/thixdesk-plan.md step 9.3) ----
     // The device is an agent connection of Matgate: its password is the agent's token (the one /api/agent/attach checks), it has no address (the agent connects to
-    // Matgate itself, so no port is open on the machine) and it belongs to the person who registered it - only they and the administrators may use it - or it is shared with
+    // MatGate itself, so no port is open on the machine) and it belongs to the person who registered it - only they and the administrators may use it - or it is shared with
     // one of their groups (Connect: the members may use the machine, nothing about the connection itself). Nobody gets at it through a right that was not given for this
     // very device: AccessResolver leaves out the server managers and the entries on folders and on "all connections" for such a connection (it is a machine that can be
     // used without anybody sitting at it, and the person chose who that is). The person needs the same rights as for making the connection in the browser: a device of

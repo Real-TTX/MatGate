@@ -134,7 +134,7 @@ public static partial class EndpointMapping
                 message.SetLength(0);
                 if (frame.Kind == "evt" && frame.Op == DeskOps.RequestControl)
                 {
-                    // Asking for control: this person's rights decide, nobody sits at an agent to ask (a connection of Matgate is not a desk host).
+                    // Asking for control: this person's rights decide, nobody sits at an agent to ask (a connection of MatGate is not a desk host).
                     if (watchOnly)
                     {
                         browser.Post(DeskMode(session, DeskModeReasons.NotAllowed));
@@ -258,7 +258,7 @@ public static partial class EndpointMapping
         return Results.Content(ScreenPageHtml(context, user!, server!.Name, server.Id, "agent", "/api/agent/" + server.Id), "text/html; charset=utf-8");
     }
 
-    // The screen page for an agent's machine and for RDP/VNC through Matgate's own engine: the same page, only
+    // The screen page for an agent's machine and for RDP/VNC through MatGate's own engine: the same page, only
     // where its socket and its downloads are differs. It gets the picture quality the settings fix for every
     // new session ("" where each device remembers its own), and the token that lets it end its own session -
     // to connect again with other colours.
@@ -451,8 +451,8 @@ public static partial class EndpointMapping
                 scale = de ? "Skalierung" : "Scale",
                 fixedSizes = de ? "Feste Auflösung" : "A fixed resolution",
                 notResizable = de
-                    ? "Dieser Rechner behält seine eigene Auflösung (ein Mac über VNC, manche VNC-Server). „An Fenster anpassen“: Matgate verkleinert das Bild auf dieses Fenster - schneller und weniger Daten, beim Hineinzoomen wird es wieder schärfer. „Wie am Rechner“: jedes Pixel kommt. Mit dem Matgate-Agent auf dem Mac passt sich seine Auflösung dem Fenster an, und der Ton kommt mit."
-                    : "This machine keeps its own resolution (a Mac over VNC, some VNC servers). \"Fit to window\": Matgate makes the picture as small as this window - faster and less data, sharper again when zoomed in. \"As on the machine\": every pixel comes. With the Matgate agent on the Mac, its resolution follows the window, and the sound comes along.",
+                    ? "Dieser Rechner behält seine eigene Auflösung (ein Mac über VNC, manche VNC-Server). „An Fenster anpassen“: MatGate verkleinert das Bild auf dieses Fenster - schneller und weniger Daten, beim Hineinzoomen wird es wieder schärfer. „Wie am Rechner“: jedes Pixel kommt. Mit dem MatGate-Agent auf dem Mac passt sich seine Auflösung dem Fenster an, und der Ton kommt mit."
+                    : "This machine keeps its own resolution (a Mac over VNC, some VNC servers). \"Fit to window\": MatGate makes the picture as small as this window - faster and less data, sharper again when zoomed in. \"As on the machine\": every pixel comes. With the MatGate agent on the Mac, its resolution follows the window, and the sound comes along.",
                 keyboardResize = de ? "Auflösung an die Tastatur anpassen" : "Fit the resolution to the keyboard",
                 keyboardResizeHint = de
                     ? "An: der Rechner bekommt eine Auflösung, die über die Tastatur passt. Aus: das Bild bleibt, wie es ist - mit zwei Fingern verschieben, es folgt dem Zeiger."

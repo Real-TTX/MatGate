@@ -22,7 +22,7 @@ static void EnsureSecretFile(string envName, string fileEnvName, string defaultP
         return;
     }
 
-    // Fall back to a sensible default path so Matgate generates + persists the key on its own,
+    // Fall back to a sensible default path so MatGate generates + persists the key on its own,
     // without the compose having to spell out every *_FILE path. Mount a volume at
     // /run/matgate-secrets to keep the keys (and to share the guac key with the guacamole container).
     var path = Environment.GetEnvironmentVariable(fileEnvName);
@@ -75,14 +75,14 @@ builder.WebHost.ConfigureKestrel(options =>
     options.Limits.KeepAliveTimeout = TimeSpan.FromMinutes(15);
 });
 
-// Matgate is only reachable through the edge reverse proxy (caddy), so honor its forwarded
+// MatGate is only reachable through the edge reverse proxy (caddy), so honor its forwarded
 // scheme/client-IP: this makes Request.IsHttps correct behind TLS termination (so the auth cookie
 // becomes Secure automatically) and lets rate limiting key on the real client address.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
     // KnownNetworks is called KnownIPNetworks as of .NET 10 - same purpose, new name. Both lists are
-    // cleared: every upstream hop counts as trusted. That only holds as long as Matgate really is
+    // cleared: every upstream hop counts as trusted. That only holds as long as MatGate really is
     // reachable through the edge proxy alone (in the bundled compose stack only "edge" publishes a
     // port). With the port exposed, a caller could claim their own address and "https" - and with
     // that defeat the login rate limit.
@@ -188,23 +188,23 @@ builder.Services.AddHostedService<Matgate.Agent.AgentAutoUpdater>();
 builder.Services.AddSingleton<IFileGatewayService, FileGatewayService>();
 builder.Services.AddSingleton<WorkspaceService>();
 builder.Services.AddSingleton<WebsiteProxyService>();
-// The desk side (the library Mat.Desk.Server: ids, invitations, the passing on between host and viewer, the tokens of apps, QuickDesk) with Matgate's files, users and rights.
+// The desk side (the library Mat.Desk.Server: ids, invitations, the passing on between host and viewer, the tokens of apps, QuickDesk) with MatGate's files, users and rights.
 builder.Services.AddMatgateDesk();
 
-// The platform contract of the Mat apps (MatDesign docs/PLATFORM.md): GET /api describes Matgate and what it adds to the home screen of
-// a shell such as MatOS (Matgate, its Terminal and its views SSH, Remote Desktop and VNC), GET /api/health, the values for MAT_API_KEY, and the
-// headers of MAT_FRAME_ANCESTORS so MatOS may show Matgate in its window. Without any of the variables Matgate stays what it was.
+// The platform contract of the Mat apps (MatDesign docs/PLATFORM.md): GET /api describes MatGate and what it adds to the home screen of
+// a shell such as MatOS (MatGate, its Terminal and its views SSH, Remote Desktop and VNC), GET /api/health, the values for MAT_API_KEY, and the
+// headers of MAT_FRAME_ANCESTORS so MatOS may show MatGate in its window. Without any of the variables MatGate stays what it was.
 var platform = builder.AddMatPlatform<MatgatePlatform>(MatgatePlatform.Describe, options =>
 {
     options.DataDirectory = dataDirectory;
-    // Matgate draws no Connections area of its own (its administration has the page of the sign-in services); the JSON of
+    // MatGate draws no Connections area of its own (its administration has the page of the sign-in services); the JSON of
     // GET /api/connections is for a broker.
     options.ConnectionsAccess = http => Task.FromResult(http.User.IsInRole("admin"));
 });
 
 // The headers of MAT_FRAME_ANCESTORS, but not for a website under a host name of its own (MATGATE_WEBSITE_HOST): such a site is
-// shown in a frame of Matgate's own page and must not be told that only MatOS and the site itself may frame it. MatPlatform's
-// own filter (for every answer) gives way to Matgate's, which leaves those hosts alone (MatgateFrameAncestors).
+// shown in a frame of MatGate's own page and must not be told that only MatOS and the site itself may frame it. MatPlatform's
+// own filter (for every answer) gives way to MatGate's, which leaves those hosts alone (MatgateFrameAncestors).
 var platformFrameFilters = builder.Services.Where(descriptor => descriptor.ServiceType == typeof(IStartupFilter) && descriptor.ImplementationType?.Name == "MatFrameAncestorsStartupFilter").ToList();
 if (platformFrameFilters.Count == 0)
 {
@@ -220,7 +220,7 @@ foreach (var descriptor in platformFrameFilters)
 builder.Services.AddSingleton<IStartupFilter, MatgateFrameAncestors>();
 
 // Tokens of MatIdentity on /api/* (GET /api names MatIdentity as a way in when MATIDENTITY_AUTHORITY is set): the bearer scheme
-// MatPlatform's MatApiAccess asks for, the audience being Matgate's client.
+// MatPlatform's MatApiAccess asks for, the audience being MatGate's client.
 if (platform.IdentityEnabled)
 {
     builder.Services.AddAuthentication().AddJwtBearer(MatApiAccess.BearerScheme, options =>
@@ -239,7 +239,7 @@ if (platform.IdentityEnabled)
 
 var app = builder.Build();
 GuacamoleLauncher.Configure(app.Configuration);
-app.Logger.LogInformation("Remote sessions: Matgate's own engine (RDP, VNC) {Display}, Guacamole {Guacamole}.",
+app.Logger.LogInformation("Remote sessions: MatGate's own engine (RDP, VNC) {Display}, Guacamole {Guacamole}.",
     DisplayBridge.Available ? "available" : "not available (" + DisplayBridge.UnavailableReason + ")",
     GuacamoleLauncher.Available ? "available" : "switched off");
 
@@ -321,7 +321,7 @@ if (requireHttps)
     app.UseHttpsRedirection();
 }
 app.UseWebSockets();
-// A website under a host name of its own is answered here, whole: it never meets Matgate's own routes.
+// A website under a host name of its own is answered here, whole: it never meets MatGate's own routes.
 app.UseWebsiteSites();
 app.UseRateLimiter();
 
@@ -335,8 +335,8 @@ app.Use(async (context, next) =>
     var path = context.Request.Path.Value ?? "/";
     if (!path.StartsWith("/setup", StringComparison.OrdinalIgnoreCase)
         && !path.StartsWith("/internal/", StringComparison.OrdinalIgnoreCase)
-        // The platform contract (/api, /api/health, ...) answers before the first account exists: a shell installs Matgate and asks
-        // whether it is well long before anyone has signed in. Matgate's own /api/... need a sign-in anyway.
+        // The platform contract (/api, /api/health, ...) answers before the first account exists: a shell installs MatGate and asks
+        // whether it is well long before anyone has signed in. MatGate's own /api/... need a sign-in anyway.
         && !string.Equals(path, "/api", StringComparison.OrdinalIgnoreCase)
         && !path.StartsWith("/api/", StringComparison.OrdinalIgnoreCase)
         && !path.Contains('.'))

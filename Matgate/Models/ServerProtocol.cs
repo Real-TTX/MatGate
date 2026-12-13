@@ -14,10 +14,10 @@ public enum ServerProtocol
     // values are stored as numbers, so inserting anywhere else would renumber existing servers.
     Local,
     WebDav,
-    // A Matgate agent on a machine: Matgate connects to it like to an RDP server (host, port, token)
+    // A MatGate agent on a machine: MatGate connects to it like to an RDP server (host, port, token)
     // and uses what it offers - files, terminals.
     Agent,
-    // Databases: Matgate connects with the stored login and shows them in its database browser - one
+    // Databases: MatGate connects with the stored login and shows them in its database browser - one
     // browser for all three, one driver each (see Services/Database).
     MsSql,
     MySql,

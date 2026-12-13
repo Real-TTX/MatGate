@@ -13,16 +13,16 @@ namespace Matgate.Services;
 
 // A website under an address of its own.
 //
-// The other way to show a website (WebsiteProxyService) serves it under a path of Matgate's own address,
+// The other way to show a website (WebsiteProxyService) serves it under a path of MatGate's own address,
 // /website/<id>/<tab>/proxy/, and rewrites every address in its pages to fit. That works for pages that
 // only link to themselves. It cannot work for an application that reads its own address: one that takes
-// its route from location.pathname, or sends the browser to "/login" - the path is Matgate's there, not
+// its route from location.pathname, or sends the browser to "/login" - the path is MatGate's there, not
 // the application's, and a page cannot be lied to about where it is.
 //
 // Here the website gets a host name instead - <label>.web.example.com, from the pattern in
 // MATGATE_WEBSITE_HOST -, and everything under that name IS the website: its paths are its own, its
 // cookies and its storage are the browser's own for that address, and nothing in its pages has to be
-// rewritten. It also keeps the website out of Matgate's origin: its scripts cannot read Matgate's pages.
+// rewritten. It also keeps the website out of MatGate's origin: its scripts cannot read MatGate's pages.
 //
 // The label says which user and which connection; a cookie for that host, handed out against a one-time
 // ticket from the shell, says that the browser is that user's.
@@ -57,7 +57,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
     {
         "Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization", "Proxy-Connection", "TE", "Trailer",
         "Transfer-Encoding", "Upgrade", "Host", "Content-Length", "Accept-Encoding", "Cookie", "Origin", "Referer",
-        // Where Matgate is reached from is nothing the website has to know.
+        // Where MatGate is reached from is nothing the website has to know.
         "Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Forwarded-Port", "X-Real-IP", "Via",
     };
 
@@ -65,8 +65,8 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
     {
         "Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Connection", "TE", "Trailer", "Transfer-Encoding", "Upgrade",
         "Content-Length", "Set-Cookie", "Location", "Content-Security-Policy",
-        // Shown in a frame of Matgate's: what forbids that goes. So does what would bind this host name, which
-        // is Matgate's, to what the website says about its own.
+        // Shown in a frame of MatGate's: what forbids that goes. So does what would bind this host name, which
+        // is MatGate's, to what the website says about its own.
         "X-Frame-Options", "Content-Security-Policy-Report-Only", "Strict-Transport-Security", "Public-Key-Pins",
         "Alt-Svc", "Clear-Site-Data",
     };
@@ -84,7 +84,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
             var configured = Environment.GetEnvironmentVariable("MATGATE_WEBSITE_HOST");
             return string.IsNullOrWhiteSpace(configured) || Pattern is not null
                 ? ""
-                : $"MATGATE_WEBSITE_HOST \"{configured}\" is not a host name with one * in its first part (like *.web.example.com or web-*.example.com); websites open under Matgate's own address.";
+                : $"MATGATE_WEBSITE_HOST \"{configured}\" is not a host name with one * in its first part (like *.web.example.com or web-*.example.com); websites open under MatGate's own address.";
         }
     }
 
@@ -105,7 +105,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
         return (text[..star], text[(star + 1)..]);
     }
 
-    // The label in a host name that is a website's; null for every other host (Matgate's own among them).
+    // The label in a host name that is a website's; null for every other host (MatGate's own among them).
     public static string? LabelOf(HostString host)
     {
         if (Pattern is not { } pattern)
@@ -125,7 +125,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
         return label.All(character => character is (>= 'a' and <= 'z') or (>= '2' and <= '7')) ? label : null;
     }
 
-    // The address the browser reaches a website's host under: as it reached Matgate, with the other name.
+    // The address the browser reaches a website's host under: as it reached MatGate, with the other name.
     public static string PublicOrigin(HttpContext context, string label)
     {
         var pattern = Pattern ?? throw new InvalidOperationException("Websites have no host names here.");
@@ -584,7 +584,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
         return request;
     }
 
-    // The browser's cookies for this host, without the one that is Matgate's.
+    // The browser's cookies for this host, without the one that is MatGate's.
     private static string WebsiteCookies(HttpRequest request)
     {
         if (!request.Headers.TryGetValue("Cookie", out var headers))
@@ -704,7 +704,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
         }
     }
 
-    // A page: the one thing that is changed on its way. It gets a small script of Matgate's (so the shell
+    // A page: the one thing that is changed on its way. It gets a small script of MatGate's (so the shell
     // knows where the page is and its buttons work), and addresses that name the website's real host are
     // turned into paths - the browser could not reach that host.
     private async Task WriteDocumentAsync(HttpContext context, Site site, ServerEndpoint server, Uri target, Stream upstream, string nonce, bool hasCredentials)
@@ -860,8 +860,8 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
                 ? "Ihr Zertifikat wird nicht anerkannt. Bei einem selbst ausgestellten Zertifikat (Router, NAS, Proxmox) hilft „Zertifikat ignorieren“ in der Verbindung."
                 : "Its certificate is not trusted. For a self-signed certificate (router, NAS, Proxmox) switch on \"Ignore certificate\" in the connection.")
             : (german
-                ? "Matgate hat keine Antwort bekommen. Läuft das Gerät, und stimmen Adresse und Port in der Verbindung?"
-                : "Matgate got no answer. Is the device running, and are the address and port in the connection right?");
+                ? "MatGate hat keine Antwort bekommen. Läuft das Gerät, und stimmen Adresse und Port in der Verbindung?"
+                : "MatGate got no answer. Is the device running, and are the address and port in the connection right?");
         var again = german ? "Noch einmal versuchen" : "Try again";
         context.Response.StatusCode = StatusCodes.Status502BadGateway;
         context.Response.ContentType = "text/html; charset=utf-8";
@@ -1047,7 +1047,7 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
             wrap('WebSocket', mappedSocket);
             wrap('EventSource', mapped);
 
-            // Another address that Matgate leads to as well: any, in a browser tab; otherwise this website's
+            // Another address that MatGate leads to as well: any, in a browser tab; otherwise this website's
             // own machine under another scheme or port.
             const machine = new URL(target).hostname.toLowerCase();
             function through(absolute) {
@@ -1073,9 +1073,9 @@ public sealed class WebsiteSiteService(ILogger<WebsiteSiteService> logger)
             };
 
             // Links. One that names the website's real host in full stays in this website. One that leads to
-            // another website goes through Matgate in a browser tab, and into a browser tab of its own
-            // otherwise - a frame inside Matgate is no place for a page that is not this connection's. And no
-            // link replaces Matgate itself (target _top), which a frame may do after a click.
+            // another website goes through MatGate in a browser tab, and into a browser tab of its own
+            // otherwise - a frame inside MatGate is no place for a page that is not this connection's. And no
+            // link replaces MatGate itself (target _top), which a frame may do after a click.
             document.addEventListener('click', event => {
                 if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
                 const link = event.target instanceof Element ? event.target.closest('a[href], area[href]') : null;
