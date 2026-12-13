@@ -1102,7 +1102,7 @@ public sealed partial class HtmlViews
                         const valueField = field.querySelector("[data-colour-value]");
                         const toggle = field.querySelector("[data-colour-own]");
                         if (!fromHex(valueField.value)) {
-                            fromHex("#176b5b");
+                            fromHex("#08714f");
                         }
 
                         const legend = field.closest("fieldset") ? field.closest("fieldset").querySelector("legend") : null;
