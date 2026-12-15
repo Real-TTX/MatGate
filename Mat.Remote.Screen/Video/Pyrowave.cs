@@ -19,7 +19,7 @@ namespace Matgate.Display.Video;
 // A picture on the wire ("screen.video" with picture "pyrowave"): the PyroWave packets of one picture, each as a 32-bit
 // little-endian length and its bytes. The decoder takes the packets in any grouping; one picture is complete when all of them
 // arrived, and each carries the picture's sequence number, so an old one cannot overwrite a newer one.
-internal static unsafe class Pyrowave
+public static unsafe class Pyrowave
 {
     // What the environment may name instead of the library next to the program (tests, CI on lavapipe).
     public const string LibraryVariable = "MATGATE_PYROWAVE_LIBRARY";
@@ -182,6 +182,26 @@ internal static unsafe class Pyrowave
             return result == -5 ? "this computer has no Vulkan" : $"no Vulkan device for PyroWave (error {result})";
         }
 
+        // A device is not enough: some (lavapipe, Mesa's Vulkan on the processor; older graphics cards) open one and then cannot run the codec's shaders. One small
+        // encoder and decoder decide.
+        var probe = new EncoderCreateInfo { Device = device, Width = 64, Height = 64, Chroma = ChromaSubsampling420 };
+        nint encoder;
+        result = _encoderCreate(&probe, &encoder);
+        if (result != Success)
+        {
+            return $"the graphics card cannot run PyroWave (error {result})";
+        }
+
+        _encoderDestroy(encoder);
+        var decoderProbe = new DecoderCreateInfo { Device = device, Width = 64, Height = 64, Chroma = ChromaSubsampling420, FragmentPath = 0 };
+        nint decoder;
+        result = _decoderCreate(&decoderProbe, &decoder);
+        if (result != Success)
+        {
+            return $"the graphics card cannot run PyroWave's decoder (error {result})";
+        }
+
+        _decoderDestroy(decoder);
         _device = device;
         LibraryVersion = $"{major}.{minor}.{patch}";
         return null;
@@ -325,7 +345,7 @@ internal static unsafe class Pyrowave
 
 // Pictures into PyroWave for one size; not thread safe (one capture loop uses it). The input is NV12 as the agent's converter
 // makes it; the output is one picture in the wire form described on Pyrowave.
-internal sealed unsafe class PyrowaveEncoder : IDisposable
+public sealed unsafe class PyrowaveEncoder : IDisposable
 {
     private nint _encoder;
     private byte[] _bitstream = [];
@@ -412,7 +432,7 @@ internal sealed unsafe class PyrowaveEncoder : IDisposable
 }
 
 // PyroWave pictures back into BGRX (four bytes a pixel, as I420Convert writes them) for one size; not thread safe.
-internal sealed unsafe class PyrowaveDecoder : IDisposable
+public sealed unsafe class PyrowaveDecoder : IDisposable
 {
     private nint _decoder;
     private readonly byte[] _y;
@@ -437,6 +457,13 @@ internal sealed unsafe class PyrowaveDecoder : IDisposable
     public int Width { get; }
 
     public int Height { get; }
+
+    // The same into a picture as OpenH264Decoder fills it (a viewer keeps one for both codecs).
+    public bool Decode(ReadOnlySpan<byte> picture, BgrxPicture target)
+    {
+        target.Size(Width, Height);
+        return Decode(picture, target.Pixels);
+    }
 
     // One picture in the wire form into target (Width * Height * 4 bytes). False when the packets were damaged or did not
     // make a whole picture; the next picture stands on its own anyway.

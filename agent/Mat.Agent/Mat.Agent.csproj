@@ -69,6 +69,8 @@
     <!-- The types of the Desk-API (the handshake, the picture format "tiles") that Matgate, the viewers and the agent's desk mode share. -->
     <!-- AgentForWindows is passed to Mat.Agent by Matgate.Agent; the contracts do not depend on it, and must be built once however Mat.Agent is reached. -->
     <ProjectReference Include="..\..\Mat.Remote.Contracts\Mat.Remote.Contracts.csproj" GlobalPropertiesToRemove="AgentForWindows" />
+    <!-- Step 15: PyroWave (Mat.Remote.Screen/Video/Pyrowave.cs) and its library for the system built for (native/pyrowave). -->
+    <ProjectReference Include="..\..\Mat.Remote.Screen\Mat.Remote.Screen.csproj" GlobalPropertiesToRemove="AgentForWindows" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(AgentForWindows)' == 'true'">

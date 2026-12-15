@@ -121,6 +121,12 @@ public sealed class DeskHostOptions
     // The person's switch at the start (DeskHost.Policy.Usb).
     public bool AllowUsb { get; init; } = true;
 
+    // Step 15: the direct connection in the local network for the picture PyroWave (DeskLanPlugin). Lan = it is offered at all; LanListen = this program may open a port
+    // (it has a firewall rule - ThixDesk after its setup); QuickDesk leaves it off and only dials the viewer.
+    public bool Lan { get; init; } = true;
+
+    public bool LanListen { get; init; }
+
     // Where the usbip-win2 installer is downloaded to (by default the temp folder).
     public string? UsbDownloadFolder { get; init; }
 }
@@ -202,8 +208,15 @@ public sealed class DeskHost
             PeerCheck = options.UsbPeerCheck ?? LoopbackPeerCheck.ForThisSystem,
         };
         Usb.Changed += () => Changed?.Invoke();
-        _plugin = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
+        var gate = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
+        // Step 15: around the gate, so what arrives on the direct connection passes the gate like everything else.
+        Lan = new DeskLanPlugin(gate, new DeskLanOptions { Enabled = options.Lan, Listen = options.LanListen, IsAnonymous = session => _handshake.IsAnonymous(session) });
+        Lan.Changed += () => Changed?.Invoke();
+        _plugin = Lan;
     }
+
+    // Step 15: the direct connection of a session (DirectSession: the one whose pictures go directly now, for the notice on the PC).
+    public DeskLanPlugin Lan { get; }
 
     // Step 14 B: the USB devices of the viewer at this PC (asked about, being installed, attached) - for the window and the red bar ("USB: <Name> von <Viewer>"). Changed is raised when it changes.
     public DeskUsb Usb { get; }

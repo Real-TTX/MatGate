@@ -16,6 +16,8 @@ public static class ViewOnly
     private static readonly HashSet<string> Allowed =
     [
         "screen.ack", "screen.key", "screen.config", "screen.audio", "screen.windows", "screen.close",
+        // Step 15: the host's own switch of the picture to PyroWave and back (DeskLanOps.Use) - a watching viewer gets the fast picture as well.
+        DeskLanOps.Use,
     ];
 
     public static bool Allows(string op) => Allowed.Contains(op);

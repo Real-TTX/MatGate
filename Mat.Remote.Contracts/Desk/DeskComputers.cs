@@ -58,7 +58,7 @@ public sealed record DeskConnectionSettings
     // "auto" | "high" | "balanced" | "low"
     public string? Quality { get; init; }
 
-    // "h264" | "tiles"
+    // "h264" | "tiles" | "pyrowave" (step 15: H.264 over the server, PyroWave once the direct connection in the local network stands)
     public string? Picture { get; init; }
 
     public bool? Clipboard { get; init; }
@@ -96,7 +96,7 @@ public sealed record DeskConnectionSettings
     // Values a client or the server keeps; anything else is "bad_settings".
     public static readonly IReadOnlyList<string> Modes = [DeskModes.Control, DeskModes.View];
     public static readonly IReadOnlyList<string> Qualities = ["auto", "high", "balanced", "low"];
-    public static readonly IReadOnlyList<string> Pictures = [DeskApi.PictureH264, DeskApi.PictureTiles];
+    public static readonly IReadOnlyList<string> Pictures = [DeskApi.PictureH264, DeskApi.PictureTiles, DeskApi.PicturePyrowave];
 
     public static bool IsResolution(string value) =>
         value is "native" or "auto" ||
