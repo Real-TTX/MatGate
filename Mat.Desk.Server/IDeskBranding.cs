@@ -33,6 +33,18 @@ public interface IDeskBranding
 
     // Whether the organisation behind a waiting queue is blocked by the server's administrator: its invitations are refused like its links (403 organisation_blocked).
     Task<bool> IsQueueBlockedAsync(string queueId, CancellationToken cancellationToken) => Task.FromResult(false);
+
+    // Step 16 E: a permanent link was used - its QuickDesk program handed out (Download, once the file was found) or a host registered with it (Connection). For the counters of a
+    // link (downloads, connections, last used) where the host program keeps them (Matgate); the default counts nothing (MatDesk counts in front of the library). What this throws
+    // never fails the download or the registration (DeskService.LinkUsedAsync swallows it).
+    Task LinkUsedAsync(string code, DeskLinkUse use, CancellationToken cancellationToken) => Task.CompletedTask;
+}
+
+// What a permanent link was used for (IDeskBranding.LinkUsedAsync).
+public enum DeskLinkUse
+{
+    Download,
+    Connection,
 }
 
 // What an invitation carries besides its supporter: the waiting queue and the design (each null for none).

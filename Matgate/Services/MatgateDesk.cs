@@ -33,6 +33,11 @@ public static class MatgateDesk
         services.AddSingleton<IDeskStore>(provider => provider.GetRequiredService<DeskJsonStore>());
         services.AddSingleton<IDeskAudit>(provider => provider.GetRequiredService<DeskJsonStore>());
         services.AddSingleton<IDeskDirectory, MatgateDeskDirectory>();
+        // Step 16 E: the designs of QuickDesk and the permanent links of this server (desk-branding.json, desk-logos/), and its waiting queues (the server, the groups).
+        services.AddSingleton<DeskBrandingStore>();
+        services.AddSingleton<DeskBrandingService>();
+        services.AddSingleton<IDeskBranding>(provider => provider.GetRequiredService<DeskBrandingService>());
+        services.AddSingleton<Web.EndpointMapping.DeskLinkPageLimiter>();
         // Step 13: the key the tickets of anonymous sessions are signed with, kept in the data folder (desk-ticket.key, made the first time it is needed).
         services.AddSingleton(provider => new DeskTickets(
             provider.GetRequiredService<DeskServerOptions>(),
@@ -84,8 +89,9 @@ public static class MatgateDesk
             // Step 14 A: the saved computers may also be read and changed by a page of MatGate with the person's sign-in cookie (the browser viewer's "Für diesen Computer merken").
             options.BrowserPerson = async context =>
                 Guid.TryParse(context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value, out var id)
-                && await context.RequestServices.GetRequiredService<JsonDataStore>().FindUserByIdAsync(id, context.RequestAborted) is { IsEnabled: true } user
-                    ? MatgateDeskDirectory.PersonOf(user)
+                && context.RequestServices.GetRequiredService<JsonDataStore>() is var store
+                && await store.FindUserByIdAsync(id, context.RequestAborted) is { IsEnabled: true } user
+                    ? await MatgateDeskDirectory.PersonAsync(store, user, context.RequestAborted)
                     : null;
         });
     }
@@ -98,8 +104,12 @@ public sealed class MatgateDeskDirectory(JsonDataStore store, AgentClientPool ag
     public static DeskPerson PersonOf(MatgateUser user) =>
         new(user.Id, user.UserName, user.DisplayName ?? "", user.IsEnabled, user.IsAdmin || user.CanSeeAllDesk, user.IsAdmin);
 
+    // Step 16 E: with the waiting queues the person sees (DeskBrandingService.QueuesOf: the server's, their groups').
+    public static async Task<DeskPerson> PersonAsync(JsonDataStore store, MatgateUser user, CancellationToken cancellationToken) =>
+        PersonOf(user) with { Queues = DeskBrandingService.QueuesOf(user, await store.GetGroupsAsync(cancellationToken)) };
+
     public async Task<DeskPerson?> FindPersonAsync(Guid userId, CancellationToken cancellationToken) =>
-        await store.FindUserByIdAsync(userId, cancellationToken) is { } user ? PersonOf(user) : null;
+        await store.FindUserByIdAsync(userId, cancellationToken) is { } user ? await PersonAsync(store, user, cancellationToken) : null;
 
     // The agents that connected themselves (an agent with MatGate's address) and that this user may connect to.
     public async Task<IReadOnlyList<DeskDeviceOffer>> OnlineDevicesAsync(DeskPerson person, CancellationToken cancellationToken)

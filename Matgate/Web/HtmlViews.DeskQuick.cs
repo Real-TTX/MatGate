@@ -16,9 +16,27 @@ public sealed partial class HtmlViews
         _ => de ? "macOS (Intel)" : "macOS (Intel)",
     };
 
-    public string DeskQuickPage(HttpContext context, MatgateUser user, Uri address, IReadOnlyList<DeskInvite> invites, DeskInvite? created, string? error, bool quickAllowed)
+    public string DeskQuickPage(HttpContext context, MatgateUser user, Uri address, IReadOnlyList<DeskInvite> invites, DeskInvite? created, string? error, bool quickAllowed, DeskQuickChoices? choices = null)
     {
         var de = Language(context) == "de";
+        // Step 16 E: the design and the waiting queue of the invitation (only offered where there are designs / queues besides the person's own list).
+        var designChoice = choices is { Designs.Count: > 0 }
+            ? $$"""
+                <label>{{E("Design")}}
+                    <select name="design" data-desk-quick-design>{{string.Join("", choices.Designs.Select(design => $"""<option value="{A(design.Id)}"{Selected(design.IsDefault)}>{E(design.InternalName)}</option>"""))}}</select>
+                </label>
+                """
+            : "";
+        var queueChoice = choices is { Queues.Count: > 0 }
+            ? $$"""
+                <label>{{E(de ? "Wer sieht den Rechner?" : "Who sees the machine?")}}
+                    <select name="queue" data-desk-quick-queue>
+                        <option value="">{{E(de ? "Nur ich" : "Only me")}}</option>
+                        {{string.Join("", choices.Queues.Select(queue => $"""<option value="{A(queue.Queue)}">{E(queue.Queue == Models.DeskQueues.Server ? (de ? $"Alle mit „alle Sitzungen sehen“ ({queue.Name})" : $"Everybody who sees all sessions ({queue.Name})") : (de ? "Gruppe " : "Group ") + queue.Name)}</option>"""))}}
+                    </select>
+                </label>
+                """
+            : "";
         string When(DateTimeOffset at) => at.ToLocalTime().ToString(de ? "dd.MM.yyyy HH:mm" : "yyyy-MM-dd HH:mm");
         var baseAddress = address.GetLeftPart(UriPartial.Path).TrimEnd('/');
 
@@ -112,6 +130,8 @@ public sealed partial class HtmlViews
                     <label>{{E(de ? "Für wen? (Notiz, nur für dich)" : "For whom? (a note, only for you)")}}
                         <input name="note" maxlength="80" autocomplete="off" placeholder="{{A(de ? "Frau Müller" : "Mrs Miller")}}">
                     </label>
+                    {{designChoice}}
+                    {{queueChoice}}
                     {{FormActions($"""<button type="submit" class="button primary">{Icon("plus")}<span>{E(de ? "Einladung erstellen" : "Create invitation")}</span></button>""")}}
                 </form>
             </section>

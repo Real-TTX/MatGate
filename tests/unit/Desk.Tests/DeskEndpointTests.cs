@@ -46,6 +46,8 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         builder.Services.AddSingleton<JsonDataStore>();
         builder.Services.AddSingleton<AgentClientPool>();
         builder.Services.AddMatgateDesk();
+        // Step 16 E: the public page of a permanent link (/q/<code>) is a page of Matgate.
+        builder.Services.AddSingleton<HtmlViews>();
         _app = builder.Build();
         _app.UseWebSockets();
         _app.MapDeskEndpoints();
@@ -152,8 +154,9 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         var info = await _http.GetFromJsonAsync<DeskInfo>(DeskApi.InfoPath, DeskApi.Json);
 
         Assert.NotNull(info);
+        // Step 16 E: Matgate keeps designs and permanent links ("brand").
         Assert.Equal((1, "matgate", "MatGate", true, DeskApi.QuickOn), (info.Api, info.Kind, info.Name, info.QuickDesk, info.QuickDeskMode));
-        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "unattended", "quickdesk-unattended", "usb", "computers"], info.Features);
+        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "unattended", "quickdesk-unattended", "usb", "computers", "brand"], info.Features);
         Assert.False(string.IsNullOrEmpty(info.Version));
 
         _settings.Save(DeskApi.QuickOff, "Support Schmoldt IT");
