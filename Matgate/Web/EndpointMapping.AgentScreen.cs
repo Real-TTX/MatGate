@@ -16,7 +16,8 @@ public static partial class EndpointMapping
 {
     // Which events of the viewer pass on to the machine: ScreenOps, shared with the desk screen. Not the USB devices of step 14 B: they belong to a desk session
     // (DeskRelay, with its setting and its journal), and a browser has no device to give.
-    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly) && !DeskUsbOps.IsUsb(op);
+    // Nor the direct connection of step 15 (DeskLanOps): a browser cannot listen or dial, and decodes no PyroWave.
+    private static bool ScreenOpAllowed(string op, bool watchOnly) => ScreenOps.Allowed(op, watchOnly) && !DeskUsbOps.IsUsb(op) && !DeskLanOps.IsLan(op);
 
     private static void MapAgentScreenEndpoints(WebApplication app)
     {
@@ -516,6 +517,12 @@ public static partial class EndpointMapping
 
         public Task OnFrameAsync(AgentFrame frame)
         {
+            // Step 15: a picture of the direct connection never reaches a browser (it could not decode it, and it must not cross a server).
+            if (ScreenOps.DirectOnly(frame))
+            {
+                return Task.CompletedTask;
+            }
+
             Post(frame);
             return Task.CompletedTask;
         }

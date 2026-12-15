@@ -24,6 +24,7 @@ public static class Installer
     // until then start, stop and restart find it under this name.
     private const string LegacyServiceName = "MatgateAgent";
     private const string FirewallRule = "Matgate Agent";
+    private const string LanFirewallRule = "Matgate Agent (LAN)";
     private const string TrayRunValue = "Matgate Agent Tray";
     private const string RunKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
     private const string UninstallKey = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\MatgateAgent";
@@ -240,6 +241,31 @@ public static class Installer
                 "localport=" + options.Port, "program=" + InstalledExe], log);
         }
 
+        // Step 15: the direct connection in the local network (PyroWave) listens on a port of its own per session, only in private and domain networks. Only for an agent
+        // that may be reached at all (not a desk device: it dials the viewer).
+        Run("netsh", ["advfirewall", "firewall", "delete", "rule", "name=" + LanFirewallRule], log, ignoreFailure: true);
+        var lanRule = options.OpenFirewall && !options.Desk;
+        if (lanRule)
+        {
+            try
+            {
+                Run("netsh", ["advfirewall", "firewall", "add", "rule", "name=" + LanFirewallRule, "dir=in", "action=allow", "protocol=TCP",
+                    "profile=private,domain", "program=" + InstalledExe], log);
+            }
+            catch (InvalidOperationException exception)
+            {
+                // Without the rule the agent only dials (the viewer listens); nothing else depends on it.
+                log("  " + exception.Message);
+                lanRule = false;
+            }
+        }
+
+        if (config.LanListen != lanRule)
+        {
+            config.LanListen = lanRule;
+            config.Save(ConfigPath);
+        }
+
         var commandLine = $"\"{InstalledExe}\" run";
         if (service)
         {
@@ -373,6 +399,7 @@ public static class Installer
         StopRunning(log);
         RemoveService(log);
         RemoveLogonTask(log);
+        Run("netsh", ["advfirewall", "firewall", "delete", "rule", "name=" + LanFirewallRule], log, ignoreFailure: true);
         Run("netsh", ["advfirewall", "firewall", "delete", "rule", "name=" + FirewallRule], log, ignoreFailure: true);
         SetTray(false, log);
         RestoreSecureAttention(log);

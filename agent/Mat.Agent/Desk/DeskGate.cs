@@ -164,6 +164,12 @@ public sealed class DeskGate : IAgentPlugin
             features.Add(DeskApi.HostFeatureUsb);
         }
 
+        if (_screen is DeskLanPlugin { Enabled: true })
+        {
+            // Step 15: the direct connection in the local network (PyroWave).
+            features.Add(DeskApi.HostFeatureLan);
+        }
+
         hello["deskFeatures"] = features;
     }
 
@@ -196,6 +202,17 @@ public sealed class DeskGate : IAgentPlugin
 
         return answer;
     }
+
+    // Step 15: an event of a session that came on its direct connection in the local network (DeskLanPlugin) - handled as if it had come on the connection the session
+    // belongs to, so it passes the same checks (accepted, the mode, a question that holds the input). Nothing when the session is not that connection's any more.
+    public Task DirectEventAsync(AgentFrame frame)
+    {
+        var send = _handshake.SenderOf(frame.Text("session"));
+        return send is null ? Task.CompletedTask : EventAsync(frame, send);
+    }
+
+    // Whether a session's viewer has no account (step 13).
+    public bool IsAnonymous(string? session) => _handshake.IsAnonymous(session);
 
     public bool TakesEvent(string op) => DeskHandshake.TakesEvent(op) || DeskUsbOps.IsUsb(op) || _screen.TakesEvent(op);
 

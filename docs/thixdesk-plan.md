@@ -94,6 +94,7 @@ Jede Sitzung wird protokolliert (wer, welcher Host, von wann bis wann, Ergebnis 
   um den Decoder `WelsCreateDecoder` erweitern).
 - `tiles` (wie ThixGates „Sitzung auf Matgate“): geänderte Rechtecke als BGRX in zlib, verlustfrei, ohne Decoder.
   **v1 nimmt `tiles`**, weil ThixGates Zeichen-Code dafür fertig ist; `h264` folgt in Schritt 9 für langsame Leitungen.
+- `pyrowave` (Schritt 15): PyroWave, der LAN-Codec aus Steam Remote Play, **nur auf der Direktverbindung im lokalen Netz**, nie über einen Server – siehe Schritt 15.
 
 ### Bildschirm: Selbstansicht, Auflösung, Monitore (Schritt 12)
 
@@ -1260,6 +1261,40 @@ Wirkung: `monitor` und `resolution` gelten als **Wahl des Menschen** (wie eine g
 **Test:** `tests/desk-settings-usb.js` (ohne Matgate/Agent, Socket gespielt; auch `node --check` des Seitenskripts); `tests/desk-selfview.js` läuft unverändert; `tests/desk-input-paused.js` prüft auch die Pause während einer USB-Frage. Texte `usbBlockedLimit` („… vier angeschlossen oder zweimal abgelehnt“) und `usbBlockedBusy` („Am PC ist schon eine Frage zu einem USB-Gerät offen.“) passen zu den neuen Regeln.
 
 
+### Schritt 15 – PyroWave im lokalen Netz über eine Direktverbindung – **Kern umgesetzt (PR), nicht live (15.12.2026): Matgate 0.82.0, Mat.Desk.Server 0.7.0, Mat.Agent 0.11.0, Agent 0.26.0; ThixDesk 0.7, MatDesk (Texte, Submodul)**
+
+Auftrag des Besitzers (wörtlich): „es gibt doch von steam diesen neuen low latency codec für lokal. kann man das in den Matgate Agent und MatDesk einbauen als option ?“ – und: „das ist aber wieder teil von Matgate Core und wird in Desk verwendet. denk dran die beiden Produkte sind grundsätzlich kompatibel!“
+
+**PyroWave** (Hans-Kristian Arntzen, MIT, <https://github.com/Themaister/pyrowave>; seit 21.09.2026 im Steam-Client-Beta für Remote Play): jedes Bild steht für sich (Wavelet wie JPEG 2000, 64×64-Blöcke), Kodieren und Dekodieren unter 0,1 ms bei 1080p auf der Grafikkarte (Vulkan-Compute), dafür 100–500 Mbit/s. Darum **nie über einen Server**: nur auf einer Direktverbindung zwischen Betrachter und Host im selben lokalen Netz. Alles gehört zum Kern – Matgate und MatDesk verhalten sich gleich (dieselbe `Mat.Desk.Server`-Logik, dasselbe Feature `lan`).
+
+#### Ablauf
+
+1. Der Betrachter (ThixDesk) öffnet die Sitzung wie immer (`picture=h264` oder `tiles` über den Server). Will er PyroWave (Bildformat `pyrowave` in den Einstellungen des Computers/Profils oder der App-Schalter „PyroWave im lokalen Netz“), nennt der Server `lan` und die Sitzung ist nicht anonym, schickt er nach `screen.ready` **`screen.lan.request`** `{ session, listen?, quality }` – `listen` = wo er selbst lauscht (`DeskLanEndpoint`: private IPv4-Adressen, Port, Einmal-Token, SHA-256 des eigens erzeugten Zertifikats).
+2. Der Host (`DeskLanPlugin`) prüft: eingeschaltet, nicht anonym, Windows/Linux, PyroWave läuft hier (im selben Prozess; ein Dienst mit Hilfsprozess überlässt das dem Hilfsprozess), keine andere Sitzung schon direkt. Dann **`screen.lan.offer`** `{ session, listen? }` (null, wenn er nicht lauscht – QuickDesk, Desk-Geräte) und `screen.lan.state connecting`. Sonst `screen.lan.state unavailable` mit Grund (`DeskLanReasons`: `codec`, `platform`, `no_address`, `unreachable`, `anonymous`, `off`, `busy`, `bad_request`).
+3. Beide Seiten lauschen (falls sie dürfen) und wählen gleichzeitig (`DeskLan.ConnectAsync`, je Adresse 2 s, insgesamt 6 s): **TCP → TLS 1.2/1.3** mit dem Zertifikat des Lauschenden, beim Wählenden per SHA-256 festgepinnt; der Wählende schickt `lan.hello { session, token }`, der Lauschende vergleicht in konstanter Zeit und antwortet `lan.welcome`. Die erste stehende Verbindung gewinnt. Rahmen: 4 Byte Länge (big-endian) + AgentWire-Nachricht, höchstens 16 MB.
+4. Steht sie: Host schickt `screen.lan.state direct`, schaltet die Bildschirm-Sitzung um (`screen.lan.use` – **nur intern**, von außen verworfen), `screen.monitor` meldet `picture: "pyrowave"`. Auf der Direktverbindung gehen **nur** Host → Betrachter: `screen.video` mit `picture: "pyrowave"`; Betrachter → Host: `screen.ack`, `screen.key`, `screen.input`. Alles andere (Handshake, Modus, Zwischenablage, Dateien, Ton, USB, Ende) bleibt auf dem Server – der Server behält sein Wort und sein Protokoll.
+5. Endet sie (abgerissen → `lost`, Betrachter `screen.lan.stop` → `viewer`, Codec läuft doch nicht → `codec`), schaltet der Host zurück auf das Bild der Sitzung (H.264/Kacheln über den Server) und meldet `screen.lan.state ended` + `screen.monitor`.
+
+#### Kern – so umgesetzt (15.12.2026, Branch `feature/pyrowave`)
+
+- **Verträge** (`Mat.Remote.Contracts/Desk/DeskLan.cs`, `DeskApi`): `PicturePyrowave`, `FeatureLan` (in `DeskApi.Features`, also bei Matgate **und** MatDesk), `HostFeatureLan`; `DeskLanOps` (`Request`, `Offer`, `State`, `Stop`, intern `Use`, `Hello`/`Welcome`, `DirectFromHost`/`DirectFromViewer`), `DeskLanEndpoint` (+ `Problem()`), `DeskLanRequest`/`Offer`/`State`, `DeskLanStates`, `DeskLanReasons`, `DeskLanLimits` (Bitrate je Qualität: `auto`/`high` 400, `balanced`/`medium` 200, `low` 100 Mbit/s; Bild höchstens 8 MB), `DeskLanAddresses` (nur 10/8, 172.16/12, 192.168/16 – kein Loopback, kein Link-Local, nicht 100.64/10 (Tailscale & Co. können übers Internet laufen), kein IPv6; `AllowLoopback` nur für Tests). `DeskSessionFeatures.Lan/LanReason`; `DeskConnectionSettings.Pictures` + `pyrowave`; `ViewOnly` lässt `screen.lan.use/request/stop` auch beim Zuschauen durch.
+- **Server** (`Mat.Desk.Server`): `ScreenOps` nimmt `screen.lan.request/stop` vom Betrachter an (auch beim Zuschauen), `ScreenOps.LanAllowed` – nie für anonyme Betrachter, beide Richtungen; **`ScreenOps.DirectOnly`**: ein `screen.video` mit `picture: "pyrowave"` wird vom Relay (also auch auf jedem Knoten) und von Matgates Browser-Pfad verworfen, egal wer es schickt. `ScreenRequest` macht aus einer Anfrage `picture=pyrowave` H.264. Matgates Agent-Bildschirm im Browser lässt `screen.lan.*` gar nicht durch.
+- **Host** (`agent/Mat.Agent`): `Desk/DeskLan.cs` (`DeskLan.LocalAddresses/ConnectAsync/DialAsync/Fingerprint`, `DeskLanListener` mit ECDSA-P-256-Zertifikat für einen Tag, nie gespeichert, `DeskLanConnection`) – dieselben Klassen nutzt ThixDesk als Betrachter. `Desk/DeskLanPlugin.cs` sitzt **direkt um den Bildschirm, innerhalb des Desk-Gates** (der Gate führt Buch, welche Sitzung zu welcher Verbindung gehört): was auf der Direktverbindung ankommt, geht über `DeskGate.DirectEventAsync` wieder vorne in den Gate – dieselben Prüfungen wie über den Server (angenommen, Modus, Eingabe-Pause bei offenen Fragen); am Desk-Gerät ohne Gate in den Bildschirm, der „Nur ansehen“ selbst hält. Der Gate nennt `lan` im Hello. `Screen/PyrowaveVideoEncoder.cs` + `ScreenSession.UseLan` (NV12 aus dem vorhandenen Wandler, jedes Bild ein Schlüsselbild, kein Nachschärfen, Budget aus Bitrate/Bildrate). `DeskHostOptions.Lan` (Standard an) / `LanListen` (Standard aus: QuickDesk und „Diesen PC freigeben“ wählen nur). Matgate-Agent: `AgentConfig.Lan` (an) / `LanListen` (null = Linux ja, Windows erst mit Firewall-Regel); die Einrichtung (`setup`) legt für ein erreichbares Agent die Regel **„Matgate Agent (LAN)“** an (TCP, nur private/Domänen-Profile, nur das Programm) – **Desk-Geräte lauschen nie** („nichts lauscht dort für andere als diesen PC“), sie wählen den Betrachter.
+- **PyroWave** (`Mat.Remote.Screen/Video/Pyrowave.cs`): C-API 1.x von Hand gebunden, CPU-Pfad (NV12 rein, YUV 4:2:0 raus, BGRX über `I420Convert`, BT.709 limited wie H.264); `Pyrowave.Available` öffnet Vulkan und legt **probeweise** Encoder und Decoder an (lavapipe und alte Grafik öffnen ein Gerät, können aber die Shader nicht). Bibliothek aus `native/pyrowave/<rid>/` (win-x64, linux-x64, linux-arm64; gebaut von `.github/workflows/pyrowave-native.yml` aus einem festen Upstream-Commit, statische Laufzeit), `Mat.Remote.Screen.csproj` kopiert sie neben jedes Programm. **macOS:** noch kein Build (der Metal-Port hat eine andere Dekodier-API) – dort bleibt es bei H.264.
+- **Tests:** `Video.Tests/PyrowaveTests` (Rundreise, viele Bilder, kaputte Bilder; auf einer Radeon 610M 1280×720 in 421 KB mit 54 dB PSNR; in der CI auf lavapipe übersprungen), `DeskHost.Tests/DeskLanTests` (Betrachter wählt Host, Host wählt Betrachter, falsches Token/Zertifikat/Sitzung, Wörter von außen schalten nichts, anonym/aus, private Adressen), `DeskHostEndToEndTests.Lan` (echter Desk-Host im Testmodus gegen Matgates echten Relay: H.264 → Direktverbindung → PyroWave dekodiert → Abbruch → H.264), `Desk.Tests` (Feature-Liste).
+
+#### Was die Clients tun
+
+- **ThixDesk** (Betrachter, `DeskScreen.Lan.cs`): siehe oben; lauscht selbst (Windows fragt beim ersten Mal nach der Firewall – ThixDesk installiert ohne Adminrechte und legt keine Regel an), Bestätigungen/Eingaben über die Direktverbindung, Statuszeile „PyroWave …, direkt im LAN mit <Adresse>“ bzw. „H.264 … – PyroWave: <Grund>“. Einstellung: Einstellungen › Sitzungen „PyroWave im lokalen Netz“ (Standard aus) und Bildformat „PyroWave im LAN (sonst H.264)“ je Computer/Profil.
+- **MatDesk / Matgate im Browser:** kein PyroWave (kein Vulkan im Browser); ein gespeichertes `pyrowave` wird dort H.264. MatDesk braucht nur das Submodul und den Text `Computers.Picture.pyrowave`.
+- **QuickDesk / „Diesen PC freigeben“:** nichts zu tun – der Host (Mat.Agent) bringt es mit und wählt den lauschenden Betrachter.
+
+#### Nicht in diesem Schritt / offen
+
+- UDP statt TCP (PyroWave verträgt Paketverlust; über TCP nutzt das nichts) und der GPU-Pfad ohne CPU-Kopie (Desktop-Duplikation direkt in Vulkan, `encode_desktop.cpp` von Upstream zeigt ihn).
+- macOS (Metal-Port anbinden), WebGPU im Browser.
+- Nicht auf echter Hardware zwischen zwei PCs geprüft: Firewall-Rückfrage, Durchsatz im Gigabit-Netz, der Agent als Dienst mit Hilfsprozess (Vulkan in der Benutzersitzung).
+
 ## Entscheidungen (festgelegt am 7.12.2026)
 
 | Frage | Entscheidung |
@@ -1267,6 +1302,7 @@ Wirkung: `monitor` und `resolution` gelten als **Wahl des Menschen** (wie eine g
 | Wer prüft das Kennwort? | Der Host (der Server kennt es nie). Bei einer Einladung des eigenen Supporters kein Kennwort, die Nachfrage am PC bleibt immer. |
 | QuickDesk ohne Einladung erlauben? | Ja, pro Server abschaltbar; MatDesk-Standard „nur mit Einladung“. |
 | Bildformat v1 | `tiles` (fertiger Code aus ThixGate), `h264` in Schritt 9. |
+| PyroWave (Schritt 15, 15.12.2026) | Nur auf einer Direktverbindung im lokalen Netz (TCP + TLS, Zertifikat gepinnt, Einmal-Token, nur private IPv4-Adressen), nie über einen Server; die Sitzung beginnt mit H.264 und fällt dorthin zurück. Nie anonym. Desk-Geräte und QuickDesk lauschen nicht. Standard aus. |
 | QuickDesk mit Admin-Rechten? | Nein in v1. Für UAC/Sperrbildschirm: „Unbeaufsichtigter Zugriff“ (Dienst). |
 | Akzentfarbe ThixDesk | **`#9333EA` Lila** – der Vorschlag `#0E7C86` lag zu nah an ThixDock, ThixInstall und ThixSpace (alle Petrol). Kleinster OKLab-Abstand×10 zu allen Thix-/Mat-Akzenten 1,05, Kontrast zu Weiß 5,4:1. |
 | MatDesk-Port | **7093** – nächster nach den letzten Projekten (MatRoom 7081/7082/7092, MatVote 7083/7090/7091, MatGit/MatContactHub 7084–7089); 7093 ist in keinem Projekt belegt. Braucht MatDesk später eine Datenbank, nimmt sie die nächsten freien Ports. |

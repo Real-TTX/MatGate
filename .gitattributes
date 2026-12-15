@@ -2,3 +2,6 @@
 # (a shell script with CRLF does not survive there).
 tests/desktop/** text eol=lf
 *.bz2 binary
+
+# Step 15: built libraries of PyroWave (native/pyrowave/README.md)
+native/** binary
