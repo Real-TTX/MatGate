@@ -124,6 +124,40 @@ public static class DeskApi
     // The host's side: it knows the direct connection (it may still answer "unavailable" for one session: no Vulkan, no address in a private network ...).
     public const string HostFeatureLan = "lan";
 
+    // ---- step 16 (docs/thixdesk-plan.md): organisations, own waiting queues, QuickDesk in an own design ----
+
+    // "brand": the server keeps designs and permanent links (DeskBrand, DeskQuickLink) and answers BrandPath. Listed only by a server whose host program has them
+    // (IDeskBranding; Matgate until step 16 E has none). QuickDesk asks for its design only where this is listed.
+    public const string FeatureBrand = "brand";
+
+    // GET ?code=<invitation or permanent link> (anonymous, ten a minute for an address): the DeskBrand of the code; 404 for an unknown or blocked code or one without a design
+    // (QuickDesk then looks as it always does).
+    public const string BrandPath = "/app/api/desk/quick/brand";
+
+    // Step 16: the designs the signed-in person may give an invitation (DeskDesignChoice[]; empty on a server without designs).
+    public const string DesignsPath = "/app/api/desk/designs";
+    public const int MaxDesignChoices = 50;
+
+    // The logo of a design in one version (anonymous, image/png, 256x256, cached for good - a new logo is a new version): "/desk/quick/brand/{designId}/{version}.png".
+    public static string BrandLogoPath(string designId, int version) => $"/desk/quick/brand/{designId}/{version}.png";
+
+    // A permanent link's code: ten characters of the invitations' alphabet (an invitation has four, so the two are told apart by their length). A download address
+    // /desk/quick/{code}/{system} and QuickRequest.Link take it; QuickDesk carries it in the field "l" of its file name.
+    public const string QuickLinkAlphabet = InviteAlphabet;
+    public const int QuickLinkLength = 10;
+
+    // How many hosts of one permanent link may wait or run at once, when the server sets nothing else (DeskQuickLink.MaxHosts).
+    public const int QuickLinkMaxHosts = 20;
+
+    // Whether a code (as stored: upper case, no blanks) is one of a permanent link.
+    public static bool IsQuickLinkCode(string? code) => code is { Length: QuickLinkLength } && code.All(character => QuickLinkAlphabet.Contains(character));
+
+    // A design's id: 1 to 64 ASCII letters, digits, "-" and "_" (it goes into an address).
+    public const int DesignIdMaxLength = 64;
+
+    public static bool IsDesignId(string? id) =>
+        id is { Length: > 0 and <= DesignIdMaxLength } && id.All(character => char.IsAsciiLetterOrDigit(character) || character is '-' or '_');
+
     // POST: an anonymous viewer asks for a session with a host (AnonymousRequest -> AnonymousResponse; AnonymousErrors). Rate-limited, no token.
     public const string AnonymousPath = "/api/desk/anonymous";
 

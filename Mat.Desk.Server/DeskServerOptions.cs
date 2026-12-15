@@ -33,6 +33,10 @@ public sealed class DeskServerOptions
     // How long the manifest of the release counts before it is read again.
     public int QuickDeskCacheSeconds { get; set; } = 1800;
 
+    // Step 16: the first QuickDesk version (quickdesk.json "version") that reads the permanent link ("l") in its file name. A download of a permanent link is refused (503) while the
+    // release is older - an older QuickDesk would connect without it and be refused in mode "invite". Null: not checked (the host program knows its release reads it).
+    public string? QuickLinkMinVersion { get; set; }
+
     // What a person gets to read when the server's address cannot go into the name of a QuickDesk file because it is not an https address (400). A host program says where
     // that address is set (Matgate: MAT_PUBLIC_URL).
     public string QuickDeskNeedsHttpsMessage { get; set; } = "QuickDesk needs the https address of this server.";

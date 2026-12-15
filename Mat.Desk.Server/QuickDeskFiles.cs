@@ -70,6 +70,26 @@ public sealed class QuickDeskFiles(IHttpClientFactory http, ILogger<QuickDeskFil
         NameTooLong,
         NotHttps,
         NotAvailable,
+
+        // Step 16: the release is older than the QuickDesk that reads permanent links (DeskServerOptions.QuickLinkMinVersion).
+        TooOldForLinks,
+    }
+
+    // Whether a release of this version reads the field "l" (minimum: DeskServerOptions.QuickLinkMinVersion; null: not checked). The numbers before any "-" or "+" count.
+    internal static bool ReadsLinks(string version, string? minimum)
+    {
+        if (string.IsNullOrWhiteSpace(minimum))
+        {
+            return true;
+        }
+
+        static Version? Parse(string text)
+        {
+            var numbers = text.Trim().TrimStart('v', 'V').Split('-', '+')[0];
+            return System.Version.TryParse(numbers.Contains('.') ? numbers : numbers + ".0", out var parsed) ? parsed : null;
+        }
+
+        return Parse(version) is { } have && Parse(minimum) is { } need && have >= need;
     }
 
     public sealed record Result(Download? Download, Problem Problem);
@@ -79,8 +99,14 @@ public sealed class QuickDeskFiles(IHttpClientFactory http, ILogger<QuickDeskFil
         && (server.Scheme == Uri.UriSchemeHttps
             || (server.Scheme == Uri.UriSchemeHttp && (server.IsLoopback || server.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))));
 
-    // The code in the name of the file: base64url of {"v":1,"u":"<address>","i":"<invitation>"} - the same as ThixDesk.Core's QuickDeskName reads.
-    public static string Code(Uri server, string invite)
+    // The fields of the code: its version, the server's address, the invitation - or (step 16) the permanent link's code instead of the invitation. "v" stays 1: an older
+    // QuickDesk does not read "l" and connects without an invitation (refused by a server in mode "invite"; see DeskServerOptions.QuickLinkMinVersion).
+    public const string InviteField = "i";
+    public const string LinkField = "l";
+
+    // The code in the name of the file: base64url of {"v":1,"u":"<address>","i":"<invitation>"} - the same as ThixDesk.Core's QuickDeskName reads. link: the code is a permanent
+    // link's and goes into "l" ({"v":1,"u":"<address>","l":"<link>"}).
+    public static string Code(Uri server, string invite, bool link = false)
     {
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = Compact.Encoder }))
@@ -88,7 +114,7 @@ public sealed class QuickDeskFiles(IHttpClientFactory http, ILogger<QuickDeskFil
             writer.WriteStartObject();
             writer.WriteNumber("v", 1);
             writer.WriteString("u", server.GetLeftPart(UriPartial.Path).TrimEnd('/'));
-            writer.WriteString("i", invite);
+            writer.WriteString(link ? LinkField : InviteField, invite);
             writer.WriteEndObject();
         }
 
@@ -96,37 +122,44 @@ public sealed class QuickDeskFiles(IHttpClientFactory http, ILogger<QuickDeskFil
     }
 
     // The name of the file for a system: QuickDesk_<code>.exe (Windows) or QuickDesk_<code>.zip (macOS); null when it would be too long.
-    public static string? FileName(Uri server, string invite, string system)
+    public static string? FileName(Uri server, string invite, string system, bool link = false)
     {
-        var name = Prefix + Code(server, invite) + (system == Windows ? ".exe" : ".zip");
+        var name = Prefix + Code(server, invite, link) + (system == Windows ? ".exe" : ".zip");
         return name.Length < MaxNameLength ? name : null;
     }
 
-    // Whether an invitation for this server could be given a file name at all (a long address is refused when the invitation is made, not when it is loaded).
-    public static bool CanName(Uri server, string invite) => FileName(server, invite, Windows) is not null;
+    // Whether an invitation (link: a permanent link) for this server could be given a file name at all (a long address is refused when the invitation is made, not when it is loaded).
+    public static bool CanName(Uri server, string invite, bool link = false) => FileName(server, invite, Windows, link) is not null;
 
-    // Why a server's address cannot go into a QuickDesk file (None: it can): not https (and not this machine), or too long for a file name.
-    public static Problem AddressProblem(Uri server, string invite) =>
-        !IsAddressOk(server) ? Problem.NotHttps : CanName(server, invite) ? Problem.None : Problem.NameTooLong;
+    // Why a server's address cannot go into a QuickDesk file (None: it can): not https (and not this machine), or too long for a file name. A permanent link's code is longer
+    // than an invitation's: a host program checks with new string('A', DeskApi.QuickLinkLength) and link: true before it makes one.
+    public static Problem AddressProblem(Uri server, string invite, bool link = false) =>
+        !IsAddressOk(server) ? Problem.NotHttps : CanName(server, invite, link) ? Problem.None : Problem.NameTooLong;
 
-    // The program for a system, renamed for this server and invitation.
-    public async Task<Result> GetAsync(string system, Uri server, string invite, CancellationToken cancellationToken)
+    // The program for a system, renamed for this server and invitation (link: permanent link - only from the version of QuickDesk on that reads it, when the host program names one).
+    public async Task<Result> GetAsync(string system, Uri server, string invite, CancellationToken cancellationToken, bool link = false)
     {
         if (!Systems.Contains(system))
         {
             return new Result(null, Problem.UnknownSystem);
         }
 
-        if (AddressProblem(server, invite) is var problem and not Problem.None)
+        if (AddressProblem(server, invite, link) is var problem and not Problem.None)
         {
             return new Result(null, problem);
         }
 
-        var fileName = FileName(server, invite, system)!;
+        var fileName = FileName(server, invite, system, link)!;
         var package = await PackageAsync(system, cancellationToken);
         if (package is null)
         {
             return new Result(null, Problem.NotAvailable);
+        }
+
+        if (link && !ReadsLinks(package.Value.Version, options.QuickLinkMinVersion))
+        {
+            logger.LogWarning("QuickDesk {Version} does not read permanent links (needs {Minimum}): not handed out for a link.", package.Value.Version, options.QuickLinkMinVersion);
+            return new Result(null, Problem.TooOldForLinks);
         }
 
         if (system == Windows)

@@ -16,6 +16,14 @@ public sealed class DeskInvite
     public DateTimeOffset Created { get; set; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset Expires { get; set; }
+
+    // Step 16: the waiting queue its host lands in (besides the supporter's own list) and the design QuickDesk shows (IDeskBranding.InviteBrandingAsync); null for none.
+    // Not written when null, so an invitation file of a server without queues looks as it did.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? QueueId { get; set; }
+
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? DesignId { get; set; }
 }
 
 // How the server treats QuickDesk and what it calls itself (Matgate: desk-settings.json): Administration -> Remote maintenance.

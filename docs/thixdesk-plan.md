@@ -1295,6 +1295,105 @@ Auftrag des Besitzers (wörtlich): „es gibt doch von steam diesen neuen low la
 - Intel-Macs (der Metal-Port braucht Apple7; der Vulkan-Weg über MoltenVK wäre möglich, lohnt kaum), WebGPU im Browser.
 - Nicht auf echter Hardware zwischen zwei PCs geprüft: Firewall-Rückfrage, Durchsatz im Gigabit-Netz, der Agent als Dienst mit Hilfsprozess (Vulkan in der Benutzersitzung).
 
+### Schritt 16 – Firmen, eigene Warteschlangen und QuickDesk im eigenen Design (White Labeling) – **Konzept freigegeben (15.12.2026); 16 A (Kern + Verträge) umgesetzt (PR), nicht live: Matgate 0.83.0, Mat.Desk.Server 0.8.0**
+
+Auftrag des Besitzers (wörtlich): „Ich möchte dass man den QuickDesk designen kann (White Labeling etc)“ – „Man kann mehrere Designs pro Server hinterlegen. MatDesk ist ja nicht nur der Server für eine Firma sondern kann mehrere Nutzen. Daher sollte man auch die QUEUE anpassen können. Ich möchte, dass andere auch den Offiziellen Server nutzen können mit ihrer eigenen QUEUE (Wer Wartet) usw. Quasi wie bei TeamViewer.“
+
+Entschieden am 15.12.2026 (Rückfrage): **jeder legt seine Firma selbst an** (wie TeamViewer; Grenzen setzt der Server-Admin) · **eine gemeinsame Warteschlange je Firma**, alle Supporter der Firma sehen alle Wartenden · ein Design umfasst **Name und Logo, Farben, Texte** und einen **eigenen Dauer-Link**.
+
+#### Heute (Ausgangslage)
+
+- MatDesk kennt nur Konten mit den Rollen Admin/Supporter (`UserRole`), alle Einstellungen gibt es einmal je Server (`SystemSetting`). Keine Firmen, keine Gruppen.
+- Ein wartender QuickDesk hängt an genau einer Einladung und damit an einem Supporter (`QuickHost.InviteOwnerId`); sichtbar ist er nur diesem und jedem mit `SeesAllSessions` – in MatDesk jedem Admin, also auf dem offiziellen Server allen Wartenden aller Kunden (`DeskRegistry.SessionsFor`).
+- QuickDesk zeigt vom Server nur die Adresse und den Namen (`DeskInfo.Name`); Logo, Farbe `#9333EA`, „QuickDesk“ und alle Texte sind in der Datei. Die Datei ist **eine** (später signierte) Datei je System, die der Server nur **umbenennt** – sie darf nie neu gebaut oder verändert werden.
+
+#### Begriffe
+
+- **Firma** (`DeskOrganisation`, im UI „Firma“): eigener Name, eigene Supporter, eigene Warteschlange, eigene Designs und Dauer-Links. Jedes Konto gehört zu genau einer Firma (Rolle dort: **Inhaber**, **Admin** oder **Supporter**). Der **Server-Admin** (heute `UserRole.Admin`) verwaltet den Server, nicht die Firmen.
+- **Warteschlange** (`queue`): die wartenden QuickDesks einer Firma. Im Kern allgemein eine Kennung (`QueueId`) – MatDesk nimmt die Firma, Matgate später seine Gruppen.
+- **Design** (`DeskDesign`): wie QuickDesk für die Kunden einer Firma aussieht. Eine Firma hat mehrere (z. B. „Hauptmarke“, „Tochterfirma“, „Schule“), eines ist ihr Standard.
+- **Dauer-Link** (`DeskQuickLink`): ein fester Download-Link ohne Ablauf (wie TeamViewers QuickSupport-Modul) zu einem Design und der Warteschlange der Firma – für die Website, die Signatur der E-Mail, den Desktop des Kunden. Abschaltbar und neu erzeugbar.
+
+#### Firma und Konten (MatDesk)
+
+- **Registrieren** (wenn der Server es erlaubt): „Firma anlegen“ (Name der Firma, dann wie heute E-Mail/Kennwort/MatIdentity) → das Konto ist **Inhaber**. Oder „Einer Firma beitreten“ über eine **Team-Einladung** (Link/Code, 7 Tage, von Inhaber/Admin der Firma, an eine E-Mail gebunden) → **Supporter**.
+- **Firma › Team** (Inhaber/Admin): Supporter einladen, Rolle ändern, entfernen (das Konto wird dann eine eigene Ein-Personen-Firma, nie gelöscht). Inhaber übergeben; die Firma umbenennen.
+- **Server-Admin** (Admin › Firmen): Liste (Name, Inhaber, Supporter, Designs, Links, zuletzt aktiv), **sperren** (keine Registrierung von Hosts, Links/Einladungen antworten 403 `organisation_blocked`, Anmeldung zeigt den Grund), Grenzen je Server mit Ausnahme je Firma: Supporter (Standard 25), Designs (5), Dauer-Links (10), gleichzeitig Wartende (50). Er sieht **nicht** die Warteschlangen und Sitzungen fremder Firmen (Datenschutz; nur Zahlen).
+- **Umstellung bestehender Daten:** ein Server mit geschlossener Registrierung (selbst betrieben, eine Firma) bekommt **eine** Firma mit allen Konten, der erste Admin wird Inhaber; ein Server mit offener Registrierung (der offizielle) bekommt **je Konto eine eigene Firma** (Name = Anzeigename), das Konto ist Inhaber – heutiges Verhalten bleibt (jeder sieht nur seine Wartenden), bis er Kollegen einlädt. Laufende Einladungen bekommen die Firma ihres Supporters.
+
+#### Warteschlange
+
+- **Kern** (`Mat.Desk.Server`): `DeskInvite` und neu `DeskQuickLink` tragen `QueueId` und `DesignId`; `QuickHost` übernimmt `QueueId`, `DesignId` und – bei einer persönlichen Einladung – weiter `InviteOwnerId`. `DeskPerson` bekommt `Queues` (die Kennungen, die die Person sieht). **Sichtbar** (`SessionsFor`) und **erreichbar** (`ResolveAsync`, MatDesk `DeskGate`) ist ein wartender Host für: den Supporter der Einladung · jeden, dessen `Queues` die `QueueId` des Hosts enthält · `SeesAllSessions` (Matgate: Admin/„alle Desk-Sitzungen sehen“; **MatDesk setzt es nicht mehr für den Server-Admin**). Ein Host ohne Einladung/Link (Modus „on“) bleibt wie heute nur per ID erreichbar.
+- **Wer übernommen hat:** `DeskSessionEntry` bekommt `TakenBy` (Anzeigename des Supporters, der gerade verbunden ist oder seit ≤ 30 s fragt), damit zwei Supporter nicht denselben Kunden anrufen; `Busy` bleibt.
+- **Einladung oder Dauer-Link:** eine Einladung eines Supporters landet in der Warteschlange seiner Firma (sichtbar für alle der Firma, markiert „für <Supporter>“); ein Dauer-Link landet ohne Supporter in der Warteschlange.
+- MatDesk-App („Wartet jetzt“), MatDesk im Browser („Warten auf dich“ → „Warteschlange“) und Matgate zeigen die Liste mit Design, Notiz und „übernommen von“.
+
+#### Designs
+
+| Feld | Regel |
+|---|---|
+| Interner Name | 1–60 Zeichen, nur für die Firma |
+| Anzeigename | 1–60 Zeichen (wie `QuickDeskName.CleanDisplayName`), steht groß im Kopf statt „QuickDesk“ |
+| Logo | PNG/JPEG/SVG hochladen; der Server rechnet es **immer neu** in ein PNG 256×256 (quadratisch eingepasst, transparent) um, höchstens 200 KB – nie die hochgeladene Datei ausliefern (keine Fremdinhalte); SVG nur über einen Renderer ohne Skripte/externe Verweise |
+| Akzentfarbe | `#RRGGBB`; der Server prüft den Kontrast (WCAG ≥ 3:1 gegen Hell **und** Dunkel, sonst eine angepasste Variante je Modus mit Hinweis „angepasst für Lesbarkeit“) |
+| Begrüßung | bis 200 Zeichen, statt „Ihr Support kann gleich auf diesen PC zugreifen …“ |
+| Hinweis für Kunden | bis 500 Zeichen (Absätze, kein HTML/Markdown) |
+| Kontakt | Telefon, E-Mail, Website (https), je optional, als Knöpfe „Anrufen“/„E-Mail“/„Website“ |
+| Zusatz zur Rückfrage | bis 200 Zeichen, steht **unter** dem festen Satz der Rückfrage |
+
+- Je Firma mehrere Designs, eines Standard. Eine Einladung wählt ein Design (Standard vorausgewählt), ein Dauer-Link hat genau eins.
+- **Vorschau** beim Bearbeiten (Browser): QuickDesk hell/dunkel als Bild, wie der Kunde es sieht.
+- **Was fest bleibt (Sicherheit, gegen Missbrauch als „falscher Support“):** die Adresse des Servers bleibt immer sichtbar („Verbunden über desk.matcloud.info“), unten klein „Bereitgestellt mit MatDesk“, der feste Satz der Rückfrage („<Supporter> von <Firma> möchte Ihren Bildschirm sehen …“, „Ablehnen“ voreingestellt), die rote Leiste mit „Beenden“, „ANONYME VERBINDUNG“, die Hinweise zu Dateien/Zwischenablage/USB. Ein Design ändert Aussehen und zusätzliche Texte, nie diese Warnungen.
+- **Missbrauch:** Meldelink („Missbrauch melden“) bleibt; der Server-Admin kann ein Design/eine Firma sperren; Anzeigename und Texte werden wie Namen gereinigt (Steuer- und Formatierungszeichen, Bidi).
+
+#### QuickDesk holt das Design zur Laufzeit
+
+- **Dateiname:** der Code bekommt ein neues, optionales Feld `l` (Code eines Dauer-Links) neben `i` (Einladung); `v` bleibt 1 (ältere QuickDesk lesen `l` nicht und verbinden ohne Einladung → am Server mit Modus „invite“ abgelehnt; darum liefert der Server einen Dauer-Link erst aus, wenn `quickdesk.json` ≥ der Version mit `l` ist). Das Design selbst steht **nicht** im Namen (Länge, Änderungen ohne neuen Download).
+- **`GET /app/api/desk/quick/brand?code=<Einladung oder Link>`** (ohne Anmeldung, je Adresse begrenzt wie der Download): `{ designId, version, name, accent: { light, dark }, welcome, note, contact: { phone, email, web }, questionNote, logo: "/desk/quick/brand/<designId>/<version>.png", organisation }` – unbekannter/gesperrter Code: 404 (QuickDesk zeigt dann das MatDesk-Aussehen). Feature `brand` in `/app/api/desk/info`.
+- **QuickDesk:** fragt beim Start (vor dem Fenster, höchstens 3 s, sonst ohne Design und später nachziehen), merkt das letzte Design je Code in `%TEMP%\QuickDesk-brand\` (nur Daten, kein Code; wird mit dem Programmordner weggeräumt), prüft das PNG (Größe, Maße) vor dem Dekodieren, setzt Akzent (`MatThemeOptions.Accent`, Kontrast schon vom Server geprüft), Kopf (Logo + Anzeigename), Begrüßung, Hinweis, Kontaktknöpfe, Zusatz in der Rückfrage. Der Fenstertitel wird „<Anzeigename> – QuickDesk“.
+- **Nicht möglich ohne neue Signatur:** das Symbol der .exe/.app und der Produktname in den Dateieigenschaften. Das sagt die Design-Seite offen („Das Programmsymbol bleibt das von QuickDesk“). Ein eigenes Symbol hieße eine eigene Datei je Firma (eigener Build + Signatur) – nicht in diesem Schritt.
+
+#### Dauer-Links
+
+- Code 10 Zeichen (Alphabet wie Einladungen, `DeskApi.QuickLinkCode`), Adresse `https://<server>/q/<code>` (Seite mit „QuickDesk herunterladen“ für Windows/Mac im Design der Firma) und direkt `/desk/quick/<code>/<system>`.
+- Je Link: Design, Notiz (intern), an/aus, „neu erzeugen“ (alter Code ungültig), Zähler (Downloads, Verbindungen, zuletzt benutzt).
+- Wirkt in Modus „invite“ wie eine Einladung (Server mit „off“: aus). Grenzen wie bei Einladungen: Hosts je Link gleichzeitig (Standard 20, je Firma einstellbar), falsche Codes je Adresse.
+
+#### MatDesk-App (Betrachter)
+
+- „Wartet jetzt“ zeigt die Warteschlange der Firma mit „übernommen von“ und dem Design; Verbinden wie heute.
+- „QuickDesk-Einladung“ fragt das Design (Auswahl, wenn die Firma mehrere hat).
+- Firma, Team, Designs und Links pflegt man **im Browser** (MatDesk-Webseite); die App verlinkt dorthin („Firma verwalten …“).
+
+#### Matgate
+
+- Gleicher Kern (Warteschlange über `QueueId`, Designs, Dauer-Links, Brand-Endpunkt) – Matgate hat keine Firmen: **eine** Organisation = der Server, Designs und Links pflegt der Admin; die Warteschlange einer Einladung/eines Links ist der Server (sichtbar für alle mit „Desk-Sitzungen sehen“) oder eine Gruppe. Umsetzung in Matgate nach MatDesk (16 E).
+
+#### Teilschritte
+
+- **16 A Kern + Verträge:** `QueueId`/`DesignId`/`TakenBy`, `DeskQuickLink`, `DeskDesign`-Vertrag, Brand-Endpunkt, Feature `brand`, `l` im Dateinamen (`QuickDeskName`), Sichtbarkeit/Erreichbarkeit, Tests.
+- **16 B MatDesk (Server):** Firma, Rollen, Team-Einladungen, Umstellung, Admin › Firmen mit Grenzen/Sperre, Designs mit Logo-Umrechnung und Vorschau, Dauer-Links mit `/q/<code>`, Warteschlangen-Seite, Texte de/en, Migration + Sicherung vor dem Einspielen.
+- **16 C QuickDesk:** Design holen/merken/anwenden, Rückfall, Tests (Design an/aus/kaputt/langsam), Bilder.
+- **16 D MatDesk-App:** Warteschlange mit „übernommen von“, Design bei der Einladung, Link „Firma verwalten“.
+- **16 E Matgate:** Designs/Links für den Server-Admin.
+
+#### Kern – so umgesetzt (16 A, 15.12.2026, Branch `plan/desk-step16-branding`)
+
+- **Verträge** (`Mat.Remote.Contracts/Desk/DeskBrand.cs`, `DeskApi`, `DeskTypes.cs`): `DeskBrand` (`designId`, `version`, `name`, `accent { light, dark }`, `welcome`, `note`, `contact { phone, email, web }`, `questionNote`, `logo`, `organisation`; `DeskBrand.Clean()` hält jedes Feld an seine Regel – Steuer- und Formatierungszeichen/Bidi raus, Längen 60/200/500/200/60, Farbe nur `#RRGGBB`, Web nur https, Logo nur die eigene Adresse), `DeskBrandAccent`, `DeskBrandContact`, `DeskBrandLimits` (auch `LogoSize` 256, `LogoMaxBytes` 200 KB, `PngSignature`), `DeskBrandText`; `DeskQuickLink` (`Code`, `DesignId`, `QueueId`, `Note`, `Enabled`, `Blocked`, `MaxHosts`). `DeskApi.FeatureBrand` (`brand`, nicht in `DeskApi.Features`), `BrandPath`, `BrandLogoPath(designId, version)`, `QuickLinkAlphabet`/`QuickLinkLength` (10)/`QuickLinkMaxHosts` (20), `IsQuickLinkCode`, `IsDesignId` (1–64, `A–Z a–z 0–9 - _`). `QuickRequest.Link` (ein Link-Code in `Invite` zählt genauso – unterschieden an der Länge), `QuickErrors.OrganisationBlocked` (`organisation_blocked`), `InviteRequest.DesignId`, `InviteResponse.DesignId`, `DeskSessionEntry.TakenBy`/`DesignId`/`Link`.
+- **Bibliothek** (`Mat.Desk.Server`): `IDeskBranding` (`Supported`, `FindLinkAsync`, `BrandAsync`, `LogoAsync`, `InviteBrandingAsync` → `DeskInviteBranding(QueueId, DesignId)`, `IsQueueBlockedAsync`) mit dem Standard `DeskNoBranding` (kennt nichts; `AddDeskServer` setzt ihn, wenn das Host-Programm keinen eigenen anmeldet) und `DeskQuickLinks.NewCode()`. `DeskInvite.QueueId`/`DesignId` (nur geschrieben, wenn gesetzt), `DeskRegistry.CreateInvite(userId, note, queueId, designId)`, `FindInvite`, `CodeOf`; `QuickHost.QuickLink`/`QueueId`/`DesignId` (aus Einladung oder Link, `InviteOwnerId` wie bisher). `DeskRegistry.Register(…, link)`: Link-Code wie Einladung („on“/„invite“ ja, „off“ nein), unbekannt/aus → `invite_unknown`, gesperrt → `RegisterProblem.Blocked` (403 `organisation_blocked`), mehr als `MaxHosts` gleichzeitig → `LinkFull` (503 `too_many_hosts`); eine Einladung einer gesperrten Warteschlange ebenso 403. `DeskPerson.Queues` (Standard leer). **Sichtbar** `DeskRegistry.Sees` = `SeesAllSessions` · Supporter der Einladung · `Queues` enthält `QueueId`; **erreichbar** `DeskRegistry.MayReach` = sichtbar, oder ein Host ohne Einladung/Link (nur per ID, wie bisher) – `DeskService.ResolveAsync` antwortet sonst „nicht gefunden“. `TakenBy` = Anzeigename des Verbundenen oder seit ≤ 30 s Fragenden (`DeskRegistry.TakenByAsking`), anonym `Anonym`. `DeskService`: `RegisterQuickAsync` (ersetzt `RegisterQuick`), `CreateInviteAsync(person, note, designId, …)` (400 `unknown_design`; das alte `CreateInvite` bleibt ohne Design/Warteschlange), `CodeAsync`, `BrandForCodeAsync`, `LogoAsync` (nur PNG ≤ 200 KB), `BrandingSupported`; `Info` nennt `brand` nur, wenn `IDeskBranding.Supported`.
+- **Wege:** `GET /app/api/desk/quick/brand?code=` (anonym, `DeskBrandLimiter` 10/min je Adresse, getrennt vom Download; 404 für unbekannt/aus/gesperrt/ohne Design und bei QuickDesk „off“), `GET /desk/quick/brand/{designId}/{version}.png` (anonym, `image/png`, `Cache-Control: public, max-age=31536000, immutable`, `nosniff`; sonst 404), `GET /desk/quick/{code}/{system}` nimmt auch einen Link-Code (gesperrt: 403) und schreibt dann **`l`** statt `i` in den Dateinamen (`QuickDeskFiles.Code/FileName/CanName/AddressProblem/GetAsync(…, link: true)`, `InviteField`/`LinkField`; ein Link-Code ist 6 Zeichen länger, die Grenze von 200 Zeichen greift also eher – `AddressProblem(server, new string('A', 10), link: true)` vor dem Anlegen eines Links). `DeskServerOptions.QuickLinkMinVersion` (Standard aus): ist es gesetzt und `quickdesk.json` älter, liefert der Server einen Link nicht aus (503, `Problem.TooOldForLinks`).
+- **Matgate:** nur Versionsnummer; kein eigenes `IDeskBranding`, `Queues` leer – keine Designs, kein `brand`. **Geändert gegenüber vorher:** einen QuickDesk-Host mit Einladung erreicht per ID nur noch, wer ihn auch sieht (Supporter der Einladung, „alle Desk-Sitzungen sehen“); vorher jeder Angemeldete, der die ID kannte. Hosts ohne Einladung, Geräte und anonyme Betrachter (Schritt 13, ID + Kennwort) unverändert.
+- **Tests:** `DeskServer.Tests/DeskBrandingTests` (Feature, Brand-Weg gefunden/404/429, Logo, Download mit `l`, Mindestversion, Registrierung mit Link/gesperrt/aus, Einladung mit Design und Warteschlange, Sichtbarkeit und Erreichbarkeit Inhaber/gleiche Warteschlange/andere/`SeesAllSessions`/ohne Einladung), `DeskServerTests` (ohne Branding kein `brand`), `Desk.Tests/DeskQueueTests` (Link in jedem Modus, `MaxHosts`, Warteschlange/Design in Matgates Einladungsdatei, `SessionsFor`, `TakenBy`, Dateiname mit `l` und Längengrenze, `DeskBrand.Clean`).
+- **Designs zur Auswahl:** `GET /app/api/desk/designs` (`DeskApi.DesignsPath`, Gerätetoken wie jeder App-Aufruf, sonst 401) → `DeskDesignChoice[]` (`Id`, `Name`, `IsDefault`) aus `IDeskBranding.DesignsForAsync(person)` (MatDesk: die Designs der eigenen Firma); der Kern lässt nur gültige IDs durch, reinigt die Namen (`DeskBrandText.Clean`, 60) und gibt höchstens `DeskApi.MaxDesignChoices` (50); ohne Designs leer. Damit fragt die MatDesk-App beim Einladen nach dem Design.
+- **Kennwort aus der Warteschlange:** ein Supporter der Warteschlange des Hosts (seine Firma – Einladung eines Kollegen oder Dauer-Link) zählt wie der Supporter der Einladung: `DeskTarget.QueueMember` (gesetzt in `ResolveAsync`, `QuickHost.QueueId` ∈ `DeskPerson.Queues`) → `DeskHello.InviteOwner` → kein Kennwort, die Rückfrage am PC bleibt (Entscheidung vom 7.12.); wer nur „alle sehen“ darf, wird weiter gefragt.
+- **Offen für 16 B–E:** Zähler je Link (Downloads, Verbindungen, zuletzt benutzt) und „für <Supporter>“ in der Liste liefert das Host-Programm; MatDesks `DeskGate` soll `DeskRegistry.MayReach` nutzen.
+
+#### Offen / Risiken
+
+- **Signatur:** QuickDesk ist noch unsigniert; „im eigenen Design“ an echte Kunden erst mit Authenticode/Developer ID (wie schon in Schritt 6 offen).
+- Logo-Umrechnung von SVG braucht einen sicheren Renderer (resvg wie beim Icon-System) – sonst nur PNG/JPEG.
+- Kosten/Tarife je Firma (mehr Supporter, Designs) sind nicht Teil dieses Schritts; die Grenzen sind schon da, damit sie später ein Tarif setzen kann.
+
 ## Entscheidungen (festgelegt am 7.12.2026)
 
 | Frage | Entscheidung |
