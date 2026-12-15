@@ -162,5 +162,5 @@ jobs:
       - name: Round trip through Pyrowave.cs
         run: |
           export MATGATE_PYROWAVE_LIBRARY="$PWD/lib/libpyrowave.so" VIDEO_TESTS_REPORT="$PWD/report.txt"
-          cd tests/unit/Video.Tests && dotnet test -c Release --filter-class "Matgate.Display.Video.Tests.PyrowaveTests" --report-trx
+          cd tests/unit/Video.Tests && dotnet test -c Release --filter-class "Matgate.Display.Video.Tests.PyrowaveTests"
           cat "$GITHUB_WORKSPACE/report.txt" || true
