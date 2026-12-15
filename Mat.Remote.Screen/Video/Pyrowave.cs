@@ -6,15 +6,17 @@ namespace Matgate.Display.Video;
 
 // PyroWave: the low-latency codec Valve ships in Steam Remote Play for the local network (by Hans-Kristian Arntzen, MIT,
 // https://github.com/Themaister/pyrowave). Every picture stands alone (a wavelet transform like JPEG 2000, coded in 64x64
-// blocks), encoding and decoding take well under a millisecond on the graphics card (Vulkan compute), and the price is the
-// bit rate: 100-500 Mbit/s instead of the 5-30 of H.264. So it is only ever used on a direct connection in the local network
-// (docs/thixdesk-plan.md, step 15), never through a server.
+// blocks), encoding and decoding take a few milliseconds on the graphics card (Vulkan compute; on macOS upstream's Metal
+// port), and the price is the bit rate: 100-500 Mbit/s instead of the 5-30 of H.264. So it is only ever used on a direct
+// connection in the local network (docs/thixdesk-plan.md, step 15), never through a server.
 //
 // The library is built from a pinned commit by .github/workflows/pyrowave-native.yml and lies in native/pyrowave/<rid>/ as
-// pyrowave.dll / libpyrowave.so; programs carry it next to themselves. Its C API (pyrowave.h, API 1.0) is bound here by
-// hand. Pictures go in and out through memory (the CPU path of the API): NV12 in from the agent's converter (BT.709, limited
-// range - the same as for H.264), YUV 4:2:0 out into I420Convert. The GPU-only path (desktop duplication straight into
-// Vulkan) can come later without changing the stream.
+// pyrowave.dll / libpyrowave.so / libpyrowave.dylib (osx-arm64 only: the Metal port, with our synchronous CPU readback -
+// native/pyrowave/build/metal-cpu-decode.patch - and no Intel Macs); programs carry it next to themselves. Its C API
+// (pyrowave.h, API 1.0; pyrowave_metal.h has the same functions) is bound here by hand. Pictures go in and out through
+// memory (the CPU path of the API): NV12 in from the agent's converter (BT.709, limited range - the same as for H.264),
+// YUV 4:2:0 out into I420Convert. The GPU-only path (desktop duplication straight into Vulkan) can come later without
+// changing the stream.
 //
 // A picture on the wire ("screen.video" with picture "pyrowave"): the PyroWave packets of one picture, each as a 32-bit
 // little-endian length and its bytes. The decoder takes the packets in any grouping; one picture is complete when all of them
@@ -108,6 +110,12 @@ public static unsafe class Pyrowave
 
     public static bool Available => UnavailableReason is null;
 
+    // Whether native/pyrowave has a library for this system at all: Windows and Linux (Vulkan), macOS on Apple silicon
+    // (Metal). An Intel Mac has none - the Metal port needs an Apple7 GPU.
+    public static bool HasBuild =>
+        OperatingSystem.IsWindows() || OperatingSystem.IsLinux() ||
+        (OperatingSystem.IsMacOS() && RuntimeInformation.ProcessArchitecture == Architecture.Arm64);
+
     // The one device of the process; encoders and decoders share it (the library locks its queue itself).
     internal static nint Device
     {
@@ -178,7 +186,13 @@ public static unsafe class Pyrowave
         var result = _createDefaultDevice(&device);
         if (result != Success || device == 0)
         {
-            // -5 is PYROWAVE_ERROR_NO_VULKAN: no driver, or a machine without a graphics card (servers, containers).
+            // -5 is PYROWAVE_ERROR_NO_VULKAN of the Vulkan library: no driver, or a machine without a graphics card (servers,
+            // containers). The Metal library of macOS says -5 (PYROWAVE_ERROR_UNSUPPORTED_DEVICE) for a GPU before Apple7.
+            if (OperatingSystem.IsMacOS())
+            {
+                return result == -5 ? "this Mac's graphics cannot run PyroWave (Apple silicon M1 or later)" : $"no Metal device for PyroWave (error {result})";
+            }
+
             return result == -5 ? "this computer has no Vulkan" : $"no Vulkan device for PyroWave (error {result})";
         }
 
