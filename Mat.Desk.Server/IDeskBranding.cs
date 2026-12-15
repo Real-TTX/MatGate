@@ -27,6 +27,10 @@ public interface IDeskBranding
     Task<DeskInviteBranding?> InviteBrandingAsync(DeskPerson person, string? designId, CancellationToken cancellationToken) =>
         Task.FromResult<DeskInviteBranding?>(designId is null ? DeskInviteBranding.None : null);
 
+    // The designs this person may give an invitation (MatDesk: those of the person's organisation), the default marked; empty for none.
+    Task<IReadOnlyList<DeskDesignChoice>> DesignsForAsync(DeskPerson person, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<DeskDesignChoice>>([]);
+
     // Whether the organisation behind a waiting queue is blocked by the server's administrator: its invitations are refused like its links (403 organisation_blocked).
     Task<bool> IsQueueBlockedAsync(string queueId, CancellationToken cancellationToken) => Task.FromResult(false);
 }

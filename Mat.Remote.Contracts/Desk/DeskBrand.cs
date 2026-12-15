@@ -61,6 +61,9 @@ public sealed record DeskBrandAccent(string? Light, string? Dark);
 // The buttons "Anrufen" / "E-Mail" / "Website" (each optional; the web address is https).
 public sealed record DeskBrandContact(string? Phone, string? Email, string? Web);
 
+// A design an invitation may be given (GET DeskApi.DesignsPath): its id (DeskApi.IsDesignId), the name the organisation calls it, whether it is the default.
+public sealed record DeskDesignChoice(string Id, string Name, bool IsDefault);
+
 // A permanent link (step 16, "Dauer-Link"): a download address without an end, to one design and the waiting queue of an organisation - for a website, the signature of an
 // e-mail, the customer's desktop. Its code (DeskApi.QuickLinkLength characters of DeskApi.QuickLinkAlphabet) counts like an invitation where the server takes invitations
 // ("invite") and not at all where QuickDesk is off. The host program keeps the links (MatDesk: per organisation; Matgate: step 16 E) and the library asks it (IDeskBranding).

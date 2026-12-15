@@ -1,4 +1,4 @@
-using Mat.Remote.Contracts.Desk;
+﻿using Mat.Remote.Contracts.Desk;
 
 namespace Mat.Desk.Server;
 
@@ -275,6 +275,21 @@ public sealed class DeskService(
 
     // Whether the host program keeps designs and links (feature "brand").
     public bool BrandingSupported => _branding.Supported;
+
+    // The designs this person may give an invitation (GET DeskApi.DesignsPath): names cleaned like a design's name (DeskBrandText.Clean), ids checked, at most DeskApi.MaxDesignChoices; none without designs.
+    public async Task<IReadOnlyList<DeskDesignChoice>> DesignsAsync(DeskPerson person, CancellationToken cancellationToken)
+    {
+        if (!_branding.Supported)
+        {
+            return [];
+        }
+
+        var designs = await _branding.DesignsForAsync(person, cancellationToken);
+        return [.. designs
+            .Where(design => DeskApi.IsDesignId(design.Id))
+            .Select(design => design with { Name = DeskBrandText.Clean(design.Name, DeskBrandLimits.InternalNameLength) is { Length: > 0 } name ? name : design.Id })
+            .Take(DeskApi.MaxDesignChoices)];
+    }
 
     public enum CodeKind
     {

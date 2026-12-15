@@ -97,6 +97,7 @@ public static partial class DeskEndpoints
         app.Map("/app/api/desk/{deskId}/screen", ScreenAsync).AllowAnonymous();
         app.MapGet("/desk/quick/{invite}/{system}", QuickDownloadAsync).AllowAnonymous();
         app.MapGet(DeskApi.BrandPath, BrandAsync).AllowAnonymous();
+        app.MapGet(DeskApi.DesignsPath, DesignsAsync).AllowAnonymous();
         app.MapGet("/desk/quick/brand/{designId}/{version:int}.png", LogoAsync).AllowAnonymous();
         app.MapPost(DeskApi.AnonymousPath, AnonymousAsync).AllowAnonymous();
         app.Map("/r/{session}", RelaySocketAsync).AllowAnonymous();
@@ -339,6 +340,19 @@ public static partial class DeskEndpoints
 
         context.Response.Headers.CacheControl = "no-store";
         return Results.Json(await desk.SessionsAsync(person, context.RequestAborted), DeskApi.Json);
+    }
+
+    // Step 16: the designs the signed-in person may give an invitation (the device token like every app call; empty without designs).
+    private static async Task<IResult> DesignsAsync(HttpContext context, DeskService desk, DeskServerOptions options)
+    {
+        var (person, _) = await desk.ViewerAsync(context.Request.Headers.Authorization.ToString(), options.ClientAddress(context), context.RequestAborted);
+        if (person is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Json(await desk.DesignsAsync(person, context.RequestAborted), DeskApi.Json);
     }
 
     // The groups the signed-in person belongs to (for the choice of "this device is for the group ...").

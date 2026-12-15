@@ -349,6 +349,30 @@ public sealed class DeskBrandingTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_person_gets_the_designs_of_their_own_queue_cleaned_and_nothing_without_a_sign_in()
+    {
+        async Task<HttpResponseMessage> AskAsync(string? token)
+        {
+            var request = new HttpRequestMessage(HttpMethod.Get, DeskApi.DesignsPath);
+            if (token is not null)
+            {
+                request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+
+            return await _http.SendAsync(request);
+        }
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AskAsync(null)).StatusCode);
+        var annas = (await (await AskAsync(Token(Anna))).Content.ReadFromJsonAsync<DeskDesignChoice[]>(DeskApi.Json))!;
+        Assert.NotEmpty(annas);
+        Assert.All(annas, design => Assert.True(DeskApi.IsDesignId(design.Id)));
+        Assert.All(annas, design => Assert.DoesNotContain('‮', design.Name));
+        Assert.Single(annas, design => design.IsDefault);
+        var bobs = (await (await AskAsync(Token(Bob))).Content.ReadFromJsonAsync<DeskDesignChoice[]>(DeskApi.Json))!;
+        Assert.Empty(annas.Select(design => design.Id).Intersect(bobs.Select(design => design.Id)));
+    }
+
+    [Fact]
     public async Task A_waiting_host_is_seen_and_reached_by_the_supporter_of_its_invitation_its_queue_and_who_sees_all()
     {
         var annasInvite = await ConnectAsync(new QuickRequest("ANNAS-KUNDE", "windows", "1.0", await InviteAsync(Anna)));
@@ -431,6 +455,13 @@ public sealed class DeskBrandingTests : IAsyncLifetime
         }
 
         public Task<bool> IsQueueBlockedAsync(string queueId, CancellationToken cancellationToken) => Task.FromResult(BlockedQueues.Contains(queueId));
+
+        public Task<IReadOnlyList<DeskDesignChoice>> DesignsForAsync(DeskPerson person, CancellationToken cancellationToken)
+        {
+            var queue = QueueOf.GetValueOrDefault(person.Id);
+            IReadOnlyList<DeskDesignChoice> mine = [.. DesignQueue.Where(pair => pair.Value == queue).Select((pair, index) => new DeskDesignChoice(pair.Key, "Design ‮" + pair.Key, index == 0)), new DeskDesignChoice("not an id!", "Kaputt", false)];
+            return Task.FromResult(mine);
+        }
     }
 
     // People with their queues; no installed devices.

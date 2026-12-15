@@ -134,6 +134,10 @@ public static class DeskApi
     // (QuickDesk then looks as it always does).
     public const string BrandPath = "/app/api/desk/quick/brand";
 
+    // Step 16: the designs the signed-in person may give an invitation (DeskDesignChoice[]; empty on a server without designs).
+    public const string DesignsPath = "/app/api/desk/designs";
+    public const int MaxDesignChoices = 50;
+
     // The logo of a design in one version (anonymous, image/png, 256x256, cached for good - a new logo is a new version): "/desk/quick/brand/{designId}/{version}.png".
     public static string BrandLogoPath(string designId, int version) => $"/desk/quick/brand/{designId}/{version}.png";
 
