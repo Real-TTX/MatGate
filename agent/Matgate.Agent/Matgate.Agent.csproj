@@ -100,4 +100,14 @@
     <ProjectReference Include="../Mat.Agent/Mat.Agent.csproj" AdditionalProperties="AgentForWindows=$(AgentForWindows)" />
   </ItemGroup>
 
+  <!-- Step 15: PyroWave's library comes from Mat.Remote.Screen as a plain file. The SDK (11 and later) puts a .so or .dylib into
+       the single file only as a native asset - otherwise it lands next to the program, and the setup copies the program alone. -->
+  <Target Name="BundlePyrowaveAsNative" BeforeTargets="_ComputeFilesToBundle">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(ResolvedFileToPublish.Filename)' == 'libpyrowave' or '%(ResolvedFileToPublish.Filename)' == 'pyrowave'">
+        <AssetType>native</AssetType>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
 </Project>
