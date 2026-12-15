@@ -271,6 +271,8 @@ public sealed class DeskBrandingTests : IAsyncLifetime
         var encoded = name[QuickDeskFiles.Prefix.Length..^".exe".Length].Replace('-', '+').Replace('_', '/');
         var json = JsonNode.Parse(Convert.FromBase64String(encoded.PadRight(encoded.Length + ((4 - (encoded.Length % 4)) % 4), '=')))!.AsObject();
         Assert.Equal((1, LinkA), (json["v"]!.GetValue<int>(), json["l"]!.GetValue<string>()));
+        // Step 16 E: the host program hears of the download (its counters).
+        Assert.Contains((LinkA, DeskLinkUse.Download), _branding.Used);
         Assert.False(json.ContainsKey("i"));
 
         // Switched off: unknown; blocked: refused.
@@ -303,6 +305,8 @@ public sealed class DeskBrandingTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.OK, withLink.StatusCode);
         var host = _app.Services.GetRequiredService<DeskRegistry>().Find((await withLink.Content.ReadFromJsonAsync<QuickResponse>(DeskApi.Json))!.DeskId)!;
         Assert.Equal((LinkA, "org-a", "design-a", (Guid?)null, (string?)null), (host.QuickLink, host.QueueId, host.DesignId, host.InviteOwnerId, host.Invite));
+        // Step 16 E: the host program hears of the connection (its counters).
+        Assert.Equal([(LinkA, DeskLinkUse.Connection)], _branding.Used);
 
         // In the field of the invitation it counts the same.
         Assert.Equal(HttpStatusCode.OK, (await RegisterAsync(new QuickRequest("KUNDE-PC", "windows", "1.0", LinkA))).StatusCode);
@@ -436,6 +440,19 @@ public sealed class DeskBrandingTests : IAsyncLifetime
         public Dictionary<Guid, string> QueueOf { get; } = [];
 
         public HashSet<string> BlockedQueues { get; } = [];
+
+        // Step 16 E: what the library told about the use of links (the counters of the host program).
+        public List<(string Code, DeskLinkUse Use)> Used { get; } = [];
+
+        public Task LinkUsedAsync(string code, DeskLinkUse use, CancellationToken cancellationToken)
+        {
+            lock (Used)
+            {
+                Used.Add((code, use));
+            }
+
+            return Task.CompletedTask;
+        }
 
         public Task<DeskQuickLink?> FindLinkAsync(string code, CancellationToken cancellationToken) => Task.FromResult(Links.GetValueOrDefault(code));
 

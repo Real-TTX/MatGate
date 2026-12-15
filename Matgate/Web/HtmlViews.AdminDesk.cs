@@ -185,6 +185,7 @@ public sealed partial class HtmlViews
             {{settings}}
             {{live}}
             {{devices}}
+            {{(desk.Branding is { } branding ? DeskBrandingPanel(context, branding, de) : "")}}
             <section class="bf-section">
                 <h3>{{(de ? "QuickDesk erstellen" : "Create QuickDesk")}}</h3>
                 <p class="muted">{{(de ? "Ein Programm ohne Installation für den, den du unterstützen willst – mit der Adresse dieses Servers und deiner Einladung im Dateinamen." : "A program without installation for the person you want to support - with this server's address and your invitation in its file name.")}}</p>
