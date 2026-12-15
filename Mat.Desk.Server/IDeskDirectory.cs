@@ -61,8 +61,12 @@ public interface IDeskDirectory
 
 // Who signs in with an app. SeesAllSessions: may see every QuickDesk host, not only those of their own invitations (administrators, and who has the right). IsAdmin (step 11): may see and
 // remove every device (the overview, DeskService.AllDevicesAsync) - a host program that does not set it has no such overview.
+// Queues (step 16): the waiting queues this person sees (DeskInvite.QueueId / DeskQuickLink.QueueId - MatDesk: the person's organisation); a waiting host of such a queue is listed for
+// and reachable by them (DeskRegistry.Sees / MayReach). Empty by default: a host program without queues behaves as before.
 public sealed record DeskPerson(Guid Id, string UserName, string DisplayName, bool IsEnabled, bool SeesAllSessions, bool IsAdmin = false)
 {
+    public IReadOnlySet<string> Queues { get; init; } = System.Collections.Frozen.FrozenSet<string>.Empty;
+
     // What the host shows the person at the machine ("Max Mustermann wants to access"): the display name, else the user name.
     public string ShownName => string.IsNullOrWhiteSpace(DisplayName) ? UserName : DisplayName;
 }

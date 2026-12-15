@@ -777,19 +777,19 @@ public sealed partial class DeskServerTests
     }
 
     [Fact]
-    public void One_IPv6_prefix_is_one_sender_for_the_throttle_of_the_registration()
+    public async Task One_IPv6_prefix_is_one_sender_for_the_throttle_of_the_registration()
     {
         var service = _app.Services.GetRequiredService<DeskService>();
         var request = new QuickRequest("PC", "windows", "1", null);
         // The throttle is per sender, not per address: ten different addresses of one /64 use up its ten a minute ...
         for (var index = 0; index < DeskQuickLimiter.PerMinute; index++)
         {
-            Assert.NotEqual(DeskService.QuickOutcome.TooManyRequests, service.RegisterQuick(request, "2001:db8:0:1::" + (index + 1).ToString("x")).Outcome);
+            Assert.NotEqual(DeskService.QuickOutcome.TooManyRequests, (await service.RegisterQuickAsync(request, "2001:db8:0:1::" + (index + 1).ToString("x"))).Outcome);
         }
 
-        Assert.Equal(DeskService.QuickOutcome.TooManyRequests, service.RegisterQuick(request, "2001:db8:0:1:ffff::1").Outcome);
+        Assert.Equal(DeskService.QuickOutcome.TooManyRequests, (await service.RegisterQuickAsync(request, "2001:db8:0:1:ffff::1")).Outcome);
         // ... and another prefix is another sender.
-        Assert.NotEqual(DeskService.QuickOutcome.TooManyRequests, service.RegisterQuick(request, "2001:db8:0:2::1").Outcome);
+        Assert.NotEqual(DeskService.QuickOutcome.TooManyRequests, (await service.RegisterQuickAsync(request, "2001:db8:0:2::1")).Outcome);
     }
 
     [Fact]

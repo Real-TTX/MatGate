@@ -173,6 +173,11 @@ public sealed partial class DeskServerTests : IAsyncLifetime
         Assert.Contains(DeskApi.FeatureScreen, info!.Features);
         Assert.DoesNotContain(DeskApi.FeatureUnattended, info.Features);
 
+        // Step 16: nor designs - it registered no IDeskBranding (the library's default knows none): no feature "brand", and the design of any code is not found.
+        Assert.DoesNotContain(DeskApi.FeatureBrand, info.Features);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"{DeskApi.BrandPath}?code=ABCDEFGHJK")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync(DeskApi.BrandLogoPath("design-a", 1))).StatusCode);
+
         var token = Token(MemoryDirectory.Supporter);
         var register = await _http.SendAsync(Request(HttpMethod.Post, DeskApi.DevicesPath, token, new DeviceRequest("PC", "windows", null, null, null)));
         var list = await _http.SendAsync(Request(HttpMethod.Get, DeskApi.DevicesPath, token));

@@ -18,7 +18,9 @@ public sealed record DeskInfo(
 // see DeskRegistry) instead of a random one that is gone with the connection. There is no way to ask for a particular id: whatever else a request carries is ignored.
 // 400 {"error":"bad_pckey"} when PcKey is not a key; 409 {"error":"id_in_use"} when this PC's id is connected right now (another program of the same PC, the PC's installed agent, another user
 // of the same PC, or a connection that the server has not yet noticed to be dead). DeskHost then asks again without the key and gets a random id for this start (DeskHost.FixedIdBusy).
-public sealed record QuickRequest(string? Name, string? Os, string? Version, string? Invite, string? PcKey = null);
+// Link (step 16, the field "l" of the file name): the code of a permanent link (DeskQuickLink, DeskApi.QuickLinkLength characters) instead of an invitation - it counts like one ("invite": both,
+// "off": neither). A link code in Invite counts the same (the server tells the two by their length). 403 {"error":"organisation_blocked"} when the server blocked the organisation behind it.
+public sealed record QuickRequest(string? Name, string? Os, string? Version, string? Invite, string? PcKey = null, string? Link = null);
 
 // The answer. The token is shown once; "expiresIfIdle" is how long (seconds) the id lives without a connection.
 // PcId: the id is this PC's fixed one (the request carried a PcKey and the server keeps it); KeptDays: how many days without use it is kept (only with PcId).
@@ -36,6 +38,9 @@ public static class QuickErrors
 {
     public const string IdInUse = "id_in_use";
     public const string BadPcKey = "bad_pckey";
+
+    // Step 16: the invitation or permanent link belongs to an organisation the server's administrator blocked (the download of such a code: 403 as well).
+    public const string OrganisationBlocked = "organisation_blocked";
 }
 
 // What GET /app/api/desk/sessions lists: a host the user may see. Kind: "quick" or "device".
@@ -49,13 +54,27 @@ public sealed record DeskSessionEntry(string DeskId, string Name, string Os, str
 
     // Somebody is connected to it right now and in which mode ("view" / "control"); null when nobody (Busy then is false).
     public string? ActiveMode { get; init; }
+
+    // Step 16: who took it - the shown name of the person who is connected, or who has been asking for at most 30 seconds (DeskRegistry.TakenByAsking), so that two supporters
+    // do not call the same customer; null when nobody. Busy stays as it was.
+    public string? TakenBy { get; init; }
+
+    // Step 16: the design the host came with (the one of its invitation or permanent link) and the permanent link's code; null for none.
+    public string? DesignId { get; init; }
+
+    public string? Link { get; init; }
 }
 
-// POST /app/api/desk/invites
-public sealed record InviteRequest(string? Note);
+// POST /app/api/desk/invites. DesignId (step 16, feature "brand"): the design QuickDesk shows for this invitation (null: the one the server picks for the person, if any);
+// 400 {"error":"unknown_design"} when it is not one the person may use.
+public sealed record InviteRequest(string? Note, string? DesignId = null);
 
 // The answer: the code, until when it counts, and where the renamed host program comes from (GET /desk/quick/{code}/{os}, step 6).
-public sealed record InviteResponse(string Code, string? Note, DateTimeOffset Expires, IReadOnlyDictionary<string, string> Downloads);
+public sealed record InviteResponse(string Code, string? Note, DateTimeOffset Expires, IReadOnlyDictionary<string, string> Downloads)
+{
+    // Step 16: the design of the invitation (null: none).
+    public string? DesignId { get; init; }
+}
 
 // POST /app/api/token (anonymous, the end of the app's sign-in in the browser): the app trades the one-time code it got at its own address for its token. The
 // code verifier is the secret only the app knows (PKCE), the redirect address the one it gave when it asked. 400 {"error":"invalid_grant"} when the code is wrong,
