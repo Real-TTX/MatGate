@@ -22,7 +22,7 @@ public sealed partial class HtmlViews
             .desk-brand-preview.is-dark { background: #1A1B20; color: #F2F2F5; }
             .desk-brand-preview-head { align-items: center; display: flex; gap: 10px; }
             .desk-brand-preview-head img { height: 40px; object-fit: contain; width: 40px; }
-            .desk-brand-preview-button { border-radius: 8px; color: #FFFFFF; font-weight: 600; padding: 6px 10px; text-align: center; }
+            .desk-brand-preview-button { border-radius: 8px; font-weight: 600; padding: 6px 10px; text-align: center; }
             .desk-brand-preview small { opacity: .7; }
             .desk-brand-actions { display: flex; flex-wrap: wrap; gap: 6px; }
             .desk-brand-actions form { display: inline; }
@@ -127,7 +127,7 @@ public sealed partial class HtmlViews
             <div class="desk-brand-preview is-{{mode}}" data-desk-design-preview="{{mode}}">
                 <div class="desk-brand-preview-head">{{(design is { HasLogo: true } ? $"""<img src="{A(DeskApi.BrandLogoPath(design.Id, design.Version))}" alt="">""" : "")}}<strong>{{E(DeskBrandText.Clean(v.DisplayName, DeskBrandLimits.NameLength) ?? "QuickDesk")}}</strong></div>
                 <span>{{E(DeskBrandText.Clean(v.Welcome, DeskBrandLimits.WelcomeLength) ?? (de ? "Ihr Support kann gleich auf diesen PC zugreifen …" : "Your support can access this PC in a moment …"))}}</span>
-                <span class="desk-brand-preview-button" style="background:{{A(colour)}}">{{E(de ? "ID und Kennwort" : "ID and password")}}</span>
+                <span class="desk-brand-preview-button" style="background:{{A(colour)}};color:{{A(Matgate.Services.DeskBrandColours.OnAccent(colour))}}">{{E(de ? "ID und Kennwort" : "ID and password")}}</span>
                 <small>{{E(de ? "Verbunden über diesen Server · Bereitgestellt mit MatGate" : "Connected via this server · Provided with MatGate")}}</small>
             </div>
             """;
@@ -328,9 +328,9 @@ public sealed partial class HtmlViews
                 """;
         var body = $$"""
             <style>
-                .desk-q { --accent: {{light}}; margin: 40px auto; max-width: 560px; }
-                @media (prefers-color-scheme: dark) { .desk-q { --accent: {{dark}}; } }
-                .desk-q .button.primary { background: var(--accent); border-color: var(--accent); }
+                .desk-q { --accent: {{light}}; --on-accent: {{Matgate.Services.DeskBrandColours.OnAccent(light)}}; margin: 40px auto; max-width: 560px; }
+                @media (prefers-color-scheme: dark) { .desk-q { --accent: {{dark}}; --on-accent: {{Matgate.Services.DeskBrandColours.OnAccent(dark)}}; } }
+                .desk-q .button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
                 .desk-q-head { align-items: center; display: flex; gap: 16px; }
                 .desk-q-logo { height: 72px; object-fit: contain; width: 72px; }
                 .desk-q-name { margin: 0; }
