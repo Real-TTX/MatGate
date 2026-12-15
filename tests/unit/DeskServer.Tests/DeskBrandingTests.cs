@@ -380,6 +380,13 @@ public sealed class DeskBrandingTests : IAsyncLifetime
             Assert.Equal(expected, reached);
         }
 
+        // A supporter of the host's queue counts as invited (no password at the PC, the question stays); the invitation's own supporter does anyway; who only sees all does not.
+        async Task<bool> QueueMember(DeskPerson person, string id) => (await desk.ResolveAsync(person, id, CancellationToken.None)).Target!.QueueMember;
+        Assert.True(await QueueMember(Carl, annasInvite));
+        Assert.True(await QueueMember(Carl, fromLink));
+        Assert.False(await QueueMember(Lead, fromLink));
+        Assert.False(await QueueMember(Anna, adHoc));
+
         var entry = (await desk.SessionsAsync(Carl, CancellationToken.None)).Single(item => item.Name == "LINK-KUNDE");
         Assert.Equal(("design-a", LinkA, (string?)null, (string?)null), (entry.DesignId, entry.Link, entry.Invite, entry.TakenBy));
 

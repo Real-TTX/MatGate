@@ -15,7 +15,11 @@ public sealed record DeskViewer(Guid UserId, string UserName, string DisplayName
 
 // WatchOnly: the viewer may only watch whatever it asks for (its rights on the device). SupportsViewMode: the host can be asked for the mode "view" (a device always: the server
 // holds it to it, and the agent too; a QuickDesk host when its program says so in its hello).
-public sealed record DeskTarget(string DeskId, string HostName, string Kind, AgentLink Link, Guid? InviteOwnerId, bool WatchOnly, bool SupportsViewMode = true);
+public sealed record DeskTarget(string DeskId, string HostName, string Kind, AgentLink Link, Guid? InviteOwnerId, bool WatchOnly, bool SupportsViewMode = true)
+{
+    // Step 16: the viewer is a supporter of the host's queue (its firm): invited like the invitation's own supporter.
+    public bool QueueMember { get; init; }
+}
 
 // What the viewer asked for with its address: ?session=...&picture=tiles&quality=...&mode=view. The mode in the viewer's desk.hello counts before the one here (a viewer that
 // sends none and no mode here is a viewer from before the modes: control).
@@ -186,7 +190,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                             request.Session,
                             terms.Anonymous ? DeskApi.AnonymousViewer : viewer.DisplayName,
                             terms.Server ?? (settings.Current.DisplayName is { Length: > 0 } name ? name : options.DefaultName),
-                            !terms.Anonymous && target.InviteOwnerId == viewer.UserId,
+                            !terms.Anonymous && (target.InviteOwnerId == viewer.UserId || target.QueueMember),
                             request.Picture,
                             request.Quality,
                             wanted)
