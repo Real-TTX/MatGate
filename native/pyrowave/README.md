@@ -36,4 +36,6 @@ Measured on a Mac mini (Apple M6, 15.12.2026): 1080p, luma PSNR above 72 dB, abo
    `cd tests/unit/Video.Tests && dotnet test -c Release --filter-class "Matgate.Display.Video.Tests.PyrowaveTests"`.
 
 `Mat.Remote.Screen.csproj` copies the library of the system being built for next to every program that references it (the agent,
-ThixDesk, the tests).
+ThixDesk, the tests). It picks the library by the runtime identifier the program is published for (`-r`); since libraries are built
+without one by default, `Mat.Remote.Screen` and every project between it and a program set `IsRidAgnostic` to false (Mat.Agent here,
+MatDesk.Core in ThixDesk) - otherwise an osx-arm64 or linux-arm64 program built on another machine got the library of that machine.
