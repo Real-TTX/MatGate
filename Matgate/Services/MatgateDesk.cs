@@ -11,7 +11,7 @@ public static class AppClients
     public static readonly IReadOnlyDictionary<string, string> Allowed = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["thixgate"] = "ThixGate",
-        ["thixdesk"] = "ThixDesk",
+        ["thixdesk"] = "MatDesk",
         ["matgate-ios"] = "MatGate",
     };
 
@@ -385,7 +385,7 @@ public sealed class MatgateDeskDirectory(JsonDataStore store, AgentClientPool ag
     }
 
     private static string NoteOf(DeskPerson person, UserGroup? group, string origin) =>
-        (origin == Mat.Remote.Contracts.Desk.DeviceOrigins.QuickDesk ? "Set up from a QuickDesk session (Dauerhafter Zugriff) for " : "Set up by ThixDesk (Unbeaufsichtigter Zugriff) for ")
+        (origin == Mat.Remote.Contracts.Desk.DeviceOrigins.QuickDesk ? "Set up from a QuickDesk session (Dauerhafter Zugriff) for " : "Set up by MatDesk (Unbeaufsichtigter Zugriff) for ")
         + (group is null ? person.UserName : "the group " + group.Name) + ".";
 
     // The group a device was shared with (a device of one person alone has none).

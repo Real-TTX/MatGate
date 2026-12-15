@@ -171,6 +171,15 @@ public sealed class DeskBrandingServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_text_on_an_accent_is_black_or_white_whichever_reads_better()
+    {
+        Assert.Equal("#000000", DeskBrandColours.OnAccent("#F5C400"));
+        Assert.Equal("#000000", DeskBrandColours.OnAccent("#FFFF00"));
+        Assert.Equal("#FFFFFF", DeskBrandColours.OnAccent("#9333EA"));
+        Assert.Equal("#FFFFFF", DeskBrandColours.OnAccent("#000080"));
+    }
+
+    [Fact]
     public async Task A_link_needs_an_https_address_a_design_and_a_queue_that_exists()
     {
         var design = Design();

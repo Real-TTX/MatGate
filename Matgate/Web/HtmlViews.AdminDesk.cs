@@ -88,10 +88,10 @@ public sealed partial class HtmlViews
                 {{Csrf(context)}}
                 <div class="bf-card-head">
                     <div>
-                        <h3>{{(de ? "Fernwartung (ThixDesk, QuickDesk)" : "Remote maintenance (ThixDesk, QuickDesk)")}}</h3>
+                        <h3>{{(de ? "Fernwartung (MatDesk, QuickDesk)" : "Remote maintenance (MatDesk, QuickDesk)")}}</h3>
                         <p class="muted">{{(de
-                            ? "Apps wie ThixDesk verbinden sich hier mit Rechnern, die sich über QuickDesk melden. Das Kennwort der Sitzung kennt der Rechner allein, und die Person am Rechner wird immer gefragt."
-                            : "Apps like ThixDesk connect here to machines that sign in through QuickDesk. Only the machine knows the session password, and the person at the machine is always asked.")}}</p>
+                            ? "Apps wie MatDesk verbinden sich hier mit Rechnern, die sich über QuickDesk melden. Das Kennwort der Sitzung kennt der Rechner allein, und die Person am Rechner wird immer gefragt."
+                            : "Apps like MatDesk connect here to machines that sign in through QuickDesk. Only the machine knows the session password, and the person at the machine is always asked.")}}</p>
                     </div>
                 </div>
                 <div class="bf-card-body">
@@ -104,7 +104,7 @@ public sealed partial class HtmlViews
                     <fieldset class="settings-group">
                         <legend>{{(de ? "Dauerhafter Zugriff" : "Permanent access")}}</legend>
                         <label class="check"><input type="checkbox" name="quickDeskUnattended" value="on"{{Checked(desk.Settings.QuickDeskUnattended)}}> <span>{{(de ? "Dauerhafter Zugriff aus QuickDesk" : "Permanent access from QuickDesk")}} <span class="muted">– {{(de ? "ein Supporter darf in einer laufenden Sitzung anbieten, dass dieser Rechner künftig ohne Nachfrage erreichbar ist; der Kunde entscheidet am Rechner" : "a supporter may offer, in a running session, that the machine stays reachable without asking; the customer decides at the machine")}}</span></span></label>
-                        <label class="bf-field"><span>{{(de ? "Geräte je Konto (höchstens)" : "Devices per account (at most)")}}</span><input type="number" name="maxDevices" min="1" max="{{DeskApi.MaxDevicesPerAccountLimit}}" value="{{desk.Settings.MaxDevicesPerAccount}}" data-desk-max-devices><small class="muted">{{(de ? "Gilt für den unbeaufsichtigten Zugriff aus ThixDesk und den dauerhaften Zugriff aus QuickDesk." : "Applies to unattended access from ThixDesk and permanent access from QuickDesk.")}}</small></label>
+                        <label class="bf-field"><span>{{(de ? "Geräte je Konto (höchstens)" : "Devices per account (at most)")}}</span><input type="number" name="maxDevices" min="1" max="{{DeskApi.MaxDevicesPerAccountLimit}}" value="{{desk.Settings.MaxDevicesPerAccount}}" data-desk-max-devices><small class="muted">{{(de ? "Gilt für den unbeaufsichtigten Zugriff aus MatDesk und den dauerhaften Zugriff aus QuickDesk." : "Applies to unattended access from MatDesk and permanent access from QuickDesk.")}}</small></label>
                     </fieldset>
                     <fieldset class="settings-group">
                         <legend>{{(de ? "Anonyme Verbindungen" : "Anonymous connections")}}</legend>
@@ -137,7 +137,7 @@ public sealed partial class HtmlViews
 
         string Origin(string origin) => origin switch
         {
-            DeviceOrigins.ThixDesk => "ThixDesk",
+            DeviceOrigins.ThixDesk => "MatDesk",
             DeviceOrigins.QuickDesk => "QuickDesk",
             _ => de ? "von Hand" : "by hand",
         };
@@ -156,7 +156,7 @@ public sealed partial class HtmlViews
         var devices = $$"""
             <section class="bf-section" data-desk-devices>
                 <h3>{{(de ? "Geräte (dauerhafter Zugriff)" : "Devices (permanent access)")}}</h3>
-                <p class="muted">{{(de ? "Rechner, die ohne Nachfrage erreichbar sind: von ThixDesk („Unbeaufsichtigter Zugriff“) oder aus einer QuickDesk-Sitzung eingerichtet. Entfernt wird ein Gerät unter Verbindungen; ein eingerichteter Agent deinstalliert sich dann selbst." : "Machines that can be reached without asking: set up by ThixDesk (\"unattended access\") or from a QuickDesk session. A device is removed under Connections; an agent that was set up removes itself then.")}}</p>
+                <p class="muted">{{(de ? "Rechner, die ohne Nachfrage erreichbar sind: von MatDesk („Unbeaufsichtigter Zugriff“) oder aus einer QuickDesk-Sitzung eingerichtet. Entfernt wird ein Gerät unter Verbindungen; ein eingerichteter Agent deinstalliert sich dann selbst." : "Machines that can be reached without asking: set up by MatDesk (\"unattended access\") or from a QuickDesk session. A device is removed under Connections; an agent that was set up removes itself then.")}}</p>
                 {{DataTable(de ? "Geräte suchen..." : "Search devices...", deviceHeaders, deviceRows, de ? "Noch kein Gerät eingerichtet." : "No device set up yet.", 6, 15, "", "")}}
             </section>
             """;
