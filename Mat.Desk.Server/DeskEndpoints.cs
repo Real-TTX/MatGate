@@ -514,6 +514,12 @@ public static partial class DeskEndpoints
             picture = DeskApi.PictureTiles;
         }
 
+        // Step 15: PyroWave is never carried by a server - a viewer that asks for it here gets H.264, and the direct connection is asked for on its own (DeskLanOps).
+        if (picture == DeskApi.PicturePyrowave)
+        {
+            picture = DeskApi.PictureH264;
+        }
+
         if (!ScreenOps.SessionIdPattern.IsMatch(session) || picture is not (DeskApi.PictureTiles or DeskApi.PictureH264))
         {
             return null;

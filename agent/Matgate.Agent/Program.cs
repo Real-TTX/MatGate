@@ -774,14 +774,24 @@ static async Task RunAgentAsync(string[] args, string version)
     // has been checked against is the package the app installed. A newer agent is the app's to install (it checks the package against the manifest of its release).
     // Step 11: the one thing besides the screen is the instruction to remove itself when the server took the device away (DeskManagementPlugin).
     // Step 14 B: with USB allowed, the screen is wrapped by the plugin that takes the viewer's USB devices (DeskDeviceUsbPlugin).
-    IAgentPlugin DeskScreen() => config.UsbAllowed ? new Matgate.Agent.Desk.DeskDeviceUsbPlugin(new ScreenAgentPlugin(screen), deskUsb) : new ScreenAgentPlugin(screen);
+    // Step 15: right around the screen, the direct connection in the local network for the picture PyroWave (DeskLanPlugin). It listens only where the setup gave the program a firewall
+    // rule (AgentConfig.LanListen) - never on a device an app set up for a desk server (nothing listens there for anybody but this machine): such a device dials the viewer,
+    // which listens. A service that captures in a helper process leaves the codec check to the helper.
+    var lanOptions = new Matgate.Agent.Desk.DeskLanOptions
+    {
+        Enabled = config.Lan,
+        Listen = !config.DeskManaged && (config.LanListen ?? OperatingSystem.IsLinux()),
+        CheckCodecHere = !Matgate.Agent.Screen.ScreenPlatform.Current.UsesHelper,
+    };
+    IAgentPlugin WithLan(IAgentPlugin plugin) => new Matgate.Agent.Desk.DeskLanPlugin(plugin, lanOptions);
+    IAgentPlugin DeskScreen() => config.UsbAllowed ? new Matgate.Agent.Desk.DeskDeviceUsbPlugin(WithLan(new ScreenAgentPlugin(screen)), deskUsb) : WithLan(new ScreenAgentPlugin(screen));
 
     IReadOnlyList<IAgentPlugin> Offer() => config.DeskManaged ? [DeskScreen(), new Matgate.Agent.Desk.DeskManagementPlugin(() => config.DeskManaged, () => SelfUninstall.Start(AgentLog.Write))] : OfferAll();
 
     IReadOnlyList<IAgentPlugin> OfferAll() =>
     [
         new FilesAgentPlugin(files),
-        new ScreenAgentPlugin(screen),
+        WithLan(new ScreenAgentPlugin(screen)),
         new TunnelAgentPlugin(config),
         new TerminalsAgentPlugin(terminals),
         new UpdatesAgentPlugin(config, updates, () =>

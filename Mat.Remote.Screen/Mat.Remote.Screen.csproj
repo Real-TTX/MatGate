@@ -23,4 +23,19 @@
     <InternalsVisibleTo Include="Matgate" />
   </ItemGroup>
 
+  <!-- Step 15: PyroWave (native/pyrowave/README.md), the library of the system being built for, next to every program that references this project
+       (agent, ThixDesk, tests). No runtime identifier: the system building it. A system without a build (macOS) gets nothing and stays on H.264. -->
+  <PropertyGroup>
+    <PyrowaveRid>$(RuntimeIdentifier)</PyrowaveRid>
+    <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win-x64</PyrowaveRid>
+    <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Linux')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">linux-arm64</PyrowaveRid>
+    <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</PyrowaveRid>
+    <PyrowaveFolder>$(MSBuildThisFileDirectory)..\native\pyrowave\$(PyrowaveRid)\</PyrowaveFolder>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(PyrowaveRid)' != ''">
+    <None Include="$(PyrowaveFolder)pyrowave.dll" Condition="Exists('$(PyrowaveFolder)pyrowave.dll')" Link="pyrowave.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PyrowaveFolder)libpyrowave.so" Condition="Exists('$(PyrowaveFolder)libpyrowave.so')" Link="libpyrowave.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+
 </Project>

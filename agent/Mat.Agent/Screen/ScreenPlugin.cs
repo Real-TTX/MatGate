@@ -381,6 +381,10 @@ public sealed class ScreenPlugin : IAgentScreen
             case "screen.key":
                 session.RequestKeyFrame();
                 break;
+            case Mat.Remote.Contracts.Desk.DeskLanOps.Use:
+                // Step 15: from the host's DeskLanPlugin (in a helper: from the service that has it), never from a viewer - that layer drops it from outside.
+                session.UseLan(frame.Bool("on"), frame.Text("quality"));
+                break;
             case "screen.config":
                 session.Configure(frame);
                 break;
@@ -810,9 +814,12 @@ internal sealed unsafe class ScreenSession
     // the session runs (screen.config { picture }); the browser asks for no picture and only takes video.
     private volatile bool _tiles;
     private readonly bool _picturesChoosable;
+    // Step 15: the picture is PyroWave while the direct connection of the session stands (UseLan, from ScreenPlugin - never from a viewer's screen.config); the bit rate it may take.
+    private volatile bool _pyrowave;
+    private long _lanBits = Mat.Remote.Contracts.Desk.DeskLanLimits.BitsPerSecond(null);
 
     // Every change of tiles is a rectangle of pixels, not a few kilobytes of video: fewer pictures a second.
-    private int Fps => _tiles ? Math.Min(_fps, TileFramesPerSecond) : _fps;
+    private int Fps => _tiles && !_pyrowave ? Math.Min(_fps, TileFramesPerSecond) : _fps;
 
     public ScreenSession(string id, Func<AgentFrame, Task> send, AgentFrame request, string microphone = "", bool gamepads = true, Action<AgentFrame>? observe = null)
     {
@@ -937,6 +944,8 @@ internal sealed unsafe class ScreenSession
         var statClock = Stopwatch.StartNew();
         // The picture format the encoder and the buffer of this round were made for (_tiles may change at any time).
         var tiles = false;
+        // The same for PyroWave (_pyrowave): its pictures are not refined (each one is as sharp as its budget allows anyway).
+        var lan = false;
         try
         {
             while (_running)
@@ -1077,7 +1086,8 @@ internal sealed unsafe class ScreenSession
                     int height;
                     while (true)
                     {
-                        tiles = _tiles;
+                        lan = _pyrowave;
+                        tiles = _tiles && !lan;
                         scale = !tiles && shown is null && _current.Width > (_resolution == "native" ? _maxWidth : Math.Max(_maxWidth, 3840)) ? 2 : 1;
                         (width, height) = tiles
                             ? (shown?.Width ?? _current.Width, shown?.Height ?? _current.Height)
@@ -1086,6 +1096,25 @@ internal sealed unsafe class ScreenSession
                         {
                             encoder = new TileVideoEncoder(width, height, SendTile);
                             break;
+                        }
+
+                        if (lan)
+                        {
+                            try
+                            {
+                                var (lanWidth, lanHeight) = (width, height);
+                                encoder = new PyrowaveVideoEncoder(width, height, Fps, Interlocked.Read(ref _lanBits), (bytes, key) => SendVideo(bytes, key, lanWidth, lanHeight, Mat.Remote.Contracts.Desk.DeskApi.PicturePyrowave));
+                                break;
+                            }
+                            catch (Exception exception) when (exception is not OutOfMemoryException)
+                            {
+                                // No Vulkan in this session, a graphics card that cannot run it: back to the picture of the session; ScreenPlugin ends the direct connection when it
+                                // sees this state go by.
+                                AgentLog.Write("Screen: PyroWave does not run here, staying with the picture of the session - " + exception.Message);
+                                _pyrowave = false;
+                                Emit(Mat.Remote.Contracts.Desk.DeskLanOps.State, new JsonObject { ["state"] = Mat.Remote.Contracts.Desk.DeskLanStates.Unavailable, ["reason"] = Mat.Remote.Contracts.Desk.DeskLanReasons.Codec });
+                                continue;
+                            }
                         }
 
                         try
@@ -1200,7 +1229,7 @@ internal sealed unsafe class ScreenSession
                 if (grab == Grab.Image)
                 {
                     hasPicture = true;
-                    refine = 2;
+                    refine = lan ? 0 : 2;
                 }
                 else if (!hasPicture || !(_keyRequested || (refine > 0 && DateTime.UtcNow - lastEncode > TimeSpan.FromMilliseconds(300))))
                 {
@@ -1275,7 +1304,7 @@ internal sealed unsafe class ScreenSession
         return (int)Math.Clamp(bitrate, 500_000, 40_000_000);
     }
 
-    private void SendVideo(byte[] bytes, bool key, int width, int height)
+    private void SendVideo(byte[] bytes, bool key, int width, int height, string? picture = null)
     {
         var sequence = Interlocked.Increment(ref _sent);
         _sentAt[sequence] = Stopwatch.GetTimestamp();
@@ -1287,6 +1316,8 @@ internal sealed unsafe class ScreenSession
             ["key"] = key,
             ["width"] = width,
             ["height"] = height,
+            // Step 15: "pyrowave" for a picture of the direct connection (ScreenPlugin sends it there and nowhere else); H.264 says nothing, as before.
+            ["picture"] = picture,
         }, bytes);
     }
 
@@ -1374,7 +1405,7 @@ internal sealed unsafe class ScreenSession
             ["window"] = area is null ? "" : Interlocked.Read(ref _window).ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["videoWidth"] = videoWidth,
             ["videoHeight"] = videoHeight,
-            ["picture"] = _tiles ? Mat.Remote.Contracts.Desk.DeskApi.PictureTiles : Mat.Remote.Contracts.Desk.DeskApi.PictureH264,
+            ["picture"] = _pyrowave ? Mat.Remote.Contracts.Desk.DeskApi.PicturePyrowave : _tiles ? Mat.Remote.Contracts.Desk.DeskApi.PictureTiles : Mat.Remote.Contracts.Desk.DeskApi.PictureH264,
             ["modes"] = modes,
             ["saved"] = saved,
             ["resolution"] = _resolution,
@@ -1670,6 +1701,20 @@ internal sealed unsafe class ScreenSession
         }
         while (Interlocked.CompareExchange(ref _acked, sequence, current) != current);
         _lastAck = DateTime.UtcNow;
+        _wake.Set();
+    }
+
+    // Step 15: the direct connection of this session stands (on) or ended (off) - ScreenPlugin says so. A new encoder; pictures in flight on the other path are not waited for.
+    public void UseLan(bool on, string? quality)
+    {
+        if (on)
+        {
+            Interlocked.Exchange(ref _lanBits, Mat.Remote.Contracts.Desk.DeskLanLimits.BitsPerSecond(quality));
+        }
+
+        _pyrowave = on;
+        Interlocked.Exchange(ref _acked, Interlocked.Read(ref _sent));
+        _reconfigure = true;
         _wake.Set();
     }
 

@@ -116,7 +116,8 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         var decision = new Decision(queue);
         // Step 14 B: the viewer's USB devices pass only for a viewer with an account and while the server's "USB-Weiterleitung" is on (read at each event: switching it off stops
         // them at once); attached/detached go into the journal.
-        bool UsbPasses(string op) => !DeskUsbOps.IsUsb(op) || (!terms.Anonymous && settings.Current.Usb);
+        // Step 15: the direct connection's events never for an anonymous viewer.
+        bool UsbPasses(string op) => (!DeskUsbOps.IsUsb(op) || (!terms.Anonymous && settings.Current.Usb)) && ScreenOps.LanAllowed(op, terms.Anonymous);
         var usb = new DeskUsbJournal(
             () => new DeskLogEntry { UserId = viewer.UserId, UserName = viewer.UserName, DeskId = target.DeskId, HostName = target.HostName, HostKind = target.Kind, Node = terms.Node },
             line => Finish(line, terms, final: false));
@@ -787,7 +788,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     decision.TryDecide(denied, Denied(session, denied));
                     break;
                 default:
-                    if (frame.Op.StartsWith("screen.", StringComparison.Ordinal) && decision.Result == Accepted && passes(frame.Op))
+                    if (frame.Op.StartsWith("screen.", StringComparison.Ordinal) && decision.Result == Accepted && passes(frame.Op) && !ScreenOps.DirectOnly(frame))
                     {
                         if (DeskUsbOps.IsUsb(frame.Op))
                         {

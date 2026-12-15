@@ -21,7 +21,8 @@ on:
       - "agent/**"
       - "Mat.Remote.Contracts/**"
       - "Mat.Desk.Server/Wire/AgentWire.cs"
-      - "Mat.Remote.Screen/Video/OpenH264.cs"
+      - "Mat.Remote.Screen/**"
+      - "native/pyrowave/**"
       - ".github/workflows/agent.yml"
     tags:
       - "v*"
@@ -29,6 +30,8 @@ on:
     paths:
       - "agent/**"
       - "Mat.Remote.Contracts/**"
+      - "Mat.Remote.Screen/**"
+      - "native/pyrowave/**"
       - "Mat.Desk.Server/Wire/AgentWire.cs"
   workflow_dispatch:
 

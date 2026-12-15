@@ -73,7 +73,7 @@ public static class DeskApi
     // (feature "unattended") and the administrator has not switched it off (DeskSettings.QuickDeskUnattended). A viewer shows the button only when this is listed.
     public const string FeatureQuickDeskUnattended = "quickdesk-unattended";
 
-    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId];
+    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan];
 
     // What an agent that is a desk host says about itself in its hello (the key "deskFeatures"): "viewmode" = it knows the modes (desk.hello carries "mode",
     // the host enforces watching, it takes desk.requestControl). The server asks a host without it for "control" only.
@@ -110,6 +110,19 @@ public static class DeskApi
 
     // The host's side: it can attach a viewer's USB device (its system can; the driver is there or it may install it after asking its person).
     public const string HostFeatureUsb = "usb";
+
+    // ---- step 15 (docs/thixdesk-plan.md): PyroWave over a direct connection in the local network ----
+
+    // The picture "pyrowave" (Valve's low-latency LAN codec, Mat.Remote.Screen/Video/Pyrowave.cs): never asked for in the query and never carried by a server - only on
+    // the direct connection of a session (DeskLan). A viewer that wants it asks for "h264" (or "tiles") as before and then for the direct connection; the host switches the
+    // picture itself once that connection stands and back when it ends. Saved computers may name it as their picture (DeskConnectionSettings.Picture).
+    public const string PicturePyrowave = "pyrowave";
+
+    // "lan": the server passes the screen.lan.* events of a session on (DeskLanOps; never for an anonymous viewer). The bytes of the picture never pass the server.
+    public const string FeatureLan = "lan";
+
+    // The host's side: it knows the direct connection (it may still answer "unavailable" for one session: no Vulkan, no address in a private network ...).
+    public const string HostFeatureLan = "lan";
 
     // POST: an anonymous viewer asks for a session with a host (AnonymousRequest -> AnonymousResponse; AnonymousErrors). Rate-limited, no token.
     public const string AnonymousPath = "/api/desk/anonymous";

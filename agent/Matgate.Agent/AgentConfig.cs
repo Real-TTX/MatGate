@@ -75,6 +75,12 @@ public sealed class AgentConfig : AgentCoreConfig
     // shows every attached device. Off (the default, and after a setup without --usb): no USB.
     public bool UsbAllowed { get; set; }
 
+    // Step 15: the direct connection in the local network for the picture PyroWave (on unless switched off here), and whether the agent may listen for it: null = the
+    // system's default (Linux yes; Windows only once the setup made the firewall rule and set it to true); the agent always dials a viewer that listens.
+    public bool Lan { get; set; } = true;
+
+    public bool? LanListen { get; set; }
+
     public static AgentConfig LoadOrCreate(string path, out bool created)
     {
         created = !File.Exists(path);
