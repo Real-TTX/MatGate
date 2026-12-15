@@ -61,6 +61,12 @@ try
             return OnWindowThread(() => RunSetupWindow(uninstall: false));
         case "run":
         case "--config":
+            // an existing logon task still says 7 ("below normal"): the screen must not starve on a busy computer
+            if (ProcessPriority.EnsureNormal() is { } before)
+            {
+                AgentLog.Write($"The agent ran at priority {before}: raised to Normal");
+            }
+
             await RunAgentAsync(args, version);
             return 0;
         case "setup":

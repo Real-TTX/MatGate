@@ -536,6 +536,7 @@ public static class Installer
                 <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
                 <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
                 <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+                <Priority>5</Priority>
                 <RestartOnFailure><Interval>PT1M</Interval><Count>999</Count></RestartOnFailure>
                 <Hidden>false</Hidden>
               </Settings>
