@@ -1,0 +1,124 @@
+diff --git a/metal/pyrowave.exports b/metal/pyrowave.exports
+index 3fbfb13..a54e247 100644
+--- a/metal/pyrowave.exports
++++ b/metal/pyrowave.exports
+@@ -25,3 +25,4 @@ _pyrowave_encoder_packetize
+ _pyrowave_encoder_packetize_with_padding
+ _pyrowave_get_api_version
+ _pyrowave_result_to_string
++_pyrowave_decoder_decode_cpu_buffer_synchronous
+diff --git a/metal/pyrowave_decoder.mm b/metal/pyrowave_decoder.mm
+index e5b2711..5b48237 100644
+--- a/metal/pyrowave_decoder.mm
++++ b/metal/pyrowave_decoder.mm
+@@ -73,6 +73,10 @@ struct pyrowave_decoder_opaque
+ 	// without bound when a caller submitted faster than the GPU drained.
+ 	UploadSlot upload_slots[UploadSlotCount];
+ 	size_t next_upload_slot = 0;
++
++	// Matgate: what pyrowave_decoder_decode_cpu_buffer_synchronous keeps between frames.
++	id<MTLCommandQueue> cpu_queue;
++	id<MTLTexture> cpu_planes[3];
+ };
+ 
+ namespace
+@@ -406,3 +410,83 @@ pyrowave_result pyrowave_decoder_decode_gpu_buffer(pyrowave_decoder decoder,
+ 	decoder->parser.mark_frame_decoded();
+ 	return PYROWAVE_SUCCESS;
+ }
++
++// Matgate: the Vulkan library's synchronous CPU readback, which this port leaves out. Decodes into
++// three shared r8Unorm textures kept with the decoder, waits for the GPU and copies the planes into
++// the caller's buffer. Only PYROWAVE_CPU_BUFFER_FORMAT_YUV420P / YUV444P, matching the decoder's chroma.
++pyrowave_result pyrowave_decoder_decode_cpu_buffer_synchronous(pyrowave_decoder decoder, const pyrowave_cpu_buffer *buffers)
++{
++	if (!decoder || !buffers)
++		return PYROWAVE_ERROR_INVALID_ARGUMENT;
++
++	const auto &layout = decoder->layout;
++	const bool is420 = layout.chroma == ChromaSubsampling::Chroma420;
++	const auto expected = is420 ? PYROWAVE_CPU_BUFFER_FORMAT_YUV420P : PYROWAVE_CPU_BUFFER_FORMAT_YUV444P;
++	if (buffers->format != expected || buffers->width != layout.width || buffers->height != layout.height)
++		return PYROWAVE_ERROR_INVALID_ARGUMENT;
++
++	const int chroma_width = is420 ? layout.width / 2 : layout.width;
++	const int chroma_height = is420 ? layout.height / 2 : layout.height;
++	const int widths[3] = { layout.width, chroma_width, chroma_width };
++	const int heights[3] = { layout.height, chroma_height, chroma_height };
++	for (int i = 0; i < 3; i++)
++	{
++		if (!buffers->data[i] || buffers->row_stride_in_bytes[i] < size_t(widths[i]) ||
++		    buffers->plane_size_in_bytes[i] < buffers->row_stride_in_bytes[i] * size_t(heights[i]))
++			return PYROWAVE_ERROR_INVALID_ARGUMENT;
++	}
++
++	@autoreleasepool
++	{
++		id<MTLDevice> mtl = decoder->device->mtl;
++		if (!decoder->cpu_queue)
++		{
++			decoder->cpu_queue = [mtl newCommandQueue];
++			if (!decoder->cpu_queue)
++				return PYROWAVE_ERROR_OUT_OF_DEVICE_MEMORY;
++			decoder->cpu_queue.label = @("pyrowave cpu readback");
++		}
++
++		for (int i = 0; i < 3; i++)
++		{
++			if (decoder->cpu_planes[i])
++				continue;
++			auto *desc = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm
++			                                                                 width:NSUInteger(widths[i])
++			                                                                height:NSUInteger(heights[i])
++			                                                             mipmapped:NO];
++			desc.usage = MTLTextureUsageShaderWrite | MTLTextureUsageShaderRead;
++			desc.storageMode = MTLStorageModeShared;
++			decoder->cpu_planes[i] = [mtl newTextureWithDescriptor:desc];
++			if (!decoder->cpu_planes[i])
++				return PYROWAVE_ERROR_OUT_OF_DEVICE_MEMORY;
++		}
++
++		id<MTLCommandBuffer> cmd = [decoder->cpu_queue commandBuffer];
++		if (!cmd)
++			return PYROWAVE_ERROR_GENERIC;
++
++		pyrowave_gpu_buffers planes = {};
++		for (int i = 0; i < 3; i++)
++			planes.planes[i] = (__bridge void *)decoder->cpu_planes[i];
++
++		const pyrowave_result result = pyrowave_decoder_decode_gpu_buffer(decoder, (__bridge void *)cmd, &planes);
++		if (result != PYROWAVE_SUCCESS)
++			return result;
++
++		[cmd commit];
++		[cmd waitUntilCompleted];
++		if (cmd.status != MTLCommandBufferStatusCompleted)
++			return PYROWAVE_ERROR_GENERIC;
++
++		for (int i = 0; i < 3; i++)
++		{
++			[decoder->cpu_planes[i] getBytes:buffers->data[i]
++			                     bytesPerRow:buffers->row_stride_in_bytes[i]
++			                      fromRegion:MTLRegionMake2D(0, 0, NSUInteger(widths[i]), NSUInteger(heights[i]))
++			                     mipmapLevel:0];
++		}
++	}
++
++	return PYROWAVE_SUCCESS;
++}
+diff --git a/metal/pyrowave_metal.h b/metal/pyrowave_metal.h
+index 332ac3a..009c190 100644
+--- a/metal/pyrowave_metal.h
++++ b/metal/pyrowave_metal.h
+@@ -325,6 +325,11 @@ pyrowave_decoder_decode_gpu_buffer(pyrowave_decoder decoder,
+                                    pyrowave_mtl_command_buffer command_buffer,
+                                    const pyrowave_gpu_buffers *buffers);
+ 
++// Matgate: decodes on the GPU, waits and copies Y, Cb, Cr into the caller's buffer, as the Vulkan library's
++// function of the same name. The format must be YUV420P (420 decoder) or YUV444P (444 decoder).
++PYROWAVE_PUBLIC_API pyrowave_result
++pyrowave_decoder_decode_cpu_buffer_synchronous(pyrowave_decoder decoder, const pyrowave_cpu_buffer *buffers);
++
+ #ifdef __cplusplus
+ }
+ #endif

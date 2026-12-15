@@ -8,7 +8,8 @@ name: Pyrowave native
 #
 # The runners have no GPU. The Linux test jobs load the library on lavapipe (Mesa's Vulkan on the CPU), which opens a device
 # but cannot run the codec's shaders: Pyrowave.Available then says so and the round trip is skipped - it runs on a machine with a
-# graphics card (native/pyrowave/README.md). Windows runners have no Vulkan at all, so that job only builds.
+# graphics card (native/pyrowave/README.md). Windows runners have no Vulkan at all, so that job only builds. macOS builds
+# upstream's Metal port (job build-macos).
 on:
   push:
     paths:
@@ -115,6 +116,71 @@ jobs:
         with:
           name: pyrowave-tools-${{ matrix.rid }}
           path: tools
+
+  # macOS: upstream's Metal port (pyrowave/metal - no Granite, no Vulkan; Apple silicon only, it needs an Apple7 GPU), plus
+  # native/pyrowave/build/metal-cpu-decode.patch, which adds the synchronous CPU readback of the Vulkan library that Pyrowave.cs
+  # uses. The hosted runners' paravirtual GPU is not an Apple7 one, so the round trip there only reports; it runs on a real Mac
+  # (native/pyrowave/README.md).
+  build-macos:
+    name: Build osx-arm64 (Metal)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch PyroWave
+        run: |
+          git init -q pyrowave && cd pyrowave
+          git remote add origin https://github.com/Themaister/pyrowave.git
+          git fetch -q --depth 1 origin "$PYROWAVE_COMMIT" && git checkout -q FETCH_HEAD
+          git apply --verbose ../native/pyrowave/build/metal-cpu-decode.patch
+
+      - name: Build
+        run: |
+          cmake -S pyrowave/metal -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
+          cmake --build build --config Release -j 4
+          # No install step: upstream's install of the Metal port names an include folder it never defines.
+          find build -maxdepth 1 -name '*.dylib' | sort
+
+      - name: Collect
+        run: |
+          mkdir -p out/osx-arm64
+          lib=$(find build -maxdepth 1 -name 'libpyrowave-metal*.dylib' -type f | head -n 1)
+          [ -n "$lib" ] || { echo "no libpyrowave-metal dylib"; exit 1; }
+          # One name on every system, the one Pyrowave.cs loads; its own install name to match.
+          cp "$lib" out/osx-arm64/libpyrowave.dylib
+          install_name_tool -id @rpath/libpyrowave.dylib out/osx-arm64/libpyrowave.dylib
+          strip -x out/osx-arm64/libpyrowave.dylib
+          codesign --force --sign - out/osx-arm64/libpyrowave.dylib
+          cp pyrowave/LICENSE out/osx-arm64/LICENSE.pyrowave.txt
+          echo "$PYROWAVE_COMMIT" > out/osx-arm64/SOURCE
+          ls -la out/osx-arm64
+          otool -L out/osx-arm64/libpyrowave.dylib
+          otool -l out/osx-arm64/libpyrowave.dylib | grep -A 3 LC_BUILD_VERSION
+          nm -gU out/osx-arm64/libpyrowave.dylib | grep -c ' _pyrowave_'
+          nm -gU out/osx-arm64/libpyrowave.dylib | grep -q ' _pyrowave_decoder_decode_cpu_buffer_synchronous$'
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: pyrowave-osx-arm64
+          path: out/osx-arm64
+
+      - name: Round trip in C (informative, the runner has no Apple7 GPU)
+        continue-on-error: true
+        run: |
+          clang -O2 native/pyrowave/build/metal-roundtrip.c -o metal-roundtrip
+          ./metal-roundtrip "$PWD/out/osx-arm64/libpyrowave.dylib"
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Round trip through Pyrowave.cs
+        run: |
+          export MATGATE_PYROWAVE_LIBRARY="$PWD/out/osx-arm64/libpyrowave.dylib" VIDEO_TESTS_REPORT="$PWD/report.txt"
+          cd tests/unit/Video.Tests && dotnet test -c Release --filter-class "Matgate.Display.Video.Tests.PyrowaveTests"
+          cat "$GITHUB_WORKSPACE/report.txt" || true
 
   # Built on 22.04 for an old glibc; tested on a newer Mesa, whose lavapipe has what PyroWave asks of a device.
   test:

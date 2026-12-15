@@ -14,6 +14,10 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Matgate.Display</RootNamespace>
     <IsTrimmable>true</IsTrimmable>
+    <!-- Not RID-agnostic: a program published with -r passes its runtime identifier on, so PyroWave's library below is the one of
+         the target, not of the computer building it (osx-arm64 and linux-arm64 are built on other runners). Every project between
+         this one and the program says the same (Mat.Agent; MatDesk.Core in ThixDesk). -->
+    <IsRidAgnostic>false</IsRidAgnostic>
   </PropertyGroup>
 
   <ItemGroup>
@@ -24,10 +28,11 @@
   </ItemGroup>
 
   <!-- Step 15: PyroWave (native/pyrowave/README.md), the library of the system being built for, next to every program that references this project
-       (agent, ThixDesk, tests). No runtime identifier: the system building it. A system without a build (macOS) gets nothing and stays on H.264. -->
+       (agent, ThixDesk, tests). No runtime identifier: the system building it. A system without a build (an Intel Mac, osx-x64) gets nothing and stays on H.264. -->
   <PropertyGroup>
     <PyrowaveRid>$(RuntimeIdentifier)</PyrowaveRid>
     <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Windows'))">win-x64</PyrowaveRid>
+    <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('OSX')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">osx-arm64</PyrowaveRid>
     <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Linux')) and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">linux-arm64</PyrowaveRid>
     <PyrowaveRid Condition="'$(PyrowaveRid)' == '' and $([MSBuild]::IsOSPlatform('Linux'))">linux-x64</PyrowaveRid>
     <PyrowaveFolder>$(MSBuildThisFileDirectory)..\native\pyrowave\$(PyrowaveRid)\</PyrowaveFolder>
@@ -36,6 +41,7 @@
   <ItemGroup Condition="'$(PyrowaveRid)' != ''">
     <None Include="$(PyrowaveFolder)pyrowave.dll" Condition="Exists('$(PyrowaveFolder)pyrowave.dll')" Link="pyrowave.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
     <None Include="$(PyrowaveFolder)libpyrowave.so" Condition="Exists('$(PyrowaveFolder)libpyrowave.so')" Link="libpyrowave.so" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PyrowaveFolder)libpyrowave.dylib" Condition="Exists('$(PyrowaveFolder)libpyrowave.dylib')" Link="libpyrowave.dylib" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 
 </Project>
