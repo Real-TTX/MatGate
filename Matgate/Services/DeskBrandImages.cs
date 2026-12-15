@@ -31,6 +31,9 @@ public static class DeskBrandColours
         return (Math.Max(la, lb) + 0.05) / (Math.Min(la, lb) + 0.05);
     }
 
+    // The text on a surface of this colour (a button in the accent): black or white, whichever reads better - like QuickDesk's palette.
+    public static string OnAccent(string colour) => Contrast(colour, "#000000") >= Contrast(colour, "#FFFFFF") ? "#000000" : "#FFFFFF";
+
     private static string Fit(string colour, string surface, int toward)
     {
         if (Contrast(colour, surface) >= MinContrast)

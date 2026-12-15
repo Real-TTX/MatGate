@@ -5,7 +5,7 @@ using Matgate.Services;
 namespace Matgate.Web;
 
 // The page "QuickDesk erstellen" (docs/thixdesk-plan.md, step 6): an invitation for a person who is to be supported, and the downloads of the QuickDesk program with this server's
-// address and the invitation in the file's name. ThixDesk does the same through the Desk-API (POST /app/api/desk/invites); this is the way in the browser, without an app.
+// address and the invitation in the file's name. MatDesk does the same through the Desk-API (POST /app/api/desk/invites); this is the way in the browser, without an app.
 public sealed partial class HtmlViews
 {
     // The label of each system of the downloads.
@@ -66,8 +66,8 @@ public sealed partial class HtmlViews
                     <h2 class="desk-quick-code" data-desk-quick-code>{{E(created.Code)}}</h2>
                     {{Links(created)}}
                     <p class="muted">{{E(de
-                        ? $"Schick den Link dem anderen. Sobald das Programm dort läuft, erscheint der PC in ThixDesk unter „Wartende Sitzungen“ – ohne ID eintippen. Der Code gilt bis {When(created.Expires)}. Das Programm braucht keine Installation und endet mit dem Schließen; der andere wird vor jedem Zugriff gefragt."
-                        : $"Send the link to the other person. As soon as the program runs there, the PC appears in ThixDesk under \"Waiting sessions\" - no ID to type. The code counts until {When(created.Expires)}. The program needs no installation and ends when it is closed; the other person is asked before every access.")}}</p>
+                        ? $"Schick den Link dem anderen. Sobald das Programm dort läuft, erscheint der PC in MatDesk unter „Wartende Sitzungen“ – ohne ID eintippen. Der Code gilt bis {When(created.Expires)}. Das Programm braucht keine Installation und endet mit dem Schließen; der andere wird vor jedem Zugriff gefragt."
+                        : $"Send the link to the other person. As soon as the program runs there, the PC appears in MatDesk under \"Waiting sessions\" - no ID to type. The code counts until {When(created.Expires)}. The program needs no installation and ends when it is closed; the other person is asked before every access.")}}</p>
                 </section>
                 """;
 
