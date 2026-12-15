@@ -129,7 +129,7 @@ jobs:
         shell: bash
         run: |
           dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r ${{ matrix.rid }} -o out \
-            -p:Version=${{ steps.version.outputs.version }} -p:InformationalVersion=${{ steps.version.outputs.version }}
+            -p:Version=${{ steps.version.outputs.version }} -p:InformationalVersion=${{ steps.version.outputs.version }} -bl:publish-${{ matrix.rid }}.binlog
           # Step 15: where PyroWave's library is (in the bundle it is not listed; next to it, it would be lost).
           ls -la out native/pyrowave/${{ matrix.rid }} Mat.Remote.Screen/bin/Release/net10.0/${{ matrix.rid }} 2>&1 | grep -iE "pyrowave|^out|^native|^Mat|total" || true
           mkdir -p publish
@@ -162,6 +162,13 @@ jobs:
             echo "$probe"
             if echo "$probe" | grep -q "not there"; then exit 1; fi
           fi
+
+      - name: Upload the publish log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: publish-binlog-${{ matrix.rid }}
+          path: publish-${{ matrix.rid }}.binlog
 
       # The installer with a window, optional beside the program: a disk image with the setup app and the app
       # that removes the agent (agent/macos/make-app.sh). Not part of what Matgate updates - and a failure here
