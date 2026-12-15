@@ -137,16 +137,15 @@ jobs:
       - name: Build
         run: |
           cmake -S pyrowave/metal -B build -G "Unix Makefiles" -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0 -DCMAKE_INSTALL_PREFIX="$PWD/output"
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=12.0
           cmake --build build --config Release -j 4
-          cmake --install build
-          find output -type f -o -type l | sort
+          # No install step: upstream's install of the Metal port names an include folder it never defines.
+          find build -maxdepth 1 -name '*.dylib' | sort
 
       - name: Collect
         run: |
           mkdir -p out/osx-arm64
-          lib=$(find output -name 'libpyrowave-metal.1.dylib' -type f | head -n 1)
-          [ -n "$lib" ] || lib=$(find output -name 'libpyrowave-metal*.dylib' -type f | head -n 1)
+          lib=$(find build -maxdepth 1 -name 'libpyrowave-metal*.dylib' -type f | head -n 1)
           [ -n "$lib" ] || { echo "no libpyrowave-metal dylib"; exit 1; }
           # One name on every system, the one Pyrowave.cs loads; its own install name to match.
           cp "$lib" out/osx-arm64/libpyrowave.dylib
