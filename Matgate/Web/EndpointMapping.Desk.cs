@@ -28,6 +28,8 @@ public static partial class EndpointMapping
         app.MapPost("/admin/desk/close", DeskSessionCloseAsync).RequireAuthorization();
         app.MapGet("/desk/quick", DeskQuickPageAsync).RequireAuthorization();
         app.MapPost("/desk/quick", DeskQuickCreateAsync).RequireAuthorization();
+        // Step 16 E: the designs and permanent links (EndpointMapping.DeskBrand.cs).
+        MapDeskBrandEndpoints(app);
     }
 
     // Administration -> Remote maintenance: QuickDesk on/off/only with an invitation, and the name the apps show. Applies at once.
@@ -79,7 +81,7 @@ public static partial class EndpointMapping
         return Results.Redirect(EmbedAwareRedirect(context, "/admin?tab=desk"));
     }
 
-    private static async Task<IResult> DeskQuickPageAsync(HttpContext context, JsonDataStore store, [FromServices] HtmlViews views, DeskService desk, DeskServerOptions options)
+    private static async Task<IResult> DeskQuickPageAsync(HttpContext context, JsonDataStore store, [FromServices] HtmlViews views, DeskService desk, DeskServerOptions options, DeskBrandingService branding)
     {
         var user = await RequireUserAsync(context, store);
         if (user is null)
@@ -87,10 +89,14 @@ public static partial class EndpointMapping
             return Results.Redirect("/login");
         }
 
-        return Results.Content(views.DeskQuickPage(context, user, options.PublicAddress(context), desk.InvitesOf(user.Id), null, null, desk.QuickDeskAllowed), "text/html");
+        return Results.Content(views.DeskQuickPage(context, user, options.PublicAddress(context), desk.InvitesOf(user.Id), null, null, desk.QuickDeskAllowed, await QuickChoicesAsync(context, user, branding)), "text/html");
     }
 
-    private static async Task<IResult> DeskQuickCreateAsync(HttpContext context, JsonDataStore store, [FromServices] HtmlViews views, DeskService desk, DeskServerOptions options)
+    // Step 16 E: the designs and the waiting queues the page "QuickDesk erstellen" offers.
+    private static async Task<DeskQuickChoices> QuickChoicesAsync(HttpContext context, MatgateUser user, DeskBrandingService branding) =>
+        new(branding.Designs(), await branding.InviteQueuesAsync(user, context.RequestAborted));
+
+    private static async Task<IResult> DeskQuickCreateAsync(HttpContext context, JsonDataStore store, [FromServices] HtmlViews views, DeskService desk, DeskServerOptions options, DeskBrandingService branding)
     {
         var user = await RequireUserAsync(context, store);
         if (user is null)
@@ -105,21 +111,25 @@ public static partial class EndpointMapping
         }
 
         var address = options.PublicAddress(context);
-        var (created, problem) = desk.CreateInvite(user.Id, form["note"].ToString(), address);
+        var choices = await QuickChoicesAsync(context, user, branding);
+        // Step 16 E: with a design (empty: the default) and a waiting queue (empty: only the person's own list).
+        var (created, problem, badChoice) = await branding.CreateInviteAsync(user, form["note"].ToString(), form["design"].ToString(), form["queue"].ToString(), address, context.RequestAborted);
         if (created is null)
         {
             var de = HtmlViews.Language(context) == "de";
-            var error = problem == QuickDeskFiles.Problem.NotHttps
+            var error = badChoice
+                ? (de ? "Dieses Design oder diese Warteschlange gibt es nicht (mehr)." : "This design or waiting queue does not exist (any more).")
+                : problem == QuickDeskFiles.Problem.NotHttps
                 ? (de
                     ? "QuickDesk braucht die https-Adresse dieses Servers. Stell die öffentliche Adresse ein (MAT_PUBLIC_URL), so wie der Kunde sie erreicht."
                     : "QuickDesk needs the https address of this server. Set the public address (MAT_PUBLIC_URL) the way the customer reaches it.")
                 : de
                     ? "Die Adresse dieses Servers ist zu lang für den Namen einer QuickDesk-Datei. Stell die öffentliche Adresse kürzer ein (MAT_PUBLIC_URL)."
                     : "This server's address is too long for the name of a QuickDesk file. Use a shorter public address (MAT_PUBLIC_URL).";
-            return Results.Content(views.DeskQuickPage(context, user, address, desk.InvitesOf(user.Id), null, error, desk.QuickDeskAllowed), "text/html");
+            return Results.Content(views.DeskQuickPage(context, user, address, desk.InvitesOf(user.Id), null, error, desk.QuickDeskAllowed, choices), "text/html");
         }
 
         var invite = desk.InvitesOf(user.Id).FirstOrDefault(candidate => candidate.Code == created.Code);
-        return Results.Content(views.DeskQuickPage(context, user, address, desk.InvitesOf(user.Id), invite, null, desk.QuickDeskAllowed), "text/html");
+        return Results.Content(views.DeskQuickPage(context, user, address, desk.InvitesOf(user.Id), invite, null, desk.QuickDeskAllowed, choices), "text/html");
     }
 }

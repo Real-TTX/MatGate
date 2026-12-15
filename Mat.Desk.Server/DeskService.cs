@@ -134,6 +134,11 @@ public sealed class DeskService(
         }
 
         var registration = registry.Register(request, mode, address, directory.IsDeviceOnline, link);
+        if (registration.Problem == DeskRegistry.RegisterProblem.None && registration.Host is { QuickLink: { } usedLink })
+        {
+            await LinkUsedAsync(usedLink, DeskLinkUse.Connection, cancellationToken);
+        }
+
         return registration.Problem switch
         {
             DeskRegistry.RegisterProblem.Off => new QuickResult(QuickOutcome.Off, null),
@@ -275,6 +280,19 @@ public sealed class DeskService(
 
     // Whether the host program keeps designs and links (feature "brand").
     public bool BrandingSupported => _branding.Supported;
+
+    // Step 16 E: tells the host program that a permanent link was used (its counters). Never fails the caller.
+    public async Task LinkUsedAsync(string code, DeskLinkUse use, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _branding.LinkUsedAsync(code, use, cancellationToken);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Only a counter: the download or the registration goes on.
+        }
+    }
 
     // The designs this person may give an invitation (GET DeskApi.DesignsPath): names cleaned like a design's name (DeskBrandText.Clean), ids checked, at most DeskApi.MaxDesignChoices; none without designs.
     public async Task<IReadOnlyList<DeskDesignChoice>> DesignsAsync(DeskPerson person, CancellationToken cancellationToken)

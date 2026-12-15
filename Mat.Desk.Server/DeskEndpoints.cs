@@ -207,6 +207,11 @@ public static partial class DeskEndpoints
         }
 
         var download = result.Download!;
+        if (kind == DeskService.CodeKind.Link)
+        {
+            await desk.LinkUsedAsync(DeskRegistry.NormalizeInvite(invite), DeskLinkUse.Download, context.RequestAborted);
+        }
+
         log.LogInformation("QuickDesk {Version} for {System} handed out as {File} (invitation {Invite}) to {Address}.", download.Version, system, download.FileName, DeskRegistry.NormalizeInvite(invite), address);
         // The file goes out from the data folder (a Windows file as it is, the Mac zip written renamed on the way): nothing is held in memory.
         return download.Rename is null
