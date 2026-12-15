@@ -32,6 +32,9 @@ namespace Mat.Desk.Server;
 //   DELETE /app/api/desk/devices/{deskId} Bearer mgd_ take one of the person's own devices away (204; 404); ?scope=all: an administrator takes any (403 for anybody else). An agent that is online and that an app set up removes itself (desk.uninstall).
 //   GET  /app/api/desk/{deskId}/screen   WebSocket, Bearer mgd_  the screen of a host (the handshake is passed on to the host); ?mode=view|control (the mode in desk.hello counts first)
 //   GET  /desk/quick/{invite}/{system}   anonymous    the QuickDesk program of an invitation, renamed for this server (windows, macos, macos-x64; QuickDeskFiles); ten requests a minute for an address (429)
+//                                                     step 16: or of a permanent link (its code in the name's field "l"; 403 for a blocked organisation, 503 while the release is too old for links)
+//   GET  /app/api/desk/quick/brand?code= anonymous    step 16: the design of an invitation or a permanent link (DeskBrand; 404 unknown/blocked/none; ten a minute for an address, 429)
+//   GET  /desk/quick/brand/{designId}/{version}.png  anonymous  step 16: the logo of a design (image/png, cached for good; 404)
 //   POST /api/desk/anonymous             anonymous    step 13: a viewer without an account asks for a session with a QuickDesk host (AnonymousRequest -> AnonymousResponse; 429 too_many_requests,
 //                                                     403 anonymous_off / not_anonymous / host_too_old, 404 unknown_id, 409 busy; ten a minute for an address, thirty an hour for an id)
 //   GET  /r/{session}                    WebSocket    step 13: the anonymous viewer's socket while the coordinator serves the session itself (no healthy node, or a host without "relay"):
@@ -60,6 +63,8 @@ public static partial class DeskEndpoints
         services.TryAddSingleton<DeskSettingsStore>();
         services.TryAddSingleton(_ => new DeskQuickLimiter());
         services.TryAddSingleton(_ => new DeskDownloadLimiter());
+        services.TryAddSingleton(_ => new DeskBrandLimiter());
+        services.TryAddSingleton<IDeskBranding>(_ => DeskNoBranding.Instance);
         services.TryAddSingleton<QuickDeskFiles>();
         services.TryAddSingleton<DeskService>();
         services.TryAddSingleton(_ => new DeskPermits());
@@ -91,6 +96,9 @@ public static partial class DeskEndpoints
         app.MapDelete("/app/api/desk/devices/{deskId}", RemoveDeviceAsync).AllowAnonymous();
         app.Map("/app/api/desk/{deskId}/screen", ScreenAsync).AllowAnonymous();
         app.MapGet("/desk/quick/{invite}/{system}", QuickDownloadAsync).AllowAnonymous();
+        app.MapGet(DeskApi.BrandPath, BrandAsync).AllowAnonymous();
+        app.MapGet(DeskApi.DesignsPath, DesignsAsync).AllowAnonymous();
+        app.MapGet("/desk/quick/brand/{designId}/{version:int}.png", LogoAsync).AllowAnonymous();
         app.MapPost(DeskApi.AnonymousPath, AnonymousAsync).AllowAnonymous();
         app.Map("/r/{session}", RelaySocketAsync).AllowAnonymous();
         app.MapPost(DeskApi.NodeHeartbeatPath, NodeHeartbeatAsync).AllowAnonymous();
@@ -169,15 +177,24 @@ public static partial class DeskEndpoints
             return Results.Text("QuickDesk is switched off on this server.", "text/plain", System.Text.Encoding.UTF8, StatusCodes.Status403Forbidden);
         }
 
-        if (!desk.IsInviteValid(invite))
+        // Step 16: the code of an invitation or of a permanent link (told apart by its length).
+        var (kind, _, _) = await desk.CodeAsync(invite, context.RequestAborted);
+        if (kind == DeskService.CodeKind.Unknown)
         {
             await Task.Delay(300, context.RequestAborted);
             return Results.Text("This invitation is unknown or has run out. Ask your support for a new link.", "text/plain", System.Text.Encoding.UTF8, StatusCodes.Status404NotFound);
         }
 
-        var result = await files.GetAsync(system.ToLowerInvariant(), options.PublicAddress(context), DeskRegistry.NormalizeInvite(invite), context.RequestAborted);
+        if (kind == DeskService.CodeKind.Blocked)
+        {
+            return Results.Text("This link has been blocked by the administrator of this server.", "text/plain", System.Text.Encoding.UTF8, StatusCodes.Status403Forbidden);
+        }
+
+        var result = await files.GetAsync(system.ToLowerInvariant(), options.PublicAddress(context), DeskRegistry.NormalizeInvite(invite), context.RequestAborted, link: kind == DeskService.CodeKind.Link);
         switch (result.Problem)
         {
+            case QuickDeskFiles.Problem.TooOldForLinks:
+                return Results.Text("QuickDesk on this server cannot be handed out for this link yet.", "text/plain", System.Text.Encoding.UTF8, StatusCodes.Status503ServiceUnavailable);
             case QuickDeskFiles.Problem.UnknownSystem:
                 return Results.Text("Unknown system. Use windows, macos or macos-x64.", "text/plain", System.Text.Encoding.UTF8, StatusCodes.Status404NotFound);
             case QuickDeskFiles.Problem.NameTooLong:
@@ -195,6 +212,49 @@ public static partial class DeskEndpoints
         return download.Rename is null
             ? Results.File(System.IO.Path.GetFullPath(download.Path), download.ContentType, download.FileName)
             : Results.Stream(output => download.WriteAsync(output, context.RequestAborted), download.ContentType, download.FileName);
+    }
+
+    // Step 16: the design QuickDesk shows for its code (DeskService.BrandForCodeAsync). Every request counts before anything is looked at, as for the download: the answer tells a
+    // known code from an unknown one.
+    private static async Task<IResult> BrandAsync(HttpContext context, DeskService desk, DeskBrandLimiter limiter, DeskServerOptions options, ILoggerFactory loggers)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        var address = options.ClientAddress(context);
+        if (!limiter.TryAcquire(address))
+        {
+            loggers.CreateLogger("Matgate.Desk").LogWarning("Too many QuickDesk design requests from {Address}.", address);
+            context.Response.Headers.RetryAfter = "60";
+            return Results.Json(new { error = "too_many_requests" }, statusCode: StatusCodes.Status429TooManyRequests);
+        }
+
+        if (!desk.BrandingSupported)
+        {
+            return Results.Json(new { error = "not_found" }, statusCode: StatusCodes.Status404NotFound);
+        }
+
+        var brand = await desk.BrandForCodeAsync(context.Request.Query["code"].ToString(), context.RequestAborted);
+        if (brand is null)
+        {
+            await Task.Delay(300, context.RequestAborted);
+            return Results.Json(new { error = "not_found" }, statusCode: StatusCodes.Status404NotFound);
+        }
+
+        return Results.Json(brand, DeskApi.Json);
+    }
+
+    // Step 16: the logo of a design in one version. The version is in the address, so the answer never changes: cached for good.
+    private static async Task<IResult> LogoAsync(string designId, int version, HttpContext context, DeskService desk)
+    {
+        var logo = await desk.LogoAsync(designId, version, context.RequestAborted);
+        context.Response.Headers.XContentTypeOptions = "nosniff";
+        if (logo is null)
+        {
+            context.Response.Headers.CacheControl = "no-store";
+            return Results.NotFound();
+        }
+
+        context.Response.Headers.CacheControl = "public, max-age=31536000, immutable";
+        return Results.Bytes(logo, "image/png");
     }
 
     private static IResult Info(DeskService desk, DeskServerOptions options) =>
@@ -217,7 +277,7 @@ public static partial class DeskEndpoints
             return Results.Json(new { error = "bad_request" }, statusCode: StatusCodes.Status400BadRequest);
         }
 
-        var result = desk.RegisterQuick(body, options.ClientAddress(context));
+        var result = await desk.RegisterQuickAsync(body, options.ClientAddress(context), context.RequestAborted);
         return result.Outcome switch
         {
             DeskService.QuickOutcome.Registered => Results.Json(result.Response, DeskApi.Json),
@@ -227,6 +287,7 @@ public static partial class DeskEndpoints
             DeskService.QuickOutcome.BadPcKey => Results.Json(new { error = QuickErrors.BadPcKey }, statusCode: StatusCodes.Status400BadRequest),
             DeskService.QuickOutcome.IdInUse => Results.Json(new { error = QuickErrors.IdInUse }, statusCode: StatusCodes.Status409Conflict),
             DeskService.QuickOutcome.InviteRequired => Results.Json(new { error = "invite_required" }, statusCode: StatusCodes.Status403Forbidden),
+            DeskService.QuickOutcome.Blocked => Results.Json(new { error = QuickErrors.OrganisationBlocked }, statusCode: StatusCodes.Status403Forbidden),
             _ => Results.Json(new { error = "invite_unknown" }, statusCode: StatusCodes.Status403Forbidden),
         };
     }
@@ -279,6 +340,19 @@ public static partial class DeskEndpoints
 
         context.Response.Headers.CacheControl = "no-store";
         return Results.Json(await desk.SessionsAsync(person, context.RequestAborted), DeskApi.Json);
+    }
+
+    // Step 16: the designs the signed-in person may give an invitation (the device token like every app call; empty without designs).
+    private static async Task<IResult> DesignsAsync(HttpContext context, DeskService desk, DeskServerOptions options)
+    {
+        var (person, _) = await desk.ViewerAsync(context.Request.Headers.Authorization.ToString(), options.ClientAddress(context), context.RequestAborted);
+        if (person is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        context.Response.Headers.CacheControl = "no-store";
+        return Results.Json(await desk.DesignsAsync(person, context.RequestAborted), DeskApi.Json);
     }
 
     // The groups the signed-in person belongs to (for the choice of "this device is for the group ...").
@@ -453,9 +527,14 @@ public static partial class DeskEndpoints
             body = null;
         }
 
-        var (created, problem) = desk.CreateInvite(person.Id, body?.Note, options.PublicAddress(context));
-        return created is null
-            ? Results.Json(new { error = problem == QuickDeskFiles.Problem.NotHttps ? "address_not_https" : "address_too_long" }, statusCode: StatusCodes.Status400BadRequest)
+        var result = await desk.CreateInviteAsync(person, body?.Note, body?.DesignId, options.PublicAddress(context), context.RequestAborted);
+        if (result.UnknownDesign)
+        {
+            return Results.Json(new { error = "unknown_design" }, statusCode: StatusCodes.Status400BadRequest);
+        }
+
+        return result.Invite is not { } created
+            ? Results.Json(new { error = result.Problem == QuickDeskFiles.Problem.NotHttps ? "address_not_https" : "address_too_long" }, statusCode: StatusCodes.Status400BadRequest)
             : Results.Json(created, DeskApi.Json);
     }
 

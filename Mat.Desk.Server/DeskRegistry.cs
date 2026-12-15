@@ -8,7 +8,7 @@ namespace Mat.Desk.Server;
 // is good as long as it is connected and for two minutes after (a restart of the server loses it; the host asks for a new one).
 public sealed class QuickHost
 {
-    internal QuickHost(string deskId, string tokenHash, string name, string os, string version, string address, DeskInvite? invite, DateTimeOffset now)
+    internal QuickHost(string deskId, string tokenHash, string name, string os, string version, string address, DeskInvite? invite, DateTimeOffset now, DeskQuickLink? link = null)
     {
         DeskId = deskId;
         TokenHash = tokenHash;
@@ -18,6 +18,9 @@ public sealed class QuickHost
         Address = address;
         Invite = invite?.Code;
         InviteOwnerId = invite?.UserId;
+        QuickLink = link?.Code;
+        QueueId = invite is not null ? invite.QueueId : link?.QueueId;
+        DesignId = invite is not null ? invite.DesignId : link?.DesignId;
         Created = now;
         LastSeen = now;
         AddressGroup = DeskRegistry.AddressGroup(address);
@@ -43,6 +46,14 @@ public sealed class QuickHost
     public string? Invite { get; }
 
     public Guid? InviteOwnerId { get; }
+
+    // Step 16: the permanent link it started with instead of an invitation (its code), the waiting queue and the design - from the invitation or the link; null for none.
+    // A host with neither an invitation nor a link (quick mode "on") has none of these: it is reached by its id alone, as before.
+    public string? QuickLink { get; }
+
+    public string? QueueId { get; }
+
+    public string? DesignId { get; }
 
     public DateTimeOffset Created { get; }
 
@@ -227,6 +238,12 @@ public sealed class DeskRegistry
 
         // This PC's id is connected right now (a live host, or the PC's installed agent): 409 id_in_use.
         IdInUse,
+
+        // Step 16: the permanent link (or the organisation behind it) is blocked by the server's administrator: 403 organisation_blocked.
+        Blocked,
+
+        // Step 16: the permanent link has as many hosts as it may (DeskQuickLink.MaxHosts): 503 too_many_hosts.
+        LinkFull,
     }
 
     public sealed record Registration(QuickHost? Host, string? Token, RegisterProblem Problem)
@@ -238,7 +255,9 @@ public sealed class DeskRegistry
     // A host asks for an id. "mode" is the server's setting; an invitation must be one of a supporter and still count. With a PcKey the id is the PC's fixed one: the same as the last time
     // while the last use is under 90 days ago (every registration is a use), else a new random one - and the old one is not given again for a year. Nobody picks an id: it comes from
     // the key or from the random source, never from the request. deviceOnline tells whether the installed agent of a device is connected (the PC's installed agent holds the same id).
-    public Registration Register(QuickRequest request, string mode, string address, Func<Guid, bool>? deviceOnline = null)
+    // Step 16: a code of DeskApi.QuickLinkLength characters (QuickRequest.Link, or in Invite) is a permanent link's, and counts like an invitation: "link" is what the host program
+    // has under that code (IDeskBranding.FindLinkAsync, asked by DeskService before) - none, another code or one switched off: InviteUnknown; blocked: Blocked.
+    public Registration Register(QuickRequest request, string mode, string address, Func<Guid, bool>? deviceOnline = null, DeskQuickLink? link = null)
     {
         if (mode == DeskApi.QuickOff)
         {
@@ -256,13 +275,33 @@ public sealed class DeskRegistry
             keyHash = PcKey.Hash(request.PcKey);
         }
 
-        var code = NormalizeInvite(request.Invite);
+        var code = CodeOf(request);
         lock (_gate)
         {
             var now = _clock();
             Sweep(now);
             DeskInvite? invite = null;
-            if (code.Length > 0)
+            DeskQuickLink? quickLink = null;
+            if (DeskApi.IsQuickLinkCode(code))
+            {
+                if (link is null || link.Code != code || !link.Enabled)
+                {
+                    return new Registration(null, null, RegisterProblem.InviteUnknown);
+                }
+
+                if (link.Blocked)
+                {
+                    return new Registration(null, null, RegisterProblem.Blocked);
+                }
+
+                if (_hosts.Values.Count(host => host.QuickLink == code) >= Math.Max(1, link.MaxHosts))
+                {
+                    return new Registration(null, null, RegisterProblem.LinkFull);
+                }
+
+                quickLink = link;
+            }
+            else if (code.Length > 0)
             {
                 invite = _invites.FirstOrDefault(candidate => candidate.Expires > now && candidate.Code == code);
                 if (invite is null)
@@ -335,7 +374,8 @@ public sealed class DeskRegistry
                 CleanText(request.Version, 30, ""),
                 address,
                 invite,
-                now)
+                now,
+                quickLink)
             {
                 PcKeyHash = kept ? keyHash : null,
                 BoundKeyHash = keyHash,
@@ -999,7 +1039,8 @@ public sealed class DeskRegistry
 
     // ---- invitations
 
-    public DeskInvite CreateInvite(Guid userId, string? note)
+    // Step 16: queueId and designId go with the invitation to its host (IDeskBranding.InviteBrandingAsync says which; null: none).
+    public DeskInvite CreateInvite(Guid userId, string? note, string? queueId = null, string? designId = null)
     {
         lock (_gate)
         {
@@ -1020,6 +1061,8 @@ public sealed class DeskRegistry
                 Note = CleanText(note, MaxNoteLength, ""),
                 Created = now,
                 Expires = now + InviteLifetime,
+                QueueId = string.IsNullOrEmpty(queueId) ? null : queueId,
+                DesignId = DeskApi.IsDesignId(designId) ? designId : null,
             };
             _invites.Add(invite);
             SaveInvites();
@@ -1047,9 +1090,23 @@ public sealed class DeskRegistry
         }
     }
 
-    // What a person typed as a code ("k7q2", " K7Q2 ") in the form it is stored in.
+    // The invitation with this code (as typed or taken from a download address) while it counts; null when there is none (step 16: its queue and design).
+    public DeskInvite? FindInvite(string? code)
+    {
+        var normalized = NormalizeInvite(code);
+        lock (_gate)
+        {
+            var now = _clock();
+            return normalized.Length == 0 ? null : _invites.FirstOrDefault(invite => invite.Expires > now && invite.Code == normalized);
+        }
+    }
+
+    // What a person typed as a code ("k7q2", " K7Q2 ") in the form it is stored in. The same for the code of a permanent link (step 16).
     public static string NormalizeInvite(string? code) =>
         new string((code ?? "").Where(char.IsAsciiLetterOrDigit).ToArray()).ToUpperInvariant();
+
+    // The code a host registers with: the permanent link's when it names one (QuickRequest.Link), else the invitation's - normalized.
+    public static string CodeOf(QuickRequest request) => NormalizeInvite(string.IsNullOrWhiteSpace(request.Link) ? request.Invite : request.Link);
 
     // ---- ids of installed devices
 
@@ -1131,20 +1188,25 @@ public sealed class DeskRegistry
     // The hosts this person may see in their list: QuickDesk hosts with one of their own invitations (everybody's with the right to see all
     // sessions - admins have it) and the installed devices passed in: the ones they may connect to that are online right now (IDeskDirectory.OnlineDevicesAsync).
     // A PC whose installed agent and whose QuickDesk host are both connected (same id) shows once, as the host: that is the one that asks the person at the PC.
+    // Step 16: a host of a waiting queue (from an invitation or a permanent link with a QueueId) is listed for everybody whose DeskPerson.Queues holds it as well (Sees).
     public IReadOnlyList<DeskSessionEntry> SessionsFor(DeskPerson person, IEnumerable<DeskDeviceOffer> devices)
     {
         var entries = new List<DeskSessionEntry>();
         lock (_gate)
         {
-            Sweep(_clock());
+            var now = _clock();
+            Sweep(now);
             foreach (var host in _hosts.Values.Where(host => host.IsConnected))
             {
-                if (person.SeesAllSessions || (host.InviteOwnerId == person.Id))
+                if (Sees(person, host))
                 {
                     entries.Add(new DeskSessionEntry(host.DeskId, host.Name, host.Os, "quick", host.Connected ?? host.Created, host.Invite, _sessions.ContainsKey(host.DeskId))
                     {
                         ViewMode = host.SupportsViewMode,
                         ActiveMode = _sessions.GetValueOrDefault(host.DeskId)?.Mode,
+                        TakenBy = TakenByLocked(host.DeskId, now),
+                        DesignId = host.DesignId,
+                        Link = host.QuickLink,
                     });
                 }
             }
@@ -1164,12 +1226,39 @@ public sealed class DeskRegistry
                 {
                     ViewMode = true,
                     ActiveMode = _sessions.GetValueOrDefault(id)?.Mode,
+                    TakenBy = TakenByLocked(id, _clock()),
                 });
             }
         }
 
         return [.. entries.OrderBy(entry => entry.Kind).ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)];
     }
+
+    // Step 16: how long a viewer that is still asking (the person at the host has not answered yet) counts as the one who took the host (DeskSessionEntry.TakenBy).
+    public static readonly TimeSpan TakenByAsking = TimeSpan.FromSeconds(30);
+
+    // The shown name of who has the host: connected (the host said yes), or asking for at most TakenByAsking; null when nobody. Somebody without an account is DeskApi.AnonymousViewer.
+    private string? TakenByLocked(string deskId, DateTimeOffset now)
+    {
+        if (!_sessions.TryGetValue(deskId, out var session) || (session.Mode is null && now - session.Started > TakenByAsking))
+        {
+            return null;
+        }
+
+        return session.Anonymous ? DeskApi.AnonymousViewer : session.Viewer.Length > 0 ? session.Viewer : null;
+    }
+
+    // Step 16: whether a person sees a waiting host in their list - the supporter of its invitation, everybody whose Queues hold its QueueId, and who sees all sessions. A host
+    // that came with neither an invitation nor a link is listed only for the last (as before).
+    public static bool Sees(DeskPerson person, QuickHost host) =>
+        person.SeesAllSessions
+        || (host.InviteOwnerId is { } owner && owner == person.Id)
+        || (host.QueueId is { } queue && person.Queues.Contains(queue));
+
+    // ... and whether they may reach it by its id: whoever sees it, and anybody for a host without an invitation or a link (its id and password are the key, as before).
+    // A host of somebody else's invitation or of a queue the person is not in is not there for them (DeskService.ResolveAsync: not found).
+    public static bool MayReach(DeskPerson person, QuickHost host) =>
+        (host.InviteOwnerId is null && host.QueueId is null && host.QuickLink is null) || Sees(person, host);
 
     private static string OsOf(AgentHello hello) => hello.Platform switch
     {

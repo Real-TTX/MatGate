@@ -1,4 +1,4 @@
-using Mat.Remote.Contracts.Desk;
+﻿using Mat.Remote.Contracts.Desk;
 
 namespace Mat.Desk.Server;
 
@@ -13,10 +13,14 @@ public sealed class DeskService(
     IDeskAudit audit,
     DeskServerOptions options,
     DeskNodes? nodes = null,
-    DeskComputerBook? computers = null)
+    DeskComputerBook? computers = null,
+    IDeskBranding? branding = null)
 {
     // The app that signs in for the Desk-API (client_id of /app/authorize).
     public const string App = "thixdesk";
+
+    // Step 16: the host program's designs, permanent links and queues (DeskNoBranding: none).
+    private readonly IDeskBranding _branding = branding ?? DeskNoBranding.Instance;
 
     public enum QuickOutcome
     {
@@ -30,6 +34,9 @@ public sealed class DeskService(
 
         // This PC's id is connected right now (409 id_in_use).
         IdInUse,
+
+        // Step 16: the organisation behind the invitation or link is blocked (403 organisation_blocked).
+        Blocked,
     }
 
     public sealed record QuickResult(QuickOutcome Outcome, QuickResponse? Response);
@@ -80,6 +87,12 @@ public sealed class DeskService(
             features.Add(DeskApi.FeatureComputers);
         }
 
+        // Step 16: designs of QuickDesk and permanent links where the host program keeps them.
+        if (_branding.Supported)
+        {
+            features.Add(DeskApi.FeatureBrand);
+        }
+
         return new DeskInfo(
             DeskApi.Version,
             options.Kind,
@@ -95,8 +108,9 @@ public sealed class DeskService(
     // The settings, as the host program's settings page shows them (step 11).
     public DeskSettings Settings => settings.Current;
 
-    // POST /api/desk/quick: the throttle first (it counts every try, also the refused ones), then the server's setting and the invitation.
-    public QuickResult RegisterQuick(QuickRequest request, string address)
+    // POST /api/desk/quick: the throttle first (it counts every try, also the refused ones), then the server's setting and the invitation - or, step 16, the permanent link
+    // (IDeskBranding.FindLinkAsync) and whether the organisation behind either is blocked.
+    public async Task<QuickResult> RegisterQuickAsync(QuickRequest request, string address, CancellationToken cancellationToken = default)
     {
         // Counted per sender as the registry counts it (an IPv4 address, an IPv6 /64): one prefix is one sender, however many addresses it has.
         if (!limiter.TryAcquire(DeskRegistry.AddressGroup(address)))
@@ -104,13 +118,29 @@ public sealed class DeskService(
             return new QuickResult(QuickOutcome.TooManyRequests, null);
         }
 
-        var registration = registry.Register(request, settings.Current.QuickDesk, address, directory.IsDeviceOnline);
+        var mode = settings.Current.QuickDesk;
+        var code = DeskRegistry.CodeOf(request);
+        DeskQuickLink? link = null;
+        if (mode != DeskApi.QuickOff)
+        {
+            if (DeskApi.IsQuickLinkCode(code))
+            {
+                link = await _branding.FindLinkAsync(code, cancellationToken);
+            }
+            else if (registry.FindInvite(code) is { QueueId: { } queue } && await _branding.IsQueueBlockedAsync(queue, cancellationToken))
+            {
+                return new QuickResult(QuickOutcome.Blocked, null);
+            }
+        }
+
+        var registration = registry.Register(request, mode, address, directory.IsDeviceOnline, link);
         return registration.Problem switch
         {
             DeskRegistry.RegisterProblem.Off => new QuickResult(QuickOutcome.Off, null),
             DeskRegistry.RegisterProblem.InviteRequired => new QuickResult(QuickOutcome.InviteRequired, null),
             DeskRegistry.RegisterProblem.InviteUnknown => new QuickResult(QuickOutcome.InviteUnknown, null),
-            DeskRegistry.RegisterProblem.Full => new QuickResult(QuickOutcome.Full, null),
+            DeskRegistry.RegisterProblem.Blocked => new QuickResult(QuickOutcome.Blocked, null),
+            DeskRegistry.RegisterProblem.Full or DeskRegistry.RegisterProblem.LinkFull => new QuickResult(QuickOutcome.Full, null),
             DeskRegistry.RegisterProblem.BadPcKey => new QuickResult(QuickOutcome.BadPcKey, null),
             DeskRegistry.RegisterProblem.IdInUse => new QuickResult(QuickOutcome.IdInUse, null),
             _ => new QuickResult(
@@ -204,6 +234,145 @@ public sealed class DeskService(
             invite.Note.Length > 0 ? invite.Note : null,
             invite.Expires,
             QuickDeskFiles.Systems.ToDictionary(system => system, system => $"/desk/quick/{invite.Code}/{system}")), QuickDeskFiles.Problem.None);
+    }
+
+    // Step 16: what POST /app/api/desk/invites gives - the invitation, the problem of the address, or UnknownDesign (the person may not use the design asked for: 400 unknown_design).
+    public sealed record InviteResult(InviteResponse? Invite, QuickDeskFiles.Problem Problem, bool UnknownDesign = false);
+
+    // An invitation of this person with a design (null: the one the host program picks) that lands in the person's waiting queue (IDeskBranding.InviteBrandingAsync).
+    public async Task<InviteResult> CreateInviteAsync(DeskPerson person, string? note, string? designId, Uri publicAddress, CancellationToken cancellationToken = default)
+    {
+        var asked = string.IsNullOrWhiteSpace(designId) ? null : designId.Trim();
+        if (asked is not null && !DeskApi.IsDesignId(asked))
+        {
+            return new InviteResult(null, QuickDeskFiles.Problem.None, UnknownDesign: true);
+        }
+
+        if (await _branding.InviteBrandingAsync(person, asked, cancellationToken) is not { } branding)
+        {
+            return new InviteResult(null, QuickDeskFiles.Problem.None, UnknownDesign: true);
+        }
+
+        if (QuickDeskFiles.AddressProblem(publicAddress, new string('A', DeskApi.InviteLength)) is var problem and not QuickDeskFiles.Problem.None)
+        {
+            return new InviteResult(null, problem);
+        }
+
+        var invite = registry.CreateInvite(person.Id, note, branding.QueueId, branding.DesignId);
+        return new InviteResult(
+            new InviteResponse(
+                invite.Code,
+                invite.Note.Length > 0 ? invite.Note : null,
+                invite.Expires,
+                QuickDeskFiles.Systems.ToDictionary(system => system, system => $"/desk/quick/{invite.Code}/{system}"))
+            {
+                DesignId = invite.DesignId,
+            },
+            QuickDeskFiles.Problem.None);
+    }
+
+    // ---- step 16: designs and permanent links (IDeskBranding)
+
+    // Whether the host program keeps designs and links (feature "brand").
+    public bool BrandingSupported => _branding.Supported;
+
+    // The designs this person may give an invitation (GET DeskApi.DesignsPath): names cleaned like a design's name (DeskBrandText.Clean), ids checked, at most DeskApi.MaxDesignChoices; none without designs.
+    public async Task<IReadOnlyList<DeskDesignChoice>> DesignsAsync(DeskPerson person, CancellationToken cancellationToken)
+    {
+        if (!_branding.Supported)
+        {
+            return [];
+        }
+
+        var designs = await _branding.DesignsForAsync(person, cancellationToken);
+        return [.. designs
+            .Where(design => DeskApi.IsDesignId(design.Id))
+            .Select(design => design with { Name = DeskBrandText.Clean(design.Name, DeskBrandLimits.InternalNameLength) is { Length: > 0 } name ? name : design.Id })
+            .Take(DeskApi.MaxDesignChoices)];
+    }
+
+    public enum CodeKind
+    {
+        Unknown,
+        Invite,
+        Link,
+
+        // The organisation behind it is blocked (403 organisation_blocked).
+        Blocked,
+    }
+
+    // What a code of a download address or of GET DeskApi.BrandPath is: an invitation that counts, a permanent link that is switched on, one of a blocked organisation, or nothing.
+    // queueId/designId: what it carries.
+    public async Task<(CodeKind Kind, string? QueueId, string? DesignId)> CodeAsync(string? code, CancellationToken cancellationToken = default)
+    {
+        var normalized = DeskRegistry.NormalizeInvite(code);
+        if (DeskApi.IsQuickLinkCode(normalized))
+        {
+            var link = await _branding.FindLinkAsync(normalized, cancellationToken);
+            if (link is null || link.Code != normalized || !link.Enabled)
+            {
+                return (CodeKind.Unknown, null, null);
+            }
+
+            if (link.Blocked || (link.QueueId is { } linkQueue && await _branding.IsQueueBlockedAsync(linkQueue, cancellationToken)))
+            {
+                return (CodeKind.Blocked, null, null);
+            }
+
+            return (CodeKind.Link, link.QueueId, link.DesignId);
+        }
+
+        if (registry.FindInvite(normalized) is not { } invite)
+        {
+            return (CodeKind.Unknown, null, null);
+        }
+
+        if (invite.QueueId is { } queue && await _branding.IsQueueBlockedAsync(queue, cancellationToken))
+        {
+            return (CodeKind.Blocked, null, null);
+        }
+
+        return (CodeKind.Invite, invite.QueueId, invite.DesignId);
+    }
+
+    // GET DeskApi.BrandPath?code=...: the design of an invitation or a permanent link as QuickDesk shows it - held to its rules (DeskBrand.Clean), its logo at the server's own
+    // address. Null (404) for an unknown, switched-off or blocked code, one without a design, and while QuickDesk is off.
+    public async Task<DeskBrand?> BrandForCodeAsync(string? code, CancellationToken cancellationToken = default)
+    {
+        if (!_branding.Supported || !QuickDeskAllowed)
+        {
+            return null;
+        }
+
+        var (kind, _, designId) = await CodeAsync(code, cancellationToken);
+        if (kind is not (CodeKind.Invite or CodeKind.Link) || !DeskApi.IsDesignId(designId))
+        {
+            return null;
+        }
+
+        if (await _branding.BrandAsync(designId!, cancellationToken) is not { } brand)
+        {
+            return null;
+        }
+
+        return (brand with
+        {
+            DesignId = designId!,
+            Logo = string.IsNullOrEmpty(brand.Logo) ? null : DeskApi.BrandLogoPath(designId!, brand.Version),
+        }).Clean();
+    }
+
+    // GET /desk/quick/brand/{designId}/{version}.png: the logo, when it is a PNG of at most DeskBrandLimits.LogoMaxBytes (the host program makes it; this only makes sure nothing
+    // else goes out under the address). Null (404) otherwise.
+    public async Task<byte[]?> LogoAsync(string? designId, int version, CancellationToken cancellationToken = default)
+    {
+        if (!_branding.Supported || !DeskApi.IsDesignId(designId) || version < 1)
+        {
+            return null;
+        }
+
+        var logo = await _branding.LogoAsync(designId!, version, cancellationToken);
+        return logo is { Length: > 0 and <= DeskBrandLimits.LogoMaxBytes } && logo.AsSpan().StartsWith(DeskBrandLimits.PngSignature) ? logo : null;
     }
 
     // ---- installed devices that an app sets up (step 9.3: "Unbeaufsichtigter Zugriff") and that a QuickDesk session makes (step 11 B: "Dauerhafter Zugriff")
@@ -419,6 +588,8 @@ public sealed class DeskService(
 
     // The host a viewer asked for by its id. A QuickDesk host may be reached by anybody signed in who knows its id (the password is the host's to
     // check, and so is the question); a device only by who may connect to it, as in the browser.
+    // Step 16: a QuickDesk host that came with an invitation or a permanent link only by who sees it (DeskRegistry.MayReach: the invitation's supporter, its queue, who sees all
+    // sessions) - for anybody else it is not there.
     public async Task<Resolution> ResolveAsync(DeskPerson person, string? deskId, CancellationToken cancellationToken)
     {
         if (DeskApi.ParseId(deskId) is not { } id)
@@ -426,9 +597,12 @@ public sealed class DeskService(
             return new Resolution(null, ResolveProblem.NotFound);
         }
 
-        if (registry.Find(id) is { IsConnected: true, Link: { } hostLink } host)
+        // (A PC whose installed agent holds the same id is then reached as the device, by who may connect to that.)
+        if (registry.Find(id) is { IsConnected: true, Link: { } hostLink } host && DeskRegistry.MayReach(person, host))
         {
-            return new Resolution(new DeskTarget(host.DeskId, host.Name, "quick", hostLink, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode), ResolveProblem.None);
+            // A supporter of the host's queue (the firm of the invitation or the permanent link) counts as the one who invited: no password, the question at the PC stays.
+            var queueMember = host.QueueId is { } queue && person.Queues.Contains(queue);
+            return new Resolution(new DeskTarget(host.DeskId, host.Name, "quick", hostLink, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode) { QueueMember = queueMember }, ResolveProblem.None);
         }
 
         if (registry.DeviceOf(id) is not { } deviceKey)

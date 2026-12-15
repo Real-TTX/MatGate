@@ -182,6 +182,28 @@ public sealed class DeskDownloadLimiter
     public bool TryAcquire(string address) => _limiter.TryAcquire(address);
 }
 
+// GET /app/api/desk/quick/brand (step 16) is open to everybody and tells a known code from an unknown one, like the download: every request counts, ten a minute for an
+// address - counted apart from the downloads, so that QuickDesk asking for its design at every start does not use up the downloads of the same address.
+public sealed class DeskBrandLimiter
+{
+    public const int PerMinute = 10;
+
+    private readonly DeskQuickLimiter _limiter;
+
+    public DeskBrandLimiter()
+        : this(null)
+    {
+    }
+
+    public DeskBrandLimiter(Func<DateTimeOffset>? clock)
+    {
+        _limiter = new DeskQuickLimiter(clock, PerMinute);
+    }
+
+    // True: this one may go on (and counts).
+    public bool TryAcquire(string address) => _limiter.TryAcquire(address);
+}
+
 // POST /api/desk/anonymous (step 13) is open to everybody and says whether an id is online: ten a minute for a sender (an IPv4 address, an IPv6 /64) and thirty an hour for one Desk-ID
 // (however many senders try it - a stranger with many addresses must not be able to try the passwords of one host at leisure, nor keep its person answering questions). Every try
 // counts, before anything is looked at; what is refused here is not written into the journal (it keeps the last lines only).
