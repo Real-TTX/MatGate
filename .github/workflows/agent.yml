@@ -130,6 +130,8 @@ jobs:
         run: |
           dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r ${{ matrix.rid }} -o out \
             -p:Version=${{ steps.version.outputs.version }} -p:InformationalVersion=${{ steps.version.outputs.version }}
+          # Step 15: where PyroWave's library is (in the bundle it is not listed; next to it, it would be lost).
+          ls -la out native/pyrowave/${{ matrix.rid }} Mat.Remote.Screen/bin/Release/net10.0/${{ matrix.rid }} 2>&1 | grep -iE "pyrowave|^out|^native|^Mat|total" || true
           mkdir -p publish
           cp out/matgate-agent publish/matgate-agent-${{ matrix.rid }}
           chmod +x publish/matgate-agent-${{ matrix.rid }}
