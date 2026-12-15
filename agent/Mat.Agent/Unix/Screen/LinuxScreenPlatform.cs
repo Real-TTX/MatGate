@@ -287,6 +287,11 @@ internal static unsafe class UnixScreenProbe
 {
     public static int Run(string[] args)
     {
+        if (args.Contains("--pyrowave"))
+        {
+            return Matgate.Agent.Screen.PyrowaveProbe.Run();
+        }
+
         var platform = ScreenPlatform.Current;
         Console.WriteLine("system:   " + AgentPlatform.Id);
         if (platform.UnsupportedReason is { } reason)

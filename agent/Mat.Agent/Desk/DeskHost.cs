@@ -208,11 +208,19 @@ public sealed class DeskHost
             PeerCheck = options.UsbPeerCheck ?? LoopbackPeerCheck.ForThisSystem,
         };
         Usb.Changed += () => Changed?.Invoke();
-        var gate = new DeskGate(new ScreenAgentPlugin(screen), _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
-        // Step 15: around the gate, so what arrives on the direct connection passes the gate like everything else.
-        Lan = new DeskLanPlugin(gate, new DeskLanOptions { Enabled = options.Lan, Listen = options.LanListen, IsAnonymous = session => _handshake.IsAnonymous(session) });
+        // Step 15: the direct connection sits right around the screen (it sees what the screen sends, and the gate's checks stay in front of it); what arrives on the
+        // direct connection goes in at the gate again (DirectEventAsync), as if it had come on the session's connection.
+        DeskGate? gate = null;
+        Lan = new DeskLanPlugin(new ScreenAgentPlugin(screen), new DeskLanOptions
+        {
+            Enabled = options.Lan,
+            Listen = options.LanListen,
+            IsAnonymous = session => _handshake.IsAnonymous(session),
+            Inbound = frame => gate!.DirectEventAsync(frame),
+        });
         Lan.Changed += () => Changed?.Invoke();
-        _plugin = Lan;
+        gate = new DeskGate(Lan, _handshake, Policy, new DeskFiles(options.DownloadsFolder), notice => Notice?.Invoke(notice), Permanent, RelayAsync, Usb);
+        _plugin = gate;
     }
 
     // Step 15: the direct connection of a session (DirectSession: the one whose pictures go directly now, for the notice on the PC).

@@ -15,7 +15,7 @@ No macOS build yet (upstream's Metal port has a different decode API): on a Mac 
 `SOURCE` names the upstream commit. To update:
 
 1. Change `PYROWAVE_COMMIT` (and `GRANITE_COMMIT`, from upstream's `checkout_granite.sh`) in `.github/workflows/pyrowave-native.yml` and push.
-2. When the run is green (the Linux jobs run the round trip on lavapipe), download its artifacts `pyrowave-<rid>` into these folders
+2. When the run is green (the Linux jobs load the library on lavapipe; the round trip itself needs a graphics card), download its artifacts `pyrowave-<rid>` into these folders
    (`gh run download <run> -n pyrowave-win-x64 -D native/pyrowave/win-x64`, …), put the new commit into `SOURCE`, and drop the
    per-folder `LICENSE.pyrowave.txt`/`SOURCE` copies the artifacts bring.
 3. Run the round trip on a machine with a graphics card:

@@ -6,8 +6,9 @@ name: Pyrowave native
 # together with the commit in native/pyrowave/SOURCE (see native/pyrowave/README.md). Pinned to one upstream
 # commit; to update, change PYROWAVE_COMMIT and GRANITE_COMMIT (upstream's checkout_granite.sh names it).
 #
-# The Linux jobs run upstream's C API test and our own round trip on lavapipe (Mesa's Vulkan on the CPU): the
-# runners have no GPU. Windows runners have no Vulkan at all, so that job only builds.
+# The runners have no GPU. The Linux test jobs load the library on lavapipe (Mesa's Vulkan on the CPU), which opens a device
+# but cannot run the codec's shaders: Pyrowave.Available then says so and the round trip is skipped - it runs on a machine with a
+# graphics card (native/pyrowave/README.md). Windows runners have no Vulkan at all, so that job only builds.
 on:
   push:
     paths:

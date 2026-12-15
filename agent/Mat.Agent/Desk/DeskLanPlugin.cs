@@ -6,10 +6,11 @@ using Matgate.Display.Video;
 
 namespace Matgate.Agent.Desk;
 
-// Step 15 (docs/thixdesk-plan.md): the host's side of the direct connection in the local network, around the plugin that holds the screen (the desk host's DeskGate,
-// or the agent's ScreenAgentPlugin). It is the outermost layer on purpose:
-//  - what arrives on the direct connection (DeskLanOps.DirectFromViewer: acknowledgements, key requests, input) goes into the inner plugin exactly as if the server had
-//    sent it on the session's connection - so the gate holds it to the session's mode and pauses it while a question is open, as everything else;
+// Step 15 (docs/thixdesk-plan.md): the host's side of the direct connection in the local network, right around the plugin that holds the screen (ScreenAgentPlugin) -
+// inside the desk gate, which keeps its bookkeeping of which connection a session belongs to and checks every event before it gets here:
+//  - what arrives on the direct connection (DeskLanOps.DirectFromViewer: acknowledgements, key requests, input) goes in at the gate again (DeskLanOptions.Inbound =
+//    DeskGate.DirectEventAsync) exactly as if the server had sent it on the session's connection - so it is held to the session's mode and paused while a question is
+//    open, as everything else; without a gate (an installed device) it goes to the screen, which holds a watching session to watching itself;
 //  - what the screen sends (DeskLanOps.DirectFromHost with "picture": "pyrowave") goes out on the direct connection and nowhere else - without one it is dropped;
 //  - it alone switches the session's picture: DeskLanOps.Use { on, quality } into the inner plugin (the screen session's UseLan). The same op from outside is dropped
 //    here, so no viewer and no server can switch a session to PyroWave while its pictures would go over the server.
@@ -28,6 +29,9 @@ public sealed class DeskLanPlugin : IAgentPlugin
         _inner = inner;
         _options = options ?? new DeskLanOptions();
     }
+
+    // Whether the host offers the direct connection at all (the gate names it in its hello's "deskFeatures").
+    public bool Enabled => _options.Enabled;
 
     // The session whose pictures go directly right now (null: none) - for the person's notice and the tests.
     public string? DirectSession => _sessions.Values.FirstOrDefault(session => session.Connection is { IsOpen: true })?.Id;
@@ -275,7 +279,7 @@ public sealed class DeskLanPlugin : IAgentPlugin
 
                 frame.Data ??= [];
                 frame.Data["session"] = session.Id;
-                await _inner.EventAsync(frame, session.Send);
+                await (_options.Inbound?.Invoke(frame) ?? _inner.EventAsync(frame, session.Send));
             }
         }
         catch (Exception exception) when (exception is IOException or InvalidDataException or JsonException or OperationCanceledException or ObjectDisposedException)
@@ -422,6 +426,9 @@ public sealed class DeskLanOptions
 
     // Whether a session's viewer has no account (the desk gate knows); such a session never gets the direct connection.
     public Func<string, bool>? IsAnonymous { get; init; }
+
+    // Where what arrives on the direct connection goes: the desk gate (DeskGate.DirectEventAsync), so it passes the gate's checks. Null: into the screen itself.
+    public Func<AgentFrame, Task>? Inbound { get; init; }
 
     // Tests: the listener to use instead of DeskLanListener.Open() (one on 127.0.0.1, which no firewall asks about).
     public Func<DeskLanListener?>? OpenListener { get; init; }

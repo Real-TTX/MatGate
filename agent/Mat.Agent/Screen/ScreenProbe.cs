@@ -2,7 +2,7 @@ using System.Diagnostics;
 
 namespace Matgate.Agent.Screen;
 
-// screen-probe --windows lists the windows a viewer would be offered (programs and sizes, no titles).
+// screen-probe --windows lists the windows a viewer would be offered (programs and sizes, no titles). --pyrowave: PyroWave (PyrowaveProbe).
 // screen-probe [--test] [--seconds N] [--out file.h264]: captures and encodes like a viewer would and prints
 // the numbers - whether this machine can share its screen, and how fast. The real desktop is never written
 // to a file; --out only works with --test (the generated picture).
@@ -10,6 +10,11 @@ internal static unsafe class ScreenProbe
 {
     public static int Run(string[] args)
     {
+        if (args.Contains("--pyrowave"))
+        {
+            return PyrowaveProbe.Run();
+        }
+
         if (args.Contains("--audio"))
         {
             // What the machine plays, for two seconds: counts packets, keeps nothing.
