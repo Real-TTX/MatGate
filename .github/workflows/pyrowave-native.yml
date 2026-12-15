@@ -167,7 +167,7 @@ jobs:
           name: pyrowave-osx-arm64
           path: out/osx-arm64
 
-      - name: Round trip in C (informative: no Apple7 GPU on the runner)
+      - name: Round trip in C (informative, the runner has no Apple7 GPU)
         continue-on-error: true
         run: |
           clang -O2 native/pyrowave/build/metal-roundtrip.c -o metal-roundtrip
