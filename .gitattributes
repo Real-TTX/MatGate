@@ -5,3 +5,5 @@ tests/desktop/** text eol=lf
 
 # Step 15: built libraries of PyroWave (native/pyrowave/README.md)
 native/** binary
+# The sources of the macOS build (the patch and the C round trip) are text, with line feeds for git apply on the Mac.
+native/pyrowave/build/** text eol=lf
