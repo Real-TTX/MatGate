@@ -103,8 +103,8 @@ public static class DeskLanStates
 
 public static class DeskLanReasons
 {
-    public const string Codec = "codec";             // PyroWave does not run here (no Vulkan, no graphics card, no library)
-    public const string Platform = "platform";       // this system has no PyroWave build (macOS for now)
+    public const string Codec = "codec";             // PyroWave does not run here (no Vulkan / Metal GPU, no graphics card, no library)
+    public const string Platform = "platform";       // this system has no PyroWave build (an Intel Mac)
     public const string NoAddress = "no_address";    // no address in a private network
     public const string Unreachable = "unreachable"; // neither end reached the other in time (another network, a firewall)
     public const string Anonymous = "anonymous";     // never for an anonymous viewer

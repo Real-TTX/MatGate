@@ -226,7 +226,7 @@ public sealed class DeskLanPlugin : IAgentPlugin
             return DeskLanReasons.Anonymous;
         }
 
-        if (!OperatingSystem.IsWindows() && !OperatingSystem.IsLinux())
+        if (!Pyrowave.HasBuild)
         {
             return DeskLanReasons.Platform;
         }

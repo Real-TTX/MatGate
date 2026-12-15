@@ -71,6 +71,8 @@ jobs:
           dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r win-x64 -o publish \
             -p:Version=${{ steps.version.outputs.version }} -p:InformationalVersion=${{ steps.version.outputs.version }}
           ls -la publish
+          # Step 15: PyroWave's library belongs inside the single file.
+          if ls publish | grep -q pyrowave; then echo "PyroWave's library is next to the program, not in it"; exit 1; fi
           sha256sum publish/matgate-agent.exe | cut -d' ' -f1 > publish/matgate-agent.exe.sha256
           # What Matgate reads to know the newest agent - uploaded after the exe, so it never names a file
           # that is not there yet.
@@ -130,6 +132,8 @@ jobs:
         run: |
           dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r ${{ matrix.rid }} -o out \
             -p:Version=${{ steps.version.outputs.version }} -p:InformationalVersion=${{ steps.version.outputs.version }}
+          # Step 15: PyroWave's library belongs inside the single file (BundlePyrowaveAsNative); next to it, it would be lost.
+          if ls out | grep -q pyrowave; then echo "PyroWave's library is next to the program, not in it"; exit 1; fi
           mkdir -p publish
           cp out/matgate-agent publish/matgate-agent-${{ matrix.rid }}
           chmod +x publish/matgate-agent-${{ matrix.rid }}
@@ -153,6 +157,11 @@ jobs:
           # Every window, drawn without a screen: the setup and the tray's windows come up on this system.
           ./publish/matgate-agent-${{ matrix.rid }} snapshot windows
           ls windows | wc -l
+          # Step 15: PyroWave's library is in the bundle and loads (the runner's GPU may not run it; a
+          # missing library would say "not there").
+          probe="$(./publish/matgate-agent-${{ matrix.rid }} screen-probe --pyrowave 2>&1 || true)"
+          echo "$probe"
+          if echo "$probe" | grep -q "not there"; then exit 1; fi
 
       # The installer with a window, optional beside the program: a disk image with the setup app and the app
       # that removes the agent (agent/macos/make-app.sh). Not part of what Matgate updates - and a failure here
