@@ -99,7 +99,8 @@ jobs:
 
   unix:
     name: Build ${{ matrix.rid }} agent
-    runs-on: ${{ matrix.os }}
+    # The Mac's programs: on the Mac mini (self-hosted) for pushes and manual runs, pull requests stay on GitHub's macOS.
+    runs-on: ${{ startsWith(matrix.rid, 'osx-') && github.event_name != 'pull_request' && fromJSON('["self-hosted","macOS","ARM64","mac-mini"]') || matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -173,6 +174,8 @@ jobs:
         run: |
           sh agent/macos/make-app.sh publish/matgate-agent-${{ matrix.rid }} "${{ steps.version.outputs.version }}" publish/matgate-agent-${{ matrix.rid }}.dmg
           # The disk image opens, and the agent in its app is the program itself.
+          # Let go of it in any case: the Mac mini keeps what a failed run leaves mounted.
+          trap 'hdiutil detach /tmp/matgate-dmg >/dev/null 2>&1 || true' EXIT
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/matgate-dmg publish/matgate-agent-${{ matrix.rid }}.dmg >/dev/null
           ls -la "/tmp/matgate-dmg"
           cmp publish/matgate-agent-${{ matrix.rid }} "/tmp/matgate-dmg/MatGate Agent.app/Contents/MacOS/matgate-agent"
@@ -183,7 +186,6 @@ jobs:
           fi
           # What Gatekeeper says of an app without Apple's notarisation: refused, until somebody opens it anyway.
           spctl --assess --type execute -vv "/tmp/matgate-dmg/MatGate Agent.app" || true
-          hdiutil detach /tmp/matgate-dmg >/dev/null
 
       # The screen for real: an X server on the runner, and the agent's own probe finds it, captures a
       # picture and encodes it with the distribution's OpenH264.
@@ -205,12 +207,15 @@ jobs:
           note "screen-probe on $(lsb_release -ds)" "$out"
           echo "$out" | grep -q "^exit 0$"
 
+      # The three steps that follow need sudo and set the agent up on the machine itself: only on GitHub's throwaway
+      # Macs (pull requests), never on the Mac mini.
+      #
       # A Mac's screen cannot be tried anywhere else: the probe runs as the runner's user and - the way the
       # system's service starts its helper - from a LaunchDaemon into the session of whoever is signed in.
       # What it says is kept as a notice of this run. It never fails the build: a runner may not allow it
       # (macOS gives the permission to record the screen to a program a person named, not to this one).
       - name: Screen probe (macOS)
-        if: matrix.run && runner.os == 'macOS'
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
         timeout-minutes: 6
         continue-on-error: true
         shell: bash
@@ -244,7 +249,7 @@ jobs:
       # its permissions over an update. Installed for real, twice - the second time from another file, as an
       # update would be: the signature names the same certificate both times, and the program still starts.
       - name: Own signature (macOS)
-        if: matrix.run && runner.os == 'macOS'
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
         timeout-minutes: 5
         continue-on-error: true
         shell: bash
@@ -274,7 +279,7 @@ jobs:
       # is the way there (Unix/Screen/MacLoginWindow.cs): "login-window" waiting as macOS starts it there, the
       # service's request as root, the helper connecting back and ending when let go - and nobody else may ask.
       - name: Sign-in window path (macOS)
-        if: matrix.run && runner.os == 'macOS'
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
         timeout-minutes: 3
         continue-on-error: true
         shell: bash
