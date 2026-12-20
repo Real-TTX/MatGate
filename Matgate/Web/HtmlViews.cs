@@ -720,6 +720,7 @@ public sealed partial class HtmlViews
                         <label class="check"><input type="checkbox" name="canCreateServers"{{Checked(editedUser.CanCreateServers)}}> <span>{{T(context, "Can create own servers")}}</span></label>
                         <label class="check"><input type="checkbox" name="canQuickConnect"{{Checked(editedUser.CanQuickConnect)}}> <span>{{(de ? "Quick-Connect erlauben" : "Allow quick connect")}}</span></label>
                         <label class="check"><input type="checkbox" name="canSeeAllDesk"{{Checked(editedUser.CanSeeAllDesk)}}> <span>{{(de ? "Fernwartung: alle Sitzungen sehen" : "Remote maintenance: see all sessions")}}</span></label>
+                        <label class="check"><input type="checkbox" name="canServeServerQueue"{{Checked(editedUser.ServesServerQueue)}}> <span>{{(de ? "Fernwartung: Server-Warteschlange bedienen" : "Remote maintenance: serve the server's waiting queue")}}</span></label>
                     </fieldset>
                     <fieldset class="settings-group">
                         <legend>{{(de ? "Ablagen" : "Places")}}</legend>
