@@ -8,8 +8,8 @@ namespace Matgate.Services;
 // and of "QuickDesk erstellen", and Matgate's IDeskBranding for the library (feature "brand", GET /app/api/desk/quick/brand, the logos, GET /app/api/desk/designs).
 //
 // Matgate has no organisations: the server is the one organisation (its name: the display name of Remote maintenance), its administrator keeps the designs and the links. The waiting
-// queue of an invitation or a link is the server's (DeskQueues.Server: seen by everybody with "Fernwartung: alle Sitzungen sehen") or a group's (DeskQueues.Group: its members).
-// A person's queues (DeskPerson.Queues, QueuesOf): the server's for who sees all desk sessions, the ones of their groups, every one for an administrator - a supporter of the host's
+// queue of an invitation or a link is the server's (DeskQueues.Server: served by everybody with "Fernwartung: Server-Warteschlange bedienen") or a group's (DeskQueues.Group: its members).
+// A person's queues (DeskPerson.Queues, QueuesOf): the server's for who serves it, the ones of their groups, every one for an administrator - a supporter of the host's
 // queue needs no password from the customer (the question at the PC stays), as the library decides.
 //
 // The rules of a design are the plan's table (DeskBrandLimits, DeskBrandText); the logo is always drawn anew (DeskLogoImages); the accent is checked for contrast (DeskBrandColours).
@@ -378,11 +378,11 @@ public sealed class DeskBrandingService(DeskBrandingStore store, JsonDataStore d
 
     // ---- queues and invitations
 
-    // The waiting queues a person sees: the server's for who sees all desk sessions, every group's for an administrator, else the ones of their groups.
+    // The waiting queues a person sees: the server's for who serves it (MatgateUser.ServesServerQueue), every group's for an administrator, else the ones of their groups.
     public static IReadOnlySet<string> QueuesOf(MatgateUser user, IReadOnlyList<UserGroup> groups)
     {
         var queues = new HashSet<string>(StringComparer.Ordinal);
-        if (user.IsAdmin || user.CanSeeAllDesk)
+        if (user.IsAdmin || user.ServesServerQueue)
         {
             queues.Add(DeskQueues.Server);
         }

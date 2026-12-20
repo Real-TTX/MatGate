@@ -276,6 +276,48 @@ public sealed class DeskBrandingServiceTests : IDisposable
     }
 
     [Fact]
+    public void The_server_queue_has_its_own_right_and_seeing_all_sessions_no_longer_implies_it()
+    {
+        UserGroup[] groups = [];
+        var seesOnly = Rig.User("chef", seesAll: true);
+        seesOnly.CanServeServerQueue = false;
+        var serves = Rig.User("helfer");
+        serves.CanServeServerQueue = true;
+        var admin = Rig.User("root", admin: true);
+        admin.CanServeServerQueue = false;
+
+        Assert.Empty(DeskBrandingService.QueuesOf(seesOnly, groups));
+        Assert.Equal([DeskQueues.Server], DeskBrandingService.QueuesOf(serves, groups).ToArray());
+        Assert.Equal([DeskQueues.Server], DeskBrandingService.QueuesOf(admin, groups).ToArray());
+
+        // Who only sees all sessions still sees the server queue's hosts (and needs their password); who only serves the queue is in it but does not see all sessions.
+        var seesOnlyPerson = MatgateDeskDirectory.PersonOf(seesOnly) with { Queues = DeskBrandingService.QueuesOf(seesOnly, groups) };
+        var servesPerson = MatgateDeskDirectory.PersonOf(serves) with { Queues = DeskBrandingService.QueuesOf(serves, groups) };
+        Assert.Equal((true, false), (seesOnlyPerson.SeesAllSessions, seesOnlyPerson.Queues.Contains(DeskQueues.Server)));
+        Assert.Equal((false, true), (servesPerson.SeesAllSessions, servesPerson.Queues.Contains(DeskQueues.Server)));
+    }
+
+    [Fact]
+    public void A_user_stored_before_the_queue_right_keeps_what_seeing_all_sessions_gave_them()
+    {
+        var options = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        var legacySeesAll = System.Text.Json.JsonSerializer.Deserialize<MatgateUser>("""{"userName":"chef","canSeeAllDesk":true}""", options)!;
+        var legacyPlain = System.Text.Json.JsonSerializer.Deserialize<MatgateUser>("""{"userName":"plain","canSeeAllDesk":false}""", options)!;
+        var unticked = System.Text.Json.JsonSerializer.Deserialize<MatgateUser>("""{"userName":"chef","canSeeAllDesk":true,"canServeServerQueue":false}""", options)!;
+
+        Assert.Equal((null, true), (legacySeesAll.CanServeServerQueue, legacySeesAll.ServesServerQueue));
+        Assert.Equal([DeskQueues.Server], DeskBrandingService.QueuesOf(legacySeesAll, []).ToArray());
+        Assert.False(legacyPlain.ServesServerQueue);
+        Assert.False(unticked.ServesServerQueue);
+        Assert.Empty(DeskBrandingService.QueuesOf(unticked, []));
+
+        // Written again, the stored value is kept as it is (null stays null), the computed one is not written.
+        var written = System.Text.Json.JsonSerializer.Serialize(legacySeesAll, options);
+        Assert.DoesNotContain("servesServerQueue", written);
+        Assert.True(System.Text.Json.JsonSerializer.Deserialize<MatgateUser>(written, options)!.ServesServerQueue);
+    }
+
+    [Fact]
     public async Task An_invitation_of_the_page_takes_a_design_and_a_queue_the_person_may_choose()
     {
         var anna = Rig.User("anna");

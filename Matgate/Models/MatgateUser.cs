@@ -30,6 +30,15 @@ public sealed class MatgateUser
     // Admins always do. Users stored before it existed read as false.
     public bool CanSeeAllDesk { get; set; }
 
+    // Remote maintenance: belongs to the server's waiting queue (DeskQueues.Server) - connects without the password to the QuickDesk hosts of invitations and permanent links
+    // of that queue (the question at the machine stays). Admins always do. Stored as null by users from before it existed: they keep what CanSeeAllDesk gave them until
+    // an administrator saves the user (ServesServerQueue).
+    public bool? CanServeServerQueue { get; set; }
+
+    // Whether the user serves the server's waiting queue (without the administrator rule; DeskBrandingService.QueuesOf adds that).
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool ServesServerQueue => CanServeServerQueue ?? CanSeeAllDesk;
+
     // Before 0.41.0: every shared connection. Moved into an entry on "all connections" (grants.json) once, then cleared.
     public bool ServerAccessAll { get; set; }
 

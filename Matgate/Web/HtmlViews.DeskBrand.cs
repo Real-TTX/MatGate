@@ -49,7 +49,7 @@ public sealed partial class HtmlViews
         var newDesign = $$"""<a class="button primary" href="/admin/desk/designs/new" data-desk-design-new>{{Icon("plus")}}<span>{{E(de ? "Neues Design" : "New design")}}</span></a>""";
 
         string QueueName(string queue) => queue == DeskQueues.Server
-            ? (de ? "Server (alle mit „alle Sitzungen sehen“)" : "Server (everybody who sees all sessions)")
+            ? (de ? "Server (alle mit „Server-Warteschlange bedienen“)" : "Server (everybody who serves the server's waiting queue)")
             : DeskQueues.GroupOf(queue) is { } group && branding.Groups.FirstOrDefault(candidate => candidate.Id == group) is { } found
                 ? (de ? "Gruppe " : "Group ") + found.Name
                 : (de ? "Gruppe gelöscht" : "Group deleted");
@@ -82,8 +82,8 @@ public sealed partial class HtmlViews
             <section class="bf-section" data-desk-links>
                 <h3>{{E(de ? "Dauer-Links" : "Permanent links")}}</h3>
                 <p class="muted">{{E(de
-                    ? "Ein fester Download-Link ohne Ablauf für die Website oder die E-Mail-Signatur: /q/<Code> zeigt QuickDesk im Design zum Herunterladen. Die Rechner landen in der Warteschlange des Links – beim Server (alle mit „alle Sitzungen sehen“) oder bei einer Gruppe; wer dazugehört, verbindet sich ohne Kennwort, die Rückfrage am Rechner bleibt."
-                    : "A fixed download link without an end for your website or e-mail signature: /q/<code> offers QuickDesk in the design. The machines land in the link's waiting queue - the server's (everybody who sees all sessions) or a group's; its members connect without a password, the question at the machine stays.")}}</p>
+                    ? "Ein fester Download-Link ohne Ablauf für die Website oder die E-Mail-Signatur: /q/<Code> zeigt QuickDesk im Design zum Herunterladen. Die Rechner landen in der Warteschlange des Links – beim Server (alle mit „Server-Warteschlange bedienen“) oder bei einer Gruppe; wer dazugehört, verbindet sich ohne Kennwort, die Rückfrage am Rechner bleibt."
+                    : "A fixed download link without an end for your website or e-mail signature: /q/<code> offers QuickDesk in the design. The machines land in the link's waiting queue - the server's (everybody who serves the server's waiting queue) or a group's; its members connect without a password, the question at the machine stays.")}}</p>
                 {{(branding.Designs.Count == 0 ? $"""<p class="muted" data-desk-links-need-design>{E(de ? "Für einen Dauer-Link braucht es zuerst ein Design." : "A permanent link needs a design first.")}</p>""" : "")}}
                 {{DataTable(de ? "Links suchen..." : "Search links...", linkHeaders, linkRows, de ? "Noch kein Dauer-Link." : "No permanent link yet.", 7, 10, "", newLink)}}
             </section>
@@ -207,7 +207,7 @@ public sealed partial class HtmlViews
         var designOptions = string.Join("", designs.Select(design =>
             $"""<option value="{A(design.Id)}"{Selected(link is null ? design.IsDefault : link.DesignId == design.Id)}>{E(design.InternalName)}</option>"""));
         var queue = link?.Queue ?? DeskQueues.Server;
-        var queueOptions = $"""<option value="{A(DeskQueues.Server)}"{Selected(queue == DeskQueues.Server)}>{E(de ? "Server (alle mit „alle Sitzungen sehen“)" : "Server (everybody who sees all sessions)")}</option>"""
+        var queueOptions = $"""<option value="{A(DeskQueues.Server)}"{Selected(queue == DeskQueues.Server)}>{E(de ? "Server (alle mit „Server-Warteschlange bedienen“)" : "Server (everybody who serves the server's waiting queue)")}</option>"""
             + string.Join("", groups.OrderBy(group => group.Name, StringComparer.CurrentCultureIgnoreCase).Select(group =>
                 $"""<option value="{A(DeskQueues.Group(group.Id))}"{Selected(queue == DeskQueues.Group(group.Id))}>{E((de ? "Gruppe " : "Group ") + group.Name)}</option>"""));
         var notices = string.Join("", errors.Select(error => SetNotice("error", E(error.Text(de)), attributes: "data-desk-link-failed")));
