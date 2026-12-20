@@ -211,7 +211,7 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await page.goto(BASE + "/admin", { waitUntil: "networkidle" });
   await sleep(500);
   check("on /admin: Administration is a tinted pill, not underlined, and no rule dangles in the bar", await page.evaluate(() => {
-    const link = document.querySelector(".shell-nav-row > a.shell-tab[href='/admin']");
+    const link = document.querySelector(".shell-nav-row a.shell-tab[href='/admin']");
     const style = link ? getComputedStyle(link) : null;
     return [!!link && link.classList.contains("active"), !!style && style.boxShadow === "none", !!style && style.backgroundColor !== "rgba(0, 0, 0, 0)", !!style && parseFloat(style.borderTopLeftRadius) > 0,
       document.querySelectorAll("header .shell-header-sep").length];
