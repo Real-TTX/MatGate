@@ -82,6 +82,8 @@ Installierte Geräte (Matgate-Agent mit `MatgateUrl`, ThixDesk „unbeaufsichtig
 |---|---|
 | `GET /app/api/desk/sessions` | Hosts, die der Benutzer sehen darf: eigene Einladungen, Geräte mit Recht „Verbinden“; `{ deskId, name, os, kind: "quick"\|"device", since, invite?, busy }` |
 | `POST /app/api/desk/invites` | `{ "note": "Frau Müller" }` → `{ "code": "K7Q2", "downloads": { "windows": "/desk/quick/K7Q2/windows", "macos": "…" } }` |
+| `GET /app/api/desk/invites` | Feature `invites` (20.12.2026): die eigenen gültigen Einladungen, neueste zuerst (wie oben, dazu `created`) |
+| `DELETE /app/api/desk/invites/{code}` | Feature `invites`: eine eigene Einladung vor Ablauf löschen (204; 404). Wer damit schon wartet, bleibt in der Liste |
 | `GET /app/api/desk/{deskId}/screen?picture=tiles\|h264&quality=…` (WebSocket, Bearer `mgd_…`) | **dasselbe Bildschirm-Protokoll wie `/api/agent/{id}/screen-socket`** im Browser. Vor dem ersten Bild: `desk.hello` → Host antwortet `desk.auth` (Kennwort nötig?) → Betrachter `desk.password` → Host fragt den Menschen am PC („Max Mustermann von *Server* möchte zugreifen – Zulassen / Ablehnen“) → `desk.accepted` oder `desk.denied`. Bei Einladungen des eigenen Supporters entfällt das Kennwort, **nie** die Nachfrage. |
 
 Rechte: QuickDesk-Sitzungen sieht, wer die Einladung erstellt hat, und Benutzer mit „Fernwartung: alle Sitzungen“.

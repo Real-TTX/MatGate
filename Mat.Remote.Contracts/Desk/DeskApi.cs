@@ -73,7 +73,7 @@ public static class DeskApi
     // (feature "unattended") and the administrator has not switched it off (DeskSettings.QuickDeskUnattended). A viewer shows the button only when this is listed.
     public const string FeatureQuickDeskUnattended = "quickdesk-unattended";
 
-    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan];
+    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan, FeatureInvites];
 
     // What an agent that is a desk host says about itself in its hello (the key "deskFeatures"): "viewmode" = it knows the modes (desk.hello carries "mode",
     // the host enforces watching, it takes desk.requestControl). The server asks a host without it for "control" only.
@@ -129,6 +129,10 @@ public static class DeskApi
     // "brand": the server keeps designs and permanent links (DeskBrand, DeskQuickLink) and answers BrandPath. Listed only by a server whose host program has them
     // (IDeskBranding; Matgate until step 16 E has none). QuickDesk asks for its design only where this is listed.
     public const string FeatureBrand = "brand";
+
+    // "invites": the app may list the person's own invitations that still count (GET InvitesPath -> InviteResponse[], newest first) and take one back before its
+    // seven days are over (DELETE InvitesPath/{code}: 204, 404 when the person has no valid invitation with this code). A host that registered with it stays waiting.
+    public const string FeatureInvites = "invites";
 
     // GET ?code=<invitation or permanent link> (anonymous, ten a minute for an address): the DeskBrand of the code; 404 for an unknown or blocked code or one without a design
     // (QuickDesk then looks as it always does).
