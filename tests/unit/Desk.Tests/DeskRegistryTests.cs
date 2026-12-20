@@ -153,6 +153,33 @@ public sealed class DeskRegistryTests
     }
 
     [Fact]
+    public async Task A_deleted_invitation_counts_no_longer_also_after_a_restart_and_its_waiting_host_stays()
+    {
+        using var rig = new Rig();
+        var anna = Rig.User("anna");
+        var invite = rig.Registry.CreateInvite(anna.Id, "Frau Müller");
+        var other = rig.Registry.CreateInvite(anna.Id, null);
+        var (host, _, _) = await rig.ConnectHostAsync(invite.Code);
+
+        // Only as the invitation of the person it belongs to.
+        Assert.False(rig.Registry.DeleteInvite(invite.Code, Guid.NewGuid()));
+        Assert.False(rig.Registry.DeleteInvite("", anna.Id));
+        Assert.True(rig.Registry.IsInviteValid(invite.Code));
+
+        Assert.True(rig.Registry.DeleteInvite(" " + invite.Code.ToLowerInvariant(), anna.Id));
+        Assert.False(rig.Registry.DeleteInvite(invite.Code, anna.Id));
+        Assert.False(rig.Registry.IsInviteValid(invite.Code));
+        Assert.Equal(other.Code, Assert.Single(rig.Registry.InvitesOf(anna.Id)).Code);
+        Assert.Equal(DeskRegistry.RegisterProblem.InviteUnknown, rig.Registry.Register(Request(invite.Code), DeskApi.QuickOn, "a").Problem);
+
+        // Whoever waits with it already is still there for the supporter.
+        Assert.Equal(host.DeskId, Assert.Single(rig.Registry.SessionsFor(Rig.Person(anna), [])).DeskId);
+
+        var again = new DeskRegistry(new DeskJsonStore(rig.Folder), () => rig.Now);
+        Assert.Equal(other.Code, Assert.Single(again.InvitesOf(anna.Id)).Code);
+    }
+
+    [Fact]
     public void QuickDesk_off_or_only_with_an_invitation_is_kept_to()
     {
         using var rig = new Rig();
