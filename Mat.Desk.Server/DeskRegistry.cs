@@ -1079,6 +1079,25 @@ public sealed class DeskRegistry
         }
     }
 
+    // Takes an invitation back before its seven days are over: its code is unknown from now on (no download, no design, no registration) and it no longer counts for the person.
+    // userId is whose invitation it is (the caller decides who may delete it): false when that person has no valid invitation with this code.
+    // A host that registered with it before stays in the list of its supporter (QuickHost keeps the owner and the queue), as when the invitation runs out.
+    public bool DeleteInvite(string? code, Guid userId)
+    {
+        var normalized = NormalizeInvite(code);
+        lock (_gate)
+        {
+            Sweep(_clock());
+            if (normalized.Length == 0 || _invites.RemoveAll(invite => invite.UserId == userId && invite.Code == normalized) == 0)
+            {
+                return false;
+            }
+
+            SaveInvites();
+            return true;
+        }
+    }
+
     // Whether an invitation (a code as typed or taken from a download address) is known and has not run out.
     public bool IsInviteValid(string? code)
     {
