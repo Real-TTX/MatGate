@@ -74,6 +74,9 @@ public sealed record InviteResponse(string Code, string? Note, DateTimeOffset Ex
 {
     // Step 16: the design of the invitation (null: none).
     public string? DesignId { get; init; }
+
+    // Feature "invites": when it was made (GET InvitesPath gives it; null in the answer of an older server).
+    public DateTimeOffset? Created { get; init; }
 }
 
 // POST /app/api/token (anonymous, the end of the app's sign-in in the browser): the app trades the one-time code it got at its own address for its token. The

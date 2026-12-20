@@ -156,7 +156,7 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         Assert.NotNull(info);
         // Step 16 E: Matgate keeps designs and permanent links ("brand").
         Assert.Equal((1, "matgate", "MatGate", true, DeskApi.QuickOn), (info.Api, info.Kind, info.Name, info.QuickDesk, info.QuickDeskMode));
-        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "unattended", "quickdesk-unattended", "usb", "computers", "brand"], info.Features);
+        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "invites", "unattended", "quickdesk-unattended", "usb", "computers", "brand"], info.Features);
         Assert.False(string.IsNullOrEmpty(info.Version));
 
         _settings.Save(DeskApi.QuickOff, "Support Schmoldt IT");
@@ -234,6 +234,33 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         Assert.Equal("Frau Müller", invite.Note);
         Assert.Equal($"/desk/quick/{invite.Code}/windows", invite.Downloads["windows"]);
         Assert.True(invite.Expires > DateTimeOffset.UtcNow.AddDays(6));
+    }
+
+    [Fact]
+    public async Task An_app_lists_its_own_valid_invitations_and_deletes_one_and_nobody_else_can()
+    {
+        Assert.Contains(DeskApi.FeatureInvites, DeskApi.Features);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.SendAsync(Get(DeskApi.InvitesPath, null))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await _http.SendAsync(Request(HttpMethod.Delete, DeskApi.InvitesPath + "/ABCD", null, null))).StatusCode);
+
+        var first = (await (await _http.SendAsync(Request(HttpMethod.Post, DeskApi.InvitesPath, Token(_anna), new InviteRequest("Frau Müller")))).Content.ReadFromJsonAsync<InviteResponse>(DeskApi.Json))!;
+        var second = (await (await _http.SendAsync(Request(HttpMethod.Post, DeskApi.InvitesPath, Token(_anna), new InviteRequest(null)))).Content.ReadFromJsonAsync<InviteResponse>(DeskApi.Json))!;
+        var listed = (await (await _http.SendAsync(Get(DeskApi.InvitesPath, Token(_anna)))).Content.ReadFromJsonAsync<InviteResponse[]>(DeskApi.Json))!;
+        Assert.Equal(new[] { first.Code, second.Code }.Order(), listed.Select(invite => invite.Code).Order());
+        var müller = listed.Single(invite => invite.Code == first.Code);
+        Assert.Equal(("Frau Müller", $"/desk/quick/{first.Code}/windows"), (müller.Note, müller.Downloads["windows"]));
+        Assert.NotNull(müller.Created);
+        // Somebody else sees none of them and cannot take one back.
+        Assert.Empty((await (await _http.SendAsync(Get(DeskApi.InvitesPath, Token(_bernd)))).Content.ReadFromJsonAsync<InviteResponse[]>(DeskApi.Json))!);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.SendAsync(Request(HttpMethod.Delete, DeskApi.InvitesPath + "/" + first.Code, Token(_bernd), null))).StatusCode);
+
+        // Written as typed ("k7q2") it is the same code.
+        Assert.Equal(HttpStatusCode.NoContent, (await _http.SendAsync(Request(HttpMethod.Delete, DeskApi.InvitesPath + "/" + first.Code.ToLowerInvariant(), Token(_anna), null))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.SendAsync(Request(HttpMethod.Delete, DeskApi.InvitesPath + "/" + first.Code, Token(_anna), null))).StatusCode);
+        var left = (await (await _http.SendAsync(Get(DeskApi.InvitesPath, Token(_anna)))).Content.ReadFromJsonAsync<InviteResponse[]>(DeskApi.Json))!;
+        Assert.Equal(second.Code, Assert.Single(left).Code);
+        // The deleted code downloads nothing any more.
+        Assert.Equal(HttpStatusCode.NotFound, (await _http.GetAsync($"/desk/quick/{first.Code}/windows")).StatusCode);
     }
 
     [Fact]

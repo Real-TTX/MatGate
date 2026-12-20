@@ -24,6 +24,8 @@ namespace Mat.Desk.Server;
 //   GET  /api/desk/attach                WebSocket    the host's connection: Bearer mdq_... (QuickDesk), or an agent's token (DeskServerOptions.AttachAgent)
 //   GET  /app/api/desk/sessions          Bearer mgd_  the hosts this person may see
 //   POST /app/api/desk/invites           Bearer mgd_  a code for a QuickDesk program (400 address_too_long: the address would not fit in the file's name; 400 address_not_https: it is not an https address)
+//   GET  /app/api/desk/invites           Bearer mgd_  feature "invites": the person's own invitations that still count (InviteResponse[], newest first)
+//   DELETE /app/api/desk/invites/{code}  Bearer mgd_  feature "invites": take one of them back (204; 404). A host that registered with it stays waiting.
 //   GET  /app/api/desk/groups            Bearer mgd_  the groups this person belongs to
 //   GET  /app/api/desk/devices           Bearer mgd_  the installed devices this person registered (DeviceEntry: with Origin, Supporter, Created, LastSeen); ?scope=all: an administrator gets every account's (Owner), 403 for anybody else
 //   POST /api/desk/permit                anonymous    step 11 B: the installer trades the one-time permit that a QuickDesk session produced for the device (PermitRequest -> PermitResponse; 403 permit_invalid, 410 session_ended, 403 unattended_off, 403 not_allowed, 409 too_many_devices, 429, 501)
@@ -88,6 +90,8 @@ public static partial class DeskEndpoints
         app.Map(DeskApi.AttachPath, AttachAsync).AllowAnonymous();
         app.MapGet(DeskApi.SessionsPath, SessionsAsync).AllowAnonymous();
         app.MapPost(DeskApi.InvitesPath, InviteAsync).AllowAnonymous();
+        app.MapGet(DeskApi.InvitesPath, InvitesAsync).AllowAnonymous();
+        app.MapDelete(DeskApi.InvitesPath + "/{code}", DeleteInviteAsync).AllowAnonymous();
         app.MapGet(DeskApi.GroupsPath, GroupsAsync).AllowAnonymous();
         app.MapGet(DeskApi.DevicesPath, DevicesAsync).AllowAnonymous();
         app.MapPost(DeskApi.PermitPath, PermitAsync).AllowAnonymous();
@@ -541,6 +545,29 @@ public static partial class DeskEndpoints
         return result.Invite is not { } created
             ? Results.Json(new { error = result.Problem == QuickDeskFiles.Problem.NotHttps ? "address_not_https" : "address_too_long" }, statusCode: StatusCodes.Status400BadRequest)
             : Results.Json(created, DeskApi.Json);
+    }
+
+    private static async Task<IResult> InvitesAsync(HttpContext context, DeskService desk, DeskServerOptions options)
+    {
+        var (person, _) = await desk.ViewerAsync(context.Request.Headers.Authorization.ToString(), options.ClientAddress(context), context.RequestAborted);
+        return person is null ? Results.Unauthorized() : Results.Json(desk.OwnInvites(person), DeskApi.Json);
+    }
+
+    private static async Task<IResult> DeleteInviteAsync(string code, HttpContext context, DeskService desk, DeskServerOptions options, ILoggerFactory loggers)
+    {
+        var (person, _) = await desk.ViewerAsync(context.Request.Headers.Authorization.ToString(), options.ClientAddress(context), context.RequestAborted);
+        if (person is null)
+        {
+            return Results.Unauthorized();
+        }
+
+        if (!desk.DeleteOwnInvite(person, code))
+        {
+            return Results.NotFound();
+        }
+
+        loggers.CreateLogger("Matgate.Desk").LogInformation("Desk invitation deleted by {User}.", person.UserName);
+        return Results.NoContent();
     }
 
     // The screen of a host for an app. The sign-in is the app's token alone (no cookie counts here); the handshake with the host - the password

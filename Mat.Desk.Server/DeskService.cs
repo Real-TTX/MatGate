@@ -264,17 +264,26 @@ public sealed class DeskService(
         }
 
         var invite = registry.CreateInvite(person.Id, note, branding.QueueId, branding.DesignId);
-        return new InviteResult(
-            new InviteResponse(
-                invite.Code,
-                invite.Note.Length > 0 ? invite.Note : null,
-                invite.Expires,
-                QuickDeskFiles.Systems.ToDictionary(system => system, system => $"/desk/quick/{invite.Code}/{system}"))
-            {
-                DesignId = invite.DesignId,
-            },
-            QuickDeskFiles.Problem.None);
+        return new InviteResult(ResponseOf(invite), QuickDeskFiles.Problem.None);
     }
+
+    // An invitation as the apps get it: the code, the note, until when, the downloads that carry it, its design and when it was made.
+    public static InviteResponse ResponseOf(DeskInvite invite) =>
+        new(
+            invite.Code,
+            invite.Note.Length > 0 ? invite.Note : null,
+            invite.Expires,
+            QuickDeskFiles.Systems.ToDictionary(system => system, system => $"/desk/quick/{invite.Code}/{system}"))
+        {
+            DesignId = invite.DesignId,
+            Created = invite.Created,
+        };
+
+    // Feature "invites": the person's own invitations that still count, newest first (GET /app/api/desk/invites).
+    public IReadOnlyList<InviteResponse> OwnInvites(DeskPerson person) => [.. registry.InvitesOf(person.Id).Select(ResponseOf)];
+
+    // Feature "invites": the person takes one of their own invitations back (DELETE /app/api/desk/invites/{code}); false when they have no valid one with this code.
+    public bool DeleteOwnInvite(DeskPerson person, string? code) => registry.DeleteInvite(code, person.Id);
 
     // ---- step 16: designs and permanent links (IDeskBranding)
 
