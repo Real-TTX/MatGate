@@ -40,6 +40,18 @@ public sealed partial class HtmlViews
         string When(DateTimeOffset at) => at.ToLocalTime().ToString(de ? "dd.MM.yyyy HH:mm" : "yyyy-MM-dd HH:mm");
         var baseAddress = address.GetLeftPart(UriPartial.Path).TrimEnd('/');
 
+        // Step 17: the phone (QuickDesk app of MatDeskMobile) gets no file - the link opens the app with the same code.
+        string PhoneLink(DeskInvite invite)
+        {
+            var link = QuickDeskFiles.AppLink(address, invite.Code);
+            return $$"""
+                <div class="desk-quick-link" data-desk-quick-link="phone">
+                    <span class="desk-quick-system">{{E(de ? "iPhone und iPad (App QuickDesk)" : "iPhone and iPad (app QuickDesk)")}}</span>
+                    <button type="button" class="button" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "App-Link kopieren" : "Copy app link")}}</span></button>
+                </div>
+                """;
+        }
+
         string Links(DeskInvite invite) => string.Join("", QuickDeskFiles.Systems.Select(system =>
         {
             var link = $"{baseAddress}/desk/quick/{invite.Code}/{system}";
@@ -50,7 +62,7 @@ public sealed partial class HtmlViews
                     <button type="button" class="button" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "Link kopieren" : "Copy link")}}</span></button>
                 </div>
                 """;
-        }));
+        })) + PhoneLink(invite);
 
         var notice = error is { Length: > 0 }
             ? SetNotice("error", E(error), attributes: "data-desk-quick-error")

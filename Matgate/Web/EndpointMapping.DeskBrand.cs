@@ -273,6 +273,6 @@ public static partial class EndpointMapping
             await Task.Delay(300, context.RequestAborted);
         }
 
-        return Results.Content(views.DeskLinkPublicPage(context, link, server), "text/html", System.Text.Encoding.UTF8, link is null ? StatusCodes.Status404NotFound : StatusCodes.Status200OK);
+        return Results.Content(views.DeskLinkPublicPage(context, link, server, options.PublicAddress(context)), "text/html", System.Text.Encoding.UTF8, link is null ? StatusCodes.Status404NotFound : StatusCodes.Status200OK);
     }
 }
