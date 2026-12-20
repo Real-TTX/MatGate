@@ -3908,6 +3908,7 @@ public static partial class EndpointMapping
                 CanCreateServers = IsChecked(form, "canCreateServers") || IsChecked(form, "isAdmin"),
                 CanQuickConnect = IsChecked(form, "canQuickConnect") || IsChecked(form, "isAdmin"),
                 CanSeeAllDesk = IsChecked(form, "canSeeAllDesk") || IsChecked(form, "isAdmin"),
+                CanServeServerQueue = IsChecked(form, "canServeServerQueue") || IsChecked(form, "isAdmin"),
                 // Not implied by isAdmin: the areas are handed out by linking them into a session, so
                 // an admin who wants them has to be given them like anyone else.
                 FileShare = new FileSharePermissions
@@ -4043,6 +4044,7 @@ public static partial class EndpointMapping
             user.CanCreateServers = IsChecked(form, "canCreateServers") || user.IsAdmin;
             user.CanQuickConnect = IsChecked(form, "canQuickConnect") || user.IsAdmin;
             user.CanSeeAllDesk = IsChecked(form, "canSeeAllDesk") || user.IsAdmin;
+            user.CanServeServerQueue = IsChecked(form, "canServeServerQueue") || user.IsAdmin;
             user.FileShare ??= new FileSharePermissions();
             user.FileShare.Global = IsChecked(form, "fileShareGlobal");
             user.FileShare.Connection = IsChecked(form, "fileShareConnection");

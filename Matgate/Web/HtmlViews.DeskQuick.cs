@@ -32,7 +32,7 @@ public sealed partial class HtmlViews
                 <label>{{E(de ? "Wer sieht den Rechner?" : "Who sees the machine?")}}
                     <select name="queue" data-desk-quick-queue>
                         <option value="">{{E(de ? "Nur ich" : "Only me")}}</option>
-                        {{string.Join("", choices.Queues.Select(queue => $"""<option value="{A(queue.Queue)}">{E(queue.Queue == Models.DeskQueues.Server ? (de ? $"Alle mit „alle Sitzungen sehen“ ({queue.Name})" : $"Everybody who sees all sessions ({queue.Name})") : (de ? "Gruppe " : "Group ") + queue.Name)}</option>"""))}}
+                        {{string.Join("", choices.Queues.Select(queue => $"""<option value="{A(queue.Queue)}">{E(queue.Queue == Models.DeskQueues.Server ? (de ? $"Alle mit „Server-Warteschlange bedienen“ ({queue.Name})" : $"Everybody who serves the server's waiting queue ({queue.Name})") : (de ? "Gruppe " : "Group ") + queue.Name)}</option>"""))}}
                     </select>
                 </label>
                 """
