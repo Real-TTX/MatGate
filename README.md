@@ -270,9 +270,9 @@ needed). [→ Agent documentation](agent/README.md)
   desktop whose password only MatGate knows, or that you may only watch, runs **as a session on MatGate** and its
   picture goes to the app. With the rights to, the app also creates, changes and deletes connections here (never a
   password). Each device is listed under *Settings → Security → Devices* and signed out there with one click.
-- **Remote maintenance for ThixDesk and QuickDesk** (the *Desk-API v1*, [docs/thixdesk-plan.md](docs/thixdesk-plan.md)): a customer
+- **Remote maintenance for MatDesk and QuickDesk** (the *Desk-API v1*, [docs/thixdesk-plan.md](docs/thixdesk-plan.md)): a customer
   starts a small program that needs no installation (QuickDesk) and shows an ID; a supporter signs in with the app
-  ThixDesk (the same browser sign-in as ThixGate, client_id=thixdesk), sees the waiting machines – the ones that started with
+  MatDesk (the same browser sign-in as ThixGate, client_id=thixdesk), sees the waiting machines – the ones that started with
   *their own invitation*, every machine with the right *Remote maintenance: see all sessions* – and opens one. The
   password of a session is checked by the machine alone (the server never knows it), and the person at the machine is **always**
   asked first. Installed agents with *Connect* are listed too. QuickDesk can be switched on, off or limited to invitations
@@ -282,12 +282,18 @@ needed). [→ Agent documentation](agent/README.md)
   *renamed* – `QuickDesk_<code>.exe`, or a zip with `QuickDesk_<code>.app` –, the code being the server's address and the invitation (base64url of
   `{"v":1,"u":"https://desk.example.com","i":"K7Q2"}`), which QuickDesk reads from its own name. `GET /desk/quick/{invitation}/{windows|macos|macos-x64}` is open to
   whoever has the invitation's code (seven days) - **ten requests a minute per address, a good code or a wrong one (429)**, so that nobody can find a live invitation by trying. The program comes from the release feed `MATGATE_QUICKDESK_URL` (default:
-  `https://github.com/Real-TTX/Matgate/releases/download/quickdesk-latest/` - this repository's public release, which ThixDesk's CI fills; an address, or a folder with `quickdesk.json` and the files), is checked
+  `https://github.com/Real-TTX/Matgate/releases/download/quickdesk-latest/` - this repository's public release, which MatDesk's CI fills; an address, or a folder with `quickdesk.json` and the files), is checked
   against the manifest (sha256, size) once when it is kept in the data folder (`quickdesk/`), and is sent from there; the Mac zip gets its app folder renamed on the way, on the zip's bytes (nothing is unpacked or packed again, nothing is held in memory). The server's own address in the name is
   `MAT_PUBLIC_URL` where it is set, else the address of the request – it must be one the other computer can use (https; a name is shorter than 200 characters).
   **Watch or control, and one ID per PC** (step 10 of the plan): a supporter connects *view only* (picture and sound, nothing reaches the machine - the host program, this server and the agent of an installed device each drop the input) or *control* (the default); the person at the machine is asked with the mode named ("wants to **watch** your screen" / "wants to **control** your PC"), a watching viewer can *request control* (the person is asked again, default no) and the person can take it back at any time while the session goes on. MatGate's browser screen shows the mode (the pill *View only* / *Controlling*) and offers *Request control*, and *Administration → Remote maintenance* lists the running sessions with their mode and has a *Mode* column in the journal. A PC computes a key from its machine id and this server's address (`PcKey`, nothing is written to disk) and gets **the same Desk-ID every time** from this server (`desk-pcids.json`: only the hash of the key, the id and the last use); an id that nobody used for 90 days expires and is not given to another PC for a year (`desk-retired.json`: hashes only). A second host of the same PC is turned away with `409 id_in_use` while the first one is connected; the host program then takes a random ID for that start (`FixedIdBusy`). The entry of a PC is made when its host connects, not by the registration alone. `GET /app/api/desk/info` lists the features `viewmode` and `pcid`. 
 ![View only](docs/images/desk-mode-view.png) ![Controlling](docs/images/desk-mode-control.png)
   **QuickDesk in your own design, permanent links** (step 16 E of the plan): under *Administration → Remote maintenance* the administrator keeps **designs** (internal name, display name, logo - always drawn anew as a 256×256 PNG of at most 200 KB, SVG refused -, accent colour checked for contrast against light and dark, welcome, note, phone/e-mail/https website, an addition to the question; one is the default) and **permanent links** (`/q/<code>`: a page that offers QuickDesk in the design for Windows and the Mac, for a website or an e-mail signature; design, waiting queue, note, on/off, *Regenerate*, machines at once, counters of downloads/connections/last use). A link's machines land in its **waiting queue**: the server's (seen by everybody with *see all desk sessions*) or a group's (its members); who belongs to the queue connects without the password, the question at the machine stays. *QuickDesk erstellen* offers the design and *who sees the machine* (only me, the server, my groups). QuickDesk fetches its design at run time (`GET /app/api/desk/quick/brand`, feature `brand`); the server's address and the warnings never change.
+
+<table><tr>
+<td width="34%"><img src="docs/images/desk-designs.png" alt="The designs under Administration, Remote maintenance" /><br/><sub>The <b>designs</b> of the server</sub></td>
+<td width="33%"><img src="docs/images/desk-design-edit.png" alt="A design: name, logo, accent colour and texts" /><br/><sub>A <b>design</b>: name, logo, colour, texts</sub></td>
+<td width="33%"><img src="docs/images/desk-quick-link.png" alt="The public page of a permanent link" /><br/><sub>A <b>permanent link</b> (<code>/q/&lt;code&gt;</code>)</sub></td>
+</tr></table>
   Endpoints: GET /app/api/desk/info, POST /api/desk/quick (10 a minute per address), /api/desk/attach,
   GET /app/api/desk/sessions, POST /app/api/desk/invites, /app/api/desk/{id}/screen, GET /desk/quick/{invitation}/{system}; the types are in Mat.Remote.Contracts/Desk, the server side in the library `Mat.Desk.Server` (`AddDeskServer` and `MapDeskApi` put it into a web application; what is kept goes through `IDeskStore`, the journal through `IDeskAudit`, people and installed devices through `IDeskDirectory` - MatGate answers all three with its data folder, its users and its rights, and MatDesk will with its own). The endpoints stay at the addresses they always had.
 
@@ -552,7 +558,7 @@ Everything MatGate keeps lives under the data directory (`./data`, mounted at `/
 ├─ folders.json             folders (also empty ones), and which of them do not inherit
 ├─ servers.json             connections and folders
 ├─ workspaces.json          workspaces and share settings
-├─ app-devices.json         devices of the desktop apps (ThixGate, ThixDesk): only the hash of each token
+├─ app-devices.json         devices of the desktop apps (ThixGate, MatDesk): only the hash of each token
 ├─ desk-invites.json        invitations for QuickDesk (seven days), who made them
 ├─ desk-devices.json        the fixed Desk ID of each installed agent
 ├─ desk-settings.json       QuickDesk on / off / only with an invitation, the name apps show, anonymous connections
