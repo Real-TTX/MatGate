@@ -19188,6 +19188,20 @@ public sealed partial class HtmlViews
         // The rule in front of that button separates it from the actions; without the button (every page but the
         // shell) it would dangle at the end of the bar.
         var headerSeparator = mobileTabMenu.Length == 0 ? "" : """<span class="shell-header-sep" aria-hidden="true"></span>""";
+        // The phone's bar at the bottom (MatUi shell, up to 900 px, while no session is in front): the connections,
+        // the open sessions, the files (else the credentials) and the menu. The sessions and the menu are the header's
+        // own buttons (#mobile-tab-menu, the burger), which the stylesheet sets into their slots, so they work as they
+        // always did; a tap on a slot's word presses its button. CSS prefix shell-bottom.
+        var bottomBar = mobileTabMenu.Length == 0
+            ? ""
+            : $$"""
+                <nav class="shell-bottom-bar" aria-label="{{A(Language(context) == "de" ? "Navigation" : "Navigation")}}">
+                    <button type="button" class="shell-bottom-item shell-bottom-home" data-shell-bottom-home>{{Icon("monitor")}}<span>{{(Language(context) == "de" ? "Verbindungen" : "Connections")}}</span></button>
+                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press="#mobile-tab-menu .mobile-tab-menu-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Sitzungen" : "Sessions")}}</span></span>
+                    {{MenuItems(context, headerEntries.Where(entry => entry.Key == (headerEntries.Any(item => item.Key == "files") ? "files" : "credentials")), "shell-bottom-item shell-bottom-link", requestPath)}}
+                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press=".shell-burger .shell-burger-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Menü" : "Menu")}}</span></span>
+                </nav>
+                """;
         var navigation = user is null ? "" : shellTabs;
         // A focused view (/view/ssh ...): the stylesheet leaves out the gateway around it (no header, no menus).
         var viewerAttribute = context.Items[ViewerKey] is Platform.Viewer layoutViewer ? " data-viewer=\"" + layoutViewer.Key + "\"" : "";
@@ -28024,6 +28038,72 @@ public sealed partial class HtmlViews
                         box-shadow: none;
                     }
                     html[data-shell-layout="1"][data-view-mode="minimal"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > [data-action="disconnect"] { border-radius: 999px; }
+                    /* ==== The phone's bar at the bottom (MatUi shell, up to 900 px) ====
+                       Four places like every MatUi app on a phone: the connections, the open sessions, the files (or
+                       the credentials), the menu. Only while no session is in front - a session keeps the whole
+                       screen and its capsule; on a phone also in the compact view (its default). The sessions'
+                       and the menu's places hold the header's own buttons (#mobile-tab-menu, the burger), set into
+                       them here, so their sheets and everything the scripts know stay as they are. */
+                    .shell-bottom-bar { display: none; }
+                    @media (max-width: 900px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-bottom-bar {
+                            background: var(--surface);
+                            border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+                            bottom: 0;
+                            display: grid;
+                            grid-template-columns: repeat(4, minmax(0, 1fr));
+                            height: calc(60px + env(safe-area-inset-bottom));
+                            left: 0;
+                            padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+                            position: fixed;
+                            right: 0;
+                            z-index: 4;
+                        }
+                        .shell-bottom-item {
+                            align-items: center;
+                            background: none;
+                            border: 0;
+                            border-radius: 0;
+                            box-shadow: none;
+                            color: var(--muted);
+                            cursor: pointer;
+                            display: flex;
+                            flex-direction: column;
+                            font: inherit;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            gap: 3px;
+                            justify-content: center;
+                            min-height: 0;
+                            min-width: 0;
+                            padding: 4px 2px 0;
+                            text-decoration: none;
+                        }
+                        .shell-bottom-item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                        .shell-bottom-item > .icon { height: 24px; width: 24px; }
+                        .shell-bottom-room { display: block; height: 24px; width: 24px; }
+                        html:has(#new-connection-tab.active) .shell-bottom-home,
+                        .shell-bottom-link.active { color: var(--accent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(#mobile-tab-menu, .shell-burger) {
+                            bottom: calc(env(safe-area-inset-bottom) + 19px);
+                            margin: 0;
+                            position: fixed;
+                            z-index: 6;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) #mobile-tab-menu { left: calc(37.5% - 20px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-burger { left: calc(87.5% - 20px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.mobile-tab-menu-trigger, .shell-burger-trigger) {
+                            background: transparent;
+                            border-color: transparent;
+                            box-shadow: none;
+                            color: var(--muted);
+                            height: 34px;
+                            min-height: 34px;
+                            width: 40px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-header-sep { display: none; }
+                    }
                     /* Entries only the menu column shows (below 901 px they stay in the account menu and the burger). */
                     @media (max-width: 900px) { .shell-nav-only { display: none !important; } }
                     html[data-view-mode="minimal"] .shell-nav-only, html[data-embedded="1"] .shell-nav-only { display: none !important; }
@@ -28058,6 +28138,26 @@ public sealed partial class HtmlViews
                             return;
                         }
 
+                        // The phone's bar at the bottom: "Connections" is the start page (the + tab), a slot's word
+                        // presses the header's button that sits in it.
+                        const home = event.target instanceof Element ? event.target.closest('[data-shell-bottom-home]') : null;
+                        if (home) {
+                            const start = document.querySelector('#new-connection-tab .session-tab-main');
+                            if (start) {
+                                start.click();
+                            }
+                            return;
+                        }
+
+                        const slot = event.target instanceof Element ? event.target.closest('[data-shell-bottom-press]') : null;
+                        if (slot) {
+                            const pressed = document.querySelector(slot.getAttribute('data-shell-bottom-press'));
+                            if (pressed) {
+                                pressed.click();
+                            }
+                            return;
+                        }
+
                         const button = event.target instanceof Element ? event.target.closest('[data-shell-new-connection]') : null;
                         if (!button) {
                             return;
@@ -28073,6 +28173,7 @@ public sealed partial class HtmlViews
                     });
                 </script>
                 <main class="{{A(mainClass)}}">{{body}}</main>
+                {{bottomBar}}
                 <!-- Every "are you sure?" in the application, on every page. The browser's own box
                      cannot be styled, cannot be told which word belongs on the button, can be
                      switched off, and in an installed app it looks like something went wrong rather
