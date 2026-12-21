@@ -6,7 +6,10 @@ FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 COPY Mat.Desk.Server/Wire/AgentWire.cs Mat.Desk.Server/Wire/AgentWire.cs
 COPY Mat.Remote.Contracts Mat.Remote.Contracts
-COPY Mat.Remote.Screen/Video/OpenH264.cs Mat.Remote.Screen/Video/OpenH264.cs
+# Mat.Agent references all of Mat.Remote.Screen (PyroWave, step 15), and that project brings PyroWave's
+# library from native/ (bundled into the single file).
+COPY Mat.Remote.Screen Mat.Remote.Screen
+COPY native native
 COPY agent/Mat.Agent agent/Mat.Agent
 COPY agent/Matgate.Agent agent/Matgate.Agent
 RUN dotnet publish agent/Matgate.Agent/Matgate.Agent.csproj -c Release -r linux-x64 -o /out -p:Version=0.10.0.1
