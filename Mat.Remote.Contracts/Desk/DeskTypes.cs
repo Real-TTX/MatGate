@@ -20,7 +20,24 @@ public sealed record DeskInfo(
 // of the same PC, or a connection that the server has not yet noticed to be dead). DeskHost then asks again without the key and gets a random id for this start (DeskHost.FixedIdBusy).
 // Link (step 16, the field "l" of the file name): the code of a permanent link (DeskQuickLink, DeskApi.QuickLinkLength characters) instead of an invitation - it counts like one ("invite": both,
 // "off": neither). A link code in Invite counts the same (the server tells the two by their length). 403 {"error":"organisation_blocked"} when the server blocked the organisation behind it.
-public sealed record QuickRequest(string? Name, string? Os, string? Version, string? Invite, string? PcKey = null, string? Link = null);
+// Device (step 17): what the host is - DeskDevices.Phone or DeskDevices.Tablet; absent (or anything else) is a PC. Shown in the viewers' list (DeskSessionEntry.Device).
+public sealed record QuickRequest(string? Name, string? Os, string? Version, string? Invite, string? PcKey = null, string? Link = null, string? Device = null);
+
+// Step 17: the kinds of device a host can be (QuickRequest.Device, DeskSessionEntry.Device).
+public static class DeskDevices
+{
+    public const string Pc = "pc";
+    public const string Phone = "phone";
+    public const string Tablet = "tablet";
+
+    // Anything that is not a phone or a tablet is a PC (an older host says nothing).
+    public static string Normalize(string? device) => device?.Trim().ToLowerInvariant() switch
+    {
+        Phone => Phone,
+        Tablet => Tablet,
+        _ => Pc,
+    };
+}
 
 // The answer. The token is shown once; "expiresIfIdle" is how long (seconds) the id lives without a connection.
 // PcId: the id is this PC's fixed one (the request carried a PcKey and the server keeps it); KeptDays: how many days without use it is kept (only with PcId).
@@ -63,6 +80,13 @@ public sealed record DeskSessionEntry(string DeskId, string Name, string Os, str
     public string? DesignId { get; init; }
 
     public string? Link { get; init; }
+
+    // Step 17: what the host is (DeskDevices.Phone / Tablet); left out for a PC, so the entry of a PC stays what it was.
+    public string? Device { get; init; }
+
+    // Step 17: the host can only be watched (its program says DeskApi.HostFeatureViewOnly - QuickDesk for iOS): a viewer offers neither "Steuern" nor "Steuerung anfragen".
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool ViewOnly { get; init; }
 }
 
 // POST /app/api/desk/invites. DesignId (step 16, feature "brand"): the design QuickDesk shows for this invitation (null: the one the server picks for the person, if any);

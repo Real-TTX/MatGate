@@ -78,6 +78,12 @@ public sealed class QuickHost
     // The program says in its hello that it knows the modes (DeskApi.HostFeatureViewMode): it can be asked for "view".
     public bool SupportsViewMode => Link is { IsOpen: true } link && link.Hello.DeskFeatures.Contains(DeskApi.HostFeatureViewMode);
 
+    // Step 17: what the host is (DeskDevices: pc, phone, tablet), from its registration.
+    public string Device { get; init; } = DeskDevices.Pc;
+
+    // Step 17: the program says in its hello that it can only be watched (DeskApi.HostFeatureViewOnly - QuickDesk for iOS).
+    public bool ViewOnly => Link is { IsOpen: true } link && link.Hello.DeskFeatures.Contains(DeskApi.HostFeatureViewOnly);
+
     // Step 13: what listens on the host's attach socket for one session (the coordinator's desk.relayFailed of a session handed to a node) - on whatever attach socket the host has
     // now: a socket that replaces the one the order went out on takes them over (DeskRegistry.Attach), so a host that reconnected in between is still heard.
     private readonly Dictionary<string, IAgentScreenListener> _attachListeners = new(StringComparer.Ordinal);
@@ -380,6 +386,7 @@ public sealed class DeskRegistry
                 PcKeyHash = kept ? keyHash : null,
                 BoundKeyHash = keyHash,
                 PendingKeyHash = pendingKey,
+                Device = DeskDevices.Normalize(request.Device),
             };
             if (pendingKey is not null)
             {
@@ -1222,6 +1229,8 @@ public sealed class DeskRegistry
                     entries.Add(new DeskSessionEntry(host.DeskId, host.Name, host.Os, "quick", host.Connected ?? host.Created, host.Invite, _sessions.ContainsKey(host.DeskId))
                     {
                         ViewMode = host.SupportsViewMode,
+                        ViewOnly = host.ViewOnly,
+                        Device = host.Device == DeskDevices.Pc ? null : host.Device,
                         ActiveMode = _sessions.GetValueOrDefault(host.DeskId)?.Mode,
                         TakenBy = TakenByLocked(host.DeskId, now),
                         DesignId = host.DesignId,
