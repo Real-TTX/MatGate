@@ -13,7 +13,10 @@ const check = (name, got, want) => {
 (async () => {
   const b = await chromium.launch({ headless: true });
   try {
-    const page = await (await b.newContext({ viewport: { width: 1500, height: 1000 } })).newPage();
+    // The cards are the compact view's: in the normal view (the MatUi shell) the connections are rows of one card.
+    const context = await b.newContext({ viewport: { width: 1500, height: 1000 } });
+    await context.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "minimal"); } catch (e) {} });
+    const page = await context.newPage();
     page.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
     await page.goto(BASE + "/login", { waitUntil: "networkidle" });
     await page.fill("input[name='username']", "admin");

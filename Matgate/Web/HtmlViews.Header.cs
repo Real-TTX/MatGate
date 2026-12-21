@@ -82,7 +82,7 @@ public sealed partial class HtmlViews
                     // Three ways to the same place: in the shell wireOpenControls takes the click, in an embedded
                     // page the bridge to the shell does, and on a page of its own the link itself carries.
                     var areaId = entry.Href["/connect/".Length..];
-                    return $"""<a class="{A(css)}"{roleAttribute} href="{A(entry.Href)}" data-server-id="{A(areaId)}" data-shell-open-server="{A(areaId)}" data-shell-title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
+                    return $"""<a class="{A(css)}"{roleAttribute} href="{A(entry.Href)}" data-server-id="{A(areaId)}" data-shell-open-server="{A(areaId)}" data-shell-title="{A(label)}" title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
                 case "panel":
                     // "Side panel on/off" where the panel stands beside the page, what is in it where it is a sheet
                     // (CSS picks the one; from 901 px on the view button chooses the panel and the entry is gone).
@@ -90,25 +90,44 @@ public sealed partial class HtmlViews
                 case "view":
                     return $"""<button type="button" class="{A(css)}"{roleAttribute} data-view-mode-toggle>{Icon(entry.IconKey)}<span>{E(label)}</span></button>""";
                 case "tab":
-                    return $"""<a class="{A(css)}"{roleAttribute} href="{A(entry.Href)}" data-shell-open-tab="1" data-shell-title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
+                    return $"""<a class="{A(css)}"{roleAttribute} href="{A(entry.Href)}" data-shell-open-tab="1" data-shell-title="{A(label)}" title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
                 default:
                     return "";
             }
         }));
     }
 
-    // The bar on a wide screen, right of the logo: Files and Tools, Administration, then the account menu.
-    internal static string HeaderNavRow(HttpContext context, MatgateUser user, IReadOnlyList<HeaderEntry> entries, string requestPath)
+    // The bar right of the logo: Files and Tools, Administration, then the account menu. From 901 px on (the MatUi
+    // shell, see "MatUi shell" in the stylesheet) the same row is the menu column on the left: the button for a new
+    // connection, the entries one below the other (with the stored credentials, which the bar leaves to the account
+    // menu), the account menu at its foot. The entries marked shell-nav-only are there only in that column.
+    internal static string HeaderNavRow(HttpContext context, MatgateUser user, IReadOnlyList<HeaderEntry> entries, string requestPath, bool shellPage = false)
     {
+        var de = Language(context) == "de";
         string Bar(params string[] keys) => MenuItems(context, keys.SelectMany(key => entries.Where(entry => entry.Key == key)), "shell-tab", requestPath);
+        string ColumnOnly(params string[] keys) => MenuItems(context, keys.SelectMany(key => entries.Where(entry => entry.Key == key)), "shell-tab shell-nav-only", requestPath);
+        // Only the shell has the tab it opens; elsewhere the logo leads to it, as it always did.
+        var newLabel = de ? "Neue Verbindung" : "New connection";
+        var newConnection = shellPage
+            ? $"""<button type="button" class="primary shell-nav-new shell-nav-only" data-shell-new-connection title="{A(newLabel)}" aria-label="{A(newLabel)}">{Icon("plus")}<span>{E(newLabel)}</span></button>"""
+            : "";
+        // While a session is in front the column folds to a rail of icons; this button opens it for the moment.
+        var railLabel = de ? "Menü auf- oder zuklappen" : "Expand or collapse the menu";
+        var railToggle = shellPage
+            ? $"""<button type="button" class="shell-tab shell-nav-only shell-nav-rail-toggle" data-shell-nav-toggle aria-label="{A(railLabel)}" title="{A(railLabel)}">{Icon("panel-left")}<span>{E(de ? "Menü einklappen" : "Collapse menu")}</span></button>"""
+            : "";
         return $$"""
             <div class="shell-nav-row">
-                <div class="shell-tabs-scroll">
-                    <nav class="shell-tabs" aria-label="Primary">
-                        {{Bar("files", "tools")}}
-                    </nav>
+                <div class="shell-nav-links">
+                    {{newConnection}}
+                    <div class="shell-tabs-scroll">
+                        <nav class="shell-tabs" aria-label="Primary">
+                            {{Bar("files")}}{{ColumnOnly("credentials")}}{{Bar("tools")}}
+                        </nav>
+                    </div>
+                    {{Bar("admin")}}
+                    {{railToggle}}
                 </div>
-                {{Bar("admin")}}
                 {{HeaderAccountMenu(context, user, entries, requestPath)}}
             </div>
             """;

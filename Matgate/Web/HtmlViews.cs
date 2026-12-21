@@ -1016,13 +1016,37 @@ public sealed partial class HtmlViews
         tabParam = tabParam is "servers" or "folders" ? "connections" : tabParam;
         var activeKey = tabs.Any(t => t.Key == tabParam) ? tabParam : tabs[0].Key;
 
+        // The MatUi menu of the administration: its areas as a column of their own (grouped, with how many there
+        // are), the chosen area beside it; on a narrow frame the column is one row of chips above. The generic tab
+        // script switches it (data-tabs, data-tab-target, data-tab-panel), so ?tab= and the address stay as they were.
+        var counts = new Dictionary<string, int>
+        {
+            ["connections"] = servers.Count(server => server.Protocol != ServerProtocol.Local),
+            ["users"] = users.Count,
+            ["groups"] = groups?.Count ?? 0,
+            ["workspaces"] = workspaces.Count,
+        };
+        var menuGroups = new (string Label, string[] Keys)[]
+        {
+            (de ? "Verbindungen" : "Connections", ["connections", "workspaces"]),
+            (de ? "Personen" : "People", ["users", "groups", "sso"]),
+            (de ? "Dienste" : "Services", ["browser", "desk"]),
+        };
+        string MenuItem(TabItem tab) => $$"""<a class="tab-button adm-nav-item{{(tab.Key == activeKey ? " active" : "")}}" href="?tab={{A(tab.Key)}}" data-tab-target="{{A(tab.Key)}}" role="tab" aria-selected="{{(tab.Key == activeKey ? "true" : "false")}}" title="{{A(tab.Label)}}"><span class="adm-nav-tile" aria-hidden="true">{{tab.IconHtml}}</span><span class="adm-nav-label">{{E(tab.Label)}}</span>{{(counts.TryGetValue(tab.Key, out var count) ? $"""<span class="adm-nav-count">{count}</span>""" : "")}}</a>""";
+        var menu = string.Join("", menuGroups
+            .Select(group => (group.Label, Items: group.Keys.Select(key => tabs.FirstOrDefault(tab => tab.Key == key)).OfType<TabItem>().ToList()))
+            .Where(group => group.Items.Count > 0)
+            .Select(group => $$"""<div class="adm-nav-group" role="presentation"><p class="adm-nav-heading">{{E(group.Label)}}</p>{{string.Join("", group.Items.Select(MenuItem))}}</div>"""));
+        var panels = string.Join("", tabs.Select(tab =>
+            $"""<div class="tab-panel{(tab.Key == activeKey ? "" : " hidden")}" data-tab-panel="{A(tab.Key)}">{tab.Panel}</div>"""));
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <h1>{{T(context, "Administration")}}</h1>
-                </div>
-            </section>
-            {{Tabs(activeKey, tabs.ToArray())}}
+            <div class="adm-layout" data-tabs data-admin-menu>
+                <aside class="adm-aside">
+                    <h1 class="adm-title">{{T(context, "Administration")}}</h1>
+                    <nav class="adm-nav tab-strip" role="tablist" aria-label="{{A(T(context, "Administration"))}}">{{menu}}</nav>
+                </aside>
+                <div class="adm-main tab-panels">{{panels}}</div>
+            </div>
             """;
 
         return Layout(context, currentUser, T(context, "Administration"), body);
@@ -6547,6 +6571,16 @@ public sealed partial class HtmlViews
                     button.setAttribute('data-shell-tab-id', resolvedTab.id);
                     button.setAttribute('data-tab-id', resolvedTab.id);
                     button.setAttribute('data-tab-kind', 'page');
+                    // A page that is a session (a screen, a terminal, files, a database of a connection) rather than
+                    // a page of MatGate's own: the menu column folds to its rail while it is in front.
+                    if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
+                        && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
+                        button.setAttribute('data-tab-session', '1');
+                    }
+                    // The administration brings its own menu: beside it the column folds to its rail as well.
+                    if (/^\/admin(\?|$)/i.test(String(resolvedTab.url || ''))) {
+                        button.setAttribute('data-tab-admin', '1');
+                    }
 
                     const main = document.createElement('button');
                     main.type = 'button';
@@ -14352,6 +14386,11 @@ public sealed partial class HtmlViews
                         tab.keyboard.onkeyup = keysym => {
                             // Let go before the paste event came: the press goes out first, then the release.
                             if (tab.heldPaste && tab.heldPaste.keysym === keysym) {
+                                // The text is still on its way to the remote clipboard: press and release follow it.
+                                if (tab.heldPaste.waitsForText) {
+                                    tab.heldPaste.releasedMeanwhile = true;
+                                    return false;
+                                }
                                 passHeldPasteOn(tab);
                             }
 
@@ -17528,8 +17567,12 @@ public sealed partial class HtmlViews
                     return !!(tab && tab.client && !tab.terminal && tab.filesystem);
                 }
 
+                // Held for every screen session, not only one with a drive: the paste event also carries the TEXT
+                // copied on this device, which goes to the remote clipboard before the key press (see the paste
+                // handler). Without that, Ctrl+V pasted whatever the remote had - this device's text reached it
+                // only through readText on focus, which needs a permission most browsers never give.
                 function holdPasteKey(tab, keysym) {
-                    if (!canTakeFiles(tab) || tab.heldPaste) {
+                    if (!tab || !tab.client || tab.terminal || tab.heldPaste) {
                         return false;
                     }
 
@@ -17548,6 +17591,23 @@ public sealed partial class HtmlViews
                     tab.heldPaste = null;
                     if (tab.client && !tab.terminal) {
                         tab.client.sendKeyEvent(1, held.keysym);
+                        // Let go while the text was still on its way: the release follows the press now.
+                        if (held.releasedMeanwhile) {
+                            tab.client.sendKeyEvent(0, held.keysym);
+                        }
+                    }
+                }
+
+                // The text copied on this device goes to the remote clipboard, then - a moment later, so that the
+                // remote has taken it before the program there asks for it - the held Ctrl+V.
+                function pasteTextThenKey(tab, text) {
+                    const held = tab.heldPaste;
+                    tab.lastSentClipboard = text;
+                    sendClipboardText(tab, text, true);
+                    if (held) {
+                        window.clearTimeout(held.timer);
+                        held.waitsForText = true;
+                        held.timer = window.setTimeout(() => passHeldPasteOn(tab), 150);
                     }
                 }
 
@@ -18507,11 +18567,17 @@ public sealed partial class HtmlViews
                     // key press through to the remote as it always did.
                     const held = heldPasteTab();
                     if (held) {
-                        const copy = clipboardFileCopy(event.clipboardData);
+                        const copy = canTakeFiles(held) ? clipboardFileCopy(event.clipboardData) : null;
+                        const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
                         if (copy) {
                             event.preventDefault();
                             dropHeldPaste(held);
                             pasteFilesIntoSession(held, copy);
+                        }
+                        // Text from this device - not the remote's own copy coming back - goes over first.
+                        else if (text && text !== held.remoteClipboard) {
+                            event.preventDefault();
+                            pasteTextThenKey(held, text);
                         }
                         else {
                             passHeldPasteOn(held);
@@ -19151,7 +19217,7 @@ public sealed partial class HtmlViews
         // The header's entries and both menus (HtmlViews.Header.cs): which entries there are and who sees them is
         // decided there once, for the bar, the account menu and the main menu behind the burger alike.
         var headerEntries = user is null ? Array.Empty<HeaderEntry>() : HeaderMenuEntries(context, user, mainClass);
-        var shellTabs = user is null ? "" : HeaderNavRow(context, user, headerEntries, requestPath);
+        var shellTabs = user is null ? "" : HeaderNavRow(context, user, headerEntries, requestPath, string.Equals(mainClass, "session-main", StringComparison.OrdinalIgnoreCase));
         // Compact single-bar layout: the global nav collapses into this burger menu (a sheet on a phone).
         var burgerMenu = user is null ? "" : HeaderBurger(context, user, headerEntries, requestPath);
         // The view: a choice, not a switch. "Normal", "Normal with side panel" (only where the panel fits beside
@@ -19182,6 +19248,20 @@ public sealed partial class HtmlViews
         // The rule in front of that button separates it from the actions; without the button (every page but the
         // shell) it would dangle at the end of the bar.
         var headerSeparator = mobileTabMenu.Length == 0 ? "" : """<span class="shell-header-sep" aria-hidden="true"></span>""";
+        // The phone's bar at the bottom (MatUi shell, up to 900 px, while no session is in front): the connections,
+        // the open sessions, the files (else the credentials) and the menu. The sessions and the menu are the header's
+        // own buttons (#mobile-tab-menu, the burger), which the stylesheet sets into their slots, so they work as they
+        // always did; a tap on a slot's word presses its button. CSS prefix shell-bottom.
+        var bottomBar = mobileTabMenu.Length == 0
+            ? ""
+            : $$"""
+                <nav class="shell-bottom-bar" aria-label="{{A(Language(context) == "de" ? "Navigation" : "Navigation")}}">
+                    <button type="button" class="shell-bottom-item shell-bottom-home" data-shell-bottom-home>{{Icon("monitor")}}<span>{{(Language(context) == "de" ? "Verbindungen" : "Connections")}}</span></button>
+                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press="#mobile-tab-menu .mobile-tab-menu-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Sitzungen" : "Sessions")}}</span></span>
+                    {{MenuItems(context, headerEntries.Where(entry => entry.Key == (headerEntries.Any(item => item.Key == "files") ? "files" : "credentials")), "shell-bottom-item shell-bottom-link", requestPath)}}
+                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press=".shell-burger .shell-burger-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Menü" : "Menu")}}</span></span>
+                </nav>
+                """;
         var navigation = user is null ? "" : shellTabs;
         // A focused view (/view/ssh ...): the stylesheet leaves out the gateway around it (no header, no menus).
         var viewerAttribute = context.Items[ViewerKey] is Platform.Viewer layoutViewer ? " data-viewer=\"" + layoutViewer.Key + "\"" : "";
@@ -19951,18 +20031,19 @@ public sealed partial class HtmlViews
                         .side-panel-entry { display: none !important; }
                     }
                     .view-choice-panel .toolbar-menu-item.active { color: var(--accent); font-weight: 700; }
-                    /* Beside the panel the start page is no list any more: the panel is. What stays is a new
+                    /* In the compact view, beside the panel, the start page is no list any more: the panel is. (In the MatUi
+                       shell the page stays the list - the panel is the menu column's tree.) What stays is a new
                        connection - the head, quick connect, the farm's line. With the panel put away the
                        page is the list again, as it is on a narrow screen. */
                     .home2-title-side, .home2-side-hint { display: none; }
                     @media (min-width: 901px) {
                         .server-manager-head { display: none; }
                         .server-manager-search { margin-top: 10px; }
-                        html[data-server-manager] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-farm-section):not(.home2-empty):not(dialog) { display: none !important; }
-                        html[data-server-manager] .home2-title-list { display: none; }
-                        html[data-server-manager] .home2-title-side { display: inline; }
-                        html[data-server-manager] .home2-side-hint { display: block; margin: 6px 0 0; }
-                        html[data-server-manager] .home2 { margin-inline: auto; max-width: 860px; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-farm-section):not(.home2-empty):not(dialog) { display: none !important; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-title-list { display: none; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-title-side { display: inline; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-side-hint { display: block; margin: 6px 0 0; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2 { margin-inline: auto; max-width: 860px; }
                     }
                     /* A narrow screen has no room beside the page: there the panel is a sheet over it, with
                        rows a thumb can hit and a way back of its own. */
@@ -27716,6 +27797,481 @@ public sealed partial class HtmlViews
                         background: var(--surface);
                         border-color: var(--accent);
                     }
+                    /* ==== MatUi shell (from 901 px on) ====
+                       The shell in the frame of every Mat web app: a menu column on the left with the logo, the
+                       button for a new connection, the entries, the side panel's connections below them and the
+                       account at the foot; right of it the tab row, the page and the status bar. Done with a grid on
+                       the body and display: contents on the boxes in between (header, main, the shell, its body, the
+                       header's row), so every element - and every id the scripts and tests know - stays where it
+                       is in the markup. Not in a focused view, not in a page shown as a tab of the shell, and not
+                       in the compact view (data-view-mode="minimal"), which keeps its one bar. */
+                    @media (min-width: 901px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) body {
+                            display: grid;
+                            grid-template-columns: var(--mg-nav-width, 256px) minmax(0, 1fr);
+                            grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+                            grid-template-areas: "brand row" "nav panels" "side panels" "foot panels" "foot status";
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) body::before {
+                            background: color-mix(in srgb, var(--surface) 46%, transparent);
+                            border-right: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+                            content: "";
+                            grid-column: 1;
+                            grid-row: 1 / -1;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(header, body > main, .matgate-shell, .shell-body, .shell-nav-row) { display: contents; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.shell-burger, .mobile-tab-menu, .shell-header-sep, .shell-merge-slot) { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .brand {
+                            align-self: center;
+                            grid-area: brand;
+                            padding: calc(10px + env(safe-area-inset-top)) 16px 8px calc(16px + env(safe-area-inset-left));
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .view-mode-toggle {
+                            align-self: center;
+                            grid-area: brand;
+                            justify-self: end;
+                            margin: calc(4px + env(safe-area-inset-top)) 10px 0 0;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links {
+                            display: flex;
+                            flex-direction: column;
+                            gap: 2px;
+                            grid-area: nav;
+                            min-width: 0;
+                            padding: 4px 10px 6px calc(10px + env(safe-area-inset-left));
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-tabs-scroll { display: block; overflow: visible; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-tabs { display: flex; flex-direction: column; gap: 2px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab {
+                            border-radius: 9px;
+                            font-size: 14px;
+                            gap: 10px;
+                            justify-content: flex-start;
+                            min-height: 36px;
+                            padding: 6px 10px;
+                            width: 100%;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab.active {
+                            background: color-mix(in srgb, var(--accent) 13%, transparent);
+                            color: var(--accent);
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-new {
+                            justify-content: flex-start;
+                            margin: 2px 0 10px;
+                            min-height: 38px;
+                            width: 100%;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-menu {
+                            align-self: end;
+                            border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+                            grid-area: foot;
+                            margin: 0 10px;
+                            padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-trigger { justify-content: flex-start; width: 100%; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-trigger .menu-caret { margin-left: auto; transform: rotate(180deg); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-menu-panel { bottom: calc(100% + 6px); left: 0; right: auto; top: auto; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-row { grid-area: row; min-width: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .immersive-handle { grid-area: row; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager {
+                            background: transparent;
+                            border: 0;
+                            flex: none;
+                            grid-area: side;
+                            min-width: 0;
+                            width: auto;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager[hidden] { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager-head { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-panels { grid-area: panels; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar { grid-area: status; }
+                        /* The rail: while a session is in front (or when folded by hand) the column keeps only its
+                           icons; the button at the end of the entries turns it the other way (data-nav). The words
+                           stay for screen readers. The side panel's tree has no rail form: it waits beside. */
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) body { grid-template-columns: 64px minmax(0, 1fr); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.brand-word, .view-mode-toggle, .server-manager, .account-name, .account-trigger .menu-caret) { display: none !important; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .brand { justify-self: center; padding-left: 0; padding-right: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .shell-nav-links { align-items: center; padding-left: 8px; padding-right: 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) { justify-content: center; padding: 0; width: 44px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) > span {
+                            clip-path: inset(50%);
+                            height: 1px;
+                            overflow: hidden;
+                            position: absolute;
+                            white-space: nowrap;
+                            width: 1px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-menu { margin: 0 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-trigger { justify-content: center; padding-left: 0; padding-right: 0; }
+                        /* Pages that are no shell (a page of its own, e.g. /admin opened directly): the column with
+                           the logo, the entries and the account, the page beside it. */
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) {
+                            display: grid;
+                            grid-template-columns: var(--mg-nav-width, 256px) minmax(0, 1fr);
+                            grid-template-rows: auto auto minmax(0, 1fr) auto;
+                            grid-template-areas: "brand page" "nav page" ". page" "foot page";
+                            min-height: 100vh;
+                        }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row)::before {
+                            background: color-mix(in srgb, var(--surface) 46%, transparent);
+                            border-right: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+                            content: "";
+                            grid-column: 1;
+                            grid-row: 1 / -1;
+                        }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) :is(header, .shell-nav-row) { display: contents; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) :is(.shell-burger, .mobile-tab-menu, .shell-header-sep, .shell-merge-slot, .view-mode-toggle) { display: none; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .brand { align-self: center; grid-area: brand; padding: 14px 16px 8px; position: sticky; top: 0; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links { display: flex; flex-direction: column; gap: 2px; grid-area: nav; padding: 4px 10px; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-tabs { display: flex; flex-direction: column; gap: 2px; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links .shell-tab { border-radius: 9px; font-size: 14px; gap: 10px; justify-content: flex-start; min-height: 36px; padding: 6px 10px; width: 100%; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links .shell-tab.active { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-menu { align-self: end; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); grid-area: foot; margin: 0 10px; padding: 8px 0 10px; position: sticky; bottom: 0; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-trigger { justify-content: flex-start; width: 100%; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-menu-panel { bottom: calc(100% + 6px); left: 0; right: auto; top: auto; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) > main { grid-area: page; min-width: 0; }
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) > :is(form, dialog, div):not(main) { grid-area: page; }
+                    }
+                    @media (min-width: 901px) {
+                        /* The tools of a session (MatUi shell): one bar lying on its shadow at the right of the tab
+                           row, the buttons flat inside it, a thin rule where one kind of tool ends and the next
+                           begins (window, input, picture, files, the agent), "Disconnect" filled red at its end.
+                           The rules go by data-action, so the order the user chose stays as it is. */
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions:not(:empty) {
+                            background: var(--surface);
+                            border: 0;
+                            border-radius: 12px;
+                            box-shadow: var(--shadow);
+                            gap: 2px;
+                            margin: 4px 0 4px auto;
+                            padding: 3px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]) {
+                            background: transparent;
+                            border-color: transparent;
+                            border-radius: 9px;
+                            box-shadow: none;
+                            min-height: 30px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]):hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > .tab-action-button.icon-only { min-width: 32px; width: 32px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child) {
+                            margin-left: 9px;
+                            position: relative;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child)::before {
+                            background: color-mix(in srgb, var(--text) 12%, transparent);
+                            content: "";
+                            height: 18px;
+                            left: -6px;
+                            position: absolute;
+                            top: calc(50% - 9px);
+                            width: 1px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > [data-action="disconnect"] {
+                            border-radius: 9px;
+                            margin-left: 8px;
+                            min-height: 30px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-row { background: transparent; border-bottom: 0; padding-top: 4px; }
+                        /* The status bar: the same chips as before, on the page's own colour, the state as a tinted pill. */
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar { background: transparent; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .status-metrics {
+                            background: color-mix(in srgb, var(--accent) 11%, transparent);
+                            border-color: transparent;
+                            border-radius: 999px;
+                        }
+                        /* In the column an entry is a row, not a tab: no line under the one that is open. */
+                        html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab { border: 0; box-shadow: none; }
+                        html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab::after { display: none; }
+                    }
+                    /* ==== The start page in the MatUi shell (from 901 px on) ====
+                       A MatUi list page: the title, quick connect as a row of chips, the search as the toolbar,
+                       and the connections as rows in one card (sign, name and address, its badges, the corner's
+                       star and settings, "Connect") instead of big tiles. The page is the list also while the
+                       side panel stands in the menu column: there it is the tree, here the list. */
+                    @media (min-width: 901px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2 { margin-inline: auto; max-width: 1040px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip {
+                            border-radius: 999px;
+                            flex: 0 0 auto;
+                            flex-direction: row;
+                            gap: 6px;
+                            min-height: 36px;
+                            padding: 3px 13px 3px 7px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip:hover { transform: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon { height: 22px; width: 22px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon .icon { height: 18px; width: 18px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-name { font-size: 13.5px; font-weight: 600; }
+                        /* The connections as rows of one card. */
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .home2-card-grid {
+                            background: var(--surface);
+                            border-radius: 14px;
+                            box-shadow: var(--shadow);
+                            display: flex;
+                            flex-direction: column;
+                            gap: 0;
+                            overflow: hidden;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice {
+                            align-items: center;
+                            background: transparent;
+                            border: 0;
+                            border-radius: 0;
+                            border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+                            box-shadow: none;
+                            display: flex;
+                            flex-direction: row;
+                            gap: 14px;
+                            height: auto;
+                            justify-content: flex-start;
+                            min-height: 0;
+                            overflow: visible;
+                            padding: 9px 14px 9px 22px;
+                            position: relative;
+                            transform: none;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:first-child { border-top: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice::before { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) :is(.connection-choice-mark, .connection-choice-notes) { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-grip { opacity: 0; left: 2px; position: absolute; top: calc(50% - 8px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover .connection-grip { opacity: .55; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-body { flex: 1 1 auto; min-width: 0; padding: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-title { align-items: center; display: flex; gap: 12px; margin: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy {
+                            align-items: baseline;
+                            column-gap: 10px;
+                            display: grid;
+                            flex: 1 1 auto;
+                            grid-template-areas: "name badges" "target target";
+                            grid-template-columns: auto minmax(0, 1fr);
+                            min-width: 0;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy h3 { font-size: 14.5px; grid-area: name; margin: 0; white-space: nowrap; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-badges { grid-area: badges; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy .target { font-size: 12.5px; grid-area: target; margin: 1px 0 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-corner { align-items: center; display: flex; gap: 4px; position: static; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions { flex: 0 0 auto; margin: 0; padding: 0; justify-content: flex-end; min-width: 112px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions :is(.button, button) { min-height: 32px; padding: 4px 12px; }
+                    }
+                    /* The tools of a session on a phone and in the compact view: the same bar as a capsule - the
+                       buttons flat inside one pill on its shadow, "Disconnect" at its end. */
+                    @media (max-width: 900px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions:not(:empty) {
+                            background: var(--surface);
+                            border: 0;
+                            border-radius: 999px;
+                            flex: 0 1 auto;
+                            margin-right: auto;
+                            max-width: 100%;
+                            width: fit-content;
+                            box-shadow: var(--shadow);
+                            gap: 2px;
+                            padding: 3px 4px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]) {
+                            background: transparent;
+                            border-color: transparent;
+                            border-radius: 999px;
+                            box-shadow: none;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > [data-action="disconnect"] { border-radius: 999px; margin-left: 4px; }
+                    }
+                    html[data-shell-layout="1"][data-view-mode="minimal"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions:not(:empty) {
+                        background: var(--surface);
+                        border: 0;
+                        border-radius: 999px;
+                        flex: 0 1 auto;
+                        margin-right: auto;
+                        max-width: 100%;
+                        width: fit-content;
+                        box-shadow: var(--shadow);
+                        padding: 3px 4px;
+                    }
+                    html[data-shell-layout="1"][data-view-mode="minimal"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]) {
+                        background: transparent;
+                        border-color: transparent;
+                        border-radius: 999px;
+                        box-shadow: none;
+                    }
+                    html[data-shell-layout="1"][data-view-mode="minimal"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > [data-action="disconnect"] { border-radius: 999px; }
+                    /* ==== The phone's bar at the bottom (MatUi shell, up to 900 px) ====
+                       Four places like every MatUi app on a phone: the connections, the open sessions, the files (or
+                       the credentials), the menu. Only while no session is in front - a session keeps the whole
+                       screen and its capsule; on a phone also in the compact view (its default). The sessions'
+                       and the menu's places hold the header's own buttons (#mobile-tab-menu, the burger), set into
+                       them here, so their sheets and everything the scripts know stay as they are. */
+                    /* ==== Administration: its own MatUi menu (prefix adm-) ====
+                       A column with the areas, grouped under small headings, each with its tile and how many there
+                       are; the chosen one tinted. Beside it the area. Up to 960 px of the frame the column is one
+                       row of chips above the area (it scrolls; the tab script brings the chosen one into view). */
+                    .adm-layout {
+                        align-items: start;
+                        column-gap: 24px;
+                        display: grid;
+                        grid-template-columns: 212px minmax(0, 1fr);
+                    }
+                    .adm-aside { display: grid; gap: 10px; min-width: 0; position: sticky; top: 12px; }
+                    html:not([data-embedded="1"]) .adm-aside { top: 72px; }
+                    .adm-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin: 2px 10px 4px; }
+                    .adm-layout .adm-nav.tab-strip {
+                        background: transparent;
+                        border: 0;
+                        border-radius: 0;
+                        display: grid;
+                        gap: 0;
+                        margin: 0;
+                        padding: 0;
+                    }
+                    .adm-nav-group { display: grid; gap: 2px; }
+                    .adm-nav-group + .adm-nav-group { margin-top: 12px; }
+                    .adm-nav-heading {
+                        color: var(--muted);
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        letter-spacing: .06em;
+                        margin: 0 10px 4px;
+                        text-transform: uppercase;
+                    }
+                    .adm-layout .adm-nav-item.tab-button {
+                        align-items: center;
+                        background: transparent;
+                        border-radius: var(--radius-md);
+                        color: var(--text);
+                        column-gap: 10px;
+                        display: grid;
+                        font-size: 14.5px;
+                        font-weight: 500;
+                        grid-template-columns: 28px minmax(0, 1fr) auto;
+                        min-height: 40px;
+                        padding: 6px 10px;
+                        white-space: nowrap;
+                    }
+                    .adm-layout .adm-nav-item.tab-button:hover { background: var(--hover-bg); color: var(--text); }
+                    .adm-layout .adm-nav-item.tab-button.active,
+                    .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--accent-soft-strong); color: var(--text); font-weight: 600; }
+                    .adm-nav-tile {
+                        align-items: center;
+                        background: var(--accent-soft);
+                        border-radius: 8px;
+                        color: var(--accent);
+                        display: inline-flex;
+                        height: 28px;
+                        justify-content: center;
+                        width: 28px;
+                    }
+                    .adm-layout .adm-nav-tile .icon { height: 16px; width: 16px; }
+                    .adm-layout .adm-nav-item.active .adm-nav-tile { background: var(--accent); color: var(--bg); }
+                    .adm-nav-label { overflow: hidden; text-overflow: ellipsis; }
+                    .adm-nav-count {
+                        color: var(--muted);
+                        font-size: 12.5px;
+                        font-variant-numeric: tabular-nums;
+                        font-weight: 500;
+                    }
+                    .adm-main { min-width: 0; }
+                    @media (max-width: 960px) {
+                        .adm-layout { display: block; }
+                        .adm-aside { gap: 6px; margin-bottom: 14px; position: static; }
+                        .adm-title { margin: 0 4px; }
+                        .adm-layout .adm-nav.tab-strip {
+                            display: flex;
+                            flex-wrap: nowrap;
+                            gap: 6px;
+                            overflow-x: auto;
+                            overscroll-behavior-x: contain;
+                            padding: 2px 0;
+                            scrollbar-width: none;
+                        }
+                        .adm-layout .adm-nav.tab-strip::-webkit-scrollbar { display: none; }
+                        .adm-nav-group { display: contents; }
+                        .adm-nav-heading { display: none; }
+                        .adm-layout .adm-nav-item.tab-button {
+                            background: var(--surface);
+                            border: 1px solid var(--line);
+                            border-radius: 999px;
+                            column-gap: 7px;
+                            flex: 0 0 auto;
+                            grid-template-columns: auto auto auto;
+                            min-height: 38px;
+                            padding: 4px 14px 4px 5px;
+                        }
+                        .adm-layout .adm-nav-item.tab-button.active,
+                        .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--accent-soft-strong); border-color: transparent; }
+                        .adm-nav-tile { border-radius: 999px; height: 28px; width: 28px; }
+                    }
+                    .shell-bottom-bar { display: none; }
+                    @media (max-width: 900px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-bottom-bar {
+                            background: var(--surface);
+                            border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+                            bottom: 0;
+                            display: grid;
+                            grid-template-columns: repeat(4, minmax(0, 1fr));
+                            height: calc(60px + env(safe-area-inset-bottom));
+                            left: 0;
+                            padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+                            position: fixed;
+                            right: 0;
+                            z-index: 4;
+                        }
+                        .shell-bottom-item {
+                            align-items: center;
+                            background: none;
+                            border: 0;
+                            border-radius: 0;
+                            box-shadow: none;
+                            color: var(--muted);
+                            cursor: pointer;
+                            display: flex;
+                            flex-direction: column;
+                            font: inherit;
+                            font-size: 11.5px;
+                            font-weight: 600;
+                            gap: 3px;
+                            justify-content: center;
+                            min-height: 0;
+                            min-width: 0;
+                            padding: 4px 2px 0;
+                            text-decoration: none;
+                        }
+                        .shell-bottom-item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                        .shell-bottom-item > .icon { height: 24px; width: 24px; }
+                        .shell-bottom-room { display: block; height: 24px; width: 24px; }
+                        html:has(#new-connection-tab.active) .shell-bottom-home,
+                        .shell-bottom-link.active { color: var(--accent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(#mobile-tab-menu, .shell-burger) {
+                            bottom: calc(env(safe-area-inset-bottom) + 19px);
+                            margin: 0;
+                            position: fixed;
+                            z-index: 6;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) #mobile-tab-menu { left: calc(37.5% - 20px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-burger { left: calc(87.5% - 20px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.mobile-tab-menu-trigger, .shell-burger-trigger) {
+                            background: transparent;
+                            border-color: transparent;
+                            box-shadow: none;
+                            color: var(--muted);
+                            height: 34px;
+                            min-height: 34px;
+                            width: 40px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-header-sep { display: none; }
+                    }
+                    /* Entries only the menu column shows (below 901 px they stay in the account menu and the burger). */
+                    @media (max-width: 900px) { .shell-nav-only { display: none !important; } }
+                    html[data-view-mode="minimal"] .shell-nav-only, html[data-embedded="1"] .shell-nav-only { display: none !important; }
+                    @media (min-width: 901px) {
+                        .shell-nav-links { display: contents; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links,
+                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links { display: flex; }
+                    }
+                    @media (max-width: 900px) { .shell-nav-links { display: contents; } }
                 </style>
             </head>
             <body data-shell-layout="{{(shellLayout ? "1" : "0")}}">
@@ -27728,7 +28284,55 @@ public sealed partial class HtmlViews
                     {{burgerMenu}}
                     {{viewModeToggle}}
                 </header>
+                <script>
+                    // The menu column's "New connection" (MatUi shell): the + of the tab row, wherever that is.
+                    document.addEventListener('click', (event) => {
+                        // Its fold: a rail of icons while a session is in front (the stylesheet decides), this
+                        // button turns it the other way for the moment - data-nav "open" or "rail" on the root.
+                        const toggle = event.target instanceof Element ? event.target.closest('[data-shell-nav-toggle]') : null;
+                        if (toggle) {
+                            const railNow = parseFloat(getComputedStyle(document.body).gridTemplateColumns) < 100;
+                            document.documentElement.dataset.nav = railNow ? 'open' : 'rail';
+                            window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+                            return;
+                        }
+
+                        // The phone's bar at the bottom: "Connections" is the start page (the + tab), a slot's word
+                        // presses the header's button that sits in it.
+                        const home = event.target instanceof Element ? event.target.closest('[data-shell-bottom-home]') : null;
+                        if (home) {
+                            const start = document.querySelector('#new-connection-tab .session-tab-main');
+                            if (start) {
+                                start.click();
+                            }
+                            return;
+                        }
+
+                        const slot = event.target instanceof Element ? event.target.closest('[data-shell-bottom-press]') : null;
+                        if (slot) {
+                            const pressed = document.querySelector(slot.getAttribute('data-shell-bottom-press'));
+                            if (pressed) {
+                                pressed.click();
+                            }
+                            return;
+                        }
+
+                        const button = event.target instanceof Element ? event.target.closest('[data-shell-new-connection]') : null;
+                        if (!button) {
+                            return;
+                        }
+
+                        const add = document.querySelector('#new-connection-tab .session-tab-main');
+                        if (add) {
+                            add.click();
+                        }
+                        else {
+                            window.location.href = '/';
+                        }
+                    });
+                </script>
                 <main class="{{A(mainClass)}}">{{body}}</main>
+                {{bottomBar}}
                 <!-- Every "are you sure?" in the application, on every page. The browser's own box
                      cannot be styled, cannot be told which word belongs on the button, can be
                      switched off, and in an installed app it looks like something went wrong rather
