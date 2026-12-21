@@ -41,6 +41,8 @@ public sealed partial class VncClient
     private uint _screenFlags;
     private volatile bool _canResize;
     private volatile uint _clipboardCaps;
+    // The largest text the server takes without asking for it (the size its caps name for text; 0: it always asks).
+    private volatile uint _clipboardUnsolicited;
     private volatile string? _clipboardText;
 
     private readonly record struct Area(int X, int Y, int Width, int Height);
@@ -494,8 +496,17 @@ public sealed partial class VncClient
         size -= 4;
         if ((flags & VncClipboard.Caps) != 0)
         {
-            // What the server can do; a number follows for every format it names, which Matgate has no use for.
+            // What the server can do; a number follows for every format it names: the largest one it takes unasked. Text is the
+            // lowest format, so its number comes first.
+            uint unsolicited = 0;
+            if ((flags & VncClipboard.Text) != 0 && size >= 4)
+            {
+                unsolicited = reader.ReadUInt32();
+                size -= 4;
+            }
+
             reader.Skip(size);
+            _clipboardUnsolicited = unsolicited;
             _clipboardCaps = flags;
             Send(VncClipboard.CapsMessage());
         }
