@@ -48,8 +48,15 @@ public sealed partial class VncClient
         ArgumentNullException.ThrowIfNull(text);
         _clipboardText = text;
         var caps = _clipboardCaps;
+        var unsolicited = _clipboardUnsolicited;
         byte[]? message;
-        if ((caps & VncClipboard.Text) != 0 && (caps & VncClipboard.Notify) != 0)
+        if ((caps & VncClipboard.Text) != 0 && (caps & VncClipboard.Provide) != 0 && unsolicited > 0 && VncClipboard.TextBytes(text) <= unsolicited)
+        {
+            // The server takes a text this long unasked (TigerVNC's viewer does the same): it is there at once. Only announced (below),
+            // a Ctrl+V pressed right after it reached a Windows server before the text did - the old clipboard was pasted.
+            message = VncClipboard.ProvideMessage(text);
+        }
+        else if ((caps & VncClipboard.Text) != 0 && (caps & VncClipboard.Notify) != 0)
         {
             // The server takes the text when somebody pastes it (it asks, see ReadCutText).
             message = VncClipboard.ActionMessage(VncClipboard.Notify | VncClipboard.Text);

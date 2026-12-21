@@ -1,6 +1,7 @@
 // The side panel: what there is to open - the favourites, what was used last, the connections by folder, the
-// places, the shares. On a wide screen it stands on the left from the start, and the start page beside it is
-// quick connect instead of the same list a second time; put away, the page is the list again. One click
+// places, the shares. On a wide screen it stands in the menu column on the left from the start (the MatUi shell),
+// and the start page beside it stays the list - the column is the tree, the page the list; put away, the page
+// keeps its width (the column stays). One click
 // connects, or goes to the session that is already open; the middle button and Ctrl open another one; the
 // right button brings the connection's menu. Whether it is shown is remembered, and it is shown and hidden
 // from the menu as well - in the compact view that is the only way. On a phone it is a sheet over the page.
@@ -51,7 +52,7 @@ const check = (name, got, want) => {
   // ---- there from the start, in place of the list on the start page
   check("on a wide screen it is there from the start - and the tab row has no button for it", [await shown(), await page.evaluate(() => !!document.getElementById("server-manager-toggle"))], [true, false]);
   const beside = await startPage();
-  check("the start page beside it is quick connect, not the same list a second time", [beside.quick, beside.list, /New connection|Neue Verbindung/.test(beside.title)], [true, false, true]);
+  check("the start page beside it is quick connect and the list", [beside.quick, beside.list, /Connections|Verbindungen/.test(beside.title)], [true, true, true]);
   const widthBeside = await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth);
   const tabRow = () => page.evaluate(() => {
     const row = document.querySelector(".shell-page-row").getBoundingClientRect();
@@ -64,7 +65,7 @@ const check = (name, got, want) => {
   check("the view \"Normal\" puts it away", await shown(), false);
   check("the tab row is as high with the panel as without, the tabs in the same place", rowBeside, await tabRow());
   const alone = await startPage();
-  check("then the page has the room and is the list again", [await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth) > widthBeside + 200, alone.list, /Connections|Verbindungen/.test(alone.title)], [true, true, true]);
+  check("then the page keeps its width (the menu column stays) and is still the list", [Math.abs(await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth) - widthBeside) < 4, alone.list, /Connections|Verbindungen/.test(alone.title)], [true, true, true]);
   await togglePanel();
   await sleep(300);
   check("and \"Normal with side panel\" brings it back", await shown(), true);
@@ -79,7 +80,12 @@ const check = (name, got, want) => {
   await sleep(3500);
   check("one click opens the connection", await sessions(), 1);
   check("its row says that a session is open, and that it is the one in front", await mark("Linux-Testhost"), { open: true, active: true, dot: true, count: "" });
-  check("the panel stays where it is beside the session", await shown(), true);
+  // The MatUi shell: with a session in front the menu column is a rail of icons, the tree waits; the rail's
+  // button opens the column for the moment, and the tree is there again.
+  check("beside the session the column is a rail and the tree waits", await shown(), false);
+  await page.click("[data-shell-nav-toggle]");
+  await sleep(300);
+  check("the rail's button brings the column and its tree back", await shown(), true);
   // back to the start page, and to the session by its row
   await page.click("#new-connection-tab .session-tab-main");
   await sleep(400);
@@ -112,7 +118,14 @@ const check = (name, got, want) => {
   // ---- remembered; and what was used last
   await page.reload({ waitUntil: "networkidle" });
   await sleep(1500);
-  check("it is still shown after loading the page anew", await shown(), true);
+  // The session came back in front, so the column is a rail again: the panel is remembered as open (not hidden),
+  // and the rail's button shows it.
+  check("it is still open after loading the page anew", await page.evaluate(() => !document.getElementById("server-manager").hidden), true);
+  if (!(await shown())) {
+    await page.click("[data-shell-nav-toggle]");
+    await sleep(300);
+  }
+  check("and shown with the column open", await shown(), true);
   check("what was used last stands at the top, the newest first", [(await rows("recent"))[0], (await headings()).indexOf("recent:") < (await headings()).indexOf("")], ["Linux-Testhost", true]);
   await togglePanel();
   await sleep(300);

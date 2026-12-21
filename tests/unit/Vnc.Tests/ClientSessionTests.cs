@@ -447,6 +447,42 @@ public class ClientSessionTests
     }
 
     [Fact]
+    public async Task A_text_goes_at_once_to_a_server_that_takes_it_unasked()
+    {
+        // TigerVNC on Windows: a Ctrl+V right after a mere "there is text" reached the server before the text - the old one
+        // was pasted. A server whose caps take text unasked gets it at once; a longer one than it takes is only announced.
+        const uint Caps = 1u << 24;
+        const uint Request = 1u << 25;
+        const uint Notify = 1u << 27;
+        const uint Provide = 1u << 28;
+        var ready = new TaskCompletionSource();
+        var second = new TaskCompletionSource();
+        await using var session = await Session.StartAsync(async side =>
+        {
+            // Text up to 64 bytes unasked, rich text never.
+            await side.SendAsync(ExtendedCutText(Caps | Request | Notify | Provide | 3, new Packet().U32(64).U32(0).ToArray()));
+            Assert.Equal(new Packet().U8(6).Zeros(3).S32(-8).U32(0x1F000001).U32(0).ToArray(), (await side.ReadMessageAsync()).Bytes);
+            ready.SetResult();
+
+            var provide = await side.ReadMessageAsync();
+            Assert.Equal(Provide | 1, provide.U32(8));
+            Assert.Equal("über\r\nall €!\0", Unpack(provide.Bytes.AsSpan(12).ToArray()));
+            second.SetResult();
+
+            // 100 characters are more than the 64 bytes: announced only, sent when asked for.
+            Assert.Equal(new Packet().U8(6).Zeros(3).S32(-4).U32(Notify | 1).ToArray(), (await side.ReadMessageAsync()).Bytes);
+            await side.SendAsync(ExtendedCutText(Request | 1, []));
+            Assert.Equal(new string('x', 100) + "\0", Unpack((await side.ReadMessageAsync()).Bytes.AsSpan(12).ToArray()));
+        });
+
+        await ready.Task.WaitAsync(ScriptedServer.Patience);
+        session.Client.SetClipboardText("über\nall €!");
+        await second.Task.WaitAsync(ScriptedServer.Patience);
+        session.Client.SetClipboardText(new string('x', 100));
+        await session.EndAsync();
+    }
+
+    [Fact]
     public async Task A_clipboard_text_that_is_too_long_is_passed_over()
     {
         await using var session = await Session.StartAsync(async side =>

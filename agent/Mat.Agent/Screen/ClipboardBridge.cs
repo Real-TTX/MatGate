@@ -105,6 +105,14 @@ public sealed class WindowsClipboard : IClipboardBridge
             {
                 content = new ClipContent("files", Files: [.. Clipboard.GetFileDropList().Cast<string>()]);
             }
+            // Text before a picture: Word, Excel, OneNote and browsers put a picture of what was copied next to
+            // its text, and the viewer took the picture - copied text arrived as an image, or not at all where
+            // only text can be pasted. A picture alone (a screenshot, "copy image") still comes as one.
+            else if (Clipboard.ContainsText())
+            {
+                var text = Clipboard.GetText();
+                content = new ClipContent("text", Text: text.Length > MaxTextChars ? text[..MaxTextChars] : text);
+            }
             else if (Clipboard.ContainsImage())
             {
                 using var image = Clipboard.GetImage();
@@ -117,11 +125,6 @@ public sealed class WindowsClipboard : IClipboardBridge
                         content = new ClipContent("image", Png: png.ToArray());
                     }
                 }
-            }
-            else if (Clipboard.ContainsText())
-            {
-                var text = Clipboard.GetText();
-                content = new ClipContent("text", Text: text.Length > MaxTextChars ? text[..MaxTextChars] : text);
             }
 
             if (content is not null)

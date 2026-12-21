@@ -1409,6 +1409,21 @@ Entschieden am 15.12.2026 (Rückfrage): **jeder legt seine Firma selbst an** (wi
 - Logo-Umrechnung von SVG braucht einen sicheren Renderer (resvg wie beim Icon-System) – sonst nur PNG/JPEG.
 - Kosten/Tarife je Firma (mehr Supporter, Designs) sind nicht Teil dieses Schritts; die Grenzen sind schon da, damit sie später ein Tarif setzen kann.
 
+### Schritt 17 – QuickDesk fürs Handy (iPhone/iPad, danach Android) – **Kern umgesetzt (PR): Matgate 0.87.0, Mat.Desk.Server 0.11.0; App im Repo Real-TTX/MatDeskMobile (Konzept dort: `docs/CONCEPT.md`)**
+
+Ein Supporter soll auch einem iPhone- oder Android-Nutzer helfen können. Die App heißt wie das Desktop-Programm **QuickDesk** („QuickDesk iOS“ nur unter *Über*), liegt nach `Matthix.Apps/docs/NAMING.md` im Repo `MatDeskMobile` (`ios/`, `android/`) und spricht die Desk-API v1 als **Host** – wie QuickDesk auf dem PC, ohne Server-Neubau.
+
+- **iOS kann nur gezeigt werden:** ReplayKit (Broadcast Upload Extension) liefert das Bild; keine App darf eine andere bedienen, und nichts kann über anderen Apps zeichnen. Der Host sagt deshalb in seinem Hello `deskFeatures: ["viewmode", "viewonly"]`.
+- **Android** (zweiter Schritt): MediaProjection für das Bild; Steuern über einen AccessibilityService (`dispatchGesture`) nur nach eigener, ausdrücklicher Zustimmung – dann ohne `viewonly`.
+- **Was der Kern dafür bekommt** (abwärtskompatibel, `DeskApi.Version` bleibt 1):
+  - `DeskApi.HostFeatureViewOnly = "viewonly"`: Der Server startet jede Sitzung eines solchen Hosts in „view“ – egal, was Betrachter oder Host sagen –, fragt den Host im `desk.hello` nach „view“, beantwortet `desk.requestControl` selbst mit `desk.mode { view, unsupported }` und hält den Modus auch bei einem späteren `desk.mode` auf „view“ (`DeskTarget.HostViewOnly`).
+  - Geräteart: `QuickRequest.Device` (`DeskDevices`: `pc` – Standard, fehlt bei älteren Hosts –, `phone`, `tablet`) und in der Liste `DeskSessionEntry.Device` (bei einem PC weggelassen) und `DeskSessionEntry.ViewOnly`. Betrachter zeigen damit ein Handy-Symbol und bieten nur „Ansehen“ an.
+  - Systeme `DeskApi.OsIos = "ios"`, `DeskApi.OsAndroid = "android"` in `QuickRequest.Os` (der Server nahm schon jedes Wort).
+  - App-Link `quickdesk://open/<code>` (`DeskApi.QuickAppScheme`, `QuickDeskFiles.AppLink`): derselbe Code wie im Dateinamen der Desktop-Datei. Die Einladungsseite hat „iPhone und iPad (App QuickDesk) – App-Link kopieren“, die Seite eines Dauer-Links (`/q/<code>`) „Auf dem iPhone oder iPad: in der App QuickDesk öffnen“ und den Satz, dass auf dem Handy nur angesehen wird.
+- **Hochformat:** Nichts im Draht nimmt Querformat an. Der Host meldet seine Größe in `screen.monitor` (`width`/`height` = Koordinaten, `videoWidth`/`videoHeight` = kodiert) und nach einer Drehung neu, gefolgt von einem Schlüsselbild. Browser und MatDesk-App stellen sich darauf ein (geprüft im Code: `AgentScreenPage`, `DeskScreen`).
+- **Bild:** H.264 (Constrained Baseline, SPS/PPS vor jedem IDR) ist Pflicht, weil der Browser keine Kacheln zeigt; Kacheln gibt es für eine MatDesk-App ohne H.264-Bibliothek.
+- **Offen:** MatDesk (Web) und die MatDesk-App sollen `ios`/`android` als „iOS“/„Android“ anzeigen, das Handy-Symbol und `ViewOnly` auswerten (heute: der Text steht wie gesendet da, „Steuern“ wird angeboten und vom Server auf „Ansehen“ gesetzt); MatDesk bekommt den Kern mit dem nächsten Stand von `external/Matgate`.
+
 ## Entscheidungen (festgelegt am 7.12.2026)
 
 | Frage | Entscheidung |

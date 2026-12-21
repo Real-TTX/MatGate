@@ -43,14 +43,15 @@ const login = async context => {
         prompt: linux ? linux.querySelectorAll("svg path").length : null,
         tag: pg ? (pg.querySelector(".server-icon-tag") || {}).textContent : null,
         moreHidden: [...document.querySelectorAll("[data-card-more]")].every(button => getComputedStyle(button).display === "none"),
-        cards: getComputedStyle(cardOf("Linux-Testhost")).borderTopStyle
+        // The MatUi shell: the connections are rows of one card, which lies on its shadow.
+        cards: getComputedStyle(cardOf("Linux-Testhost").closest(".home2-card-grid")).boxShadow !== "none"
       };
     });
     check("a sign has no tinted square behind it", signs.noSquare, "rgba(0, 0, 0, 0)");
     check("SSH is the prompt, two strokes", signs.prompt, 2);
     check("a database carries its letters", signs.tag, "PG");
     check("a large screen has no \"...\" on the cards", signs.moreHidden, true);
-    check("and keeps its cards", signs.cards, "solid");
+    check("and keeps its card - the rows of one card", signs.cards, true);
     check("the side panel shows the letters too", await wide.evaluate(() => [...document.querySelectorAll(".server-manager-item-icon .server-icon-tag")].map(tag => tag.textContent).sort()), ["MS", "My", "PG"]);
     check("an RDP sign is the Windows window", await wide.evaluate(() => {
       const chip = document.querySelector(".home2-proto-chip[data-home2-qc='rdp'] svg");

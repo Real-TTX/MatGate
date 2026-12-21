@@ -141,6 +141,57 @@ public static class AgentTerminalPage
             fit.fit();
             term.focus();
 
+            // Copy and paste as in Windows Terminal: Ctrl+C copies what is marked (and is ^C only when nothing
+            // is), Ctrl+Shift+C and Ctrl+Insert copy, Ctrl+V and Ctrl+Shift+V paste. The terminal itself sent ^C
+            // over a marked text and ^V for Ctrl+V (bash then took the next key literally). Copying goes through
+            // the browser's own copy (the terminal fills it with what is marked), which needs no permission;
+            // only Ctrl+Shift+C - the browser's own shortcut - is written directly. Pasting is the browser's
+            // paste, which the terminal (and, for files, the handler further down) takes. On a Mac Cmd does all
+            // of this already.
+            const copyMarked = () => {
+                const marked = term.getSelection();
+                if (!marked) {
+                    return;
+                }
+                const written = navigator.clipboard && navigator.clipboard.writeText
+                    ? navigator.clipboard.writeText(marked).then(() => true, () => false)
+                    : Promise.resolve(false);
+                written.then(ok => {
+                    if (!ok) {
+                        document.execCommand('copy');
+                    }
+                    term.clearSelection();
+                });
+            };
+            term.attachCustomKeyEventHandler(event => {
+                if (event.metaKey || event.altKey || !(event.ctrlKey || event.shiftKey)) {
+                    return true;
+                }
+                const letter = String(event.key || '').toLowerCase();
+                const isC = event.code === 'KeyC' || letter === 'c';
+                const isV = event.code === 'KeyV' || letter === 'v';
+                const down = event.type === 'keydown';
+                if (event.ctrlKey && isC && !event.shiftKey && term.hasSelection()) {
+                    // Not sent: the browser copies, then the mark goes.
+                    if (down) {
+                        window.setTimeout(() => term.clearSelection(), 0);
+                    }
+                    return false;
+                }
+                if ((event.ctrlKey && event.shiftKey && isC) || (event.ctrlKey && !event.shiftKey && event.code === 'Insert')) {
+                    if (down) {
+                        event.preventDefault();
+                        copyMarked();
+                    }
+                    return false;
+                }
+                if (event.ctrlKey && isV) {
+                    // Not sent: the browser pastes.
+                    return false;
+                }
+                return true;
+            });
+
             const encoder = new TextEncoder();
             let socket = null;
             let ended = false;
