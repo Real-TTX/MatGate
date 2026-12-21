@@ -112,8 +112,10 @@ public sealed class QuickHost
         }
     }
 
-    // A new attach socket of this host: the listeners move over to it.
-    internal void ListenAttachOn(AgentLink link)
+    // A new attach socket of this host: the listeners move over to it BEFORE it becomes the host's Link. A host that sees itself attached may at once send what they wait for
+    // (desk.relayFailed right after a reconnect); a frame that came before its listener would be lost. Under the same lock as ListenAttach, so a listener added meanwhile is on
+    // the new socket too (ListenAttach reads Link under it).
+    internal void TakeLink(AgentLink link)
     {
         lock (_attachListeners)
         {
@@ -121,6 +123,8 @@ public sealed class QuickHost
             {
                 link.ListenScreen(session, listener);
             }
+
+            Link = link;
         }
     }
 
@@ -502,6 +506,7 @@ public sealed class DeskRegistry
     public bool Attach(QuickHost host, AgentLink link)
     {
         AgentLink? before;
+        IReadOnlyList<DeskHandoverSession> moved;
         lock (_gate)
         {
             if (!IsRegistered(host))
@@ -510,16 +515,16 @@ public sealed class DeskRegistry
             }
 
             before = host.Link;
-            host.Link = link;
+            // Everything that listens moves to the new socket before the host has it (QuickHost.TakeLink): first the accepted sessions of a host that hands over (step 17 B, so
+            // the old socket's end does not end them), then the attach listeners together with the Link itself. Both are quick and take only the host's own locks.
+            moved = before is not null && !ReferenceEquals(before, link) ? host.HandOver(before, link) : [];
+            host.TakeLink(link);
             host.Connected = _clock();
             host.LastSeen = host.Connected.Value;
             ClaimLocked(host, host.LastSeen);
             Touch(host.DeskId, host.LastSeen);
         }
 
-        // Step 17 B: the accepted sessions of a host that hands over move first, so the old socket's end does not end them.
-        var moved = before is not null && !ReferenceEquals(before, link) ? host.HandOver(before, link) : [];
-        host.ListenAttachOn(link);
         if (before is not null && !ReferenceEquals(before, link))
         {
             before.Dispose();
