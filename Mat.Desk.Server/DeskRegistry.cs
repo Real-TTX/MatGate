@@ -1,4 +1,6 @@
 using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Mat.Remote.Contracts.Desk;
 using Matgate.Agent;
 
@@ -120,6 +122,62 @@ public sealed class QuickHost
                 link.ListenScreen(session, listener);
             }
         }
+    }
+
+    // ---- step 17 B: sessions that move with the host to its next socket (DeskApi.HostFeatureHandover) ----
+
+    private readonly Dictionary<string, DeskHandoverSession> _sessions = new(StringComparer.Ordinal);
+
+    // A viewer's session on this host: the relay listens on the socket the session is on now (DeskHandoverSession.Link), which a handover changes.
+    internal void ListenSession(DeskHandoverSession session)
+    {
+        lock (_sessions)
+        {
+            _sessions[session.Session] = session;
+            session.Link.ListenScreen(session.Session, session.Listener);
+        }
+    }
+
+    internal void StopListeningSession(DeskHandoverSession session)
+    {
+        lock (_sessions)
+        {
+            if (_sessions.TryGetValue(session.Session, out var current) && ReferenceEquals(current, session))
+            {
+                _sessions.Remove(session.Session);
+            }
+
+            session.Link.StopListeningScreen(session.Session, session.Listener);
+        }
+    }
+
+    // The host's new socket replaces "before": when both say "handover", the accepted sessions on "before" move to "now" - their listeners leave the old socket, so its end does
+    // not end them. A session that is still being asked stays and ends with the old socket (the question was the old host's).
+    internal IReadOnlyList<DeskHandoverSession> HandOver(AgentLink before, AgentLink now)
+    {
+        if (!before.Hello.DeskFeatures.Contains(DeskApi.HostFeatureHandover) || !now.Hello.DeskFeatures.Contains(DeskApi.HostFeatureHandover))
+        {
+            return [];
+        }
+
+        var moved = new List<DeskHandoverSession>();
+        lock (_sessions)
+        {
+            foreach (var session in _sessions.Values)
+            {
+                if (!ReferenceEquals(session.Link, before) || !session.Accepted)
+                {
+                    continue;
+                }
+
+                before.StopListeningScreen(session.Session, session.Listener);
+                session.Link = now;
+                now.ListenScreen(session.Session, session.Listener);
+                moved.Add(session);
+            }
+        }
+
+        return moved;
     }
 }
 
@@ -459,13 +517,32 @@ public sealed class DeskRegistry
             Touch(host.DeskId, host.LastSeen);
         }
 
+        // Step 17 B: the accepted sessions of a host that hands over move first, so the old socket's end does not end them.
+        var moved = before is not null && !ReferenceEquals(before, link) ? host.HandOver(before, link) : [];
         host.ListenAttachOn(link);
         if (before is not null && !ReferenceEquals(before, link))
         {
             before.Dispose();
         }
 
+        foreach (var session in moved)
+        {
+            _ = TellHandoverAsync(link, session);
+        }
+
         return true;
+    }
+
+    private static async Task TellHandoverAsync(AgentLink link, DeskHandoverSession session)
+    {
+        try
+        {
+            await link.SendEventAsync(DeskOps.Handover, JsonSerializer.SerializeToNode(session.Message(), DeskApi.Json)!.AsObject());
+        }
+        catch (InvalidOperationException)
+        {
+            // the new socket is gone already: its end ends the session
+        }
     }
 
     private bool IsRegistered(QuickHost host) => _hosts.TryGetValue(host.DeskId, out var current) && ReferenceEquals(current, host);
@@ -1350,4 +1427,37 @@ public sealed class DeskRegistry
     private void SaveInvites() => _store.SaveInvites([.. _invites]);
 
     private void SaveDevices() => _store.SaveDeviceIds(new Dictionary<Guid, string>(_devices));
+}
+
+// Step 17 B: one viewer's session on a QuickDesk host, as far as a handover needs it (DeskApi.HostFeatureHandover): the socket it is on now, whether the host let the viewer
+// in, and what the viewer's screen.open asked once the screen is open.
+internal sealed class DeskHandoverSession(string session, IAgentScreenListener listener, AgentLink link, string viewer, Func<string> mode)
+{
+    private AgentLink _link = link;
+    private volatile bool _accepted;
+    private JsonObject? _screen;
+
+    public string Session => session;
+
+    public IAgentScreenListener Listener => listener;
+
+    public AgentLink Link
+    {
+        get => Volatile.Read(ref _link);
+        set => Volatile.Write(ref _link, value);
+    }
+
+    public bool Accepted
+    {
+        get => _accepted;
+        set => _accepted = value;
+    }
+
+    public JsonObject? Screen
+    {
+        get => Volatile.Read(ref _screen);
+        set => Volatile.Write(ref _screen, value);
+    }
+
+    public DeskHandover Message() => new(session, viewer, mode()) { Screen = Screen?.DeepClone().AsObject() };
 }

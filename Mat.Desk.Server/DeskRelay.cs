@@ -20,6 +20,9 @@ public sealed record DeskTarget(string DeskId, string HostName, string Kind, Age
 {
     // Step 16: the viewer is a supporter of the host's queue (its firm): invited like the invitation's own supporter.
     public bool QueueMember { get; init; }
+
+    // Step 17 B: the QuickDesk host behind Link - its session follows the host to a new socket when the host hands over (DeskApi.HostFeatureHandover). Null for a device.
+    public QuickHost? Host { get; init; }
 }
 
 // What the viewer asked for with its address: ?session=...&picture=tiles&quality=...&mode=view. The mode in the viewer's desk.hello counts before the one here (a viewer that
@@ -117,6 +120,9 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         }
 
         var link = target.Link;
+        // Step 17 B: the socket the session is on NOW (a QuickDesk host that hands over moves it, DeskRegistry.Attach); every word to the host goes there.
+        DeskHandoverSession? moving = null;
+        AgentLink Host() => moving?.Link ?? link;
         var state = new SessionState(registry, target, DeskModes.Normalize(request.Mode), request.ModeGiven) { Limit = terms.Limit, Clock = terms.Clock, Active = active, OnUntil = terms.Accepted, Anonymous = terms.Anonymous };
         var decision = new Decision(queue);
         // Step 14 B: the viewer's USB devices pass only for a viewer with an account and while the server's "USB-Weiterleitung" is on (read at each event: switching it off stops
@@ -129,12 +135,21 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         var opened = 0;
         var greeted = 0;
         using var deadlines = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, link), UsbPasses, usb);
-        link.ListenScreen(request.Session, listener);
+        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, Host()), UsbPasses, usb);
+        if (target.Host is { } quick)
+        {
+            moving = new DeskHandoverSession(request.Session, listener, link, terms.Anonymous ? DeskApi.AnonymousViewer : viewer.DisplayName, () => state.Mode);
+            quick.ListenSession(moving);
+        }
+        else
+        {
+            link.ListenScreen(request.Session, listener);
+        }
+
         try
         {
             _ = HelloDeadlineAsync(() => Volatile.Read(ref greeted) == 1, queue, reading, deadlines.Token);
-            _ = OpenWhenAcceptedAsync(link, request, state, queue, decision, reading, () => Interlocked.Exchange(ref opened, 1), viewer.DisplayName, cancellationToken);
+            _ = OpenWhenAcceptedAsync(Host, moving, request, state, queue, decision, reading, () => Interlocked.Exchange(ref opened, 1), viewer.DisplayName, cancellationToken);
             if (terms.Limit is { } limit)
             {
                 _ = LimitAsync(request.Session, limit, state, queue, decision, reading, deadlines.Token);
@@ -187,7 +202,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     else
                     {
                         // An anonymous viewer is "Anonym" to the host whatever it calls itself, and never the one whose invitation the host started with (the password is always asked).
-                        await link.SendEventAsync(DeskOps.Hello, ToData(new DeskHello(
+                        await Host().SendEventAsync(DeskOps.Hello, ToData(new DeskHello(
                             request.Session,
                             terms.Anonymous ? DeskApi.AnonymousViewer : viewer.DisplayName,
                             terms.Server ?? (settings.Current.DisplayName is { Length: > 0 } name ? name : options.DefaultName),
@@ -219,7 +234,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     }
 
                     // Whatever is in it is the host's to check - only the session is the server's.
-                    await link.SendEventAsync(DeskOps.Password, new JsonObject { ["session"] = request.Session, ["password"] = frame.Text("password") ?? "" });
+                    await Host().SendEventAsync(DeskOps.Password, new JsonObject { ["session"] = request.Session, ["password"] = frame.Text("password") ?? "" });
                     continue;
                 }
 
@@ -227,7 +242,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                 {
                     if (decision.Result == Accepted && state.Mode == DeskModes.View)
                     {
-                        await RequestControlAsync(link, target, state, request.Session, queue);
+                        await RequestControlAsync(Host(), target, state, request.Session, queue);
                     }
 
                     continue;
@@ -251,7 +266,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     }
                     else
                     {
-                        await permanent.OfferAsync(viewer, target, link, request.Session, () => !reading.IsCancellationRequested && socket.State == WebSocketState.Open && link.IsOpen, queue.Post, cancellationToken);
+                        await permanent.OfferAsync(viewer, target, Host(), request.Session, () => !reading.IsCancellationRequested && socket.State == WebSocketState.Open && Host().IsOpen, queue.Post, cancellationToken);
                     }
 
                     continue;
@@ -274,7 +289,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                         ViewOnly.Tame(data);
                     }
 
-                    await link.SendEventAsync(frame.Op, data, frame.Payload);
+                    await Host().SendEventAsync(frame.Op, data, frame.Payload);
                 }
             }
         }
@@ -288,24 +303,33 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         finally
         {
             deadlines.Cancel();
-            link.StopListeningScreen(request.Session, listener);
-            if (permanent is not null && !terms.Anonymous)
+            if (moving is not null)
             {
-                await permanent.ViewerLeftAsync(request.Session, link);
+                target.Host!.StopListeningSession(moving);
+            }
+            else
+            {
+                link.StopListeningScreen(request.Session, listener);
             }
 
-            if (link.IsOpen)
+            var last = Host();
+            if (permanent is not null && !terms.Anonymous)
+            {
+                await permanent.ViewerLeftAsync(request.Session, last);
+            }
+
+            if (last.IsOpen)
             {
                 try
                 {
                     if (Volatile.Read(ref opened) == 1)
                     {
-                        await link.SendEventAsync("screen.close", new JsonObject { ["session"] = request.Session });
+                        await last.SendEventAsync("screen.close", new JsonObject { ["session"] = request.Session });
                     }
 
                     if (target.Kind != "device")
                     {
-                        await link.SendEventAsync(DeskOps.Bye, new JsonObject { ["session"] = request.Session });
+                        await last.SendEventAsync(DeskOps.Bye, new JsonObject { ["session"] = request.Session });
                     }
                 }
                 catch (InvalidOperationException)
@@ -477,7 +501,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
     }
 
     // The answer of the host decides: accepted -> the screen opens; anything else ends the session after the viewer has been told.
-    private async Task OpenWhenAcceptedAsync(AgentLink link, DeskScreenRequest request, SessionState state, ViewerQueue queue, Decision decision, CancellationTokenSource reading, Func<int> markOpen, string viewerName, CancellationToken cancellationToken)
+    private async Task OpenWhenAcceptedAsync(Func<AgentLink> host, DeskHandoverSession? moving, DeskScreenRequest request, SessionState state, ViewerQueue queue, Decision decision, CancellationTokenSource reading, Func<int> markOpen, string viewerName, CancellationToken cancellationToken)
     {
         var outcome = await decision.Outcome;
         if (outcome == "none")
@@ -492,8 +516,15 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
             return;
         }
 
+        if (moving is not null)
+        {
+            // from now on the session moves with its host (step 17 B)
+            moving.Accepted = true;
+        }
+
         try
         {
+            var link = host();
             if (!link.Hello.Plugins.Any(plugin => plugin.Kind == "screen"))
             {
                 throw new InvalidOperationException("This host does not share its screen.");
@@ -533,6 +564,12 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
             }
 
             var answer = await link.RequestAsync("screen.open", data, cancellationToken: cancellationToken);
+            if (moving is not null)
+            {
+                // a host that takes the session over sends pictures for this very request
+                moving.Screen = data;
+            }
+
             markOpen();
             queue.Post(new AgentFrame { Kind = "evt", Op = "screen.ready", Data = answer.Data });
         }

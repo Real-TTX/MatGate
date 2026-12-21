@@ -215,6 +215,11 @@ public static class DeskOps
     // desk.accepted (reason "start") with the mode the session starts in, so that a page that only sees the frames after the acceptance knows it.
     public const string Mode = "desk.mode";
 
+    // server -> host (step 17 B, DeskHandover): an accepted session moved to this socket from the one it began on (DeskApi.HostFeatureHandover). Screen is what the viewer's
+    // screen.open asked (the same object as the request's data) when the screen was open already: the host sends pictures for it as if it had answered that request, beginning
+    // with screen.monitor and a key picture.
+    public const string Handover = "desk.handover";
+
     // ---- step 11 B: "Dauerhaften Zugriff anbieten" (docs/thixdesk-plan.md) ----
     // viewer -> server (DeskOfferPermanent): in a running, accepted session with a QuickDesk host the supporter offers permanent access. The server checks everything it can know (setting, rights, limit,
     // the host's feature) and answers the viewer with desk.permanent; only then does it pass the offer on to the host:
@@ -411,4 +416,10 @@ public static class DeskFileRefusals
     public const string TooMany = "toomany";
     public const string Invalid = "invalid";
     public const string Failed = "failed";
+}
+
+// Step 17 B: desk.handover - see DeskOps.Handover (null Screen is left out: DeskApi.Json).
+public sealed record DeskHandover(string Session, string Viewer, string Mode)
+{
+    public System.Text.Json.Nodes.JsonObject? Screen { get; init; }
 }
