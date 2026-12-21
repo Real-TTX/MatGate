@@ -19957,18 +19957,19 @@ public sealed partial class HtmlViews
                         .side-panel-entry { display: none !important; }
                     }
                     .view-choice-panel .toolbar-menu-item.active { color: var(--accent); font-weight: 700; }
-                    /* Beside the panel the start page is no list any more: the panel is. What stays is a new
+                    /* In the compact view, beside the panel, the start page is no list any more: the panel is. (In the MatUi
+                       shell the page stays the list - the panel is the menu column's tree.) What stays is a new
                        connection - the head, quick connect, the farm's line. With the panel put away the
                        page is the list again, as it is on a narrow screen. */
                     .home2-title-side, .home2-side-hint { display: none; }
                     @media (min-width: 901px) {
                         .server-manager-head { display: none; }
                         .server-manager-search { margin-top: 10px; }
-                        html[data-server-manager] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-farm-section):not(.home2-empty):not(dialog) { display: none !important; }
-                        html[data-server-manager] .home2-title-list { display: none; }
-                        html[data-server-manager] .home2-title-side { display: inline; }
-                        html[data-server-manager] .home2-side-hint { display: block; margin: 6px 0 0; }
-                        html[data-server-manager] .home2 { margin-inline: auto; max-width: 860px; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-farm-section):not(.home2-empty):not(dialog) { display: none !important; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-title-list { display: none; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-title-side { display: inline; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2-side-hint { display: block; margin: 6px 0 0; }
+                        html[data-server-manager][data-view-mode="minimal"] .home2 { margin-inline: auto; max-width: 860px; }
                     }
                     /* A narrow screen has no room beside the page: there the panel is a sheet over it, with
                        rows a thumb can hit and a way back of its own. */
@@ -27910,6 +27911,78 @@ public sealed partial class HtmlViews
                         html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab { border: 0; box-shadow: none; }
                         html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab::after { display: none; }
                     }
+                    /* ==== The start page in the MatUi shell (from 901 px on) ====
+                       A MatUi list page: the title, quick connect as a row of chips, the search as the toolbar,
+                       and the connections as rows in one card (sign, name and address, its badges, the corner's
+                       star and settings, "Connect") instead of big tiles. The page is the list also while the
+                       side panel stands in the menu column: there it is the tree, here the list. */
+                    @media (min-width: 901px) {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2 { margin-inline: auto; max-width: 1040px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip {
+                            border-radius: 999px;
+                            flex: 0 0 auto;
+                            flex-direction: row;
+                            gap: 6px;
+                            min-height: 36px;
+                            padding: 3px 13px 3px 7px;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip:hover { transform: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon { height: 22px; width: 22px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon .icon { height: 18px; width: 18px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-name { font-size: 13.5px; font-weight: 600; }
+                        /* The connections as rows of one card. */
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .home2-card-grid {
+                            background: var(--surface);
+                            border-radius: 14px;
+                            box-shadow: var(--shadow);
+                            display: flex;
+                            flex-direction: column;
+                            gap: 0;
+                            overflow: hidden;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice {
+                            align-items: center;
+                            background: transparent;
+                            border: 0;
+                            border-radius: 0;
+                            border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
+                            box-shadow: none;
+                            display: flex;
+                            flex-direction: row;
+                            gap: 14px;
+                            height: auto;
+                            justify-content: flex-start;
+                            min-height: 0;
+                            overflow: visible;
+                            padding: 9px 14px 9px 22px;
+                            position: relative;
+                            transform: none;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:first-child { border-top: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice::before { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) :is(.connection-choice-mark, .connection-choice-notes) { display: none; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-grip { opacity: 0; left: 2px; position: absolute; top: calc(50% - 8px); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover .connection-grip { opacity: .55; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-body { flex: 1 1 auto; min-width: 0; padding: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-title { align-items: center; display: flex; gap: 12px; margin: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy {
+                            align-items: baseline;
+                            column-gap: 10px;
+                            display: grid;
+                            flex: 1 1 auto;
+                            grid-template-areas: "name badges" "target target";
+                            grid-template-columns: auto minmax(0, 1fr);
+                            min-width: 0;
+                        }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy h3 { font-size: 14.5px; grid-area: name; margin: 0; white-space: nowrap; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-badges { grid-area: badges; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy .target { font-size: 12.5px; grid-area: target; margin: 1px 0 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-corner { align-items: center; display: flex; gap: 4px; position: static; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions { flex: 0 0 auto; margin: 0; padding: 0; justify-content: flex-end; min-width: 112px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions :is(.button, button) { min-height: 32px; padding: 4px 12px; }
+                    }
                     /* The tools of a session on a phone and in the compact view: the same bar as a capsule - the
                        buttons flat inside one pill on its shadow, "Disconnect" at its end. */
                     @media (max-width: 900px) {
@@ -27917,6 +27990,10 @@ public sealed partial class HtmlViews
                             background: var(--surface);
                             border: 0;
                             border-radius: 999px;
+                            flex: 0 1 auto;
+                            margin-right: auto;
+                            max-width: 100%;
+                            width: fit-content;
                             box-shadow: var(--shadow);
                             gap: 2px;
                             padding: 3px 4px;
@@ -27933,6 +28010,10 @@ public sealed partial class HtmlViews
                         background: var(--surface);
                         border: 0;
                         border-radius: 999px;
+                        flex: 0 1 auto;
+                        margin-right: auto;
+                        max-width: 100%;
+                        width: fit-content;
                         box-shadow: var(--shadow);
                         padding: 3px 4px;
                     }
