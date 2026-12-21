@@ -58,6 +58,9 @@ internal static class VncClipboard
         return message;
     }
 
+    // What the extension counts of a text: UTF-8 with CR LF and the zero at the end (the size a server's caps allow unasked).
+    public static long TextBytes(string text) => Encoding.UTF8.GetByteCount(WithCarriageReturns(text)) + 1L;
+
     // The protocol's own message: Latin-1, lines ending with a line feed. What Latin-1 cannot say becomes a
     // question mark. Null when the text is too long to be sent.
     public static byte[]? PlainMessage(string text)
