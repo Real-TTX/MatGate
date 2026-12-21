@@ -93,14 +93,15 @@ const check = (name, actual, expected) => {
   want = await wanted();
   check("landscape (settled late): the page ends on the keyboard", await told(), want);
 
-  // Turned back: iOS has shrunk the layout viewport by part of the keyboard (552 instead of 844), 44 px stay covered.
-  await phone({ width: 390, height: 552, innerHeight: 552, visibleHeight: 508 });
+  // Turned back: iOS has shrunk the layout viewport by part of the keyboard (552 instead of 844), the rest stays covered.
+  // Since 0.88.0 the phone's bar at the bottom (60 px) stands under a page tab, so the rest reaches higher than that.
+  await phone({ width: 390, height: 552, innerHeight: 552, visibleHeight: 440 });
   want = await wanted();
   check("back to portrait, layout viewport shrunk: the rest of the keyboard counts", await told(), want);
   check("back to portrait: the rest is covered (not 0)", want > 0, true);
 
   // Turned twice more, the same in landscape: 62 px of keyboard left below a shrunk layout viewport.
-  await phone({ width: 844, height: 222, innerHeight: 222, visibleHeight: 160, late: true });
+  await phone({ width: 844, height: 222, innerHeight: 222, visibleHeight: 110, late: true });
   want = await wanted();
   check("landscape again, layout viewport shrunk: the page ends on the keyboard", await told(), want);
   check("landscape again: the rest is covered (not 0)", want > 0, true);

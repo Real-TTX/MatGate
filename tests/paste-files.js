@@ -105,22 +105,26 @@ const remoteClean = () => {
   await sleep(150);
   check("followed by its release", vEvents(mark), ["down", "up"]);
 
-  // --- Text on the clipboard: the key press goes on at once, as it always did.
+  // --- Text on the clipboard (0.88.0): it goes to the remote clipboard first, the key press a moment
+  // after it - and a release in between waits for the press.
+  const clipboardSince = mark => frames.slice(mark).some(f => /[0-9]+[.]clipboard,/.test(f));
   mark = frames.length;
   await press();
   await paste("text");
-  await sleep(80);
-  check("with text on the clipboard the key press is passed on straight away", vEvents(mark), ["down"]);
+  await sleep(40);
+  check("with text on the clipboard the text goes to the remote clipboard first", [clipboardSince(mark), vEvents(mark)], [true, []]);
   await release();
-  await sleep(100);
+  await sleep(400);
+  check("and then the key press, press and release in order", vEvents(mark), ["down", "up"]);
   check("no question is asked about it", await dialogOpen(), false);
 
   // --- Excel puts a picture of the cells next to their text: that is a text paste, and stays one.
   mark = frames.length;
   await press();
-  const cellsPrevented = await paste("cells");
+  await paste("cells");
   await sleep(80);
-  check("a picture of cells beside their text is not taken for files", [vEvents(mark), cellsPrevented, await dialogOpen()], [["down"], false, false]);
+  await sleep(300);
+  check("a picture of cells beside their text is not taken for files", [vEvents(mark), clipboardSince(mark), await dialogOpen()], [["down"], true, false]);
   await release();
   await sleep(100);
 

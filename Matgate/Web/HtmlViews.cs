@@ -27975,7 +27975,7 @@ public sealed partial class HtmlViews
                         }
                         html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-row { background: transparent; border-bottom: 0; padding-top: 4px; }
                         /* The status bar: the same chips as before, on the page's own colour, the state as a tinted pill. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar { background: transparent; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar:not(.is-off) { background: transparent; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
                         html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .status-metrics {
                             background: color-mix(in srgb, var(--accent) 11%, transparent);
                             border-color: transparent;
