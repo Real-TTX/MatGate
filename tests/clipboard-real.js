@@ -84,7 +84,7 @@ const only = process.argv[2] || "";
 
   const screenCase = async (label, id, display) => {
     onDesktop("pkill xclip; true", display);
-    await page.goto(BASE + "/?open=" + id, { waitUntil: "networkidle" });
+    await page.goto(BASE + "/?open=" + id, { waitUntil: "domcontentloaded" });
     const view = await viewOf(id);
     check(label + ": the session shows a picture", !!view, true);
     if (!view) { return; }
@@ -126,7 +126,7 @@ const only = process.argv[2] || "";
       // Guacamole's way: the screen is drawn in the shell itself (no frame of its own).
       const g = await connection("Clip-RDP-Guac", "Rdp", { host: "desktop", port: "3389", targetUserName: "demo", targetPassword: "demo-only-pw", keyboardLayout: "en-us-qwerty", engine: "guacamole" });
       onDesktop("pkill xclip; true", ":10");
-      await page.goto(BASE + "/?open=" + g.id, { waitUntil: "networkidle" });
+      await page.goto(BASE + "/?open=" + g.id, { waitUntil: "domcontentloaded" });
       await sleep(9000);
       const center = async () => { await page.mouse.click(700, 450); await sleep(400); };
       await page.evaluate(() => window.blur());
@@ -144,7 +144,7 @@ const only = process.argv[2] || "";
     }
     if (!only || only === "ssh") {
       const ssh = await connection("Clip-SSH", "Ssh", { host: "ssh", port: "2222", targetUserName: "demo", targetPassword: "demo-only-pw", engine: "" });
-      await page.goto(BASE + "/?open=" + ssh.id, { waitUntil: "networkidle" });
+      await page.goto(BASE + "/?open=" + ssh.id, { waitUntil: "domcontentloaded" });
       await sleep(5000);
       const term = page.frames().find(f => /\/(ssh|terminal)/.test(f.url())) || page.mainFrame();
       const screen = term.locator(".xterm-screen").first();

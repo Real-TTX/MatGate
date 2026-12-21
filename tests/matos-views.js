@@ -402,13 +402,20 @@ const headersFor = (host, path) => new Promise((resolve, reject) => {
     response.writeHead(200, { "Content-Type": "text/html" });
     response.end(`<!doctype html><title>shell</title><iframe src="${BASE}${path}" style="border:0;width:1100px;height:700px"></iframe>`);
   }).listen(SHELL_PORT);
-  for (const [path, header] of [["/view", "none"], ["/full", "flex"]]) {
+  // Since 0.88.0 the whole of Matgate is the MatUi column from 901 px on: the header's parts stand in it (the header
+  // itself is display: contents), so what counts is that its brand and menu are shown.
+  for (const [path, header] of [["/view", "none"], ["/full", "shown"]]) {
     await page.goto(`http://127.0.0.1:${SHELL_PORT}${path}`, { waitUntil: "domcontentloaded" });
     await sleep(2500);
     const frame = page.frames().find(f => f.url().startsWith(BASE));
     const inside = frame ? await frame.evaluate(() => ({
       embedded: document.documentElement.dataset.embedded,
-      header: getComputedStyle(document.querySelector("body > header")).display,
+      header: (() => {
+        const display = getComputedStyle(document.querySelector("body > header")).display;
+        if (display === "none") { return "none"; }
+        const brand = document.querySelector("body > header .brand");
+        return brand && brand.getBoundingClientRect().width > 0 ? "shown" : display;
+      })(),
       shell: !!document.getElementById("matgate-shell"),
     })) : null;
     console.log("     framed " + path + ": " + JSON.stringify(inside));
