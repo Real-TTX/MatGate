@@ -166,7 +166,7 @@ public sealed class DeskAnonymous(
             return;
         }
 
-        var target = new DeskTarget(host.DeskId, host.Name, "quick", link, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode, HostViewOnly: host.ViewOnly);
+        var target = new DeskTarget(host.DeskId, host.Name, "quick", link, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode, HostViewOnly: host.ViewOnly) { Host = host };
         var viewer = new DeskViewer(Guid.Empty, DeskApi.AnonymousViewer, DeskApi.AnonymousViewer, reservation.Address);
         reservation.Serving = true;
         try

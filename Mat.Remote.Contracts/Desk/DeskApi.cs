@@ -131,6 +131,12 @@ public static class DeskApi
     // DeskSessionEntry.ViewOnly, so that a viewer offers nothing but watching. A host that says it also says "viewmode".
     public const string HostFeatureViewOnly = "viewonly";
 
+    // Step 17 B: "handover" = an accepted session moves with the host to its next attach socket instead of ending. QuickDesk for iOS has two hosts on one registration: the
+    // app's while it is open (it is asked, it has no picture), the broadcast extension's while the screen is shared (its attach replaces the app's socket). When the old and the
+    // new socket both say "handover", DeskRegistry.Attach moves the accepted sessions over and tells the new socket desk.handover (DeskHandover) for each; the viewer notices nothing
+    // but the first picture. A session still being asked is not moved: it ends as before (gone).
+    public const string HostFeatureHandover = "handover";
+
     // The systems of a phone or a tablet in QuickRequest.Os (a PC says windows, macos or linux). The server takes any word; these are the ones the viewers name.
     public const string OsIos = "ios";
     public const string OsAndroid = "android";

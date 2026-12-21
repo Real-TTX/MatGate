@@ -629,7 +629,7 @@ public sealed class DeskService(
         {
             // A supporter of the host's queue (the firm of the invitation or the permanent link) counts as the one who invited: no password, the question at the PC stays.
             var queueMember = host.QueueId is { } queue && person.Queues.Contains(queue);
-            return new Resolution(new DeskTarget(host.DeskId, host.Name, "quick", hostLink, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode, HostViewOnly: host.ViewOnly) { QueueMember = queueMember }, ResolveProblem.None);
+            return new Resolution(new DeskTarget(host.DeskId, host.Name, "quick", hostLink, host.InviteOwnerId, WatchOnly: false, SupportsViewMode: host.SupportsViewMode, HostViewOnly: host.ViewOnly) { QueueMember = queueMember, Host = host }, ResolveProblem.None);
         }
 
         if (registry.DeviceOf(id) is not { } deviceKey)
