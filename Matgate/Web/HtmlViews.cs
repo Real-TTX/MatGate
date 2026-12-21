@@ -1016,13 +1016,37 @@ public sealed partial class HtmlViews
         tabParam = tabParam is "servers" or "folders" ? "connections" : tabParam;
         var activeKey = tabs.Any(t => t.Key == tabParam) ? tabParam : tabs[0].Key;
 
+        // The MatUi menu of the administration: its areas as a column of their own (grouped, with how many there
+        // are), the chosen area beside it; on a narrow frame the column is one row of chips above. The generic tab
+        // script switches it (data-tabs, data-tab-target, data-tab-panel), so ?tab= and the address stay as they were.
+        var counts = new Dictionary<string, int>
+        {
+            ["connections"] = servers.Count(server => server.Protocol != ServerProtocol.Local),
+            ["users"] = users.Count,
+            ["groups"] = groups?.Count ?? 0,
+            ["workspaces"] = workspaces.Count,
+        };
+        var menuGroups = new (string Label, string[] Keys)[]
+        {
+            (de ? "Verbindungen" : "Connections", ["connections", "workspaces"]),
+            (de ? "Personen" : "People", ["users", "groups", "sso"]),
+            (de ? "Dienste" : "Services", ["browser", "desk"]),
+        };
+        string MenuItem(TabItem tab) => $$"""<a class="tab-button adm-nav-item{{(tab.Key == activeKey ? " active" : "")}}" href="?tab={{A(tab.Key)}}" data-tab-target="{{A(tab.Key)}}" role="tab" aria-selected="{{(tab.Key == activeKey ? "true" : "false")}}" title="{{A(tab.Label)}}"><span class="adm-nav-tile" aria-hidden="true">{{tab.IconHtml}}</span><span class="adm-nav-label">{{E(tab.Label)}}</span>{{(counts.TryGetValue(tab.Key, out var count) ? $"""<span class="adm-nav-count">{count}</span>""" : "")}}</a>""";
+        var menu = string.Join("", menuGroups
+            .Select(group => (group.Label, Items: group.Keys.Select(key => tabs.FirstOrDefault(tab => tab.Key == key)).OfType<TabItem>().ToList()))
+            .Where(group => group.Items.Count > 0)
+            .Select(group => $$"""<div class="adm-nav-group" role="presentation"><p class="adm-nav-heading">{{E(group.Label)}}</p>{{string.Join("", group.Items.Select(MenuItem))}}</div>"""));
+        var panels = string.Join("", tabs.Select(tab =>
+            $"""<div class="tab-panel{(tab.Key == activeKey ? "" : " hidden")}" data-tab-panel="{A(tab.Key)}">{tab.Panel}</div>"""));
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <h1>{{T(context, "Administration")}}</h1>
-                </div>
-            </section>
-            {{Tabs(activeKey, tabs.ToArray())}}
+            <div class="adm-layout" data-tabs data-admin-menu>
+                <aside class="adm-aside">
+                    <h1 class="adm-title">{{T(context, "Administration")}}</h1>
+                    <nav class="adm-nav tab-strip" role="tablist" aria-label="{{A(T(context, "Administration"))}}">{{menu}}</nav>
+                </aside>
+                <div class="adm-main tab-panels">{{panels}}</div>
+            </div>
             """;
 
         return Layout(context, currentUser, T(context, "Administration"), body);
@@ -6552,6 +6576,10 @@ public sealed partial class HtmlViews
                     if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
                         && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
                         button.setAttribute('data-tab-session', '1');
+                    }
+                    // The administration brings its own menu: beside it the column folds to its rail as well.
+                    if (/^\/admin(\?|$)/i.test(String(resolvedTab.url || ''))) {
+                        button.setAttribute('data-tab-admin', '1');
                     }
 
                     const main = document.createElement('button');
@@ -27828,12 +27856,12 @@ public sealed partial class HtmlViews
                         /* The rail: while a session is in front (or when folded by hand) the column keeps only its
                            icons; the button at the end of the entries turns it the other way (data-nav). The words
                            stay for screen readers. The side panel's tree has no rail form: it waits beside. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) body { grid-template-columns: 64px minmax(0, 1fr); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.brand-word, .view-mode-toggle, .server-manager, .account-name, .account-trigger .menu-caret) { display: none !important; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .brand { justify-self: center; padding-left: 0; padding-right: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-nav-links { align-items: center; padding-left: 8px; padding-right: 8px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) { justify-content: center; padding: 0; width: 44px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) > span {
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) body { grid-template-columns: 64px minmax(0, 1fr); }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.brand-word, .view-mode-toggle, .server-manager, .account-name, .account-trigger .menu-caret) { display: none !important; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .brand { justify-self: center; padding-left: 0; padding-right: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .shell-nav-links { align-items: center; padding-left: 8px; padding-right: 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) { justify-content: center; padding: 0; width: 44px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) > span {
                             clip-path: inset(50%);
                             height: 1px;
                             overflow: hidden;
@@ -27841,8 +27869,8 @@ public sealed partial class HtmlViews
                             white-space: nowrap;
                             width: 1px;
                         }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .account-menu { margin: 0 8px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .account-trigger { justify-content: center; padding-left: 0; padding-right: 0; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-menu { margin: 0 8px; }
+                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-trigger { justify-content: center; padding-left: 0; padding-right: 0; }
                         /* Pages that are no shell (a page of its own, e.g. /admin opened directly): the column with
                            the logo, the entries and the account, the page beside it. */
                         html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) {
@@ -28044,6 +28072,105 @@ public sealed partial class HtmlViews
                        screen and its capsule; on a phone also in the compact view (its default). The sessions'
                        and the menu's places hold the header's own buttons (#mobile-tab-menu, the burger), set into
                        them here, so their sheets and everything the scripts know stay as they are. */
+                    /* ==== Administration: its own MatUi menu (prefix adm-) ====
+                       A column with the areas, grouped under small headings, each with its tile and how many there
+                       are; the chosen one tinted. Beside it the area. Up to 960 px of the frame the column is one
+                       row of chips above the area (it scrolls; the tab script brings the chosen one into view). */
+                    .adm-layout {
+                        align-items: start;
+                        column-gap: 24px;
+                        display: grid;
+                        grid-template-columns: 212px minmax(0, 1fr);
+                    }
+                    .adm-aside { display: grid; gap: 10px; min-width: 0; position: sticky; top: 12px; }
+                    html:not([data-embedded="1"]) .adm-aside { top: 72px; }
+                    .adm-title { font-size: 20px; font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin: 2px 10px 4px; }
+                    .adm-layout .adm-nav.tab-strip {
+                        background: transparent;
+                        border: 0;
+                        border-radius: 0;
+                        display: grid;
+                        gap: 0;
+                        margin: 0;
+                        padding: 0;
+                    }
+                    .adm-nav-group { display: grid; gap: 2px; }
+                    .adm-nav-group + .adm-nav-group { margin-top: 12px; }
+                    .adm-nav-heading {
+                        color: var(--muted);
+                        font-size: 11.5px;
+                        font-weight: 600;
+                        letter-spacing: .06em;
+                        margin: 0 10px 4px;
+                        text-transform: uppercase;
+                    }
+                    .adm-layout .adm-nav-item.tab-button {
+                        align-items: center;
+                        background: transparent;
+                        border-radius: var(--radius-md);
+                        color: var(--text);
+                        column-gap: 10px;
+                        display: grid;
+                        font-size: 14.5px;
+                        font-weight: 500;
+                        grid-template-columns: 28px minmax(0, 1fr) auto;
+                        min-height: 40px;
+                        padding: 6px 10px;
+                        white-space: nowrap;
+                    }
+                    .adm-layout .adm-nav-item.tab-button:hover { background: var(--hover-bg); color: var(--text); }
+                    .adm-layout .adm-nav-item.tab-button.active,
+                    .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--accent-soft-strong); color: var(--text); font-weight: 600; }
+                    .adm-nav-tile {
+                        align-items: center;
+                        background: var(--accent-soft);
+                        border-radius: 8px;
+                        color: var(--accent);
+                        display: inline-flex;
+                        height: 28px;
+                        justify-content: center;
+                        width: 28px;
+                    }
+                    .adm-layout .adm-nav-tile .icon { height: 16px; width: 16px; }
+                    .adm-layout .adm-nav-item.active .adm-nav-tile { background: var(--accent); color: var(--bg); }
+                    .adm-nav-label { overflow: hidden; text-overflow: ellipsis; }
+                    .adm-nav-count {
+                        color: var(--muted);
+                        font-size: 12.5px;
+                        font-variant-numeric: tabular-nums;
+                        font-weight: 500;
+                    }
+                    .adm-main { min-width: 0; }
+                    @media (max-width: 960px) {
+                        .adm-layout { display: block; }
+                        .adm-aside { gap: 6px; margin-bottom: 14px; position: static; }
+                        .adm-title { margin: 0 4px; }
+                        .adm-layout .adm-nav.tab-strip {
+                            display: flex;
+                            flex-wrap: nowrap;
+                            gap: 6px;
+                            overflow-x: auto;
+                            overscroll-behavior-x: contain;
+                            padding: 2px 0;
+                            scrollbar-width: none;
+                        }
+                        .adm-layout .adm-nav.tab-strip::-webkit-scrollbar { display: none; }
+                        .adm-nav-group { display: contents; }
+                        .adm-nav-heading { display: none; }
+                        .adm-layout .adm-nav-item.tab-button {
+                            background: var(--surface);
+                            border: 1px solid var(--line);
+                            border-radius: 999px;
+                            column-gap: 7px;
+                            flex: 0 0 auto;
+                            grid-template-columns: auto auto auto;
+                            min-height: 38px;
+                            padding: 4px 14px 4px 5px;
+                        }
+                        .adm-layout .adm-nav-item.tab-button.active,
+                        .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--accent-soft-strong); border-color: transparent; }
+                        .adm-nav-tile { border-radius: 999px; height: 28px; width: 28px; }
+                    }
                     .shell-bottom-bar { display: none; }
                     @media (max-width: 900px) {
                         html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
