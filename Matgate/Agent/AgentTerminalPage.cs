@@ -35,6 +35,9 @@ public static class AgentTerminalPage
             .keys.kb, body.in-shell .keys { padding-bottom: 6px; }
             .keys .keys-setup { align-items: center; background: transparent; border-color: transparent; color: var(--kb-text, #8fa39a); display: inline-flex; justify-content: center; opacity: .7; padding: 2px 8px; }
             @media (pointer: coarse) { .keys { display: flex; } }
+            /* On a phone inside the shell nothing stands at the bottom unasked: the bar comes with the device's keyboard, or by
+               the session bar's button for it. */
+            body.phone-bar .keys:not(.kb):not(.open) { display: none; }
             /* Someone who removed every button has no bar. */
             .keys.none { display: none !important; }
             .hidden { display: none !important; }
@@ -78,6 +81,25 @@ public static class AgentTerminalPage
                 document.body.classList.add('embedded');
             }
             document.body.classList.toggle('in-shell', embedded);
+            const followPhoneBar = () => {
+                try {
+                    document.body.classList.toggle('phone-bar', embedded && window.parent.document.documentElement.dataset.phone === '1');
+                }
+                catch {
+                    // Inside a page of somebody else: no bar there.
+                }
+            };
+            followPhoneBar();
+            window.addEventListener('resize', followPhoneBar);
+            const tellShell = () => {
+                try {
+                    if (embedded && typeof window.parent.MatgateTerminalChanged === 'function') {
+                        window.parent.MatgateTerminalChanged();
+                    }
+                }
+                catch {
+                }
+            };
             if (embedded) {
                 // Inside the shell the key bar wears the application's colours, whatever theme the user chose.
                 try {
@@ -741,8 +763,17 @@ public static class AgentTerminalPage
             }
 
             // The session toolbar's side (SSH): disconnect, connect again, paste.
+            const typing = () => /^(TEXTAREA|INPUT)$/.test((document.activeElement || {}).tagName || '');
+            document.addEventListener('focusin', tellShell);
+            document.addEventListener('focusout', () => setTimeout(tellShell, 0));
             window.MatgateTerminal = {
-                state: () => ({ status: statusLine.textContent, ended, rows: term.rows, cols: term.cols }),
+                state: () => ({ status: statusLine.textContent, ended, rows: term.rows, cols: term.cols, keyboardOpen: typing(), keyBarOpen: document.getElementById('keys').classList.contains('open') }),
+                // The device's keyboard belongs to whatever field has the focus.
+                toggleKeyboard: () => typing() ? document.activeElement.blur() : term.focus(),
+                toggleKeyBar: () => {
+                    document.getElementById('keys').classList.toggle('open');
+                    tellShell();
+                },
                 disconnect: () => sendControl({ type: 'kill' }),
                 reconnect: () => restartButton.click(),
                 paste: value => {

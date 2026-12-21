@@ -314,13 +314,7 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
   check("without the keyboard it has the full size again", await pictureIs(frame, phoneStage[0] / 0.75, phoneStage[1] / 0.75, 6), true);
   await frame.evaluate(() => window.MatgateScreen.setKeyboardResize(false));
 
-  // --- Full screen on a phone: the bar goes away, and there has to be a way to get it back. An iPhone has
-  // no real full screen for a page, so the shell's own applies (the bar slides out of the way).
-  const chrome = () => shell.evaluate(() => ({
-    full: document.documentElement.classList.contains("session-immersive"),
-    bar: document.documentElement.classList.contains("immersive-bar-open"),
-    hint: !!document.querySelector("#immersive-hint.show"),
-  }));
+  // --- On a phone three fingers unfold the session's bar and fold it again, and unused it folds by itself.
   const threeFingers = () => frame.evaluate(async () => {
     const stage = document.getElementById("stage");
     const box = stage.getBoundingClientRect();
@@ -329,6 +323,29 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
     await new Promise(r => setTimeout(r, 80));
     [1, 2, 3].forEach(id => fire("pointerup", id, 60 + id * 60));
   });
+  const unfolded = () => shell.evaluate(() => document.documentElement.dataset.bar === "open");
+  await threeFingers();
+  await sleep(300);
+  check("three fingers tapped on the picture unfold the phone's bar", await unfolded(), true);
+  await threeFingers();
+  await sleep(300);
+  check("and fold it", await unfolded(), false);
+  await shell.locator("#phone-bar-fold").tap();
+  await sleep(300);
+  const wasOpen = await unfolded();
+  await sleep(6300);
+  check("unused it folds by itself", [wasOpen, await unfolded()], [true, false]);
+
+  // --- Full screen on a tablet held across: the bar goes away, and there has to be a way to get it back. An iPad may
+  // have no real full screen for a page, so the shell's own applies (the bar slides out of the way).
+  const TABLET = { width: 1180, height: 820 };
+  await shell.setViewportSize(TABLET);
+  await sleep(1200);
+  const chrome = () => shell.evaluate(() => ({
+    full: document.documentElement.classList.contains("session-immersive"),
+    bar: document.documentElement.classList.contains("immersive-bar-open"),
+    hint: !!document.querySelector("#immersive-hint.show"),
+  }));
   await shell.evaluate(() => {
     const find = () => document.querySelector("#connection-tab-actions [data-action='fullscreen'], .tab-action-overflow-panel [data-action='fullscreen']");
     find().click();
@@ -349,7 +366,7 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
     const hit = document.elementFromPoint(window.innerWidth / 2, 20);
     return [handle.getBoundingClientRect().height >= 36, hit === handle || handle.contains(hit)];
   }), [true, true]);
-  await shell.touchscreen.tap(PHONE.width / 2, 20);
+  await shell.touchscreen.tap(TABLET.width / 2, 20);
   await sleep(300);
   check("a tap on it brings the bar back as well", (await chrome()).bar, true);
   await shell.evaluate(() => document.querySelector("#connection-tab-actions [data-action='fullscreen'], .tab-action-overflow-panel [data-action='fullscreen']").click());

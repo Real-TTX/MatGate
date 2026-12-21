@@ -54,17 +54,12 @@ const near = (got, want, tolerance) => !!got && Math.abs(got.x - want.x) <= tole
     await sleep(7000);
   };
   const toggleMode = async () => {
-    // In the bar where there is room for it, behind "..." otherwise.
-    const inBar = page.locator("#connection-tab-actions > [data-action='pointer']");
-    if (await inBar.isVisible()) {
-      await inBar.tap();
-      await sleep(500);
-      return;
-    }
-    await page.locator("#connection-tab-actions .tab-action-more-trigger").tap();
+    // In the unfolded bar; folded again it leaves the picture to the taps that follow.
+    await page.locator("#phone-bar-fold").tap();
+    await page.locator("#connection-tab-actions > [data-action='pointer']").tap();
     await sleep(500);
-    await page.locator(".tab-action-overflow-panel button").filter({ hasText: /Pointer/ }).first().tap();
-    await sleep(500);
+    await page.locator("#phone-bar-fold").tap();
+    await sleep(300);
   };
 
   // --- Direct touch: a tap goes where the finger is.

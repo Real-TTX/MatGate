@@ -151,15 +151,15 @@ const shots = process.env.SHOTS || os.tmpdir();
     await sleep(800);
     check("switched on again: it is back", await page.evaluate(() => document.getElementById("session-statusbar").getBoundingClientRect().height > 20), true);
 
-    // --- A phone: the dot and the chips, no state text.
+    // --- A phone: no bar at the bottom; with a session its dot and chips are in the session's bar (phone-bar.js).
     const phone = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await context.storageState() });
     const small = await phone.newPage();
     await small.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(1500);
-    check("on a phone: dot and chips, the state only in the details", await small.evaluate(() => [
-      getComputedStyle(document.getElementById("status-metrics")).display !== "none",
-      getComputedStyle(document.getElementById("status-state")).display,
-    ]), [true, "none"]);
+    check("on a phone: none at the bottom, the element is part of the header", await small.evaluate(() => [
+      document.getElementById("session-statusbar").getBoundingClientRect().height,
+      document.getElementById("session-statusbar").parentElement.tagName,
+    ]), [0, "HEADER"]);
     await phone.close();
   }
   finally {

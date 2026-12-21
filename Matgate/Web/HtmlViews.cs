@@ -4407,9 +4407,12 @@ public sealed partial class HtmlViews
             home = Icon("home"),
             copy = Icon("copy"),
             clipboard = Icon("clipboard"),
+            paste = Icon("clipboard-paste"),
+            barOver = Icon("bar-over"),
+            barBeside = Icon("bar-beside"),
             upload = Icon("upload"),
             pointer = Icon("pointer"),
-            rightClick = Icon("menu"),
+            rightClick = Icon("mouse-right"),
             keyboard = Icon("keyboard"),
             onScreenKeyboard = Icon("grid"),
             more = Icon("more"),
@@ -4440,6 +4443,9 @@ public sealed partial class HtmlViews
         var bootSignature = JsonSerializer.Serialize(BuildBootSignature());
         var uiText = JsonSerializer.Serialize(new
         {
+            pasteNow = Language(context) == "de" ? "Einfügen" : "Paste",
+            barOver = Language(context) == "de" ? "Leiste über dem Bild" : "Bar over the picture",
+            barBeside = Language(context) == "de" ? "Leiste neben dem Bild" : "Bar beside the picture",
             about = T(context, "About"),
             dashboard = viewer is null ? T(context, "Home") : viewer.Name(Language(context) == "de"),
             viewerEmpty = Language(context) == "de" ? "Noch keine Verbindungen dieser Art." : "No connections of this kind yet.",
@@ -8218,6 +8224,18 @@ public sealed partial class HtmlViews
                     // "Immersive" (CSS) hides the header/tab list for maximum session space and works
                     // everywhere, incl. iOS Safari where the Fullscreen API is unavailable. We also try
                     // the real Fullscreen API where supported.
+                    // A phone's bar is out of the way already (HtmlViews.PhoneBar.cs): there only the browser's own.
+                    if (phoneBar()) {
+                        try {
+                            await (isFullscreenActive() ? exitFullscreen() : requestFullscreen(document.documentElement));
+                        }
+                        catch {
+                            // Refused: nothing changes.
+                        }
+                        scheduleResize();
+                        return;
+                    }
+
                     const goImmersive = !document.documentElement.classList.contains('session-immersive');
                     document.documentElement.classList.toggle('session-immersive', goImmersive);
 
@@ -8334,6 +8352,10 @@ public sealed partial class HtmlViews
                 // From a page tab (a session of MatGate's own engine): three fingers tapped on the picture.
                 // Touches inside that page never reach this document, so the page asks.
                 window.MatgateToggleControls = () => {
+                    if (phoneBar()) {
+                        setPhoneBar(document.documentElement.dataset.bar !== 'open');
+                        return true;
+                    }
                     if (!document.documentElement.classList.contains('session-immersive')) {
                         return false;
                     }
@@ -9603,6 +9625,7 @@ public sealed partial class HtmlViews
                 function updateTabActions() {
                     renderServerManager();
                     checkPoppedWindow();
+                    markSessionInFront();
                     if (!connectionTabActions) {
                         updateStatusBar();
                         return;
@@ -9925,6 +9948,7 @@ public sealed partial class HtmlViews
                             () => closeTab(tab.id),
                             'danger tab-action-disconnect');
                         addTabAction('disconnect', disconnectButton);
+                        addPhoneBarActions();
                         // Order first, then decide what still fits - so the actions the user put first
                         // are the ones that survive into the visible part of the row.
                         applyActionOrder();
@@ -9932,11 +9956,13 @@ public sealed partial class HtmlViews
                     }
                     else if (shellTab && agentScreenOf(shellTab)) {
                         addAgentScreenActions(shellTab);
+                        addPhoneBarActions();
                         applyActionOrder();
                         collapseConnectionActions(connectionTabActions);
                     }
                     else if (shellTab && sshTerminalOf(shellTab)) {
                         addSshTerminalActions(shellTab);
+                        addPhoneBarActions();
                         applyActionOrder();
                         collapseConnectionActions(connectionTabActions);
                     }
@@ -10027,6 +10053,17 @@ public sealed partial class HtmlViews
                         'tab-action-keep',
                         true));
                     addWindowAction(shellTab);
+                    if (isTouchDevice && phoneBar()) {
+                        const state = api() && api().state ? api().state() : {};
+                        const keyboardButton = createTabActionButton(actionIcons.keyboard, uiText.showKeyboard || 'Show/hide keyboard',
+                            () => api()?.toggleKeyboard(), state.keyboardOpen ? 'active' : '', true);
+                        keyboardButton.addEventListener('mousedown', event => event.preventDefault());
+                        addTabAction('keyboard', keyboardButton);
+                        const keysButton = createTabActionButton(actionIcons.onScreenKeyboard, uiText.onScreenKeyboard || 'Show/hide on-screen keyboard',
+                            () => api()?.toggleKeyBar(), state.keyBarOpen ? 'active' : '', true);
+                        keysButton.addEventListener('mousedown', event => event.preventDefault());
+                        addTabAction('osk', keysButton);
+                    }
                     addTabAction('clipboard', createTabActionButton(
                         actionIcons.clipboard,
                         uiText.pasteToActiveTab || uiText.clipboard || 'Paste to active tab',
@@ -10073,6 +10110,12 @@ public sealed partial class HtmlViews
                     // The page's field took or let go of the cursor (among other things): the keyboard may have moved.
                     recheckKeyboardSoon();
                     if (activeAgentScreen()) {
+                        updateTabActions();
+                    }
+                };
+                window.MatgateTerminalChanged = () => {
+                    recheckKeyboardSoon();
+                    if (!activeTabId && sshTerminalOf(shellTabs.get(activeShellTabId))) {
                         updateTabActions();
                     }
                 };
@@ -10580,16 +10623,206 @@ public sealed partial class HtmlViews
                     // Hidden by the user - and gone, not just moved into the overflow menu. Disconnect
                     // is never hidden: ending a session has to stay reachable. Nor is the device keyboard on a
                     // touch screen: without it nothing can be typed there.
-                    if (key !== 'disconnect'
+                    if (key !== 'disconnect' && key !== 'paste' && key !== 'barPlace'
                         && !(key === 'keyboard' && isTouchDevice)
                         && Array.isArray(sessionPrefs.hiddenActions)
                         && sessionPrefs.hiddenActions.indexOf(key) >= 0) {
                         return;
                     }
 
+                    // Full screen on a phone is only the browser's own (its address bar goes); where there is none
+                    // (iOS), the bar over the picture is all there is to it.
+                    if (key === 'fullscreen' && phoneBar() && !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+                        return;
+                    }
+
                     button.dataset.action = key;
                     connectionTabActions.appendChild(button);
                 }
+
+                // ---- The phone's one bar (HtmlViews.PhoneBar.cs) ------------------------------------------------
+                // function, not const: the toolbar is built before this part of the script has run.
+                function phoneBar() {
+                    return document.documentElement.dataset.phone === '1';
+                }
+
+                function phoneBarBeside() {
+                    try {
+                        return localStorage.getItem('matgate.phone.bar') === 'beside';
+                    }
+                    catch {
+                        return false;
+                    }
+                }
+
+                // What is in front, for the stylesheet: a picture, a terminal, or neither.
+                function markSessionInFront() {
+                    const root = document.documentElement;
+                    const tab = tabs.get(activeTabId);
+                    const shellTab = tab ? null : shellTabs.get(activeShellTabId) || null;
+                    const kind = tab
+                        ? (tab.client ? (tab.terminal ? 'terminal' : 'screen') : '')
+                        : agentScreenOf(shellTab) ? 'screen' : sshTerminalOf(shellTab) ? 'terminal' : '';
+                    const at = kind === 'terminal' || (kind && phoneBarBeside()) ? 'beside' : 'over';
+                    if ((root.dataset.session || '') !== kind || root.dataset.barAt !== at) {
+                        if (kind) {
+                            root.dataset.session = kind;
+                        }
+                        else {
+                            delete root.dataset.session;
+                        }
+                        root.dataset.barAt = at;
+                        scheduleResize();
+                    }
+                    if (!kind) {
+                        delete root.dataset.bar;
+                    }
+                }
+
+                let phoneBarTimer = 0;
+                function setPhoneBar(open) {
+                    window.clearTimeout(phoneBarTimer);
+                    const root = document.documentElement;
+                    if (open) {
+                        root.dataset.bar = 'open';
+                        if (clipNote) {
+                            clipNote.hidden = true;
+                        }
+                        phoneBarTimer = window.setTimeout(foldPhoneBarSoon, 6000);
+                        watchPhonePicture();
+                    }
+                    else {
+                        delete root.dataset.bar;
+                    }
+                    const fold = document.getElementById('phone-bar-fold');
+                    if (fold) {
+                        const label = open ? fold.dataset.labelClose : fold.dataset.labelOpen;
+                        fold.setAttribute('aria-expanded', open ? 'true' : 'false');
+                        fold.setAttribute('aria-label', label);
+                        fold.title = label;
+                    }
+                }
+
+                // Unused it folds - but not from under a menu or the numbers that hang from it.
+                function foldPhoneBarSoon() {
+                    if (document.querySelector('header .shell-burger.is-open, #status-metrics-panel:not([hidden])')) {
+                        phoneBarTimer = window.setTimeout(foldPhoneBarSoon, 3000);
+                        return;
+                    }
+                    setPhoneBar(false);
+                }
+
+                // A touch on the picture folds it. The picture is a page of its own, whose touches never reach this
+                // document, and it often has the focus already (no blur to go by): it is listened to directly.
+                function watchPhonePicture() {
+                    const frame = activeTabId ? null : (shellTabs.get(activeShellTabId) || {}).iframe;
+                    try {
+                        const inner = frame && frame.contentWindow;
+                        if (inner && !inner.matgatePhoneBarWatched) {
+                            inner.matgatePhoneBarWatched = true;
+                            inner.addEventListener('pointerdown', () => setPhoneBar(false), true);
+                        }
+                    }
+                    catch {
+                        // Not a page of MatGate's own.
+                    }
+                }
+
+                // What the bar has besides the toolbar's buttons: paste with one tap, and where it stands.
+                function addPhoneBarActions() {
+                    if (!phoneBar()) {
+                        return;
+                    }
+
+                    const paste = createTabActionButton(actionIcons.paste, uiText.pasteNow, () => pasteNow(), '', true);
+                    // The tap must not take the keyboard away from the session.
+                    paste.addEventListener('mousedown', event => event.preventDefault());
+                    addTabAction('paste', paste);
+                    if (document.documentElement.dataset.session === 'screen') {
+                        const beside = phoneBarBeside();
+                        addTabAction('barPlace', createTabActionButton(
+                            beside ? actionIcons.barOver : actionIcons.barBeside,
+                            beside ? uiText.barOver : uiText.barBeside,
+                            () => {
+                                try {
+                                    localStorage.setItem('matgate.phone.bar', beside ? 'over' : 'beside');
+                                }
+                                catch {
+                                    // No storage: it stays as it is.
+                                }
+                                updateTabActions();
+                            },
+                            '',
+                            true));
+                    }
+                }
+
+                // One tap: what is on this device's clipboard goes to the session. A browser that does not let the
+                // page read it (or asks and hears no) gets the clipboard panel, which has a field to paste into.
+                async function pasteNow() {
+                    const target = clipTarget();
+                    if (!target) {
+                        return;
+                    }
+                    let found = null;
+                    try {
+                        found = await readClipboardContent();
+                    }
+                    catch {
+                        openClipPanel();
+                        return;
+                    }
+                    if (found.text) {
+                        target.pasteText(found.text);
+                    }
+                    else if (found.image && target.pasteImage) {
+                        target.pasteImage(await imageFile(found, 'png'));
+                    }
+                    else if (found.image && target.pasteFiles) {
+                        target.pasteFiles([await imageFile(found, 'png')]);
+                    }
+                    else {
+                        showClipNote(uiText.clipEmpty || 'The clipboard is empty.');
+                        return;
+                    }
+                    showClipNote((uiText.clipPasted || 'Pasted') + ': ' + describeClip(found.text ? { text: found.text } : found));
+                }
+
+                // The status line is part of the bar on a phone: the same element, set into the header.
+                function placeStatusBar() {
+                    const status = document.getElementById('session-statusbar');
+                    const home = phoneBar() ? document.querySelector('body > header') : document.getElementById('matgate-shell');
+                    if (status && home && status.parentElement !== home) {
+                        home.appendChild(status);
+                    }
+                }
+                placeStatusBar();
+                window.addEventListener('matgate:phone', () => {
+                    placeStatusBar();
+                    setPhoneBar(false);
+                    updateTabActions();
+                });
+                (() => {
+                    const fold = document.getElementById('phone-bar-fold');
+                    if (!fold) {
+                        return;
+                    }
+                    fold.addEventListener('mousedown', event => event.preventDefault());
+                    fold.addEventListener('click', () => setPhoneBar(document.documentElement.dataset.bar !== 'open'));
+                    document.addEventListener('pointerdown', event => {
+                        if (document.documentElement.dataset.bar !== 'open' || !(event.target instanceof Element)) {
+                            return;
+                        }
+                        setPhoneBar(!!event.target.closest('body > header, .toolbar-menu-panel, .tab-action-overflow-panel'));
+                    }, true);
+                    // An action done, the picture is what one looks at again; what switches something stays in sight.
+                    document.addEventListener('click', event => {
+                        const button = event.target instanceof Element ? event.target.closest('#connection-tab-actions > [data-action]') : null;
+                        if (button && phoneBar() && ['pointer', 'sound', 'mic', 'barPlace'].indexOf(button.dataset.action) < 0) {
+                            window.setTimeout(() => setPhoneBar(false), 0);
+                        }
+                    }, true);
+                })();
 
                 // Puts the row in the order the user picked. Actions they never sorted - because they
                 // are new, or only appear for some protocols - keep their built-in place at the end
@@ -10603,6 +10836,9 @@ public sealed partial class HtmlViews
                     const keyboardFirst = isTouchDevice;
                     const rank = key => {
                         if (keyboardFirst && key === 'keyboard') {
+                            return -2;
+                        }
+                        if (key === 'paste') {
                             return -1;
                         }
 
@@ -10736,7 +10972,11 @@ public sealed partial class HtmlViews
                     // the media-query gate: a rebuild while >720px must also clean up a panel that was
                     // portaled while the viewport was narrow.
                     document.querySelectorAll('body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)').forEach(el => el.remove());
-                    if (!container || !window.matchMedia('(max-width: 720px)').matches) {
+                    if (!container || !(phoneBar() || window.matchMedia('(max-width: 720px)').matches)) {
+                        return;
+                    }
+                    // A session's bar on a phone folds as a whole; unfolded it has room for every action.
+                    if (phoneBar() && document.documentElement.dataset.session) {
                         return;
                     }
                     const buttons = Array.from(container.querySelectorAll('.tab-action-button'))
@@ -13246,8 +13486,15 @@ public sealed partial class HtmlViews
                     clipNote.textContent = text;
                     clipNote.hidden = false;
                     const box = (clipButton && !clipButton.hidden ? clipButton : document.getElementById('session-statusbar') || document.body).getBoundingClientRect();
-                    clipNote.style.right = Math.max(8, window.innerWidth - box.right) + 'px';
-                    clipNote.style.bottom = (window.innerHeight - box.top + 8) + 'px';
+                    if (phoneBar()) {
+                        const head = document.querySelector('body > header').getBoundingClientRect();
+                        Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (head.bottom + 8) + 'px', width: 'fit-content' });
+                    }
+                    else {
+                        Object.assign(clipNote.style, { left: '', margin: '', top: '', width: '' });
+                        clipNote.style.right = Math.max(8, window.innerWidth - box.right) + 'px';
+                        clipNote.style.bottom = (window.innerHeight - box.top + 8) + 'px';
+                    }
                     window.clearTimeout(clipNoteTimer);
                     clipNoteTimer = window.setTimeout(() => { clipNote.hidden = true; }, 6000);
                 }
@@ -19248,20 +19495,8 @@ public sealed partial class HtmlViews
         // The rule in front of that button separates it from the actions; without the button (every page but the
         // shell) it would dangle at the end of the bar.
         var headerSeparator = mobileTabMenu.Length == 0 ? "" : """<span class="shell-header-sep" aria-hidden="true"></span>""";
-        // The phone's bar at the bottom (MatUi shell, up to 900 px, while no session is in front): the connections,
-        // the open sessions, the files (else the credentials) and the menu. The sessions and the menu are the header's
-        // own buttons (#mobile-tab-menu, the burger), which the stylesheet sets into their slots, so they work as they
-        // always did; a tap on a slot's word presses its button. CSS prefix shell-bottom.
-        var bottomBar = mobileTabMenu.Length == 0
-            ? ""
-            : $$"""
-                <nav class="shell-bottom-bar" aria-label="{{A(Language(context) == "de" ? "Navigation" : "Navigation")}}">
-                    <button type="button" class="shell-bottom-item shell-bottom-home" data-shell-bottom-home>{{Icon("monitor")}}<span>{{(Language(context) == "de" ? "Verbindungen" : "Connections")}}</span></button>
-                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press="#mobile-tab-menu .mobile-tab-menu-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Sitzungen" : "Sessions")}}</span></span>
-                    {{MenuItems(context, headerEntries.Where(entry => entry.Key == (headerEntries.Any(item => item.Key == "files") ? "files" : "credentials")), "shell-bottom-item shell-bottom-link", requestPath)}}
-                    <span class="shell-bottom-item shell-bottom-slot" data-shell-bottom-press=".shell-burger .shell-burger-trigger"><span class="shell-bottom-room" aria-hidden="true"></span><span>{{(Language(context) == "de" ? "Menü" : "Menu")}}</span></span>
-                </nav>
-                """;
+        // The phone's one bar (HtmlViews.PhoneBar.cs): what the header has besides on a phone.
+        var phoneBar = mobileTabMenu.Length == 0 ? "" : PhoneBarParts(context, headerEntries, requestPath);
         var navigation = user is null ? "" : shellTabs;
         // A focused view (/view/ssh ...): the stylesheet leaves out the gateway around it (no header, no menus).
         var viewerAttribute = context.Items[ViewerKey] is Platform.Viewer layoutViewer ? " data-viewer=\"" + layoutViewer.Key + "\"" : "";
@@ -19341,6 +19576,7 @@ public sealed partial class HtmlViews
                         // Ignore storage failures.
                     }
                 </script>
+                {{PhoneHeadScript()}}
                 <!-- Light, dark or system without a reload. In the head, so it exists before any script of the
                      page runs and in a frame that is still loading. -->
                 <script>
@@ -28098,12 +28334,6 @@ public sealed partial class HtmlViews
                         box-shadow: none;
                     }
                     html[data-shell-layout="1"][data-view-mode="minimal"]:not([data-viewer]):not([data-embedded="1"]) #connection-tab-actions > [data-action="disconnect"] { border-radius: 999px; }
-                    /* ==== The phone's bar at the bottom (MatUi shell, up to 900 px) ====
-                       Four places like every MatUi app on a phone: the connections, the open sessions, the files (or
-                       the credentials), the menu. Only while no session is in front - a session keeps the whole
-                       screen and its capsule; on a phone also in the compact view (its default). The sessions'
-                       and the menu's places hold the header's own buttons (#mobile-tab-menu, the burger), set into
-                       them here, so their sheets and everything the scripts know stay as they are. */
                     /* ==== Administration: its own MatUi menu (prefix adm-) ====
                        A column with the areas, grouped under small headings, each with its tile and how many there
                        are; the chosen one tinted. Beside it the area. Up to 960 px of the frame the column is one
@@ -28203,66 +28433,7 @@ public sealed partial class HtmlViews
                         .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--accent-soft-strong); border-color: transparent; }
                         .adm-nav-tile { border-radius: 999px; height: 28px; width: 28px; }
                     }
-                    .shell-bottom-bar { display: none; }
-                    @media (max-width: 900px) {
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) body { padding-bottom: calc(60px + env(safe-area-inset-bottom)); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-bottom-bar {
-                            background: var(--surface);
-                            border-top: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
-                            bottom: 0;
-                            display: grid;
-                            grid-template-columns: repeat(4, minmax(0, 1fr));
-                            height: calc(60px + env(safe-area-inset-bottom));
-                            left: 0;
-                            padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-                            position: fixed;
-                            right: 0;
-                            z-index: 4;
-                        }
-                        .shell-bottom-item {
-                            align-items: center;
-                            background: none;
-                            border: 0;
-                            border-radius: 0;
-                            box-shadow: none;
-                            color: var(--muted);
-                            cursor: pointer;
-                            display: flex;
-                            flex-direction: column;
-                            font: inherit;
-                            font-size: 11.5px;
-                            font-weight: 600;
-                            gap: 3px;
-                            justify-content: center;
-                            min-height: 0;
-                            min-width: 0;
-                            padding: 4px 2px 0;
-                            text-decoration: none;
-                        }
-                        .shell-bottom-item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-                        .shell-bottom-item > .icon { height: 24px; width: 24px; }
-                        .shell-bottom-room { display: block; height: 24px; width: 24px; }
-                        html:has(#new-connection-tab.active) .shell-bottom-home,
-                        .shell-bottom-link.active { color: var(--accent); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(#mobile-tab-menu, .shell-burger) {
-                            bottom: calc(env(safe-area-inset-bottom) + 19px);
-                            margin: 0;
-                            position: fixed;
-                            z-index: 6;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) #mobile-tab-menu { left: calc(37.5% - 20px); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-burger { left: calc(87.5% - 20px); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) :is(.mobile-tab-menu-trigger, .shell-burger-trigger) {
-                            background: transparent;
-                            border-color: transparent;
-                            box-shadow: none;
-                            color: var(--muted);
-                            height: 34px;
-                            min-height: 34px;
-                            width: 40px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .shell-header-sep { display: none; }
-                    }
+                    {{PhoneBarStyles()}}
                     /* Entries only the menu column shows (below 901 px they stay in the account menu and the burger). */
                     @media (max-width: 900px) { .shell-nav-only { display: none !important; } }
                     html[data-view-mode="minimal"] .shell-nav-only, html[data-embedded="1"] .shell-nav-only { display: none !important; }
@@ -28278,6 +28449,7 @@ public sealed partial class HtmlViews
                 <header>
                     <a class="brand" href="/sessions" title="{{A(T(context, "New connection"))}}" aria-label="{{A(T(context, "New connection"))}}">{{Logo()}}</a>
                     {{headerSeparator}}
+                    {{phoneBar}}
                     {{mobileTabMenu}}
                     <div id="shell-merge-slot" class="shell-merge-slot"></div>
                     {{navigation}}
@@ -28297,26 +28469,6 @@ public sealed partial class HtmlViews
                             return;
                         }
 
-                        // The phone's bar at the bottom: "Connections" is the start page (the + tab), a slot's word
-                        // presses the header's button that sits in it.
-                        const home = event.target instanceof Element ? event.target.closest('[data-shell-bottom-home]') : null;
-                        if (home) {
-                            const start = document.querySelector('#new-connection-tab .session-tab-main');
-                            if (start) {
-                                start.click();
-                            }
-                            return;
-                        }
-
-                        const slot = event.target instanceof Element ? event.target.closest('[data-shell-bottom-press]') : null;
-                        if (slot) {
-                            const pressed = document.querySelector(slot.getAttribute('data-shell-bottom-press'));
-                            if (pressed) {
-                                pressed.click();
-                            }
-                            return;
-                        }
-
                         const button = event.target instanceof Element ? event.target.closest('[data-shell-new-connection]') : null;
                         if (!button) {
                             return;
@@ -28332,7 +28484,6 @@ public sealed partial class HtmlViews
                     });
                 </script>
                 <main class="{{A(mainClass)}}">{{body}}</main>
-                {{bottomBar}}
                 <!-- Every "are you sure?" in the application, on every page. The browser's own box
                      cannot be styled, cannot be told which word belongs on the button, can be
                      switched off, and in an installed app it looks like something went wrong rather
@@ -29185,6 +29336,11 @@ public sealed partial class HtmlViews
                                     return 'normal';
                                 }
 
+                                // A phone has one bar, whatever was chosen on it before (HtmlViews.PhoneBar.cs).
+                                if (document.documentElement.dataset.phone === '1') {
+                                    return 'minimal';
+                                }
+
                                 const stored = localStorage.getItem(viewModeStorageKey);
                                 if (stored === 'minimal' || stored === 'normal') {
                                     return stored;
@@ -29205,7 +29361,7 @@ public sealed partial class HtmlViews
                             // Phones: only the action buttons merge into the header; the tab strip stays
                             // in its own slim row (a CSS override keeps that row visible), because header
                             // + actions + tabs never fit into one 375px-wide bar.
-                            const phone = window.matchMedia('(max-width: 720px)').matches;
+                            const phone = document.documentElement.dataset.phone === '1' || window.matchMedia('(max-width: 720px)').matches;
                             const tabsTarget = (minimal && phone && viewShellPageRow) ? viewShellPageRow : target;
                             if (viewSessionTabs && viewSessionTabs.parentElement !== tabsTarget) {
                                 tabsTarget.appendChild(viewSessionTabs);
@@ -29237,6 +29393,7 @@ public sealed partial class HtmlViews
                             window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
                         };
                         applyViewMode(readStoredViewMode(), false);
+                        window.addEventListener('matgate:phone', () => applyViewMode(readStoredViewMode(), false));
                         // Re-run the relocation on resize/rotation: the phone/desktop split above moves
                         // the tab strip to a different home depending on the viewport width.
                         window.addEventListener('resize', () => {
@@ -31172,6 +31329,12 @@ public sealed partial class HtmlViews
             "gamepad" => """<path d="M6 8h12a4 4 0 0 1 4 4v1.5a3.5 3.5 0 0 1-6.3 2.1L15 15H9l-.7.6A3.5 3.5 0 0 1 2 13.500V12a4 4 0 0 1 4-4z"/><path d="M7 11v3"/><path d="M5.5 12.500h3"/><path d="M16 11.500h.01"/><path d="M18 13.500h.01"/>""",
             "play" => """<path d="m8 5 11 7-11 7z"/>""",
             "menu" => """<path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/>""",
+            // A mouse with its right button filled (the menu sign stood for it, beside the menu itself).
+            "mouse-right" => """<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7"/><path d="M6 10h12"/><path d="M12 3a6 6 0 0 1 6 6v1h-6z" fill="currentColor"/>""",
+            // A screen with its bar: a line of its own at the top, or a capsule over the picture.
+            "bar-beside" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>""",
+            "bar-over" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 8h6"/>""",
+            "clipboard-paste" => """<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v2"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M12 15h9"/><path d="m17 11 4 4-4 4"/>""",
             "panel-left" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>""",
             "lock" => """<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>""",
             "list" => """<path d="M8 7h12"/><path d="M8 12h12"/><path d="M8 17h12"/><path d="M4 7h.01"/><path d="M4 12h.01"/><path d="M4 17h.01"/>""",
