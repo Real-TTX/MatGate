@@ -278,7 +278,7 @@ public sealed partial class HtmlViews
 
     // /q/<code>: the public page of a permanent link - QuickDesk in the design, for Windows and Mac. link null: no such link (404). The server's address and "Bereitgestellt mit MatGate"
     // stay, whatever the design says (against a "false support").
-    public string DeskLinkPublicPage(HttpContext context, DeskPublicLink? link, string server)
+    public string DeskLinkPublicPage(HttpContext context, DeskPublicLink? link, string server, Uri? publicAddress = null)
     {
         var de = Language(context) == "de";
         var light = link?.Accent?.Light ?? "#9333EA";
@@ -324,6 +324,8 @@ public sealed partial class HtmlViews
                     {{string.Join("", QuickDeskFiles.Systems.Select(system => $"""<a class="button{(system == QuickDeskFiles.Windows ? " primary" : "")}" href="/desk/quick/{A(link.Code)}/{A(system)}" download data-system="{A(system)}">{Icon("download")}<span>{E((de ? "QuickDesk herunterladen – " : "Download QuickDesk - ") + QuickSystemLabel(system, de))}</span></a>"""))}}
                 </div>
                 <p class="muted">{{E(de ? "Keine Installation nötig. Das Programm zeigt eine ID und ein Kennwort, fragt vor jedem Zugriff und endet mit dem Schließen." : "No installation needed. The program shows an ID and a password, asks before every access and ends when it is closed.")}}</p>
+                {{(publicAddress is null ? "" : $"""<p class="desk-q-phone" data-desk-q-phone><a class="button" href="{A(QuickDeskFiles.AppLink(publicAddress, link.Code, link: true))}">{Icon("arrow-right")}<span>{E(de ? "Auf dem iPhone oder iPad: in der App QuickDesk öffnen" : "On an iPhone or iPad: open in the app QuickDesk")}</span></a></p>""")}}
+                <p class="muted">{{E(de ? "Auf dem Handy kann Ihr Support Ihren Bildschirm nur ansehen, nicht bedienen." : "On a phone your support can only view your screen, not operate it.")}}</p>
                 {{Contact(link)}}
                 """;
         var body = $$"""

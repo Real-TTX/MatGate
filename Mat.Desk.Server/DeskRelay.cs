@@ -15,7 +15,8 @@ public sealed record DeskViewer(Guid UserId, string UserName, string DisplayName
 
 // WatchOnly: the viewer may only watch whatever it asks for (its rights on the device). SupportsViewMode: the host can be asked for the mode "view" (a device always: the server
 // holds it to it, and the agent too; a QuickDesk host when its program says so in its hello).
-public sealed record DeskTarget(string DeskId, string HostName, string Kind, AgentLink Link, Guid? InviteOwnerId, bool WatchOnly, bool SupportsViewMode = true)
+// HostViewOnly (step 17): the host can only be watched (DeskApi.HostFeatureViewOnly): every session starts and stays in "view", the server answers a request for control itself.
+public sealed record DeskTarget(string DeskId, string HostName, string Kind, AgentLink Link, Guid? InviteOwnerId, bool WatchOnly, bool SupportsViewMode = true, bool HostViewOnly = false)
 {
     // Step 16: the viewer is a supporter of the host's queue (its firm): invited like the invitation's own supporter.
     public bool QueueMember { get; init; }
@@ -193,7 +194,8 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                             !terms.Anonymous && (target.InviteOwnerId == viewer.UserId || target.QueueMember),
                             request.Picture,
                             request.Quality,
-                            wanted)
+                            // a host that can only be watched (step 17) asks its person about watching, whatever the viewer wanted
+                            target.HostViewOnly ? DeskModes.View : wanted)
                         {
                             Anonymous = terms.Anonymous,
                             Limit = terms.Limit is { } seconds ? LimitSeconds(seconds) : null,
@@ -414,7 +416,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
             return;
         }
 
-        if (!target.SupportsViewMode)
+        if (!target.SupportsViewMode || target.HostViewOnly)
         {
             queue.Post(Message(DeskOps.Mode, new DeskModeChanged(session, DeskModes.View, DeskModeReasons.Unsupported)));
             return;
@@ -678,7 +680,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         // its rights allow nothing else (a device it may only watch).
         public string Start(string grantedByHost)
         {
-            var mode = Requested == DeskModes.View || grantedByHost == DeskModes.View || Target.WatchOnly ? DeskModes.View : DeskModes.Control;
+            var mode = Requested == DeskModes.View || grantedByHost == DeskModes.View || Target.WatchOnly || Target.HostViewOnly ? DeskModes.View : DeskModes.Control;
             StartMode = mode;
             _mode = mode;
             registry.SetSessionMode(Target.DeskId, mode, prove: !Anonymous);
@@ -688,7 +690,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         // The mode changed during the session (the host granted or took back control, the server granted it for a device).
         public void Set(string mode)
         {
-            if (Target.WatchOnly)
+            if (Target.WatchOnly || Target.HostViewOnly)
             {
                 mode = DeskModes.View;
             }

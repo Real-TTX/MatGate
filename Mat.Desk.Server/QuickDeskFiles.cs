@@ -121,6 +121,9 @@ public sealed class QuickDeskFiles(IHttpClientFactory http, ILogger<QuickDeskFil
         return Convert.ToBase64String(stream.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
+    // Step 17: the link that opens QuickDesk on a phone (MatDeskMobile) for the same server and code: quickdesk://open/<code> - the code exactly as in the file's name.
+    public static string AppLink(Uri server, string invite, bool link = false) => $"{Mat.Remote.Contracts.Desk.DeskApi.QuickAppScheme}://open/{Code(server, invite, link)}";
+
     // The name of the file for a system: QuickDesk_<code>.exe (Windows) or QuickDesk_<code>.zip (macOS); null when it would be too long.
     public static string? FileName(Uri server, string invite, string system, bool link = false)
     {

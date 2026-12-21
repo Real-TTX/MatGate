@@ -124,6 +124,20 @@ public static class DeskApi
     // The host's side: it knows the direct connection (it may still answer "unavailable" for one session: no Vulkan, no address in a private network ...).
     public const string HostFeatureLan = "lan";
 
+    // ---- step 17 (docs/thixdesk-plan.md): QuickDesk on the phone (MatDeskMobile) ----
+
+    // The host's side: "viewonly" = the host can only be watched, never steered (QuickDesk for iOS: ReplayKit shares the picture, iOS lets no app steer another one). The server
+    // starts every session of such a host in "view", whatever the viewer or the host says, answers desk.requestControl itself ("unsupported") and lists the host with
+    // DeskSessionEntry.ViewOnly, so that a viewer offers nothing but watching. A host that says it also says "viewmode".
+    public const string HostFeatureViewOnly = "viewonly";
+
+    // The systems of a phone or a tablet in QuickRequest.Os (a PC says windows, macos or linux). The server takes any word; these are the ones the viewers name.
+    public const string OsIos = "ios";
+    public const string OsAndroid = "android";
+
+    // The link that opens QuickDesk on a phone (MatDeskMobile): quickdesk://open/<code>, the code being the one of the desktop program's file name (QuickDeskFiles.Code).
+    public const string QuickAppScheme = "quickdesk";
+
     // ---- step 16 (docs/thixdesk-plan.md): organisations, own waiting queues, QuickDesk in an own design ----
 
     // "brand": the server keeps designs and permanent links (DeskBrand, DeskQuickLink) and answers BrandPath. Listed only by a server whose host program has them
