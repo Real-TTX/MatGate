@@ -84,8 +84,8 @@ const GROUPS = [
     scripts: ["matos-views.js", "matos-identity.js"],
   },
   {
-    name: "Group 18 - the size after 'bring it here', a desktop that keeps its size (a Mac over VNC)",
-    scripts: ["bring-here-size.js", "vnc-keeps-size.js"],
+    name: "Group 18 - the size after 'bring it here', a desktop that keeps its size (a Mac over VNC), the clipboard as a person uses it",
+    scripts: ["bring-here-size.js", "vnc-keeps-size.js", "clipboard-real.js"],
   },
 ];
 

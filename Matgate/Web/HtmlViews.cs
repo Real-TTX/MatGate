@@ -14386,6 +14386,11 @@ public sealed partial class HtmlViews
                         tab.keyboard.onkeyup = keysym => {
                             // Let go before the paste event came: the press goes out first, then the release.
                             if (tab.heldPaste && tab.heldPaste.keysym === keysym) {
+                                // The text is still on its way to the remote clipboard: press and release follow it.
+                                if (tab.heldPaste.waitsForText) {
+                                    tab.heldPaste.releasedMeanwhile = true;
+                                    return false;
+                                }
                                 passHeldPasteOn(tab);
                             }
 
@@ -17562,8 +17567,12 @@ public sealed partial class HtmlViews
                     return !!(tab && tab.client && !tab.terminal && tab.filesystem);
                 }
 
+                // Held for every screen session, not only one with a drive: the paste event also carries the TEXT
+                // copied on this device, which goes to the remote clipboard before the key press (see the paste
+                // handler). Without that, Ctrl+V pasted whatever the remote had - this device's text reached it
+                // only through readText on focus, which needs a permission most browsers never give.
                 function holdPasteKey(tab, keysym) {
-                    if (!canTakeFiles(tab) || tab.heldPaste) {
+                    if (!tab || !tab.client || tab.terminal || tab.heldPaste) {
                         return false;
                     }
 
@@ -17582,6 +17591,23 @@ public sealed partial class HtmlViews
                     tab.heldPaste = null;
                     if (tab.client && !tab.terminal) {
                         tab.client.sendKeyEvent(1, held.keysym);
+                        // Let go while the text was still on its way: the release follows the press now.
+                        if (held.releasedMeanwhile) {
+                            tab.client.sendKeyEvent(0, held.keysym);
+                        }
+                    }
+                }
+
+                // The text copied on this device goes to the remote clipboard, then - a moment later, so that the
+                // remote has taken it before the program there asks for it - the held Ctrl+V.
+                function pasteTextThenKey(tab, text) {
+                    const held = tab.heldPaste;
+                    tab.lastSentClipboard = text;
+                    sendClipboardText(tab, text, true);
+                    if (held) {
+                        window.clearTimeout(held.timer);
+                        held.waitsForText = true;
+                        held.timer = window.setTimeout(() => passHeldPasteOn(tab), 150);
                     }
                 }
 
@@ -18541,11 +18567,17 @@ public sealed partial class HtmlViews
                     // key press through to the remote as it always did.
                     const held = heldPasteTab();
                     if (held) {
-                        const copy = clipboardFileCopy(event.clipboardData);
+                        const copy = canTakeFiles(held) ? clipboardFileCopy(event.clipboardData) : null;
+                        const text = event.clipboardData ? event.clipboardData.getData('text/plain') : '';
                         if (copy) {
                             event.preventDefault();
                             dropHeldPaste(held);
                             pasteFilesIntoSession(held, copy);
+                        }
+                        // Text from this device - not the remote's own copy coming back - goes over first.
+                        else if (text && text !== held.remoteClipboard) {
+                            event.preventDefault();
+                            pasteTextThenKey(held, text);
                         }
                         else {
                             passHeldPasteOn(held);
