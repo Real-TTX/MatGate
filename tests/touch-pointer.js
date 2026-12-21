@@ -24,8 +24,6 @@ const near = (got, want, tolerance) => !!got && Math.abs(got.x - want.x) <= tole
     viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true,
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
   });
-  // The normal view, which this script was written for: a phone starts compact otherwise.
-  await ctx.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "normal"); } catch (e) {} });
   const page = await ctx.newPage();
   page.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
   await page.goto(BASE + "/login", { waitUntil: "networkidle" });

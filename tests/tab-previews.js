@@ -57,6 +57,8 @@ const check = (name, got, want) => {
   const ownSshName = "Test-SSH-eigene-Engine-mit-langem-Namen";
   await ensure(vncName, "Vnc", { host: "desktop", port: "5901", targetPassword: "demo-pw1", engine: "" });
   await ensure(ownSshName, "Ssh", { host: "ssh", port: "2222", targetUserName: "demo", targetPassword: "demo-only-pw", engine: "" });
+  // As database.js makes it.
+  await ensure("Test-Postgres", "Postgres", { host: "postgres", port: "5432", targetUserName: "demo", targetPassword: "demo-only-pw", databaseName: "shop" });
   const all = await servers();
   const vnc = all.find(s => s.name === vncName);
   const ownSsh = all.find(s => s.name === ownSshName);

@@ -24,7 +24,8 @@ const check = (name, got, want) => {
 
   const ids = await page.evaluate(async () => {
     const text = await (await fetch("/", { credentials: "same-origin" })).text();
-    return JSON.parse(text.match(/const availableServers = (\[.*?\]);/s)[1]).filter(s => s.protocol === "SSH").map(s => s.id);
+    return JSON.parse(text.match(/const availableServers = (\[.*?\]);/s)[1])
+      .filter(s => /^Linux-Testhost( 2)?$/.test(s.name)).map(s => s.id); // not what other tests left behind
   });
   check("two SSH connections to open", ids.length >= 2, true);
 

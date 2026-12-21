@@ -96,7 +96,7 @@ const contrast = (a, b) => {
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1200);
   // The overlay only appears with a connection tab - so open one.
-  const connect = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const connect = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   if (await connect.count()) { await connect.click(); await sleep(3000); }
   const overlay = await page.evaluate(() => {
     const el = document.querySelector(".connection-overlay");

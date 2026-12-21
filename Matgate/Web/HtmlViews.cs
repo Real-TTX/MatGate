@@ -8353,7 +8353,11 @@ public sealed partial class HtmlViews
                 // Touches inside that page never reach this document, so the page asks.
                 window.MatgateToggleControls = () => {
                     if (phoneBar()) {
-                        setPhoneBar(document.documentElement.dataset.bar !== 'open');
+                        // The first of the three fingers has folded an open bar already: that was the wish.
+                        if (performance.now() - phoneBarTouchedAt > 800) {
+                            setPhoneBar(document.documentElement.dataset.bar !== 'open');
+                        }
+                        phoneBarTouchedAt = -10000;
                         return true;
                     }
                     if (!document.documentElement.classList.contains('session-immersive')) {
@@ -10680,6 +10684,7 @@ public sealed partial class HtmlViews
                 }
 
                 let phoneBarTimer = 0;
+                let phoneBarTouchedAt = -10000; // when a touch on the picture folded it
                 function setPhoneBar(open) {
                     window.clearTimeout(phoneBarTimer);
                     const root = document.documentElement;
@@ -10720,7 +10725,12 @@ public sealed partial class HtmlViews
                         const inner = frame && frame.contentWindow;
                         if (inner && !inner.matgatePhoneBarWatched) {
                             inner.matgatePhoneBarWatched = true;
-                            inner.addEventListener('pointerdown', () => setPhoneBar(false), true);
+                            inner.addEventListener('pointerdown', () => {
+                                if (document.documentElement.dataset.bar === 'open') {
+                                    phoneBarTouchedAt = performance.now();
+                                }
+                                setPhoneBar(false);
+                            }, true);
                         }
                     }
                     catch {

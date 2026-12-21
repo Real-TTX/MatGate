@@ -61,15 +61,17 @@ const FOLDER = "Dialogordner";
 
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1500);
-  const connect = page.locator("a,button").filter({ hasText: /^ *(Connect|Verbinden) *$/ }).first();
+  // By name: other tests leave connections behind whose terminal has no files of its own.
+  const connect = page.locator("[data-home2-card]:visible").filter({ has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).locator(".connection-choice-open").first();
   check("there is a connection to open", await connect.count() > 0, true);
   await connect.tap();
   await sleep(6000);
 
   const openDialog = async () => {
-    await page.locator("#connection-tab-actions .tab-action-more-trigger").tap();
-    await sleep(600);
-    await page.locator(".tab-action-overflow-panel button").filter({ hasText: /Files|Dateien/ }).first().tap();
+    // The unfolded bar of the phone has every action (HtmlViews.PhoneBar.cs); folded, they are away.
+    if (await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await page.locator("#phone-bar-fold").tap(); }
+    await sleep(300);
+    await page.locator("#connection-tab-actions > [data-action='fileArea']").tap();
     await sleep(2500);
   };
   // Deletes the test folder in whichever area the dialog shows - a run that died halfway leaves it behind.

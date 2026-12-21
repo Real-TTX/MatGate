@@ -124,9 +124,6 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
       sessionStorage.setItem("fresh", "1");
       localStorage.removeItem("matgate.screen.scale." + id);
       localStorage.removeItem("matgate.screen.keyboard.resize");
-      // A phone starts in the compact view, where the tabs wait behind a button of the header. This is about
-      // the key bar and the keyboard, and steps between tabs: the normal view, where they are in sight.
-      localStorage.setItem("matgate.view.mode.v1", "normal");
     }
   }, vnc.id);
   await phone.addInitScript(() => {
@@ -288,7 +285,9 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
   await shell.evaluate(() => document.getElementById("new-connection-tab").click());
   await sleep(1200);
   check("another tab comes to the front: the session's field let go, and its room for the keyboard is gone", [await frame.evaluate(() => document.activeElement === document.getElementById("sink")), await room()], [false, [false, false]]);
-  await shell.click(".session-tab--page");
+  await shell.locator(".mobile-tab-menu-trigger").tap();
+  await sleep(600);
+  await shell.locator(".mobile-tab-card .mobile-tab-item-main").first().tap();
   await sleep(1200);
   check("back in the session there is no gap under the key bar", [await shell.evaluate(() => document.querySelector(".session-tab--page").classList.contains("active")), await room()], [true, [false, false]]);
   await shell.evaluate(() => window.__visual(null, 0));

@@ -26,7 +26,7 @@ const LABEL = {
   area: /Files for this connection|Dateien dieser Verbindung/i,
 };
 const DIALOGS = [
-  { name: "paste dialog", open: LABEL.paste, id: "clipboard-dialog", close: "clipboard-close", scope: "button", wait: 700 },
+  { name: "clipboard panel", open: LABEL.paste, id: "clip-panel", close: "clip-panel", scope: "button", wait: 700 },
   { name: "send-files dialog", open: LABEL.send, id: "sftp-target-dialog", close: "sftp-target-close", scope: "button", wait: 700 },
   { name: "files dialog", open: LABEL.area, id: "file-area-dialog", close: "file-area-dialog-close", scope: ".file-area-dialog-head button", wait: 1800 },
 ];
@@ -81,7 +81,8 @@ const DIALOGS = [
   const ssh = await page.evaluate(async () => {
     const text = await (await fetch("/", { credentials: "same-origin" })).text();
     const list = JSON.parse(text.match(/const availableServers = (\[.*?\]);/s)[1]);
-    const hit = list.find(s => s.protocol === "SSH");
+    // By name: other tests leave SSH connections behind that open in a terminal of their own.
+    const hit = list.find(s => s.name === "Linux-Testhost");
     return hit ? hit.id : null;
   });
   await page.goto(BASE + "/connect/" + ssh, { waitUntil: "networkidle" });
@@ -113,7 +114,8 @@ const DIALOGS = [
     return { open: !!(osk && osk.classList.contains("open")), lit: !!(button && button.classList.contains("active")) };
   }, LABEL.osk.source);
   const shown = id => page.evaluate(i => !document.getElementById(i).classList.contains("hidden"), id);
-  const closeDialog = id => page.evaluate(i => document.getElementById(i).click(), id);
+  // By its close button; the clipboard panel's has no id of its own.
+  const closeDialog = id => page.evaluate(i => { const el = document.getElementById(i); (el.querySelector("[data-clip-close]") || el).click(); }, id);
   const dialogInfo = (id, scope) => page.evaluate(([dialogId, selector]) => {
     const dialog = document.getElementById(dialogId);
     const r = dialog.getBoundingClientRect();
@@ -166,20 +168,20 @@ const DIALOGS = [
   await pressAction(LABEL.paste);
   await sleep(700);
   const stack = await page.evaluate(() => ({
-    dialog: Number(getComputedStyle(document.getElementById("clipboard-dialog")).zIndex),
+    dialog: Number(getComputedStyle(document.getElementById("clip-panel")).zIndex),
     files: Number(getComputedStyle(document.getElementById("file-area-dialog")).zIndex),
     keyboard: Number(getComputedStyle(document.querySelector(".matgate-osk")).zIndex),
     name: Number(getComputedStyle(document.getElementById("name-dialog")).zIndex),
   }));
   check("a dialog is stacked above the keyboard of the application", stack.dialog > stack.keyboard && stack.files > stack.keyboard, true);
-  check("the name sheet, asked from inside a dialog, stays above the dialog", stack.name > stack.dialog && stack.name > stack.files, true);
+  check("the name sheet, asked from inside the files dialog, stays above it", stack.name > stack.files, true);
   await page.evaluate(() => document.querySelector(".matgate-osk").classList.add("open"));
   await sleep(400);
-  const forced = await dialogInfo("clipboard-dialog", "button");
+  const forced = await dialogInfo("clip-panel", "button");
   check("with the keyboard forced up anyway, no button of the dialog is covered", forced.covered, []);
   check("and nothing of the keyboard shows at the bottom of it", forced.keyboardAtTheBottom, false);
   await page.evaluate(() => document.querySelector(".matgate-osk").classList.remove("open"));
-  await closeDialog("clipboard-close");
+  await closeDialog("clip-panel");
   await sleep(500);
 
   // --- 3. The device keyboard of the session: its hidden input has the focus. A dialog that opens without
@@ -203,32 +205,32 @@ const DIALOGS = [
   //        keyboard begins - it used to be as tall as the screen, with its buttons under the keyboard.
   await pressAction(LABEL.paste);
   await sleep(700);
-  check("the paste dialog is open for the keyboard tests", await shown("clipboard-dialog"), true);
+  check("the clipboard panel is open for the keyboard tests", await shown("clip-panel"), true);
   await page.evaluate(() => window.__visual(508, 0));
   await sleep(300);
   check("iOS keyboard: the height for dialogs is what it leaves", await cssVar("--matgate-viewport-height"), "508px");
-  check("iOS keyboard: the paste dialog ends where the keyboard begins", await rectOf("clipboard-dialog"), [0, 0, PHONE.width, 508]);
-  const ends = await page.evaluate(() => [...document.querySelectorAll("#clipboard-dialog button")].map(x => Math.round(x.getBoundingClientRect().bottom)));
+  check("iOS keyboard: the clipboard panel ends where the keyboard begins", await rectOf("clip-panel"), [0, 0, PHONE.width, 508]);
+  const ends = await page.evaluate(() => [...document.querySelectorAll("#clip-panel button")].map(x => Math.round(x.getBoundingClientRect().bottom)));
   check("iOS keyboard: every button of it is above the keyboard", ends.length > 0 && ends.every(y => y <= 508), true);
-  const field = await page.evaluate(() => Math.round(document.getElementById("clipboard-text").getBoundingClientRect().height));
+  const field = await page.evaluate(() => Math.round(document.querySelector("#clip-panel [data-clip-text]").getBoundingClientRect().height));
   check("iOS keyboard: the field gave way to them and is still big enough to write in", field >= 96 && field < 400, true);
   await page.evaluate(() => window.__visual(508, 120));
   await sleep(300);
   check("iOS keyboard, page panned up by 120: the dialog follows the visible part",
-    [await cssVar("--matgate-viewport-top"), await rectOf("clipboard-dialog")], ["120px", [0, 120, PHONE.width, 628]]);
+    [await cssVar("--matgate-viewport-top"), await rectOf("clip-panel")], ["120px", [0, 120, PHONE.width, 628]]);
   await page.evaluate(() => window.__visual(null, 0));
   await sleep(300);
-  check("iOS keyboard gone: the dialog fills the screen again", await rectOf("clipboard-dialog"), [0, 0, PHONE.width, PHONE.height]);
+  check("iOS keyboard gone: the dialog fills the screen again", await rectOf("clip-panel"), [0, 0, PHONE.width, PHONE.height]);
 
   // --- 5. Android: the keyboard overlays the page, the visual viewport stays as it is.
   await page.evaluate(() => window.__keyboard(300));
   await sleep(300);
   check("Android keyboard: the height for dialogs is what it leaves", await cssVar("--matgate-viewport-height"), "544px");
-  check("Android keyboard: the paste dialog ends where the keyboard begins", await rectOf("clipboard-dialog"), [0, 0, PHONE.width, 544]);
+  check("Android keyboard: the clipboard panel ends where the keyboard begins", await rectOf("clip-panel"), [0, 0, PHONE.width, 544]);
   await page.evaluate(() => window.__keyboard(0));
   await sleep(300);
-  check("Android keyboard gone: the dialog fills the screen again", await rectOf("clipboard-dialog"), [0, 0, PHONE.width, PHONE.height]);
-  await closeDialog("clipboard-close");
+  check("Android keyboard gone: the dialog fills the screen again", await rectOf("clip-panel"), [0, 0, PHONE.width, PHONE.height]);
+  await closeDialog("clip-panel");
   await sleep(500);
 
   // --- 6. Wider than a phone a dialog is a box in the middle - the keyboard still goes down for it.
@@ -239,11 +241,11 @@ const DIALOGS = [
   check("tablet: the keyboard is up", (await oskState()).open, true);
   await pressAction(LABEL.paste);
   await sleep(700);
-  check("tablet: the paste dialog is shown", await shown("clipboard-dialog"), true);
+  check("tablet: the clipboard panel is shown", await shown("clip-panel"), true);
   check("tablet: the keyboard went down for it", (await oskState()).open, false);
-  const box = await rectOf("clipboard-dialog");
+  const box = await rectOf("clip-panel");
   check("tablet: the dialog is a box, not the whole screen", box[2] - box[0] < 900 && box[3] - box[1] < 1100, true);
-  await closeDialog("clipboard-close");
+  await closeDialog("clip-panel");
   await sleep(500);
   await page.setViewportSize(PHONE);
 

@@ -39,7 +39,7 @@ const check = (name, got, want) => {
   await sleep(1200);
 
   // --- Open a session and wait until it really stands
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   await c.click();
   await sleep(6000);
   const session = () => page.evaluate(() => {

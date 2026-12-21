@@ -19,7 +19,7 @@ const check = (name, got, want) => {
   await page.click(".login-submit");
   await sleep(1700);
 
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   await c.click();
   await sleep(6500);
   const state = () => page.evaluate(() => {
