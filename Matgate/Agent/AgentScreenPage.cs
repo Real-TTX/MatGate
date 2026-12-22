@@ -1461,8 +1461,8 @@ public static class AgentScreenPage
                         if (data.videoWidth && data.videoHeight) {
                             videoSize = { width: data.videoWidth, height: data.videoHeight };
                         }
-                        notifyShell();
                         monitorSelect.value = String(data.monitor);
+                        notifyShell();
                         break;
                     case 'screen.monitors':
                         fillMonitors(data.monitors, typeof data.monitor === 'number' ? data.monitor : Number(monitorSelect.value));
@@ -1561,6 +1561,12 @@ public static class AgentScreenPage
                             notifyShell();
                         }
                         else if (data.state === 'clipfailed') {
+                            // About a file only when one has just been sent - else it was a text or a picture.
+                            const last = transfers[0];
+                            if (last && (last.state === 'sending' || Date.now() - last.at < 30000)) {
+                                last.state = 'failed';
+                                notifyTransfers();
+                            }
                             setStatus(text.clipFailed, true);
                         }
                         else if (data.state === 'error') {
@@ -2494,6 +2500,12 @@ public static class AgentScreenPage
             keyBar.classList.toggle('none', !barButtons.length);
             // The sticky buttons that are down: id -> their modifiers.
             const sticky = new Map();
+            // Their elements - in this page's bar or in the shell's key panel.
+            const stickyItems = new Map();
+            const showSticky = (item, on) => {
+                item.classList.toggle('on', on);
+                item.setAttribute('aria-pressed', on ? 'true' : 'false');
+            };
             const scanId = scan => scan.s + (scan.e ? 'e' : '');
             // Lets go of what the sticky buttons hold; `tell` is false when the machine has done so already.
             const dropSticky = tell => {
@@ -2501,7 +2513,8 @@ public static class AgentScreenPage
                     sticky.forEach(mods => [...mods].reverse().forEach(mod => key(mod, false)));
                 }
                 sticky.clear();
-                keyBar.querySelectorAll('.on').forEach(item => item.classList.remove('on'));
+                stickyItems.forEach(item => showSticky(item, false));
+                stickyItems.clear();
             };
             const pressBarButton = async (button, item) => {
                 if (button.sticky) {
@@ -2512,8 +2525,9 @@ public static class AgentScreenPage
                     else {
                         button.mods.forEach(mod => key(mod, true));
                         sticky.set(button.id, button.mods);
+                        stickyItems.set(button.id, item);
                     }
-                    item.classList.toggle('on', sticky.has(button.id));
+                    showSticky(item, sticky.has(button.id));
                     return;
                 }
                 if (button.action === 'cad') {
@@ -2536,6 +2550,7 @@ public static class AgentScreenPage
                         dropSticky(true);
                         textBoundary();
                         setStatus(text.pasting);
+                        rememberClip('here', clip);
                         send('screen.clip.set', { kind: 'text', paste: true }, encoder.encode(clip));
                         return;
                     }
@@ -2772,7 +2787,48 @@ public static class AgentScreenPage
 
             // ---- clipboard: this device -> the machine ---------------------------------------------------
             const CHUNK = 192 * 1024;
+            // What went over the clipboard in this session, both ways, for the shell's clipboard panel: the last few
+            // texts, newest first. Only in this page - it is gone with the tab and is never stored.
+            const CLIPS_KEPT = 8;
+            const CLIP_LIMIT = 200000;
+            let clipHistory = [];
+            let clipNumber = 0;
+            const rememberClip = (from, value) => {
+                const said = String(value || '');
+                if (!said.trim() || said.length > CLIP_LIMIT) {
+                    return;
+                }
+                const newest = clipHistory[0];
+                // The machine says back what was just sent to it: that is no copy made there.
+                if (from === 'pc' && newest && newest.from === 'here' && sameText(newest.text, said) && Date.now() - newest.at < 5000) {
+                    return;
+                }
+                clipHistory = clipHistory.filter(item => item.from !== from || !sameText(item.text, said));
+                clipHistory.unshift({ id: ++clipNumber, from, text: said, at: Date.now() });
+                let kept = 0;
+                clipHistory = clipHistory.filter(item => item.from !== from || ++kept <= CLIPS_KEPT);
+                notifyShell();
+            };
+            // The files sent into the session, newest first: how much of each has left this device.
+            let transfers = [];
+            let transferTimer = 0;
+            const notifyTransfers = () => {
+                if (!transferTimer) {
+                    transferTimer = window.setTimeout(() => {
+                        transferTimer = 0;
+                        try {
+                            window.parent !== window && window.parent.MatgateTransfersChanged && window.parent.MatgateTransfersChanged();
+                        }
+                        catch {
+                        }
+                    }, 120);
+                }
+            };
             const uploadFiles = async (files, kind) => {
+                const over = socket;
+                const mine = files.map(file => ({ name: file.name || 'Bild.png', size: file.size, sent: 0, state: 'sending', at: Date.now() }));
+                transfers = [...mine, ...transfers].slice(0, 12);
+                notifyTransfers();
                 const id = (crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (+c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> +c / 4).toString(16)));
                 remoteClip = null;
                 remoteFiles = null;
@@ -2788,9 +2844,18 @@ public static class AgentScreenPage
                             await new Promise(resolve => setTimeout(resolve, 30));
                         }
                         send('screen.clip.chunk', { id, index, offset }, piece);
+                        mine[index].sent = Math.min(file.size, offset + CHUNK);
+                        notifyTransfers();
                     }
                 }
                 send('screen.clip.end', { id });
+                // Sent is what has left this device, not what still waits in the socket.
+                while (over && over.readyState === WebSocket.OPEN && over.bufferedAmount > 0) {
+                    await new Promise(resolve => setTimeout(resolve, 60));
+                }
+                const arrived = !!over && over.readyState === WebSocket.OPEN;
+                mine.filter(item => item.state === 'sending').forEach(item => item.state = arrived ? 'done' : 'failed');
+                notifyTransfers();
             };
             // A picture as a Windows bitmap (CF_DIB: header and pixels, bottom row first) - what RDP's clipboard carries.
             const toDib = async file => {
@@ -2859,6 +2924,7 @@ public static class AgentScreenPage
                 const plain = data ? data.getData('text/plain') : '';
                 if (plain) {
                     setStatus(text.pasting);
+                    rememberClip('here', plain);
                     send('screen.clip.set', { kind: 'text', paste: true }, encoder.encode(plain));
                     return;
                 }
@@ -2957,6 +3023,7 @@ public static class AgentScreenPage
                 remoteFiles = data.kind === 'files' ? data : null;
                 paintClipFiles();
                 if (data.kind === 'text') {
+                    rememberClip('pc', remoteClip.text);
                     pendingClipboard = { kind: 'text', text: decoder.decode(payload) };
                     writePendingClipboard();
                 }
@@ -3868,8 +3935,31 @@ public static class AgentScreenPage
                     keyBar.classList.toggle('open');
                     notifyShell();
                 },
+                // One button of a key bar, wherever it stands (the shell's key panel): the same as in this page's own.
+                pressKey: (button, item) => pressBarButton(button, item),
+                // The connection anew; the session itself goes on where MatGate keeps it.
+                reconnect: () => {
+                    const old = socket;
+                    socket = null;
+                    window.clearTimeout(retryTimer);
+                    if (old) {
+                        old.onclose = null;
+                        old.onmessage = null;
+                        old.close();
+                    }
+                    releaseAll();
+                    stopSound(false);
+                    connect();
+                },
+                clipHistory: () => clipHistory.slice(),
+                clearClipHistory: () => {
+                    clipHistory = [];
+                    notifyShell();
+                },
+                transfers: () => transfers.slice(),
                 pasteText: value => {
                     remoteClip = null;
+                    rememberClip('here', value);
                     setStatus(text.pasting);
                     send('screen.clip.set', { kind: 'text', paste: true }, encoder.encode(value));
                 },

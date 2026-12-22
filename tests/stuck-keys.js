@@ -99,7 +99,8 @@ const LETTER_A = 97;
       delete document.hidden;
     }),
     "focus moves to something outside the session": () => page.evaluate(() => {
-      const target = document.querySelector("header a, header button");
+      // At a desk the page's header is away; the session's own card at the top is what is there to go to.
+      const target = [...document.querySelectorAll("header a, header button, #desk-back")].find(item => item.getClientRects().length);
       target.focus();
     }),
     "another tab is opened - the new-connection tab": () => page.evaluate(() => {

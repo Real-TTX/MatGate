@@ -24,7 +24,7 @@ One Docker stack. No cloud. No client to install.
 
 <br/>
 
-<img src="docs/images/session.png" alt="Matgate: a remote desktop in a tab, the connections by folder in the side panel" />
+<img src="docs/images/session.png" alt="MatGate: a remote desktop fills the page, its tabs, tools and zoom in small cards around it" />
 
 </div>
 
@@ -171,12 +171,17 @@ volumes:
   files, formatting and large tables included. Files copied there are never downloaded by themselves: a button
   (in the shell the clipboard button) lists them for download. Sound works, and the resolution **follows the
   window without reconnecting**.
-- **The clipboard, for the session in front**: the status bar shows what is on this device's clipboard ("Picture ·
-  PNG 1280×720", "Text · 42 characters") - only while there is something. A click (or the toolbar's clipboard
-  button) opens a panel with a preview and what to do with it: a picture as a PNG or JPG file, as a picture or
-  downloaded; text as text, typed, or as a TXT file, edited first; or something else typed in or picked. RDP and
-  the agent's screen get files as real files on their clipboard, SSH in the shell's current folder (OSC 7; else
-  the home) with the path typed, a Guacamole session through its drive.
+- **A session fills the page**: on a computer the tabs, the tools, zoom and full screen are small cards
+  beside the picture - or over it, as you choose (*Display → Bars*) -, and fold into a capsule. One area at
+  a time opens at the right without making the picture smaller: **display**, **clipboard** (on a remote
+  desktop with what was copied in this session, both ways), **files** (drop them there, download what was
+  copied on the machine), **connection** (the numbers, a graph, reconnect) and **keys** (Ctrl, Alt, Win to
+  hold, shortcuts, F1-F12).
+- **The clipboard, for the session in front**: its button opens an area with a preview and what to do with
+  it: a picture as a PNG or JPG file, as a picture or downloaded; text as text, typed, or as a TXT file,
+  edited first; or something else typed in or picked. RDP and the agent's screen get files as real files on
+  their clipboard, SSH in the shell's current folder (OSC 7; else the home) with the path typed, a Guacamole
+  session through its drive.
 - **Tabs** that you can drag, and **sessions that outlive the browser**. A reload, a lost network or a closed
   app finds the very same session again, on another device too.
 - **Already open?** If you open a connection that already has a session somewhere, MatGate asks whether to
@@ -319,11 +324,15 @@ needed). [→ Agent documentation](agent/README.md)
 
 ## 📸 Screenshots
 
-As in the picture at the top, every connection opens as a tab with its own toolbar (fullscreen, clipboard, display, keyboards, sound,
-disconnect) and a status bar with tunnel state and latency. The side panel on the left lists everything
-there is to open; a dot marks an open session.
+As in the picture at the top, every connection opens as a tab, with its own tools beside the picture (paste, keys, sound, zoom,
+full screen) and the areas display, clipboard, files and connection at the right. The arrow leads back to the start page, the
+side panel - folded away while a session is in front - lists everything there is to open; a dot marks an open session.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/images/session-clipboard.png" alt="The clipboard area beside a remote desktop" /><br/><sub>The <b>clipboard</b> of a session: what is on it, what was copied before</sub></td>
+<td width="50%"><img src="docs/images/session-display.png" alt="The display area beside a remote desktop" /><br/><sub>The <b>display</b>: size, scale, quality, and where the bars stand</sub></td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/images/ssh.png" alt="An SSH terminal in the browser" /><br/><sub><b>SSH</b> in MatGate's own terminal</sub></td>
 <td width="50%"><img src="docs/images/database.png" alt="The database browser" /><br/><sub><b>Databases</b>: tables, rows and your own SQL</sub></td>

@@ -51,8 +51,8 @@ const GROUPS = [
     scripts: ["key-bar.js", "keybar-rotation.js", "screen-scale.js", "connection-form.js", "phone-field-zoom.js", "connection-order.js"],
   },
   {
-    name: "Group 10 - sessions that outlive the browser, right click, the order of the quick-connect chips, the browser under a path, the phone's one bar",
-    scripts: ["kept-sessions.js", "context-menu.js", "quick-connect-order.js", "browser-under-path.js", "phone-bar.js"],
+    name: "Group 10 - sessions that outlive the browser, right click, the order of the quick-connect chips, the browser under a path, the phone's one bar, a session at a desk",
+    scripts: ["kept-sessions.js", "context-menu.js", "quick-connect-order.js", "browser-under-path.js", "phone-bar.js", "desk-session.js"],
   },
   {
     name: "Group 11 - websites: an address of their own, the path under Matgate's, a browser tab; the settings page and what saving it keeps",
