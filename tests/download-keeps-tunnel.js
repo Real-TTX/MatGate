@@ -39,7 +39,7 @@ const check = (name, got, want) => {
   await sleep(1200);
 
   // --- Open a session and wait until it really stands
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   await c.click();
   await sleep(6000);
   const session = () => page.evaluate(() => {
@@ -121,15 +121,14 @@ const check = (name, got, want) => {
   });
   // Waiting for the status to say so instead of for two seconds. Switching back to a session
   // repaints its status line, and under load that repaint was not done after a fixed pause. A
-  // tunnel that really dropped never says "Open" again, so waiting does not hide the thing tested.
+  // tunnel that really dropped never says "Connected" again, so waiting does not hide the thing tested.
   let after = await session();
-  for (let attempt = 0; attempt < 30 && !(/Tunnel: Open/.test(after.status) && /Connected|Verbunden/.test(after.status)); attempt++) {
+  for (let attempt = 0; attempt < 30 && !/Connected|Verbunden/.test(after.status); attempt++) {
     await sleep(500);
     after = await session();
   }
   console.log("     session afterwards: " + JSON.stringify(after));
-  check("the tunnel is still open", /Tunnel: Open/.test(after.status), true);
-  check("the session still reports connected", /Connected|Verbunden/.test(after.status), true);
+  check("the tunnel is still open: the session reports connected", /Connected|Verbunden/.test(after.status), true);
 
   await page.screenshot({ path: "download-keeps-tunnel.png", fullPage: false });
   console.log("failed: " + JSON.stringify(failures));

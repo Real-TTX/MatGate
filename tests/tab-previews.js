@@ -4,6 +4,11 @@
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// With a session in front the phone's bar is folded: unfolded first, where it is.
+const unfold = async page => {
+  const fold = page.locator("#phone-bar-fold");
+  if (await fold.isVisible() && await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await fold.tap(); await sleep(300); }
+};
 const failures = [];
 const check = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
@@ -52,6 +57,8 @@ const check = (name, got, want) => {
   const ownSshName = "Test-SSH-eigene-Engine-mit-langem-Namen";
   await ensure(vncName, "Vnc", { host: "desktop", port: "5901", targetPassword: "demo-pw1", engine: "" });
   await ensure(ownSshName, "Ssh", { host: "ssh", port: "2222", targetUserName: "demo", targetPassword: "demo-only-pw", engine: "" });
+  // As database.js makes it.
+  await ensure("Test-Postgres", "Postgres", { host: "postgres", port: "5432", targetUserName: "demo", targetPassword: "demo-only-pw", databaseName: "shop" });
   const all = await servers();
   const vnc = all.find(s => s.name === vncName);
   const ownSsh = all.find(s => s.name === ownSshName);
@@ -67,6 +74,7 @@ const check = (name, got, want) => {
   }
 
   const cards = async () => {
+    await unfold(page);
     await page.locator(".mobile-tab-menu-trigger").tap();
     await sleep(800);
     const got = await page.evaluate(() => Object.fromEntries(Array.from(document.querySelectorAll(".mobile-tab-card")).map(c => {
@@ -108,7 +116,8 @@ const check = (name, got, want) => {
   // Shut the sheet, type into the SSH session, open it again: the picture is taken anew each time.
   await page.locator(".mobile-tab-sheet-close").tap();
   await sleep(300);
-  await page.locator(".mobile-tab-menu-trigger").tap();
+  await unfold(page);
+    await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(600);
   await page.locator(".mobile-tab-card", { hasText: "Linux-Testhost" }).locator(".mobile-tab-item-main").tap();
   await sleep(1200);
@@ -138,14 +147,16 @@ const check = (name, got, want) => {
   });
   for (const [target, part] of [["Test-Postgres", ".mobile-tab-item-thumb"], ["Linux-Testhost", ".mobile-tab-item-name"], ["Test-Postgres", ".mobile-tab-item-icon"]]) {
     if (!(await sheetOpen())) {
-      await page.locator(".mobile-tab-menu-trigger").tap();
+      await unfold(page);
+    await page.locator(".mobile-tab-menu-trigger").tap();
       await sleep(700);
     }
     await page.locator(".mobile-tab-card", { hasText: target }).locator(part).tap();
     await sleep(1200);
     check("tap on the " + part.replace(".mobile-tab-item-", "") + " of " + target + " switches to it", { active: await activeTab(), shown: await shownTab(), sheetOpen: await sheetOpen() }, { active: target, shown: true, sheetOpen: false });
   }
-  await page.locator(".mobile-tab-menu-trigger").tap();
+  await unfold(page);
+    await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(700);
   const stays = await activeTab();
   const before = await page.locator(".mobile-tab-card").count();

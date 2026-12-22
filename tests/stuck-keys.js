@@ -63,7 +63,9 @@ const LETTER_A = 97;
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1200);
 
-  const connect = page.locator("a,button").filter({ hasText: /^ *(Connect|Verbinden) *$/ }).first();
+  // By name: the first card may be one that another test left behind.
+  const card = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first();
+  const connect = card.locator("a,button").filter({ hasText: /^ *(Connect|Verbinden) *$/ }).first();
   check("there is a connection to open", await connect.count() > 0, true);
   await connect.click();
   await sleep(6000);

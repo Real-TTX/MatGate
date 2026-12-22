@@ -7,6 +7,11 @@ const check = (name, got, want) => {
   console.log((ok ? "ok   " : "FAIL ") + name + "  got=" + JSON.stringify(got) + (ok ? "" : " want=" + JSON.stringify(want)));
   if (!ok) failures.push(name);
 };
+// With a session in front the phone's bar is folded: unfolded first, where it is.
+const unfold = async page => {
+  const fold = page.locator("#phone-bar-fold");
+  if (await fold.isVisible() && await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await fold.tap(); await sleep(300); }
+};
 const sheet = page => page.evaluate(() => {
   const p = document.querySelector(".mobile-tab-menu-panel");
   return p ? (p.getBoundingClientRect().height > 10 && getComputedStyle(p).display !== "none" ? "open" : "closed") : "missing";
@@ -65,7 +70,7 @@ const button = page => page.evaluate(() => {
   check("two sessions: a number instead of the plus", { empty: k2.empty, number: k2.countVisible, plus: k2.plusVisible, n: k2.number }, { empty: "false", number: true, plus: false, n: "2" });
   console.log("     label with connections: " + JSON.stringify(k2.label));
 
-  const open = async () => { await page.locator(".mobile-tab-menu-trigger").tap(); await sleep(500); };
+  const open = async () => { await unfold(page); await page.locator(".mobile-tab-menu-trigger").tap(); await sleep(500); };
 
   // --- Switching closes it
   await open();

@@ -189,12 +189,16 @@ volumes:
 
 ### 📱 On phones and tablets
 
+- **One bar at the top of a phone**, nothing at the bottom. With a session open it is the session's bar: three half
+  transparent buttons - unfold, keyboard, paste - and unfolded every action. It lies over the picture or takes a line
+  beside it, as you choose, and folds again when you do not use it.
 - **Touchpad or direct touch**, pinch to zoom, two fingers to scroll.
 - **Right click you can see**: hold a finger still and a ring fills up. When it is full, it is a right
   click. Choose hold, two-finger tap or both, how long to hold (short, medium, long) and whether the ring shows at all, under *Settings → Sessions → Touch*.
 - **Select and drag with a finger**: tap, then touch again and hold - the left button stays down while the finger
   does, to select text or move a window (also after a double tap). Works on the touchpad and with direct touch.
-- **A key bar of your own** under every session: Esc, Tab, Ctrl, Alt, the arrows and your own shortcuts.
+- **A key bar of your own** in every session: Esc, Tab, Ctrl, Alt, the arrows and your own shortcuts. On a phone it comes
+  with the keyboard or its button.
 - The **device keyboard** leaves the picture reachable. A swipe on the key bar or another control does not
   move the app around it. Nothing of the app is selected by accident.
 
@@ -342,14 +346,16 @@ there is to open; a dot marks an open session.
 
 <table>
 <tr>
-<td width="25%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
-<td width="25%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone" /></td>
-<td width="25%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
-<td width="25%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
+<td width="20%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
+<td width="20%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone, its bar folded to three buttons" /></td>
+<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: tabs, menu and every action" /></td>
+<td width="20%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
+<td width="20%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
 </tr>
 <tr>
 <td align="center"><sub>Start page</sub></td>
 <td align="center"><sub>Remote desktop</sub></td>
+<td align="center"><sub>Its bar unfolded</sub></td>
 <td align="center"><sub>Side panel</sub></td>
 <td align="center"><sub>Settings</sub></td>
 </tr>

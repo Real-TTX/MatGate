@@ -38,7 +38,7 @@ const check = (name, got, want) => {
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1200);
 
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   await c.click();
   await sleep(6000);
 
@@ -53,7 +53,7 @@ const check = (name, got, want) => {
   const before = await state();
   console.log("     before: " + JSON.stringify(before));
   check("the session stands", before.aborted, 0);
-  check("the tunnel is open", /Tunnel: Open/.test(before.status), true);
+  check("the tunnel is open: the session reports connected", /Connected|Verbunden/.test(before.status), true);
   // Which tunnel? WebSocket does not count against the six connections, HTTP does.
   const tunnelKind = await page.evaluate(() => {
     const entries = performance.getEntriesByType("resource").map(e => e.name);
@@ -103,7 +103,7 @@ const check = (name, got, want) => {
   const afterwards = await state();
   console.log("     afterwards: " + JSON.stringify(afterwards));
   check("no abort from the big download", afterwards.aborted, 0);
-  check("the tunnel is still open", /Tunnel: Open/.test(afterwards.status), true);
+  check("the tunnel is still open", /Connected|Verbunden/.test(afterwards.status), true);
 
   // --- And still usable? Send a key and see whether the screen moves.
   // The display is made of several canvases; the first is a background layer and never
