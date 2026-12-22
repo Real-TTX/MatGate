@@ -547,10 +547,13 @@ public static partial class EndpointMapping
                 {
                     await SendControlAsync(new { type = "ready", attached = true });
                     shell.Resize(_columns, _rows);
-                    if (backlog.Length > 0)
-                    {
-                        await SendBytesAsync(backlog);
-                    }
+                }
+
+                // A new shell has one too when its prompt came before this page had taken it: without it the terminal stayed empty
+                // until someone pressed Enter.
+                if (backlog.Length > 0)
+                {
+                    await SendBytesAsync(backlog);
                 }
 
                 ready.TrySetResult();

@@ -109,10 +109,9 @@ const check = (name, got, want) => {
   await sleep(2500);
   await page.setViewportSize({ width: 600, height: 800 });
   await sleep(1000);
-  // The list is what the compact view has instead of the strip (the phone's default, a button elsewhere).
-  await page.evaluate(() => window.MatgateChooseView(document.documentElement.dataset.viewMode === 'minimal' ? 'normal' : 'minimal'));
-  await sleep(800);
+  // The list is what the compact view has instead of the strip; this narrow a window has it by itself, with the phone's one bar.
   check("the compact view is on", await page.evaluate(() => document.documentElement.dataset.viewMode), "minimal");
+  if (await page.evaluate(() => !!document.documentElement.dataset.session && document.documentElement.dataset.bar !== "open")) { await page.click("#phone-bar-fold"); await sleep(300); }
   await page.locator("#mobile-tab-menu .mobile-tab-menu-trigger").click();
   await sleep(500);
   check("the list shows both sessions and the plus", await page.evaluate(() => document.querySelectorAll("[data-mobile-tab-panel] .mobile-tab-item").length), 3);

@@ -115,9 +115,33 @@ const startMatgate = async () => {
     const c = {};
     for (const [name, protocol, fields] of CONNECTIONS) { c[name] = await connection(page, name, protocol, fields); }
 
-    // The picture at the top of the README: a remote desktop, the connections beside it.
+    // The picture at the top of the README: a remote desktop, the connections beside it. On the phone: its one bar,
+    // folded over the picture and unfolded.
     await step("session", async () => {
-      if (phone) { return; }
+      if (phone) {
+        await page.goto(BASE + "/?open=" + c["Workstation"].id, { waitUntil: "domcontentloaded" });
+        const frame = await waitPicture(page);
+        await sleep(1500);
+        // As below: what the tests typed goes first. Lines short enough for a phone.
+        const area = await (await frame.$("#screen")).boundingBox();
+        await page.mouse.click(area.x + area.width / 2, area.y + 150);
+        await frame.evaluate(() => document.getElementById("sink").focus());
+        await sleep(600);
+        await page.keyboard.press("Control+C");
+        await sleep(400);
+        await page.keyboard.type("clear\n", { delay: 40 });
+        await sleep(800);
+        await page.keyboard.type("uname -sr; uptime -p; df -h /; ls /\n", { delay: 30 });
+        await sleep(1500);
+        await frame.evaluate(() => document.getElementById("sink").blur());
+        await sleep(6500);
+        await shot(page, "mobile-session");
+        await page.tap("#phone-bar-fold");
+        await sleep(400);
+        await shot(page, "mobile-session-bar");
+        await closeTabs(page);
+        return;
+      }
       await page.goto(BASE + "/?open=" + c["Workstation"].id, { waitUntil: "domcontentloaded" });
       const frame = await waitPicture(page);
       await sleep(1500);
@@ -135,12 +159,12 @@ const startMatgate = async () => {
       await closeTabs(page);
     });
     await step("ssh", async () => {
+      if (phone) { return; }
       await page.goto(BASE + "/?open=" + c["Web server"].id, { waitUntil: "domcontentloaded" });
       await sleep(5000);
-      if (phone) { await page.tap(".xterm-screen").catch(() => { }); }
-      await page.keyboard.type(phone ? "clear; uname -sr; uptime; df -h /\n" : "clear; uname -a; uptime; df -h / ; ls -la ~\n", { delay: 20 });
+      await page.keyboard.type("clear; uname -a; uptime; df -h / ; ls -la ~\n", { delay: 20 });
       await sleep(2000);
-      await shot(page, phone ? "mobile-session" : "ssh");
+      await shot(page, "ssh");
       await closeTabs(page);
     });
     await step("files", async () => {
