@@ -40,7 +40,7 @@ public sealed partial class HtmlViews
                 """;
         // Only the services, when so configured - the form stays reachable with ?local=1 (and for linking).
         var showForm = sso is null || !sso.SsoOnly || linking || query["local"] == "1";
-        var divider = ssoButtons.Length > 0 && showForm ? $"""<div class="mg-or"><span>{E(de ? "oder" : "or")}</span></div>""" : "";
+        var divider = ssoButtons.Length > 0 && showForm ? $"""<div class="mat-divider mat-divider--text"><span>{E(de ? "oder" : "or")}</span></div>""" : "";
 
         // The password first, the services below it: that is the order every Mat app has. Where only the services may be used
         // the form stays in the page, hidden (scripts and password managers find it), and they stand alone.

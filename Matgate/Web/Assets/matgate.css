@@ -56,8 +56,6 @@
 .mg-auth { min-height: 100dvh; }
 .mg-auth .mat-auth__brand h1 { margin: 0; }
 .mg-auth .mat-auth__brand p { margin: 0; }
-.mg-or { align-items: center; color: var(--mat-text-muted); display: flex; font-size: var(--mat-fs-sm); gap: var(--mat-space-3); }
-.mg-or::before, .mg-or::after { border-top: 1px solid var(--mat-border-strong); content: ""; flex: 1; }
 
 /* ==========================================================================
    The frame of a wide screen (from 901 px on, not in the compact view)
@@ -71,7 +69,6 @@
 html[data-embedded="1"] body { background: transparent; }
 @layer mg {
   :root { --mg-nav-width: var(--mat-nav-w); }
-  .session-tab .session-tab-home { display: none; }
   /* What only a script brings the focus to (the title of an area that opened) shows no ring. */
   [tabindex="-1"]:focus-visible { box-shadow: none; outline: 0; }
   /* The picture of a session has the keyboard all the time: no ring around it. */
@@ -139,9 +136,9 @@ html[data-embedded="1"] body { background: transparent; }
     § .server-manager-item.active strong { color: inherit; font-weight: 600; }
     § .server-manager-dot { background: var(--mat-success); }
 
-    /* The rail: the column keeps its icons, the button at the start of the header bar brings the words back. */
-    §[data-nav="rail"] { --mg-nav-width: 60px; }
-    ¤[data-nav="rail"] { --mg-nav-width: 60px; }
+    /* The rail (MatUi SHELL-22): the column keeps its icons, the button at the start of the header bar brings the words back. */
+    §[data-nav="rail"] { --mg-nav-width: var(--mat-nav-rail-width, 60px); }
+    ¤[data-nav="rail"] { --mg-nav-width: var(--mat-nav-rail-width, 60px); }
     :is(§, ¤)[data-nav="rail"] .brand { justify-self: center; padding-left: 0; padding-right: 0; }
 
     /* ---- The header bar: the way to fold the column, the start page and the open connections, what the front one is like */
@@ -159,54 +156,10 @@ html[data-embedded="1"] body { background: transparent; }
     §:not([data-desk="1"]) #desk-back { display: none; }
     § .desk-lead .tab-action-button { background: transparent; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-text-muted); height: var(--mat-control-h); min-height: 0; width: var(--mat-control-h); }
     § .desk-lead .tab-action-button:hover { background: var(--mat-surface-3); color: var(--mat-text); }
-    § .session-tabs {
-      align-items: center;
-      background: transparent;
-      border: 0;
-      display: flex;
-      flex: 0 1 auto;
-      gap: 4px;
-      height: 100%;
-      margin: 0;
-      min-height: 0;
-      min-width: 0;
-      overflow: auto hidden;
-      padding: 0 4px;
-      scrollbar-width: none;
-    }
-    § .session-tabs::-webkit-scrollbar { display: none; }
-    § .session-tab {
-      align-items: center;
-      background: transparent;
-      border: 0;
-      border-radius: var(--mat-radius);
-      box-shadow: none;
-      color: var(--mat-text);
-      flex: 0 1 auto;
-      height: var(--mat-control-h);
-      max-width: 220px;
-      min-width: 92px;
-      position: relative;
-      transition: background var(--mat-dur-fast) var(--mat-ease);
-    }
-    § .session-tab:not(.active):hover { background: var(--mat-surface-3); }
-    § .session-tab.active { background: var(--mat-surface); box-shadow: var(--mat-shadow-1); }
-    § .session-tab::after { display: none; }
-    § .session-tab .session-tab-main { align-items: center; display: flex; height: 100%; min-height: 0; min-width: 0; padding: 0 2px 0 10px; }
-    § .session-tab .session-tab-title { font-size: var(--mat-fs-sm); gap: 8px; min-height: 0; }
-    § .session-tab:not(.active) .session-tab-title { color: var(--mat-text-muted); }
-    § .session-tab-description { display: none; }
-    § .session-tab-close { align-items: center; border-radius: var(--mat-radius-sm); color: var(--mat-text-muted); display: inline-flex; flex: none; height: 22px; justify-content: center; margin-right: 6px; min-height: 0; padding: 0; width: 22px; }
-    § .session-tab-close:hover { background: var(--mat-surface-3); color: var(--mat-text); }
-    /* the state of a session: a dot behind its name */
-    § .session-tab:is([data-tone="ok"], [data-tone="busy"], [data-tone="bad"]) .session-tab-main::after { background: var(--mat-success); border-radius: 50%; content: ""; flex: none; height: 7px; margin: 0 6px 0 8px; width: 7px; }
-    § .session-tab:is([data-tone="busy"]) .session-tab-main::after { animation: status-pulse 1.2s ease-in-out infinite; background: var(--mat-warning); }
-    § .session-tab:is([data-tone="bad"]) .session-tab-main::after { background: var(--mat-danger); }
     /* the start page is the first of the tabs, by its name */
-    § .session-tab--add { flex: none; margin: 0; min-width: 0; order: -1; }
-    § .session-tab--add .session-tab-main { padding: 0 12px 0 10px; width: auto; }
-    § .session-tab-plus { display: none; }
-    § .session-tab-home { display: flex; }
+    § .session-tab--add { order: -1; }
+    § .session-tab-title.session-tab-plus { display: none; }
+    § .session-tab-title.session-tab-home { display: flex; }
 
     /* ---- What a session in front can do, at the end of the bar (by data-action, so the order the user chose stays) */
     § #connection-tab-actions { align-items: center; background: none; border: 0; gap: 2px; margin: 0; padding: 0; }
@@ -252,13 +205,23 @@ html[data-embedded="1"] body { background: transparent; }
 /* On a page of its own the burger keeps to the end of the bar as well, after the (empty) place for a session's buttons. */
 @media (max-width: 900px) { html[data-shell-layout="0"] body > header .shell-burger { margin-left: auto; order: 9; } }
 
+/* ---- The open connections as tabs (MatUi SHELL-21): the strip is as high as the bar it stands in, and gone where a session has the screen for itself */
+.session-tabs { --mat-topbar-h: 40px; }
+§ .session-tabs { --mat-topbar-h: inherit; }
+@media (pointer: coarse) { .session-tabs { --mat-topbar-h: 48px; } }
+html:is([data-desk="1"], #desk#desk) .session-tabs { --mat-control-h: var(--desk-button); --mat-topbar-h: var(--desk-button); min-width: 132px; padding: 0; }
+html:is([data-desk="1"], #desk#desk) .session-tab--add,
+html:is([data-desk-fold="1"], .session-immersive:not([data-desk="1"])) .session-tabs { display: none; }
+html:is([data-desk-fold="1"], #desk#desk) .tab-plus { display: none; }
+html:is([data-desk="1"], #desk#desk) .session-tab.is-active { background: var(--mat-surface-3); box-shadow: none; }
+.session-tab.file-drop-tab { box-shadow: inset 0 0 0 2px var(--mat-accent); }
+
 /* ---- The menu column: what MatUi's own rules leave open */
 .shell-nav-links .mat-nav__list { align-items: stretch; flex-wrap: nowrap; width: auto; }
 .shell-nav-links .mat-nav__group:first-child { padding-top: var(--mat-space-2); }
 .mat-nav__item > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Beside a session the column is folded away (HtmlViews.DeskSession.cs); said here for the foot, which MatUi lays out. */
 html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
-.shell-nav-links .mat-nav__item.is-dirty::after { background: var(--mat-warning); border-radius: 50%; content: ""; flex: none; height: 8px; margin-left: auto; width: 8px; }
 .shell-nav-foot .toolbar-menu { min-width: 0; position: relative; }
 .shell-nav-foot .account-menu { flex: 1 1 auto; }
 .shell-nav-foot :is(.mat-switcher, .mat-user) { width: 100%; }
@@ -270,11 +233,8 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 .nav-popup .mat-menu__item > .icon { color: var(--mat-text-muted); }
 .nav-popup .mat-menu__item--danger > .icon { color: inherit; }
 @media (min-width: 901px) {
-  :is(§, ¤)[data-nav="rail"] :is(.brand-word, .server-manager, .mat-nav__group, .mat-nav__badge, .mat-switcher__text, .mat-switcher__chev, .mat-user__text, .mat-user__chev, .mat-nav__version) { display: none; }
-  :is(§, ¤)[data-nav="rail"] .mat-nav__item { justify-content: center; padding: 0; }
-  :is(§, ¤)[data-nav="rail"] .mat-nav__item > span:not([class]) { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
-  :is(§, ¤)[data-nav="rail"] :is(.mat-switcher, .mat-user) { justify-content: center; padding: 0; }
-  :is(§, ¤)[data-nav="rail"] .mat-nav__account { flex-direction: column; }
+  /* in the rail MatUi folds its own parts of the column; these two are MatGate's */
+  :is(§, ¤)[data-nav="rail"] :is(.brand-word, .server-manager) { display: none; }
   § .tab-plus { display: inline-grid; flex: none; margin-right: auto; }
 }
 

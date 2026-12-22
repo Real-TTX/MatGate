@@ -1044,32 +1044,7 @@ public sealed partial class HtmlViews
                         top: var(--desk-t);
                     }
                     § .desk-lead { display: inline-flex; flex: 0 0 auto; gap: 2px; }
-                    § .shell-page-row > .session-tabs {
-                        align-items: center;
-                        align-self: center;
-                        display: flex;
-                        flex: 0 1 auto;
-                        gap: 2px;
-                        height: var(--desk-button);
-                        margin: 0;
-                        max-width: none;
-                        min-height: 0;
-                        min-width: 90px;
-                        overflow-x: auto;
-                        padding: 0;
-                        scrollbar-width: none;
-                    }
-                    § .session-tabs::-webkit-scrollbar { display: none; }
-                    § .session-tab { align-items: center; background: transparent; border: 0; border-radius: 8px; box-shadow: none; height: var(--desk-button); max-width: 220px; min-height: 0; }
-                    § .session-tab.active { background: color-mix(in srgb, var(--text) 9%, transparent); box-shadow: none; }
-                    § .session-tab:not(.active):hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
-                    § .session-tab::after { display: none; }
-                    § .session-tab-description { display: none; }
-                    § .session-tab-main { background: transparent; font-size: 14px; min-height: 0; height: 100%; min-width: 0; padding: 0 4px 0 10px; }
-                    § .session-tab-title { font-size: 14px; }
-                    § .session-tab-close { height: 100%; min-height: 0; padding: 0 7px 0 3px; }
-                    /* The way back at the start of the card leads to the start page: its tab is not needed here. */
-                    § .session-tab--add { display: none; }
+                    /* The tabs are MatUi's, as high as the buttons of the card: matgate.css. */
 
                     /* The state: a dot, the pictures a second and the latency; in words only when something is not right. */
                     § .shell-page-row > .session-statusbar { background: none; border: 0; flex: 0 1 auto; gap: 6px; min-height: 0; min-width: 0; padding: 0 2px; }
@@ -1203,14 +1178,13 @@ public sealed partial class HtmlViews
 
                     /* ---- folded: a capsule at the top, the picture has the page */
                     §[data-desk-fold="1"] .shell-page-row { left: 0; margin: 0 auto; right: 0; width: fit-content; }
-                    §[data-desk-fold="1"] :is(.desk-lead, .session-tabs, .popped-windows, .desk-tools, .desk-foot, .status-system),
+                    §[data-desk-fold="1"] :is(.desk-lead, .popped-windows, .desk-tools, .desk-foot, .status-system),
                     §[data-desk-fold="1"] .desk-row > :not([data-action="fold"]) { display: none; }
                     §[data-desk-fold="1"] .desk-row .tab-action-button:first-child, §[data-desk-fold="1"] .desk-row .tab-action-button { margin-left: 0; }
                     §[data-desk-fold="1"] .desk-row > [data-action="fold"]::before { display: none; }
 
                     /* ---- full screen: the picture alone; the cards come over it with the pointer at the top edge */
                     §.session-immersive .shell-page-row { transform: none; transition: opacity .18s ease, visibility .18s ease; }
-                    §.session-immersive .shell-page-row > .session-tabs { display: flex; }
                     §.session-immersive .shell-page-row > .session-statusbar { display: flex; }
                     §.session-immersive:not(.immersive-bar-open) .shell-page-row,
                     §.session-immersive:not(.immersive-bar-open) :is(.desk-panel, #resolution-dialog, #clip-panel, #status-metrics-panel) { opacity: 0; pointer-events: none; visibility: hidden; }

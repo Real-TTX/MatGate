@@ -65,6 +65,31 @@ const measure = () => {
   check("the start page's tab is as high as a real tab", Math.abs(withTab.firstTab.h - withTab.realTab.h) <= 0.5, true);
   check("on one line: start page, tab, plus", [Math.abs(withTab.plusTab.centre - withTab.realTab.centre) <= 1, withTab.order.length, withTab.order.every((left, i, all) => i === 0 || left > all[i - 1])], [true, 3, true]);
   check("and that line is the header bar's", withTab.realTab.top >= withTab.header.top && withTab.realTab.bottom <= withTab.header.bottom && withTab.header.top === 0, true);
+  // MatUi's tabs (mat-worktab, SHELL-21): one is in front, for who hears the page as well.
+  const front = () => page.evaluate(() => [...document.querySelectorAll("#session-tabs > .mat-worktab")]
+    .map(tab => [tab.id === "new-connection-tab", tab.classList.contains("active"), tab.classList.contains("is-active"), tab.getAttribute("aria-selected")]));
+  check("the opened tab is in front, the start page is not", (await front()).sort((a, b) => b[0] - a[0]), [[true, false, false, "false"], [false, true, true, "true"]]);
+  await page.click("#new-connection-tab .session-tab-main");
+  await sleep(300);
+  check("the start page comes to the front again", (await front()).sort((a, b) => b[0] - a[0]), [[true, true, true, "true"], [false, false, false, "false"]]);
+  await page.click(".session-tab--page .session-tab-main");
+  await sleep(300);
+  // Many tabs shrink to a least width, then the strip scrolls; when the bar gets narrower the tab in front stays in view.
+  const crowded = await page.evaluate(async () => {
+    const strip = document.getElementById("session-tabs"), one = strip.querySelector(".session-tab--page");
+    const more = Array.from({ length: 9 }, () => { const tab = one.cloneNode(true); tab.classList.remove("active", "is-active"); strip.insertBefore(tab, one); return tab; });
+    const narrower = document.createElement("span");
+    narrower.style.flex = "0 0 420px";
+    document.querySelector(".shell-page-row").appendChild(narrower);
+    await new Promise(done => setTimeout(done, 400));
+    const s = strip.getBoundingClientRect(), t = one.getBoundingClientRect(), plus = document.getElementById("tab-plus").getBoundingClientRect();
+    const seen = { width: Math.round(t.width), scrolls: strip.scrollWidth > strip.clientWidth, inView: t.left >= s.left - 1 && t.right <= s.right + 1, plusBeside: plus.left >= s.right - 1 && plus.left < s.right + 12 };
+    more.forEach(tab => tab.remove());
+    narrower.remove();
+    return seen;
+  });
+  check("many tabs: a least width, the strip scrolls, the one in front is in view, the plus beside it", crowded, { width: 132, scrolls: true, inView: true, plusBeside: true });
+  await sleep(200);
   // The plus offers what there is to open.
   await page.click("#tab-plus");
   await sleep(300);

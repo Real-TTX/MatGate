@@ -4112,10 +4112,10 @@ public sealed partial class HtmlViews
 
         var body = $$"""
             <section class="file-viewer-page{{(embedded ? " embedded-viewer" : "")}}">
-                <div class="session-tab-row viewer-tab-row">
-                    <div class="session-tabs viewer-tabs">
-                        <div class="session-tab active viewer-tab">
-                            <div class="session-tab-main viewer-tab-main" aria-current="page">
+                <div class="viewer-tab-row">
+                    <div class="viewer-tabs">
+                        <div class="viewer-tab">
+                            <div class="viewer-tab-main" aria-current="page">
                                 <span class="session-tab-title">{{Icon(server.SignKey())}}<span>{{E(file.FileName)}}</span></span>
                                 <small>{{E(path)}} &middot; {{E(file.ContentType)}} &middot; {{FormatFileSize(file.Length)}}</small>
                             </div>
@@ -4141,10 +4141,10 @@ public sealed partial class HtmlViews
     {
         return $$"""
             <section class="file-viewer-page embedded-viewer">
-                <div class="session-tab-row viewer-tab-row">
-                    <div class="session-tabs viewer-tabs">
-                        <div class="session-tab active viewer-tab">
-                            <div class="session-tab-main viewer-tab-main" aria-current="page">
+                <div class="viewer-tab-row">
+                    <div class="viewer-tabs">
+                        <div class="viewer-tab">
+                            <div class="viewer-tab-main" aria-current="page">
                                 <span class="session-tab-title">{{Icon(server.SignKey())}}<span>{{E(title)}}</span></span>
                                 <small>{{E(path)}}</small>
                             </div>
@@ -4648,14 +4648,12 @@ public sealed partial class HtmlViews
             <div class="shell-page-row">
                 {{DeskLead(context)}}
                 <!-- No button of its own for the side panel: it is chosen in the view menu ("Normal with side panel"). -->
-                <div id="session-tabs" class="session-tabs shell-page-tabs" role="tablist">
-                    <div id="new-connection-tab" class="session-tab session-tab--add" role="tab" data-tab-kind="add" aria-label="{{A(T(context, "New connection"))}}">
-                        <button type="button" class="session-tab-main">
-                            <small class="session-tab-description" aria-hidden="true"></small>
+                <div id="session-tabs" class="session-tabs shell-page-tabs mat-worktabs" role="tablist">
+                    <div id="new-connection-tab" class="session-tab session-tab--add mat-worktab mat-worktab--fixed" role="tab" data-tab-kind="add" aria-label="{{A(T(context, "New connection"))}}">
+                        <button type="button" class="session-tab-main mat-worktab__main">
                             <span class="session-tab-title session-tab-plus">{{Icon("plus")}}</span>
                             <!-- In the header bar of a wide screen the start page is the first tab, by its name. -->
                             <span class="session-tab-title session-tab-home">{{Icon("home")}}<span>{{(Language(context) == "de" ? "Übersicht" : "Overview")}}</span></span>
-                            <small class="session-tab-description" aria-hidden="true"></small>
                         </button>
                     </div>
                 </div>
@@ -6572,6 +6570,41 @@ public sealed partial class HtmlViews
                     }
                 }
 
+                // The bar gets narrower (a smaller window, the buttons of a session that come into it): the tab in front stays in view.
+                if (tabsRoot && window.ResizeObserver) {
+                    new ResizeObserver(() => tabsRoot.querySelector('.session-tab.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })).observe(tabsRoot);
+                }
+
+                // The tab in front, as MatUi draws it (mat-worktab, SHELL-21).
+                function markFront(button, front) {
+                    button.classList.toggle('active', front);
+                    button.classList.toggle('is-active', front);
+                    if (button.getAttribute('role') === 'tab') {
+                        button.setAttribute('aria-selected', front ? 'true' : 'false');
+                    }
+                }
+
+                // The state of what a tab holds: a dot after its name, with its word for who hears the page.
+                function tabStateDot() {
+                    const dot = document.createElement('span');
+                    dot.className = 'mat-worktab__state';
+                    dot.hidden = true;
+                    return dot;
+                }
+                const tabTones = { ok: 'ok', busy: 'busy', bad: 'error' };
+                function showTabTone(button, tone, word) {
+                    const dot = button.querySelector('.mat-worktab__state');
+                    const words = tabTones[tone] && word ? ', ' + word : '';
+                    if (button.dataset.tone === tone && dot.textContent === words) {
+                        return;
+                    }
+
+                    button.dataset.tone = tone;
+                    dot.hidden = !tabTones[tone];
+                    dot.className = 'mat-worktab__state' + (tabTones[tone] ? ' mat-worktab__state--' + tabTones[tone] : '');
+                    dot.innerHTML = words ? `<span class="mat-sr-only">${escapeHtml(words)}</span>` : '';
+                }
+
                 function createShellTab(tab) {
                     if (!tabsRoot || !shellPagePanels || shellTabs.has(tab.id)) {
                         return shellTabs.get(tab.id) || null;
@@ -6583,7 +6616,8 @@ public sealed partial class HtmlViews
                     const resolvedTab = { ...tab, title: resolvedTitle };
 
                     const button = document.createElement('div');
-                    button.className = 'session-tab session-tab--page';
+                    button.className = 'session-tab session-tab--page mat-worktab';
+                    button.setAttribute('role', 'tab');
                     button.setAttribute('data-shell-tab-id', resolvedTab.id);
                     button.setAttribute('data-tab-id', resolvedTab.id);
                     button.setAttribute('data-tab-kind', 'page');
@@ -6604,7 +6638,7 @@ public sealed partial class HtmlViews
 
                     const main = document.createElement('button');
                     main.type = 'button';
-                    main.className = 'session-tab-main';
+                    main.className = 'session-tab-main mat-worktab__main';
                     main.draggable = true;
 
                     const title = document.createElement('span');
@@ -6616,12 +6650,11 @@ public sealed partial class HtmlViews
                     const resolvedDescription = shellTabDescription(resolvedTab);
                     subtitle.textContent = resolvedDescription;
                     subtitle.hidden = !resolvedDescription;
-                    button.classList.toggle('session-tab--compact', !resolvedDescription);
-                    main.append(title, subtitle);
+                    main.append(title, subtitle, tabStateDot());
 
                     const close = document.createElement('button');
                     close.type = 'button';
-                    close.className = 'session-tab-close';
+                    close.className = 'session-tab-close mat-worktab__close';
                     close.setAttribute('aria-label', ui('close'));
                     close.innerHTML = '&times;';
                     close.addEventListener('click', (event) => {
@@ -6767,10 +6800,10 @@ public sealed partial class HtmlViews
                         // What is in front is written down with the other kind of tabs (saveWorkspaceTabs: front).
                         saveWorkspaceTabs();
                     }
-                    newConnectionTab.classList.remove('active');
+                    markFront(newConnectionTab, false);
                     newConnectionPanel.classList.add('hidden');
                     for (const tab of tabs.values()) {
-                        tab.tabButton.classList.remove('active');
+                        markFront(tab.tabButton, false);
                         tab.panel.classList.add('hidden');
                     }
                     releaseInactiveHeldKeys();
@@ -6778,7 +6811,7 @@ public sealed partial class HtmlViews
                     document.title = `${(shellTabs.get(tabId)?.title || ui('dashboard'))} - MatGate`;
 
                     shellTabs.forEach(tab => {
-                        tab.button.classList.toggle('active', tab.id === tabId);
+                        markFront(tab.button, tab.id === tabId);
                         tab.panel.classList.toggle('hidden', tab.id !== tabId);
                     });
 
@@ -11261,18 +11294,18 @@ public sealed partial class HtmlViews
 
                 function activateNewConnectionTab() {
                     activeTabId = null;
-                    newConnectionTab.classList.add('active');
+                    markFront(newConnectionTab, true);
                     newConnectionPanel.classList.remove('hidden');
                     activeShellTabId = '';
                     setWorkspaceVisible(true);
                     document.title = `${ui('dashboard')} - MatGate`;
 
                     shellTabs.forEach(tab => {
-                        tab.button.classList.remove('active');
+                        markFront(tab.button, false);
                         tab.panel.classList.add('hidden');
                     });
                     for (const tab of tabs.values()) {
-                        tab.tabButton.classList.remove('active');
+                        markFront(tab.tabButton, false);
                         tab.panel.classList.add('hidden');
                     }
                     releaseInactiveHeldKeys();
@@ -11292,7 +11325,7 @@ public sealed partial class HtmlViews
                     const farmWebsite = isFarmWebsiteServer(server);
                     const isWebsite = isWebsiteProtocol(server.protocol) && !farmWebsite;
                     const tabButton = document.createElement('div');
-                    tabButton.className = 'session-tab session-tab--connection';
+                    tabButton.className = 'session-tab session-tab--connection mat-worktab';
                     tabButton.setAttribute('role', 'tab');
                     tabButton.setAttribute('data-tab-id', tabId);
                     tabButton.setAttribute('data-tab-kind', 'connection');
@@ -11300,7 +11333,7 @@ public sealed partial class HtmlViews
 
                     const tabMain = document.createElement('button');
                     tabMain.type = 'button';
-                    tabMain.className = 'session-tab-main';
+                    tabMain.className = 'session-tab-main mat-worktab__main';
                     tabMain.draggable = true;
                     const tabTitle = document.createElement('span');
                     tabTitle.className = 'session-tab-title';
@@ -11310,11 +11343,11 @@ public sealed partial class HtmlViews
                     tabDescription.className = 'session-tab-description';
                     tabDescription.textContent = ui('starting');
 
-                    tabMain.append(tabTitle, tabDescription);
+                    tabMain.append(tabTitle, tabDescription, tabStateDot());
 
                     const closeButton = document.createElement('button');
                     closeButton.type = 'button';
-                    closeButton.className = 'session-tab-close';
+                    closeButton.className = 'session-tab-close mat-worktab__close';
                     closeButton.setAttribute('aria-label', 'Tab schließen');
                     closeButton.innerHTML = '&times;';
                     closeButton.addEventListener('mousedown', event => {
@@ -11710,16 +11743,16 @@ public sealed partial class HtmlViews
                     activeTabId = tabId;
                     activeShellTabId = '';
                     setWorkspaceVisible(true);
-                    newConnectionTab.classList.remove('active');
+                    markFront(newConnectionTab, false);
                     newConnectionPanel.classList.add('hidden');
                     document.title = `${tabs.get(tabId)?.name || ui('dashboard')} - MatGate`;
                     shellTabs.forEach(tab => {
-                        tab.button.classList.remove('active');
+                        markFront(tab.button, false);
                         tab.panel.classList.add('hidden');
                     });
                     for (const tab of tabs.values()) {
                         const active = tab.id === tabId;
-                        tab.tabButton.classList.toggle('active', active);
+                        markFront(tab.tabButton, active);
                         tab.panel.classList.toggle('hidden', !active);
                     }
                     releaseInactiveHeldKeys();
@@ -13939,11 +13972,11 @@ public sealed partial class HtmlViews
                 const statusSpark = document.getElementById('status-spark');
                 const latencyTone = ms => ms == null ? '' : ms < 60 ? 'ok' : ms < 150 ? 'warn' : 'bad';
                 // The state of a session as the colour of a dot: connected, on its way, gone.
-                const toneOfTab = tab => tab.lastError ? 'bad' : tab.status === ui('connected') ? 'ok' : tab.status && tab.status !== ui('ready') ? 'busy' : 'idle';
+                const toneOfTab = tab => tab.lastError || tab.status === ui('disconnected') ? 'bad' : tab.status === ui('connected') ? 'ok' : tab.status && tab.status !== ui('ready') ? 'busy' : 'idle';
                 const toneOfScreen = state => state.statusBad ? 'bad' : state.metrics ? 'ok' : 'busy';
                 function showTabTones() {
                     tabs.forEach(tab => {
-                        tab.tabButton.dataset.tone = toneOfTab(tab);
+                        showTabTone(tab.tabButton, toneOfTab(tab), tab.status);
                     });
                     shellTabs.forEach(entry => {
                         let tone = '';
@@ -13954,7 +13987,7 @@ public sealed partial class HtmlViews
                         catch {
                             // A page that is still loading has no state yet.
                         }
-                        entry.button.dataset.tone = tone;
+                        showTabTone(entry.button, tone, ui({ ok: 'connected', busy: 'connecting', bad: 'disconnected' }[tone] || ''));
                     });
                 }
                 const formatRate = kbps => kbps == null ? '' : kbps >= 1000 ? (kbps / 1000).toFixed(1) + ' Mbit/s' : Math.round(kbps) + ' kbit/s';
@@ -20384,7 +20417,6 @@ public sealed partial class HtmlViews
                     /* Dragging files between file tabs: where they would land. */
                     tr.file-drop-into td { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
                     tbody.file-drop-into { outline: 2px dashed var(--accent); outline-offset: -2px; }
-                    .session-tab.file-drop-tab { box-shadow: inset 0 0 0 2px var(--accent); }
                     /* Sessions out in windows of their own, beside the tabs of the main window. */
                     .popped-windows { align-items: center; display: flex; flex: 0 1 auto; gap: 6px; min-width: 0; overflow: hidden; padding: 0 6px; }
                     .popped-windows[hidden] { display: none; }
@@ -22581,34 +22613,6 @@ public sealed partial class HtmlViews
                     }
                     .session-bar > div:first-child { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; min-width: 0; }
                     .session-actions { align-items: center; display: flex; gap: 8px; flex-wrap: wrap; }
-                    .session-tab-row {
-                        align-items: stretch;
-                        background: var(--surface-2);
-                        border-bottom: 1px solid var(--line);
-                        display: flex;
-                        min-height: 40px;
-                    }
-                    .session-tabs {
-                        align-items: stretch;
-                        background: transparent;
-                        display: flex;
-                        flex: 0 1 auto;
-                        gap: 0;
-                        min-height: 40px;
-                        min-width: 0;
-                        overflow-x: auto;
-                        /* The bar is there but invisible until the mouse is over the strip. Not hidden
-                           but transparent: its space stays reserved, otherwise the tabs jumped up a few
-                           points when hovered. Where there is nothing to scroll the browser shows none
-                           anyway. */
-                        scrollbar-color: transparent transparent;
-                        scrollbar-width: thin;
-                    }
-                    .session-tabs:hover { scrollbar-color: var(--line) transparent; }
-                    .session-tabs::-webkit-scrollbar { height: 6px; }
-                    .session-tabs::-webkit-scrollbar-track { background: transparent; }
-                    .session-tabs::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
-                    .session-tabs:hover::-webkit-scrollbar-thumb { background: var(--line); }
                     .tab-actions {
                         align-items: center;
                         background: var(--surface);
@@ -23073,150 +23077,16 @@ public sealed partial class HtmlViews
                         border: 0;
                     }
                     .mobile-tab-item.active { background: var(--surface-2); }
-                    .session-tab {
-                        align-items: stretch;
-                        background: transparent;
-                        border-right: 1px solid var(--line);
-                        display: flex;
-                        flex: 0 0 auto;
-                        max-width: 280px;
-                        cursor: grab;
-                        transition: background-color .15s ease, opacity .15s ease;
-                    }
-                    /* Exactly one tab stands out: the open one. The strip is --surface-2, and
-                       --surface-3 sits below it in light mode and above it in dark - so the same
-                       token lifts correctly in both directions. Before it was assigned the other way
-                       round (inactive --surface-3, active --surface), which made the open tab the
-                       darkest one in dark mode of all things. */
-                    .session-tab:not(.active):hover { background: var(--hover-bg); }
-                    .session-tab.active {
-                        background: var(--surface-3);
-                        box-shadow: inset 0 -2px 0 var(--accent);
-                    }
-                    .session-tab.active .session-tab-title { color: var(--text); font-weight: 600; }
-                    .session-tab:not(.active) .session-tab-title { color: var(--muted); }
+                    /* A tab of the strip is MatUi's (mat-worktab, SHELL-21; what only MatGate has is in matgate.css). */
+                    .session-tab { cursor: grab; }
                     .session-tab.dragging { opacity: .65; }
-                    .session-tab--page,
-                    .session-tab--connection {
-                        align-items: stretch;
-                    }
-                    .session-tab--add {
-                        align-items: stretch;
-                        border-right: 0;
-                        color: var(--accent);
-                        flex: 0 0 auto;
-                        margin-left: auto;
-                        max-width: none;
-                        min-width: 0;
-                        padding: 0;
-                        width: auto;
-                    }
-                    .session-tab-main {
-                        background: transparent;
-                        border: 0;
-                        border-radius: 0;
-                        display: grid;
-                        gap: 0;
-                        align-content: center;
-                        justify-items: start;
-                        min-height: 40px;
-                        padding: 4px 9px;
-                        text-align: left;
-                        width: 100%;
-                    }
-                    .session-tab-main { min-width: 150px; }
-                    .session-tab--page .session-tab-main,
-                    .session-tab--connection .session-tab-main {
-                        min-width: 150px;
-                    }
-                    .session-tab--compact .session-tab-main {
-                        min-height: 28px;
-                    }
-                    .session-tab--compact .session-tab-description {
-                        display: none;
-                    }
-                    /* Built like a real tab - a row for the title, a row for the description - so
-                       the strip is not lower while only the plus is in it and then jumps down with
-                       the first tab. */
-                    .session-tab--add .session-tab-main {
-                        align-content: center;
-                        display: grid;
-                        justify-items: center;
-                        min-width: 0;
-                        width: 34px;
-                    }
-                    .session-tab--add .session-tab-title {
-                        justify-content: center;
-                        /* A tab title is one line of text high; here there is only a 15px icon in it.
-                           Without this measure the strip would be lower while only the plus is in it
-                           and would jump down with the first tab. */
-                        min-height: 1.5em;
-                        width: auto;
-                    }
-                    .session-tab-title {
-                        align-items: center;
-                        display: flex;
-                        gap: 7px;
-                        max-width: none;
-                        justify-content: flex-start;
-                        min-width: 0;
-                        width: 100%;
-                    }
-                    .session-tab-title .icon {
-                        height: 15px;
-                        width: 15px;
-                    }
-                    /* A boxed icon in a tab title must not grow: the rule for the title's text span
-                       below is more specific than .server-icon's own flex, so the box stretched to
-                       the full width of the title - a 15px icon in a 340px frame. */
-                    .session-tab-title .server-icon {
-                        flex: 0 0 auto;
-                    }
-                    .session-tab-title span {
-                        display: block;
-                        flex: 1 1 auto;
-                        min-width: 0;
-                        max-width: none;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        white-space: nowrap;
-                    }
-                    .session-tab-description {
-                        color: var(--muted);
-                        display: block;
-                        font-size: 11px;
-                        line-height: 1.2;
-                        min-height: 1.2em;
-                        overflow: hidden;
-                        text-overflow: ellipsis;
-                        white-space: nowrap;
-                        width: 100%;
-                    }
-                    /* Invisible but present: the empty lines hold the height. There are two of them,
-                       one above and one below the plus, each half as high as the single description
-                       line of a real tab - together the same measure, with the plus centred between
-                       them. No display of their own, so that in the compact view and on the phone
-                       they disappear just like the other tabs' - otherwise the strip would be uneven
-                       there again. */
-                    .session-tab--add .session-tab-description {
-                        color: transparent;
-                        line-height: 0;
-                        min-height: .6em;
-                        min-width: 0;
-                        overflow: hidden;
-                        padding: 0;
-                        width: 0;
-                    }
-                    .session-tab-close {
-                        background: transparent;
-                        border: 0;
-                        border-radius: 0;
-                        align-items: center;
-                        display: flex;
-                        justify-content: center;
-                        min-height: 40px;
-                        padding: 0 8px;
-                    }
+                    .session-tab-title { align-items: center; display: flex; flex: 1 1 auto; gap: 8px; min-width: 0; }
+                    .session-tab-title .icon { flex: 0 0 auto; height: 15px; width: 15px; }
+                    .session-tab-title .server-icon { flex: 0 0 auto; }
+                    .session-tab-title > span:last-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                    .session-tab-description { display: none; }
+                    /* In the header bar of a wide screen it is the other way round: the start page by its name, the plus beside the strip. */
+                    .session-tab-title.session-tab-home { display: none; }
                     .session-deck {
                         background: #111614;
                         flex: 1;
@@ -23379,12 +23249,6 @@ public sealed partial class HtmlViews
                     }
                     html[data-view-mode="minimal"] .shell-merge-slot #session-tabs {
                         width: auto;
-                    }
-                    html[data-view-mode="minimal"] .session-tab-description {
-                        display: none;
-                    }
-                    html[data-view-mode="minimal"] .session-tab-main {
-                        min-height: 40px;
                     }
                     .status-system {
                         align-items: center;
@@ -25185,7 +25049,6 @@ public sealed partial class HtmlViews
                     .guac-display.display-stretch { align-items: flex-start; justify-content: flex-start; overflow: hidden; }
                     /* Immersive session mode: hide chrome for maximum screen space (works on iOS too). */
                     html.session-immersive body > header { display: none; }
-                    html.session-immersive #session-tabs { display: none; }
                     html.session-immersive .session-statusbar { display: none; }
                     /* Keep the session content clear of the notch / Dynamic Island / rounded corners
                        (iPhone etc.): inset it by the safe areas so nothing is hidden; the resulting
@@ -26054,18 +25917,10 @@ public sealed partial class HtmlViews
                         display: flex;
                         min-height: 36px;
                     }
-                    .viewer-tabs {
-                        flex: 1 1 auto;
-                        min-width: 0;
-                    }
-                    .viewer-tab {
-                        flex: 1 1 auto;
-                        max-width: none;
-                    }
-                    .viewer-tab-main {
-                        min-width: 0;
-                        width: 100%;
-                    }
+                    .viewer-tabs { display: flex; flex: 1 1 auto; min-width: 0; }
+                    .viewer-tab { background: var(--surface-3); box-shadow: inset 0 -2px 0 var(--accent); display: flex; flex: 1 1 auto; min-width: 0; }
+                    .viewer-tab-main { align-content: center; display: grid; min-height: 40px; min-width: 0; padding: 4px 9px; width: 100%; }
+                    .viewer-tab-main .session-tab-title { font-weight: 600; }
                     .viewer-tab-main small {
                         overflow: hidden;
                         text-overflow: ellipsis;
@@ -26906,7 +26761,6 @@ public sealed partial class HtmlViews
                         main.session-main { height: auto; min-height: 0; }
                         .session-bar { align-items: stretch; flex-direction: column; }
                         .session-actions > * { flex: 1; justify-content: center; }
-                        .session-tab-row { flex-direction: column; }
                         .tab-actions {
                             border-left: 0;
                             border-top: 1px solid var(--line);
@@ -27404,18 +27258,6 @@ public sealed partial class HtmlViews
                         /* Disconnect: icon-only on phones - the labelled button ate half the toolbar. */
                         .tab-action-disconnect { justify-content: center; min-width: 40px; padding: 0 10px; }
                         .tab-action-disconnect > span { display: none; }
-                        /* Compact tabs on phones: slimmer, no description line, own scrollable row. */
-                        .session-tab-main { min-height: 38px; min-width: 110px; }
-                        .session-tab--page .session-tab-main,
-                        .session-tab--connection .session-tab-main { min-width: 110px; }
-                        .session-tab-description { display: none; }
-                        #session-tabs {
-                            overflow-x: auto;
-                            overscroll-behavior-x: contain;
-                            scrollbar-width: none;
-                            -webkit-overflow-scrolling: touch;
-                        }
-                        #session-tabs::-webkit-scrollbar { display: none; }
                         /* Compact (minimal) view on phones: the tab strip row stays hidden - the header
                            tab-menu button (#mobile-tab-menu) lists/switches the open tabs instead, so the
                            compact view is a true single bar. */
@@ -27832,9 +27674,6 @@ public sealed partial class HtmlViews
                         html[data-view-mode="minimal"] #view-mode-toggle { display: none; }
                         /* Exactly here the icon is missing - so exactly here the entry exists. */
                         html[data-view-mode="minimal"] [data-view-mode-toggle] { display: inline-flex; }
-                        .session-tab-close {
-                            min-width: 40px;
-                        }
                         .button,
                         button {
                             min-height: 40px;
