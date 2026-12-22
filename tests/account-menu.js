@@ -48,17 +48,15 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await page.click(".account-menu [data-menu-toggle]");
   await sleep(300);
   check("a click opens it", await account(), ["true", true]);
-  const entries = await page.evaluate(() => [...document.querySelectorAll(".account-menu-panel [role='menuitem'], .account-menu-panel [role='menuitemradio'], .account-menu-panel .hm-foot a")]
-    .map(entry => entry.hasAttribute("data-theme-choice") ? "theme:" + entry.getAttribute("data-theme-choice")
-      : entry.closest(".hm-foot") ? "foot:" + entry.getAttribute("href")
-      : (entry.getAttribute("href") || "") + ":" + entry.textContent.trim()));
-  check("Settings, Credentials, light/dark/system, Sign out, About in the foot - in that order", entries.map(e => e.replace(/^(\/account|\/credentials):.*$/, "$1").replace(/^:(Sign out|Abmelden)$/, "logout")),
-    ["/account", "/credentials", "theme:light", "theme:dark", "theme:system", "logout", "foot:/about"]);
-  check("the user card is no entry: the first link is the settings, under the name and the role", await page.evaluate(() => {
-    const card = document.querySelector(".account-menu-panel .ui-user-card");
-    return [document.querySelector(".account-menu-panel a[href]").getAttribute("href"), !!card && !card.querySelector("a, button"), !!card && /·/.test(card.querySelector("small").textContent)];
-  }), ["/account", true, true]);
-  check("the button shows the initials, never a second .brand-mark", await page.evaluate(() => [!!document.querySelector(".account-menu [data-menu-toggle] .ui-avatar"), !!document.querySelector(".account-menu .brand-mark")]), [true, false]);
+  const entries = await page.evaluate(() => [...document.querySelectorAll(".account-menu-panel [role='menuitem']")]
+    .map(entry => entry.hasAttribute("data-view-mode-toggle") ? "view" : entry.classList.contains("shell-menu-logout") ? "logout" : entry.getAttribute("href")));
+  check("Settings, the view, Sign out - in that order", entries, ["/account", "view", "logout"]);
+  check("Credentials, the theme and About stand in the column itself", await page.evaluate(() => [".shell-nav-links a[href='/credentials']", "[data-theme-cycle]", ".mat-nav__version a[href='/about']"]
+    .map(selector => { const box = document.querySelector(".shell-nav-row " + selector); return !!box && box.getBoundingClientRect().height > 0; })), [true, true, true]);
+  check("the button shows the initials, the name and the role, never a second .brand-mark", await page.evaluate(() => {
+    const button = document.querySelector(".account-menu [data-menu-toggle]");
+    return [".mat-avatar", ".mat-user__name", ".mat-user__role"].map(part => button.querySelector(part).textContent.trim().length > 0).concat(!!document.querySelector(".account-menu .brand-mark"));
+  }), [true, true, true, false]);
 
   // ---- keys: Escape closes and gives the focus back; Enter opens onto the first entry; the arrows move; Tab leaves
   await page.keyboard.press("Escape");
@@ -66,14 +64,14 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   check("Escape closes it, the focus back on its button", [await account(), await page.evaluate(() => document.activeElement === document.querySelector(".account-menu [data-menu-toggle]"))], [["false", false], true]);
   await page.keyboard.press("Enter");
   await sleep(300);
-  const focused = () => page.evaluate(() => (document.activeElement.getAttribute("data-theme-choice") ? "theme:" + document.activeElement.getAttribute("data-theme-choice") : document.activeElement.getAttribute("href") || document.activeElement.textContent.trim()));
+  const focused = () => page.evaluate(() => document.activeElement.hasAttribute("data-view-mode-toggle") ? "view" : document.activeElement.classList.contains("shell-menu-logout") ? "logout" : document.activeElement.getAttribute("href") || document.activeElement.textContent.trim());
   check("opened with Enter: the focus on its first entry", [await account(), await focused()], [["true", true], "/account"]);
   await page.keyboard.press("ArrowDown");
   const second = await focused();
   await page.keyboard.press("End");
   const last = await focused();
   await page.keyboard.press("Home");
-  check("the arrows, End and Home go over the entries", [second, last, await focused()], ["/credentials", "/about", "/account"]);
+  check("the arrows, End and Home go over the entries", [second, last, await focused()], ["view", "logout", "/account"]);
   await page.keyboard.press("End");
   await page.keyboard.press("Tab");
   await sleep(300);
@@ -89,17 +87,17 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await sleep(500);
   check("a click into the page tab closes it", await account(), ["false", false]);
 
-  // ---- dark: at once, the menu stays open, nothing navigates; the page tab too; still dark after a reload
+  // ---- the theme button goes on from the device's setting to light to dark: at once, nothing navigates; the page tab too;
+  // still dark after a reload
+  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector("[data-theme-cycle]").getAttribute("data-theme-state")]);
   const origin = await page.evaluate(() => performance.timeOrigin);
-  await page.click(".account-menu [data-menu-toggle]");
-  await sleep(300);
-  await page.click(".account-menu-panel [data-theme-choice='dark']");
+  await page.click("[data-theme-cycle]");
+  await sleep(1200);
+  check("from the device's setting to light, and the button shows it", await theme(), ["light", "light"]);
+  await page.click("[data-theme-cycle]");
   await sleep(1500);
-  check("Dark: applied at once, the menu still open, no page change", await page.evaluate(() => [
-    document.documentElement.dataset.theme, !document.querySelector(".account-menu-panel").hidden,
-    !!document.getElementById("matgate-shell"), location.pathname, performance.timeOrigin,
-    [...document.querySelectorAll(".account-menu-panel [data-theme-choice]")].map(choice => choice.getAttribute("aria-checked"))]),
-  ["dark", true, true, "/", origin, ["false", "true", "false"]]);
+  check("then dark: applied at once, no page change", [await theme(), await page.evaluate(() => [!!document.getElementById("matgate-shell"), location.pathname, performance.timeOrigin])],
+    [["dark", "dark"], [true, "/", origin]]);
   const pageTab = page.frames().find(frame => /\/about/.test(frame.url()));
   check("the page tab follows without a reload", pageTab ? await pageTab.evaluate(() => document.documentElement.dataset.theme) : "no page tab", "dark");
   const bars = () => page.evaluate(() => [...document.querySelectorAll("meta[name='theme-color']")].map(bar => (/dark/.test(bar.dataset.media || "") ? "dark:" : "light:") + bar.getAttribute("media")));
@@ -109,25 +107,19 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   check("still dark after a reload: it was saved", await page.evaluate(() => document.documentElement.dataset.theme), "dark");
 
   // ---- a save that is refused (here: the form token is wrong) goes back and says so
-  await page.click(".account-menu [data-menu-toggle]");
-  await sleep(300);
-  await page.evaluate(() => { document.querySelector("header input[name='_csrf']").value = "x"; });
-  await page.click(".account-menu-panel [data-theme-choice='light']");
+  await page.evaluate(() => document.querySelectorAll("header input[name='_csrf']").forEach(field => { field.value = "x"; }));
+  await page.click("[data-theme-cycle]");
   await sleep(1500);
-  check("refused: back to dark, with the note under the switch", await page.evaluate(() => [
-    document.documentElement.dataset.theme, !document.querySelector(".account-menu-panel .hm-theme-error").hidden, location.pathname]), ["dark", true, "/"]);
+  check("refused: back to dark, with the note under the button", [await theme(), await page.evaluate(() => [!document.querySelector("[data-theme-problem]").hidden, location.pathname])],
+    [["dark", "dark"], [true, "/"]]);
   await page.reload({ waitUntil: "networkidle" });
   await sleep(800);
-  await page.click(".account-menu [data-menu-toggle]");
-  await sleep(300);
-  await page.click(".account-menu-panel [data-theme-choice='system']");
+  await page.click("[data-theme-cycle]");
   await sleep(1500);
-  check("back to the system's choice", await page.evaluate(() => document.documentElement.dataset.theme), "system");
+  check("after dark comes the system's choice again", await theme(), ["system", "system"]);
   check("and the system bar to the device's", await bars(), ["light:(prefers-color-scheme: light)", "dark:(prefers-color-scheme: dark)"]);
-  await page.keyboard.press("Escape");
   await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab[data-tab-kind='page'] .session-tab-close").forEach(x => x.click()));
   await sleep(500);
-  check("in the shell the rule in front of the open tabs' button is there", await page.evaluate(() => document.querySelectorAll("header .shell-header-sep").length), 1);
 
   // ================= Desktop, compact view: the main menu drops down from the burger
   const view = await page.evaluate(() => document.documentElement.dataset.viewMode === "minimal" ? "minimal" : (window.MatgateSidePanel && window.MatgateSidePanel.isOpen() ? "sidebar" : "normal"));
@@ -207,15 +199,14 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await small.evaluate(() => document.querySelectorAll("#session-tabs .session-tab[data-tab-kind='page'] .session-tab-close").forEach(x => x.click()));
   await phone.close();
 
-  // ================= A page of its own: the open page's link a tinted pill, no underline; no rule without the open tabs
-  await page.goto(BASE + "/admin", { waitUntil: "networkidle" });
+  // ================= A page of its own: the column shows the menu it belongs to, the open area is the tinted one
+  await page.goto(BASE + "/admin?tab=users", { waitUntil: "networkidle" });
   await sleep(500);
-  check("on /admin: Administration is a tinted pill, not underlined, and no rule dangles in the bar", await page.evaluate(() => {
-    const link = document.querySelector(".shell-nav-row a.shell-tab[href='/admin']");
-    const style = link ? getComputedStyle(link) : null;
-    return [!!link && link.classList.contains("active"), !!style && style.boxShadow === "none", !!style && style.backgroundColor !== "rgba(0, 0, 0, 0)", !!style && parseFloat(style.borderTopLeftRadius) > 0,
-      document.querySelectorAll("header .shell-header-sep").length];
-  }), [true, true, true, true, 0]);
+  check("on /admin: the column has the administration's areas, Users is the tinted one", await page.evaluate(() => {
+    const shown = [...document.querySelectorAll(".shell-nav-links [data-nav-menu]")].filter(menu => menu.getClientRects().length > 0).map(menu => menu.dataset.navMenu);
+    const tinted = [...document.querySelectorAll("[data-nav-menu='admin'] .mat-nav__item")].filter(item => getComputedStyle(item).backgroundColor !== "rgba(0, 0, 0, 0)").map(item => item.dataset.navKey);
+    return [shown, tinted, document.querySelector("[data-nav-switch='admin']").getAttribute("aria-checked"), document.querySelectorAll("header .shell-header-sep").length];
+  }), [["admin"], ["users"], "true", 0]);
 
   // ================= Somebody who is not an administrator: no tools offered, Administration only if let in
   const NAME = "MenueTester";
@@ -235,7 +226,7 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
     const response = await fetch("/admin", { credentials: "same-origin", redirect: "manual" });
     return [!!document.querySelector("header a[href='/admin']"), response.status === 200];
   }).then(([offered, allowed]) => offered === allowed), true);
-  check("the role under the name says so", await plain.evaluate(() => /User|Benutzer/.test(document.querySelector(".account-menu-panel .ui-user-card small").textContent)), true);
+  check("the role under the name says so", await plain.evaluate(() => /User|Benutzer/.test(document.querySelector(".account-menu .mat-user__role").textContent)), true);
   await other.close();
   await page.goto(BASE + "/admin/users", { waitUntil: "networkidle" });
   await page.evaluate(name => {

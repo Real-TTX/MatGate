@@ -14,13 +14,21 @@ const check = (name, got, want) => {
 const measure = () => {
   const box = el => { if (!el) return null; const r = el.getBoundingClientRect();
     return { top: +r.top.toFixed(1), bottom: +r.bottom.toFixed(1), centre: +((r.top + r.bottom) / 2).toFixed(1), h: +r.height.toFixed(1) }; };
+  // On a wide screen the tabs stand in the header bar: the start page is the first of them, and the plus is a button behind
+  // the last. On a narrow one the first tab is the plus itself.
+  const button = document.getElementById("tab-plus");
+  const wide = !!button && button.getClientRects().length > 0;
   const add = document.querySelector(".session-tab--add");
+  const plus = wide ? button : add;
   const real = document.querySelector(".session-tab:not(.session-tab--add)");
   return {
-    plusTab: box(add),
-    plusIcon: box(add && add.querySelector(".session-tab-title svg")),
+    plusTab: box(plus),
+    plusIcon: box(plus && [...plus.querySelectorAll("svg")].find(icon => icon.getClientRects().length > 0)),
+    firstTab: box(add),
     realTab: box(real),
     bar: box(document.getElementById("session-tabs")),
+    header: box(document.querySelector(".shell-page-row")),
+    order: wide ? [add, real, button].filter(Boolean).map(el => Math.round(el.getBoundingClientRect().left)) : null,
   };
 };
 
@@ -54,7 +62,15 @@ const measure = () => {
   const offBy2 = +Math.abs(withTab.plusIcon.centre - withTab.plusTab.centre).toFixed(1);
   console.log("     plus off the centre by: " + offBy2);
   check("the plus sits in the middle (with a tab)", offBy2 <= 1, true);
-  check("the plus tab is as high as a real tab", Math.abs(withTab.plusTab.h - withTab.realTab.h) <= 0.5, true);
+  check("the start page's tab is as high as a real tab", Math.abs(withTab.firstTab.h - withTab.realTab.h) <= 0.5, true);
+  check("on one line: start page, tab, plus", [Math.abs(withTab.plusTab.centre - withTab.realTab.centre) <= 1, withTab.order.length, withTab.order.every((left, i, all) => i === 0 || left > all[i - 1])], [true, 3, true]);
+  check("and that line is the header bar's", withTab.realTab.top >= withTab.header.top && withTab.realTab.bottom <= withTab.header.bottom && withTab.header.top === 0, true);
+  // The plus offers what there is to open.
+  await page.click("#tab-plus");
+  await sleep(300);
+  check("the plus opens a menu with entries", await page.evaluate(() => document.querySelectorAll(".tab-plus-menu [role='menuitem'], .tab-plus-menu button, .tab-plus-menu a").length > 1), true);
+  await page.keyboard.press("Escape");
+  await sleep(200);
   check("the strip does not jump in height", Math.abs(withTab.bar.h - without.bar.h) <= 0.5, true);
   await page.screenshot({ path: "plus-with-tab.png", clip: { x: 0, y: 40, width: 1400, height: 70 } });
 

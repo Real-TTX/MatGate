@@ -313,7 +313,7 @@ public sealed partial class HtmlViews
                 .sso-card-body { border-top: 1px solid var(--line); display: grid; gap: 12px; padding: 14px 16px; }
                 .sso-card:not(.is-on) .sso-card-body { display: none; }
                 .sso-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-                .sso-field { display: grid; gap: 4px; }
+                .sso-field { align-content: start; display: grid; gap: 4px; }
                 .sso-field > span { font-size: 13px; font-weight: 600; }
                 .sso-field small { font-size: 12px; }
                 .sso-copy { align-items: center; background: var(--surface-2, var(--surface)); border: 1px dashed var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 8px 10px; }

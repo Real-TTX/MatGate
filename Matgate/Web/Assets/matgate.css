@@ -41,8 +41,9 @@
   --text: var(--mat-text);
 }
 
-/* The scroll bars of MatUi show only while something scrolls, which its script works out; MatGate does without that script. */
-* { scrollbar-color: var(--mat-scroll-thumb) transparent; }
+/* The scroll bars of MatUi show only while something scrolls, which its script works out; MatGate does without that script. In
+   the mg layer, so that a list which shows its bar only under the mouse keeps that. */
+@layer mg { * { scrollbar-color: var(--mat-scroll-thumb) transparent; } }
 
 /* ---- The name ---- */
 .mg-logo { border-radius: 23%; display: block; flex: none; height: 34px; width: 34px; }
@@ -370,6 +371,12 @@ html[data-embedded="1"] body { background: transparent; }
   /* dragged by its grip, in the user's own order */
   § .home2 .connection-choice .connection-grip { background: none; height: 100%; left: 0; top: 0; width: 14px; }
   § .home2 [data-sorted] .connection-grip { display: none; }
+  /* What hangs on the pointer while a row is dragged: its icon and its name. */
+  § .connection-choice.connection-drag-ghost { align-items: center; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius); box-shadow: var(--mat-shadow-2); display: flex; flex-direction: row; gap: 0; justify-content: flex-start; min-height: 0; padding: 0 12px; }
+  § .connection-drag-ghost::before, § .connection-drag-ghost :is(.connection-choice-mark, .connection-choice-more, .connection-choice-notes, .connection-choice-time, .connection-choice-last, .connection-choice-corner, .connection-choice-actions, .connection-choice-badges, .connection-grip, .target) { display: none; }
+  § .connection-drag-ghost :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy) { display: contents; }
+  § .connection-drag-ghost .server-icon { height: 24px; margin: 0 10px 0 0; width: 24px; }
+  § .connection-drag-ghost h3 { font-size: var(--mat-fs-sm); margin: 0; }
 
   /* ---- the quick connect: buttons in a row */
   § .home2-quick-row { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); overflow: visible; padding: 0; }

@@ -4930,6 +4930,15 @@ public sealed partial class HtmlViews
                 const newConnectionTab = document.getElementById('new-connection-tab');
                 const newConnectionPanel = document.getElementById('new-connection-panel');
                 const deck = document.getElementById('session-deck');
+                // More tabs than the bar has room for: the mouse wheel goes through them (in the header bar there is no scroll bar).
+                tabsRoot.addEventListener('wheel', event => {
+                    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || tabsRoot.scrollWidth <= tabsRoot.clientWidth) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    tabsRoot.scrollLeft += event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY;
+                }, { passive: false });
                 const connectionTabActions = document.getElementById('connection-tab-actions');
                 const statusTitle = document.getElementById('status-title');
                 const statusTarget = document.getElementById('status-target');
@@ -9456,7 +9465,10 @@ public sealed partial class HtmlViews
                                 drag.ghost.classList.add('connection-drag-ghost');
                                 // On the element itself: a card's own rules would otherwise put it back into the flow -
                                 // and under the pointer it must never be what the pointer finds.
-                                Object.assign(drag.ghost.style, { width: box.width + 'px', height: box.height + 'px', position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none', zIndex: '60' });
+                                // A row as wide as the page would cover the list it is dragged in: a short piece of it, at the pointer.
+                                const long = box.width > 520;
+                                if (long) { drag.dx = Math.min(drag.dx, 24); }
+                                Object.assign(drag.ghost.style, { width: (long ? 280 : box.width) + 'px', height: box.height + 'px', position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none', zIndex: '60' });
                                 document.body.appendChild(drag.ghost);
                                 if (!indicator.isConnected) {
                                     document.body.appendChild(indicator);
@@ -9581,10 +9593,11 @@ public sealed partial class HtmlViews
                     const homeRoot = document.querySelector('.app-view') || document.body;
                     makeConnectionsDraggable({
                         root: homeRoot,
-                        item: '[data-home2-all] .home2-card-grid .connection-choice[data-card-server]:not([data-card-server=""])',
+                        item: '[data-home2-all]:not([data-sorted]) .home2-card-grid .connection-choice[data-card-server]:not([data-card-server=""])',
                         folder: '.home2-folder-tile[data-folder-path]',
                         ignore: 'button, a, input, select, textarea, form, label',
-                        horizontal: () => true,
+                        // Cards beside each other, or rows as wide as the list: those have an above and a below.
+                        horizontal: card => card.offsetWidth < card.parentElement.clientWidth * .75,
                         idOf: card => card.dataset.cardServer || '',
                         groupOf: card => card.dataset.fav === '1' ? 'favorites:' : 'folder:' + (card.dataset.folderPath || ''),
                         folderOfItem: card => card.dataset.fav === '1' ? null : (card.dataset.folderPath || ''),

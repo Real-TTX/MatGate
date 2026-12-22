@@ -22,6 +22,8 @@ const check = (name, got, want) => {
     await page.fill("input[name='username']", "admin");
     await page.fill("input[name='password']", "test-only-pw");
     await Promise.all([page.waitForURL(u => !/login/.test(u.toString()), { timeout: 20000 }), page.click(".login-submit")]);
+    // Cards are what a narrower window shows; from 901 px on the start page is a list.
+    await page.setViewportSize({ width: 880, height: 950 });
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(1200);
     // With the side panel the sections of the start page step back; here they are all shown, as without it.
