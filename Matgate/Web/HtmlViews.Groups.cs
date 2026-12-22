@@ -112,6 +112,7 @@ public sealed partial class HtmlViews
             </div>
             {{AccessStyles}}
             <style>
+                @layer mg {
                 .group-checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 8px; }
                 .group-check { align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: flex; gap: 10px; padding: 8px 10px; }
                 .group-check:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--accent); }
@@ -125,6 +126,7 @@ public sealed partial class HtmlViews
                 .group-level select { flex: 0 0 150px; min-width: 0; width: 150px; }
                 .group-level strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
                 .group-level small { font-size: 12px; }
+                }
             </style>
             """;
 

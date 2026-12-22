@@ -182,6 +182,7 @@ public sealed partial class HtmlViews
                 </form>
             </div>
             <style>
+                @layer mg {
                 .dbx { background: var(--bg); color: var(--text); display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); height: calc(100dvh - 120px); min-height: 360px; }
                 html[data-embedded="1"] .dbx { inset: 0; height: auto; position: fixed; }
                 .dbx-side { background: var(--surface); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
@@ -199,7 +200,7 @@ public sealed partial class HtmlViews
                 .dbx-node .icon { flex: 0 0 auto; height: 15px; width: 15px; }
                 .dbx-node-db { font-weight: 700; }
                 .dbx-node-group { color: var(--muted); font-size: 12.5px; font-weight: 600; }
-                .dbx-node-schema { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .03em; min-height: 26px; text-transform: uppercase; }
+                .dbx-node-schema { color: var(--muted); font-size: 12px; font-weight: 700; min-height: 26px; }
                 .dbx-node-leaf { color: var(--text); font-size: 12.5px; min-height: 26px; }
                 .dbx-node-leaf .icon { color: var(--muted); height: 13px; width: 13px; }
                 .dbx-node-leaf.pk .icon { color: #c99a1a; }
@@ -344,6 +345,7 @@ public sealed partial class HtmlViews
                     .dbx { grid-template-columns: 1fr; grid-template-rows: minmax(0, 34%) minmax(0, 1fr); }
                     .dbx-side { border-bottom: 1px solid var(--line); border-right: 0; }
                     .dbx-node { min-height: 38px; }
+                }
                 }
             </style>
             <script>

@@ -87,7 +87,7 @@ const check = (name, got, want) => {
   await sleep(300);
   check("the menu button brings the column and its tree back", await shown(), true);
   // back to the start page, and to the session by its row
-  await page.click("#new-connection-tab .session-tab-main");
+  await page.click("#desk-back");
   await sleep(400);
   check("with the start page in front the row is no longer the active one", (await mark("Linux-Testhost")).active, false);
   await row("Linux-Testhost").click();
@@ -242,9 +242,16 @@ const check = (name, got, want) => {
   await page.fill("#server-manager-filter", "");
   await sleep(300);
 
-  // ---- the view: normal or compact, and apart from that the side panel, ticked or not
+  // ---- the view: normal or compact, and apart from that the side panel, ticked or not. The compact view has a button for
+  // it in its bar, the menu column an entry in the account's menu.
   const choices = async () => {
-    await page.click("#view-mode-toggle");
+    if (await page.locator("#view-mode-toggle").isVisible()) {
+      await page.click("#view-mode-toggle");
+    } else {
+      await page.click(".account-menu [data-menu-toggle]");
+      await sleep(300);
+      await page.click(".account-menu-panel [data-view-mode-toggle]");
+    }
     await sleep(400);
     return page.evaluate(() => [...document.querySelectorAll(".view-choice-panel:not([hidden]) .toolbar-menu-item, .view-choice-panel:not([hidden]) .toolbar-menu-separator")]
       .map(item => item.classList.contains("toolbar-menu-separator") ? "-" : (item.getAttribute("aria-checked") === "true" ? "*" : "") + item.textContent.trim()));
@@ -254,7 +261,10 @@ const check = (name, got, want) => {
     await sleep(600);
   };
   const viewMode = () => page.evaluate(() => document.documentElement.dataset.viewMode);
-  check("the view button offers two views and, apart, the side panel - what is on marked", await choices(), ["*Normal", "Compact", "-", "*Side panel"]);
+  check("the account's menu offers two views and, apart, the side panel - what is on marked", await choices(), ["*Normal", "Compact", "-", "*Side panel"]);
+  await choose("Compact");
+  check("compact: one bar - and the side panel stays, it is switched on its own", [await viewMode(), await shown()], ["minimal", true]);
+  await choices();
   // It opens at the button, not in the page's top left corner.
   const placed = await page.evaluate(() => {
     const button = document.getElementById("view-mode-toggle").getBoundingClientRect();
@@ -265,9 +275,6 @@ const check = (name, got, want) => {
   await page.click("#view-mode-toggle");
   await sleep(300);
   check("a second click on the button closes it", await page.locator(".view-choice-panel:not([hidden])").count(), 0);
-  await choices();
-  await choose("Compact");
-  check("compact: one bar - and the side panel stays, it is switched on its own", [await viewMode(), await shown()], ["minimal", true]);
   await choices();
   await choose("Side panel");
   check("unticked, it goes", [await viewMode(), await shown()], ["minimal", false]);

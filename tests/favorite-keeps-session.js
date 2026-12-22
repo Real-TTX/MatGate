@@ -37,12 +37,10 @@ const check = (name, got, want) => {
   const add = page.locator('[data-tab-kind="add"]').first();
   await add.evaluate(el => (el.querySelector(".session-tab-main") || el).click());
   await sleep(1500);
-  const star = page.locator(".favorite-toggle-form button").first();
+  // The star of the connection in the list of all: what was used last stands above it, or is left out while the list is short.
+  const star = page.locator("[data-home2-all] [data-home2-card]", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator(".favorite-toggle-form button");
   check("star is there", await star.count() > 0, true);
-  const starOn = () => page.evaluate(() => {
-    const k = document.querySelector(".favorite-toggle-form button");
-    return k ? k.classList.contains("active") : null;
-  });
+  const starOn = () => star.evaluate(k => k.classList.contains("active"));
   const starBefore = await starOn();
   const beforeUrl = page.url();
   await star.click();
@@ -58,7 +56,7 @@ const check = (name, got, want) => {
   await sleep(1500);
   check("the favourite is saved", await starOn(), !starBefore);
   // Put it back
-  await page.locator(".favorite-toggle-form button").first().click();
+  await star.click();
   await sleep(1500);
   await page.screenshot({ path: "favorite-keeps-session.png" });
   console.log("failed: " + JSON.stringify(failures));

@@ -42,12 +42,11 @@ const contrast = (a, b) => {
   await sleep(1600);
 
   // The logo is the app's icon of the icon system (Matgate 0.78.0) - the same in every palette; the accent shows in the
-  // word beside it ("MAT").
+  // word beside it ("Gate").
   const token = () => page.evaluate(() => {
-    const mark = document.querySelector(".brand-mark");
-    const word = document.querySelector(".brand-word span");
-    if (!mark || !word) return null;
-    const icon = mark.querySelector("img");
+    const icon = document.querySelector("body > header .brand-mark img");
+    const word = document.querySelector("body > header .brand-word b");
+    if (!icon || !word) return null;
     return { icon: icon ? icon.getAttribute("src").slice(0, 26) : null, textColour: getComputedStyle(word).color };
   });
 

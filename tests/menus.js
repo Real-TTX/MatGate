@@ -41,7 +41,12 @@ const signIn = async (page) => {
   check("Files sits in the navigation bar", entry !== null, true);
   check("the entry points at a place", /^\/connect\//.test((entry || {}).target || ""), true);
 
-  check("desktop normal: icon is there", await visible(page, "#view-mode-toggle"), true);
+  // The menu column has no icon for the view: the choice is an entry of the account menu.
+  check("desktop normal: no icon for the view", await visible(page, "#view-mode-toggle"), false);
+  await page.click(".account-menu [data-menu-toggle]");
+  await sleep(300);
+  check("desktop normal: the view is an entry of the account menu", await visible(page, ".account-menu-panel [data-view-mode-toggle]"), true);
+  await page.keyboard.press("Escape");
   check("desktop normal: burger off", await visible(page, ".shell-burger"), false);
 
   // --- One click opens the file manager as a tab

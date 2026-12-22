@@ -240,6 +240,7 @@ public sealed partial class HtmlViews
 
     private const string AccessStyles = """
         <style>
+            @layer mg {
             .acc { display: grid; gap: 16px; }
             .acc-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius, 14px); display: grid; gap: 12px; padding: 16px 18px; }
             .acc-card-head h3 { align-items: center; display: flex; font-size: 16px; gap: 8px; margin: 0 0 2px; }
@@ -296,6 +297,7 @@ public sealed partial class HtmlViews
                 .acc-entry { flex-wrap: wrap; }
                 .acc-entry .access-level-select { flex: 1 1 auto; }
                 .acc-reasons { padding-left: 0; }
+            }
             }
         </style>
         """;

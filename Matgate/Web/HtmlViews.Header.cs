@@ -3,8 +3,8 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// The header's menus: the account menu on a wide screen, and the main menu behind the burger - a sheet over the
-// whole screen on a phone, a dropdown in the compact view on a wide one. Which entries there are, who sees them and
+// The header's menus: the menu column of a wide screen (HtmlViews.Nav.cs), and the main menu behind the burger - a sheet
+// over the whole screen on a phone, a dropdown in the compact view on a wide one. Which entries there are, who sees them and
 // where they stand is decided once, here (HeaderMenuEntries), so the renderings cannot drift apart again: the
 // settings page used to go by three names ("Konto", "Einstellungen" and the user's own name), and the phone offered
 // "Werkzeuge" to people the page then turned away. Both menus are a button and a panel worked by the menu machinery
@@ -76,6 +76,7 @@ public sealed partial class HtmlViews
                 && entry.Href.Length > 1
                 && requestPath.StartsWith(entry.Href, StringComparison.OrdinalIgnoreCase);
             var css = cssClass + (active ? " active" : "");
+            var current = active ? " aria-current=\"page\"" : "";
             switch (entry.Kind)
             {
                 case "files":
@@ -90,75 +91,11 @@ public sealed partial class HtmlViews
                 case "view":
                     return $"""<button type="button" class="{A(css)}"{roleAttribute} data-view-mode-toggle>{Icon(entry.IconKey)}<span>{E(label)}</span></button>""";
                 case "tab":
-                    return $"""<a class="{A(css)}"{roleAttribute} href="{A(entry.Href)}" data-shell-open-tab="1" data-shell-title="{A(label)}" title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
+                    return $"""<a class="{A(css)}"{roleAttribute}{current} href="{A(entry.Href)}" data-shell-open-tab="1" data-shell-title="{A(label)}" title="{A(label)}">{Icon(entry.IconKey)}<span>{E(label)}</span></a>""";
                 default:
                     return "";
             }
         }));
-    }
-
-    // The bar right of the logo: Files and Tools, Administration, then the account menu. From 901 px on (the MatUi
-    // shell, see "MatUi shell" in the stylesheet) the same row is the menu column on the left: the button for a new
-    // connection, the entries one below the other (with the stored credentials, which the bar leaves to the account
-    // menu), the account menu at its foot. The entries marked shell-nav-only are there only in that column.
-    internal static string HeaderNavRow(HttpContext context, MatgateUser user, IReadOnlyList<HeaderEntry> entries, string requestPath, bool shellPage = false)
-    {
-        var de = Language(context) == "de";
-        string Bar(params string[] keys) => MenuItems(context, keys.SelectMany(key => entries.Where(entry => entry.Key == key)), "shell-tab", requestPath);
-        string ColumnOnly(params string[] keys) => MenuItems(context, keys.SelectMany(key => entries.Where(entry => entry.Key == key)), "shell-tab shell-nav-only", requestPath);
-        // Only the shell has the tab it opens; elsewhere the logo leads to it, as it always did.
-        var newLabel = de ? "Neue Verbindung" : "New connection";
-        var newConnection = shellPage
-            ? $"""<button type="button" class="primary shell-nav-new shell-nav-only" data-shell-new-connection title="{A(newLabel)}" aria-label="{A(newLabel)}">{Icon("plus")}<span>{E(newLabel)}</span></button>"""
-            : "";
-        // While a session is in front the column folds to a rail of icons; this button opens it for the moment.
-        var railLabel = de ? "Menü auf- oder zuklappen" : "Expand or collapse the menu";
-        var railToggle = shellPage
-            ? $"""<button type="button" class="shell-tab shell-nav-only shell-nav-rail-toggle" data-shell-nav-toggle aria-label="{A(railLabel)}" title="{A(railLabel)}">{Icon("panel-left")}<span>{E(de ? "Menü einklappen" : "Collapse menu")}</span></button>"""
-            : "";
-        return $$"""
-            <div class="shell-nav-row">
-                <div class="shell-nav-links">
-                    {{newConnection}}
-                    <div class="shell-tabs-scroll">
-                        <nav class="shell-tabs" aria-label="Primary">
-                            {{Bar("files")}}{{ColumnOnly("credentials")}}{{Bar("tools")}}
-                        </nav>
-                    </div>
-                    {{Bar("admin")}}
-                    {{railToggle}}
-                </div>
-                {{HeaderAccountMenu(context, user, entries, requestPath)}}
-            </div>
-            """;
-    }
-
-    // The account menu: who is signed in, the settings and the stored credentials, light/dark/system at once, the
-    // way out, and the version with the way to "About".
-    internal static string HeaderAccountMenu(HttpContext context, MatgateUser user, IReadOnlyList<HeaderEntry> entries, string requestPath)
-    {
-        var de = Language(context) == "de";
-        var name = string.IsNullOrWhiteSpace(user.DisplayName) ? user.UserName : user.DisplayName.Trim();
-        // On the settings page of its own the button is marked as where one is.
-        var accountClass = requestPath.StartsWith("/account", StringComparison.OrdinalIgnoreCase) ? " active" : "";
-        var menuTitle = de ? "Konto" : "Account";
-        string Items(params string[] keys) => MenuItems(context, keys.SelectMany(key => entries.Where(entry => entry.Key == key)), "shell-menu-item hm-item", requestPath, "menuitem");
-        return $$"""
-            <div class="toolbar-menu shell-menu account-menu{{accountClass}}">
-                <button type="button" class="shell-tab shell-menu-trigger account-trigger hm-trigger{{accountClass}}" data-menu-toggle aria-haspopup="menu" aria-expanded="false" aria-controls="hm-account-items" aria-label="{{A((de ? "Konto: " : "Account: ") + name)}}" title="{{A(de ? "Konto und Einstellungen" : "Account and settings")}}">{{UiAvatar(user, 28)}}<span class="account-name">{{E(name)}}</span><span class="menu-caret">{{Icon("chevron-down")}}</span></button>
-                <div class="toolbar-menu-panel account-menu-panel hm-panel" data-menu-title="{{A(menuTitle)}}" hidden>
-                    {{UiUserCard(context, user, "menu")}}
-                    <div id="hm-account-items" class="hm-items" role="menu" aria-label="{{A(menuTitle)}}">
-                        {{Items("settings", "credentials")}}
-                        <div class="toolbar-menu-separator" role="separator"></div>
-                        {{ThemeSwitch(context, user, withText: false)}}
-                        <div class="toolbar-menu-separator" role="separator"></div>
-                        {{HeaderLogout(context, inMenu: true)}}
-                    </div>
-                    {{HeaderFoot(context, "hm-foot")}}
-                </div>
-            </div>
-            """;
     }
 
     // The main menu behind the burger. On a phone a sheet over the whole screen with a head of its own (the logo and
@@ -219,7 +156,7 @@ public sealed partial class HtmlViews
             <div class="hm-theme{{(withText ? " hm-theme--text" : "")}}" role="{{groupRole}}" aria-label="{{A(label)}}" data-menu-keep data-theme-switch>
                 <span class="hm-theme-label" aria-hidden="true">{{E(label)}}</span>
                 <span class="ui-seg{{(withText ? "" : " ui-seg--icons")}}">{{choices}}</span>
-                <p class="hm-theme-error" role="status" hidden>{{E(de ? "Nicht gespeichert – bitte noch einmal." : "Not saved – please try again.")}}</p>
+                <p class="hm-theme-error" role="status" hidden>{{E(ThemeProblem(de))}}</p>
             </div>
             """;
     }

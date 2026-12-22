@@ -72,9 +72,11 @@ public sealed partial class HtmlViews
                 </div>
             </section>
             <style>
+                @layer mg {
                 [data-external-logins] td small { display: block; }
                 .sso-chip { background: var(--surface-2, rgba(127,127,127,.12)); border-radius: 999px; display: inline-block; font-size: 12px; margin: 1px 2px; padding: 2px 8px; }
                 .sso-warning { background: color-mix(in srgb, #d97706 14%, var(--surface)); border-radius: 8px; font-size: 12px; margin: 6px 0 0; padding: 6px 10px; }
+                }
             </style>
             """;
     }
@@ -294,6 +296,7 @@ public sealed partial class HtmlViews
                 {{groupsSection}}
             </section>
             <style>
+                @layer mg {
                 .sso-panel { display: grid; gap: 14px; }
                 .sso-form { display: grid; gap: 14px; }
                 .sso-note { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 10px; margin: 0; padding: 10px 14px; }
@@ -310,7 +313,7 @@ public sealed partial class HtmlViews
                 .sso-card-body { border-top: 1px solid var(--line); display: grid; gap: 12px; padding: 14px 16px; }
                 .sso-card:not(.is-on) .sso-card-body { display: none; }
                 .sso-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-                .sso-field { display: grid; gap: 4px; }
+                .sso-field { align-content: start; display: grid; gap: 4px; }
                 .sso-field > span { font-size: 13px; font-weight: 600; }
                 .sso-field small { font-size: 12px; }
                 .sso-copy { align-items: center; background: var(--surface-2, var(--surface)); border: 1px dashed var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 8px 10px; }
@@ -337,7 +340,7 @@ public sealed partial class HtmlViews
                 .sso-group-row { align-items: end; display: grid; gap: 10px 14px; grid-template-columns: minmax(200px, 1.3fr) minmax(150px, 1fr) minmax(170px, 1fr) auto; padding: 10px 14px; }
                 .sso-group-row + .sso-group-row { border-top: 1px solid var(--line); }
                 .sso-group-what { align-self: center; display: grid; gap: 2px; min-width: 0; }
-                .sso-group-provider { color: var(--muted); font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+                .sso-group-provider { color: var(--muted); font-size: 11px; font-weight: 700; }
                 .sso-group-what code { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
                 .sso-group-what small { font-size: 12px; }
                 .sso-group-name, .sso-group-link { display: grid; gap: 3px; min-width: 0; }
@@ -346,6 +349,7 @@ public sealed partial class HtmlViews
                     .sso-group-row { grid-template-columns: 1fr auto; }
                     .sso-group-what, .sso-group-name, .sso-group-link { grid-column: 1 / -1; }
                     .sso-group-row > button { grid-column: 2; }
+                }
                 }
             </style>
             <script>

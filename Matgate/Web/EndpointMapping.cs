@@ -128,7 +128,7 @@ public static partial class EndpointMapping
           }
           .brand-mark img { display: block; height: 100%; width: 100%;
           }
-          .brand-word { font-size: 15px; font-weight: 700; letter-spacing: .14em; }
+          .brand-word { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
           .brand-word span { color: var(--accent); }
           /* The ring beats slowly while waiting and turns while a probe is in flight - the only
              moving thing on the page, so it reads as "still trying" without saying it twice. */
@@ -166,7 +166,7 @@ public static partial class EndpointMapping
             <span class="brand-mark" aria-hidden="true">
               <img src="{BRANDMARK}" width="28" height="28" alt="">
             </span>
-            <span class="brand-word"><span>MAT</span>GATE</span>
+            <span class="brand-word">Mat<span>Gate</span></span>
           </span>
           <div class="ring" id="ring" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 4-2.4"/><path d="M1.5 8.5a15 15 0 0 1 5-3.1"/><path d="M15 10.1a10 10 0 0 1 4 2.4"/><path d="M17.5 5.4a15 15 0 0 1 5 3.1"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
@@ -343,6 +343,14 @@ public static partial class EndpointMapping
         // "app" and "version" let ThixGate recognise a MatGate when an account is added (docs/thixgate-plan.md).
         app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "matgate", version = HtmlViews.ApplicationVersion() }));
         app.MapMethods("/favicon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
+        // The look of every page: MatUi and MatGate's additions to it. The address carries a hash of the content.
+        app.MapMethods("/ui/matgate.css", new[] { "GET", "HEAD" }, (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = MatUiStyles.IsCurrent(context.Request.Query["v"])
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
+            return Results.Bytes(MatUiStyles.Bytes, "text/css; charset=utf-8");
+        });
         app.MapMethods("/favicon.ico", new[] { "GET", "HEAD" }, () => Results.File(FaviconIco, "image/x-icon"));
         app.MapMethods("/pwa-icon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
         app.MapMethods("/icon-180.png", new[] { "GET", "HEAD" }, () => Results.File(PwaAppleTouch180, "image/png"));
@@ -997,7 +1005,8 @@ public static partial class EndpointMapping
         var accent2 = context.Request.Query["accent2"].ToString();
         var background = context.Request.Query["background"].ToString();
 
-        Dictionary<string, string> Satz(bool dark) => themes
+        // Empty for the standard look: then nothing is written over MatUi's colours.
+        Dictionary<string, string> Satz(bool dark) => ThemeService.IsStandard(palette, accent, accent2, background) ? [] : themes
             .Values(palette, dark, accent, accent2, background)
             .Where(entry => ThemeService.Accept(entry.Key, entry.Value))
             .ToDictionary(entry => "--" + entry.Key, entry => entry.Value);
