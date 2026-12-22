@@ -44,7 +44,6 @@ const check = (name, got, want) => {
       width: l.scrollWidth + "/" + l.clientWidth,
       bar: s.scrollbarWidth,
       innerHeight: l.clientHeight,
-      left: l.scrollLeft,
     };
   });
   console.log("     strip: " + JSON.stringify(position));
@@ -56,15 +55,16 @@ const check = (name, got, want) => {
   }), true);
 
   // Mouse over it
+  await page.evaluate(() => { document.getElementById("session-tabs").scrollLeft = 0; });
   await page.hover("#session-tabs");
-  await page.mouse.wheel(0, -200);
+  await page.mouse.wheel(0, 200);
   await sleep(500);
   const onHover = await page.evaluate(() => {
     const l = document.getElementById("session-tabs");
-    return { left: l.scrollLeft, innerHeight: l.clientHeight };
+    return { left: l.scrollLeft, end: l.scrollWidth - l.clientWidth, innerHeight: l.clientHeight };
   });
   console.log("     with the mouse: " + JSON.stringify(onHover));
-  check("the wheel goes through the tabs", position.left - onHover.left > 50, true);
+  check("the wheel goes through the tabs, to the end", onHover.left > 0 && onHover.end - onHover.left <= 1, true);
   check("the tabs do not jump", onHover.innerHeight, position.innerHeight);
 
   await page.screenshot({ path: "tab-scrollbar.png", clip: { x: 0, y: 0, width: 760, height: 120 } });
