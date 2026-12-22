@@ -130,6 +130,17 @@ const check = (name, got, want) => {
     check("fit: 100 % again", await until(async () => (await scale()) === 100), true);
     await until(async () => /100/.test(await page.textContent("[data-action='zoomValue']")));
 
+    // --- Clipboard: what was pasted is listed; a long text is cut, it does not push the list's buttons out of the area.
+    await page.evaluate(() => navigator.clipboard.writeText("Angebot 2026-118: drei Arbeitsplätze, Lieferung in Kalenderwoche 3, Aufbau am selben Tag"));
+    await act("clipboard");
+    await until(async () => page.locator("#clip-panel [data-clip-action='text']").isVisible());
+    await page.click("#clip-panel [data-clip-action='text']");
+    check("the clipboard's area lists what was pasted", await until(async () => (await page.locator("[data-clip-from='here'] li").count()) === 1), true);
+    const again = await box("[data-clip-from='here'] li .desk-list-button"), clips = await box("#clip-panel");
+    check("a long text leaves its button in sight", [!!again && again[2] <= clips[2] - 8, await page.evaluate(() => { const body = document.querySelector("#clip-panel .dialog-body, #clip-panel .clip-panel-body") || document.getElementById("clip-panel"); return body.scrollWidth <= body.clientWidth; })], [true, true]);
+    await act("clipboard");
+    await sleep(300);
+
     // --- Folded: a capsule is left, the picture has the window.
     await act("fold");
     check("folded: the whole window is the picture", await until(async () => { const i = await inside(); return i.w === 1440 && i.h === 900; }), true);
@@ -187,6 +198,14 @@ const check = (name, got, want) => {
     await sleep(500);
     const low = await box(".desk-tools"), foot = await box(".desk-view");
     check("a low window: the tools end above the view card, the rest is in a menu", [low[3] <= foot[1], await page.locator(".desk-tools .tab-action-more-trigger").count()], [true, 1]);
+    // The session says something at any time, and the bar is built anew: the open menu stays, until something in it is chosen.
+    const menu = page.locator("body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)");
+    await page.click(".desk-tools .tab-action-more-trigger");
+    await page.setViewportSize({ width: 1440, height: 424 });
+    await sleep(700);
+    check("the menu stays open when the bar is built anew", await menu.isVisible(), true);
+    await page.click(".desk-tools .tab-action-more-trigger");
+    check("its button closes it", await menu.isVisible(), false);
     await page.setViewportSize({ width: 1440, height: 900 });
     await sleep(500);
 

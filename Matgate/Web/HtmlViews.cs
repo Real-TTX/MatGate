@@ -11006,9 +11006,11 @@ public sealed partial class HtmlViews
                     // header tab menu's panel, which persists across rebuilds). This must run BEFORE
                     // the media-query gate: a rebuild while >720px must also clean up a panel that was
                     // portaled while the viewport was narrow.
-                    document.querySelectorAll('body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)').forEach(el => el.remove());
+                    const stale = Array.from(document.querySelectorAll('body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)'));
+                    const menuOpen = stale.some(el => el.style.display === 'flex' && !el.matgateUsed);
+                    stale.forEach(el => el.remove());
                     // A session at a desk: its buttons go into cards around the picture.
-                    if (container && arrangeDeskActions(container)) {
+                    if (container && arrangeDeskActions(container, menuOpen)) {
                         return;
                     }
                     if (!container || !(phoneBar() || window.matchMedia('(max-width: 720px)').matches)) {

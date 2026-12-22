@@ -320,7 +320,8 @@ public sealed partial class HtmlViews
 
                 // The toolbar's buttons into their cards. They stay inside #connection-tab-actions, which is no box of
                 // its own then: the order the user chose and what they hid apply to the cards as they do to the row.
-                function arrangeDeskActions(container) {
+                // menuOpen: the "..." menu was open - the session says something at any time, and that must not close it.
+                function arrangeDeskActions(container, menuOpen) {
                     if (!deskOn()) {
                         return false;
                     }
@@ -389,7 +390,7 @@ public sealed partial class HtmlViews
                     if (!tools.children.length) {
                         tools.remove();
                     }
-                    fitDeskTools(tools, foot, monitors);
+                    fitDeskTools(tools, foot, monitors, menuOpen);
                     markDeskButtons();
                     updateDeskBadge();
                     refreshDeskPanel();
@@ -416,7 +417,7 @@ public sealed partial class HtmlViews
 
                 // The tools have the height between the top card and the foot. What does not fit goes into a "..." menu,
                 // the last ones first - the order is the user's.
-                function fitDeskTools(tools, foot, monitors) {
+                function fitDeskTools(tools, foot, monitors, menuOpen) {
                     if (!tools.isConnected) {
                         return;
                     }
@@ -428,18 +429,23 @@ public sealed partial class HtmlViews
                     }
                     const panel = document.createElement('div');
                     panel.className = 'tab-action-more-panel tab-action-overflow-panel';
+                    panel.addEventListener('click', () => { panel.matgateUsed = true; }, true);
                     panel.addEventListener('click', () => { panel.style.display = 'none'; });
-                    const trigger = createTabActionButton(actionIcons.more || '&#8943;', uiText.moreActions || 'More actions', () => {
-                        if (panel.style.display === 'flex') {
-                            panel.style.display = 'none';
-                            return;
-                        }
+                    const open = () => {
+                        panel.matgateUsed = false;
                         showOverflowPanel(trigger, panel);
                         // Beside the card, not below its button.
                         const at = trigger.getBoundingClientRect();
                         panel.style.right = 'auto';
                         panel.style.left = Math.round(at.right + 10) + 'px';
                         panel.style.top = Math.round(Math.max(8, Math.min(at.top, window.innerHeight - panel.offsetHeight - 8))) + 'px';
+                    };
+                    const trigger = createTabActionButton(actionIcons.more || '&#8943;', uiText.moreActions || 'More actions', () => {
+                        if (panel.style.display === 'flex') {
+                            panel.style.display = 'none';
+                            return;
+                        }
+                        open();
                     }, 'tab-action-more-trigger', true);
                     tools.appendChild(trigger);
                     for (let guard = 0; guard < 40 && tools.scrollHeight > tools.clientHeight + 1; guard++) {
@@ -449,6 +455,9 @@ public sealed partial class HtmlViews
                         }
                         moveActionToPanel(last, panel);
                         panel.prepend(last);
+                    }
+                    if (menuOpen) {
+                        open();
                     }
                 }
 
@@ -1243,13 +1252,13 @@ public sealed partial class HtmlViews
                     § #clip-panel .clip-panel-actions:empty { display: none; }
                     § #clip-panel .clip-panel-actions > button { justify-content: center; }
                     § #clip-panel .clip-panel-other textarea { min-height: 62px; }
-                    [data-clip-history] { display: grid; gap: 8px; justify-items: start; }
+                    [data-clip-history] { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); justify-items: start; min-width: 0; }
                     [data-clip-history][hidden] { display: none; }
                     [data-clip-history] > ul { justify-self: stretch; }
                     § :is(#resolution-dialog, #clip-panel) { transition: none; }
                     § #status-metrics-panel .status-reconnect { justify-content: center; }
 
-                    .desk-list { display: grid; list-style: none; margin: 6px 0 0; padding: 0; }
+                    .desk-list { display: grid; grid-template-columns: minmax(0, 1fr); list-style: none; min-width: 0; margin: 6px 0 0; padding: 0; }
                     .desk-list > li {
                         align-items: center;
                         border-radius: 8px;
