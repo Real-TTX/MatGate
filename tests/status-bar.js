@@ -93,8 +93,7 @@ const shots = process.env.SHOTS || os.tmpdir();
     }, sel);
     check("the details show a graph of the last minute", (await inked("#status-metrics-panel [data-status-graph]")) > 50, true);
     check("with a legend", await page.evaluate(() => [...document.querySelectorAll("#status-metrics-panel .status-graph-legend span")].map(s => s.dataset.kind).filter(k => k !== "rtt")), ["fps", "kbps"]);
-    check("and the bar has a small line of frames a second", await page.evaluate(() => !document.getElementById("status-spark").hidden), true);
-    check("which is drawn", (await inked("#status-spark")) > 30, true);
+    check("at a desk the bar is a capsule in the top card, without the small line", await page.evaluate(() => { const bar = document.getElementById("session-statusbar"); return [!!bar.closest(".shell-page-row"), document.getElementById("status-spark").offsetWidth]; }), [true, 0]);
     await page.screenshot({ path: path.join(shots, "status-panel.png"), clip: { x: 900, y: 420, width: 500, height: 480 } });
     // Switched on there, the numbers show in the picture; the corners appear and move them.
     await page.click("[data-status-perf]");

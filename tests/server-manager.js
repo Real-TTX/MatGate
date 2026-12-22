@@ -80,12 +80,12 @@ const check = (name, got, want) => {
   await sleep(3500);
   check("one click opens the connection", await sessions(), 1);
   check("its row says that a session is open, and that it is the one in front", await mark("Linux-Testhost"), { open: true, active: true, dot: true, count: "" });
-  // The MatUi shell: with a session in front the menu column is a rail of icons, the tree waits; the rail's
-  // button opens the column for the moment, and the tree is there again.
-  check("beside the session the column is a rail and the tree waits", await shown(), false);
-  await page.click("[data-shell-nav-toggle]");
+  // The MatUi shell: with a session in front (at a desk, 0.91.0) the menu column is folded away; the button in
+  // the top card opens it for the moment, and the tree is there again.
+  check("beside the session the column is folded away", await shown(), false);
+  await page.click("[data-shell-nav-toggle]:visible");
   await sleep(300);
-  check("the rail's button brings the column and its tree back", await shown(), true);
+  check("the menu button brings the column and its tree back", await shown(), true);
   // back to the start page, and to the session by its row
   await page.click("#new-connection-tab .session-tab-main");
   await sleep(400);
@@ -108,6 +108,9 @@ const check = (name, got, want) => {
   await sleep(300);
 
   // ---- the right button
+  // In a long list the row is below: scrolled to first - a menu closes when the page scrolls under it, and Playwright scrolls right before it clicks.
+  await row("Linux-Testhost 2").scrollIntoViewIfNeeded();
+  await sleep(300);
   await row("Linux-Testhost 2").click({ button: "right" });
   await sleep(400);
   const menu = await page.evaluate(() => [...document.querySelectorAll(".toolbar-menu-panel:not([hidden]) button, .toolbar-menu-panel:not([hidden]) a")].filter(item => item.offsetParent).map(item => item.textContent.trim()));
@@ -118,11 +121,11 @@ const check = (name, got, want) => {
   // ---- remembered; and what was used last
   await page.reload({ waitUntil: "networkidle" });
   await sleep(1500);
-  // The session came back in front, so the column is a rail again: the panel is remembered as open (not hidden),
-  // and the rail's button shows it.
+  // The session came back in front, so the column is folded away again: the panel is remembered as open (not
+  // hidden), and the menu button shows it.
   check("it is still open after loading the page anew", await page.evaluate(() => !document.getElementById("server-manager").hidden), true);
   if (!(await shown())) {
-    await page.click("[data-shell-nav-toggle]");
+    await page.click("[data-shell-nav-toggle]:visible");
     await sleep(300);
   }
   check("and shown with the column open", await shown(), true);

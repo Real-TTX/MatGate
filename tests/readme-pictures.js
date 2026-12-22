@@ -100,7 +100,7 @@ const startMatgate = async () => {
   };
 
   const run = async (kind, options) => {
-    const context = await b.newContext({ ...options, colorScheme: "light", locale: "en-US" });
+    const context = await b.newContext({ ...options, colorScheme: "light", locale: "en-US", permissions: ["clipboard-read", "clipboard-write"] });
     const page = await context.newPage();
     const phone = kind === "phone";
     const step = async (name, fn) => {
@@ -156,6 +156,17 @@ const startMatgate = async () => {
       await page.keyboard.type("uname -sr; uptime -p; free -h; ls /\n", { delay: 30 });
       await sleep(2500);
       await shot(page, "session");
+      // Two of the areas a session has at a desk: the clipboard with what was copied in both directions, and the display.
+      await page.evaluate(() => navigator.clipboard.writeText("sudo systemctl restart nginx"));
+      await page.click("#connection-tab-actions [data-action='clipboard']");
+      await sleep(800);
+      await page.click("#clip-panel [data-clip-action='text']");
+      await sleep(1200);
+      await shot(page, "session-clipboard");
+      await page.click("#connection-tab-actions [data-action='resolution']");
+      await sleep(500);
+      await shot(page, "session-display");
+      await page.click("#connection-tab-actions [data-action='resolution']");
       await closeTabs(page);
     });
     await step("ssh", async () => {

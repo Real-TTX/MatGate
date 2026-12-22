@@ -1,6 +1,7 @@
 // The clipboard of this device, for the session in front (0.44.0), on Matgate's own engine:
 //   - the status bar shows a button only while something is on the clipboard, and says what ("PNG 40×30", "Text")
-//   - the button (and the session toolbar's clipboard button) opens a panel: what is in it, and what to do with it
+//   - the button (at a desk, 0.91.0, the clipboard button of the top card) opens a panel: what is in it, and what to
+//     do with it; at a desk it stays open and follows the clipboard
 //       a picture  as a PNG or JPG file, as a picture, or downloaded
 //       text       as text, typed, as a TXT file - edited first, or something else typed in
 //   - where it goes:
@@ -61,7 +62,12 @@ const onDesktop = command => { try { return execFileSync("docker", ["exec", "-u"
     return page.evaluate(() => { const el = document.getElementById("status-clip"); return el ? { shown: !el.hidden, label: el.textContent.trim() } : null; });
   };
   const openPanel = async () => {
-    await page.click("#status-clip");
+    // At a desk the panel is an area beside the picture, with its button in the top card - and it stays open.
+    if (await page.evaluate(() => document.getElementById("clip-panel").classList.contains("hidden"))) {
+      await page.click("#connection-tab-actions [data-action='clipboard']");
+    } else {
+      await sleep(700); // open already: it follows what was just copied
+    }
     for (let i = 0; i < 20; i++) {
       const ready = await page.evaluate(() => { const p = document.getElementById("clip-panel"); return !!p && !p.classList.contains("hidden") && !/Lese|Reading/.test(p.querySelector("[data-clip-what]").textContent); });
       if (ready) { break; }
@@ -150,7 +156,8 @@ const onDesktop = command => { try { return execFileSync("docker", ["exec", "-u"
     let there = "";
     for (let i = 0; i < 30 && !there; i++) { there = onSsh("ls /tmp | grep -E '^(Bild|Image)-.*\\.png$' | head -1"); await sleep(300); }
     check("SSH: into the folder the shell is in, once it says so", !!there, true);
-    // The session toolbar's clipboard button opens the same panel.
+    // The session toolbar's clipboard button opens the same panel (at a desk it is still open after a paste: closed first).
+    if (await page.locator("#clip-panel [data-clip-close]").isVisible()) { await page.click("#clip-panel [data-clip-close]"); }
     await page.evaluate(() => document.querySelector("#connection-tab-actions [data-action='clipboard']").click());
     await sleep(800);
     check("the toolbar's clipboard button opens the panel", await page.evaluate(() => !document.getElementById("clip-panel").classList.contains("hidden")), true);

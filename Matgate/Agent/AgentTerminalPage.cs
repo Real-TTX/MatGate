@@ -237,10 +237,17 @@ public static class AgentTerminalPage
             keyBar.classList.toggle('none', !barButtons.length);
             // What the sticky buttons hold for the next key: id -> modifiers (Shift 1, Alt 2, Ctrl 4).
             const sticky = new Map();
+            // Their elements - in this page's bar or in the shell's key panel.
+            const stickyItems = new Map();
+            const showSticky = (item, on) => {
+                item.classList.toggle('on', on);
+                item.setAttribute('aria-pressed', on ? 'true' : 'false');
+            };
             const stickyMask = () => [...sticky.values()].reduce((mask, mods) => mask | mods, 0);
             const dropSticky = () => {
                 sticky.clear();
-                keyBar.querySelectorAll('.on').forEach(item => item.classList.remove('on'));
+                stickyItems.forEach(item => showSticky(item, false));
+                stickyItems.clear();
             };
             // One typed character with the modifiers a sticky button holds: Ctrl makes the control character
             // of it, Alt puts an Escape in front. Anything longer is text and stays as it is.
@@ -268,8 +275,9 @@ public static class AgentTerminalPage
                     }
                     else {
                         sticky.set(button.id, button.mods);
+                        stickyItems.set(button.id, item);
                     }
-                    item.classList.toggle('on', sticky.has(button.id));
+                    showSticky(item, sticky.has(button.id));
                     term.focus();
                     return;
                 }
@@ -532,10 +540,26 @@ public static class AgentTerminalPage
             // A path the shell takes as one word: in single quotes where it needs any.
             const quoted = path => /^[A-Za-z0-9_\/.,:+@%=-]+$/.test(path) ? path : "'" + path.replace(/'/g, "'\\''") + "'";
             // typePaths: after the upload, the files' paths go to the command line (as a paste does) - not sent.
+            // The files sent to the server from here, newest first, for the shell's files panel.
+            let transfers = [];
+            const tellTransfers = () => {
+                try {
+                    embedded && window.parent.MatgateTransfersChanged && window.parent.MatgateTransfersChanged();
+                }
+                catch {
+                }
+            };
             const uploadFiles = async (files, typePaths) => {
                 if (kind !== 'ssh' || !files.length) {
                     return;
                 }
+                const mine = files.map(file => ({ name: file.name || 'Datei', size: file.size, sent: 0, state: 'sending' }));
+                transfers = [...mine, ...transfers].slice(0, 12);
+                tellTransfers();
+                const failFrom = index => {
+                    mine.slice(index).forEach(item => item.state = 'failed');
+                    tellTransfers();
+                };
                 let folder = '';
                 let done = 0;
                 const paths = [];
@@ -552,13 +576,18 @@ public static class AgentTerminalPage
                         answer = await response.json().catch(() => null);
                         if (!response.ok) {
                             showNote((answer && answer.error) || text.uploadFailed, true);
+                            failFrom(done);
                             return;
                         }
                     }
                     catch {
                         showNote(text.uploadFailed, true);
+                        failFrom(done);
                         return;
                     }
+                    mine[done].sent = file.size;
+                    mine[done].state = 'done';
+                    tellTransfers();
                     folder = answer.folder;
                     window.__uploads.push(answer);
                     paths.push((folder === '/' ? '' : folder) + '/' + answer.name);
@@ -776,6 +805,16 @@ public static class AgentTerminalPage
                 },
                 disconnect: () => sendControl({ type: 'kill' }),
                 reconnect: () => restartButton.click(),
+                // One button of a key bar, wherever it stands (the shell's key panel): the same as in this page's own.
+                pressKey: (button, item) => pressBarButton(button, item),
+                transfers: () => transfers.slice(),
+                // The size of the letters, for this tab (what new terminals start with is in the settings).
+                fontSize: () => term.options.fontSize,
+                setFontSize: size => {
+                    term.options.fontSize = Math.max(8, Math.min(32, Math.round(Number(size) || 14)));
+                    fit.fit();
+                    tellShell();
+                },
                 paste: value => {
                     sendBytes(encoder.encode(value));
                     term.focus();
@@ -793,6 +832,8 @@ public static class AgentTerminalPage
                 },
                 focus: () => term.focus(),
             };
+            // The shell's toolbar was built before there was anything to ask.
+            tellShell();
 
             connect();
         })();
