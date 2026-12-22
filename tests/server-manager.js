@@ -108,6 +108,9 @@ const check = (name, got, want) => {
   await sleep(300);
 
   // ---- the right button
+  // In a long list the row is below: scrolled to first - a menu closes when the page scrolls under it, and Playwright scrolls right before it clicks.
+  await row("Linux-Testhost 2").scrollIntoViewIfNeeded();
+  await sleep(300);
   await row("Linux-Testhost 2").click({ button: "right" });
   await sleep(400);
   const menu = await page.evaluate(() => [...document.querySelectorAll(".toolbar-menu-panel:not([hidden]) button, .toolbar-menu-panel:not([hidden]) a")].filter(item => item.offsetParent).map(item => item.textContent.trim()));
