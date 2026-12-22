@@ -13513,8 +13513,8 @@ public sealed partial class HtmlViews
                         }
                         // Just above the status bar, whatever its height (on a phone it is taller).
                         const bar = document.getElementById('session-statusbar');
-                        if (bar && deskOn()) {
-                            // In the card at the top: below it.
+                        if (bar && bar.getBoundingClientRect().top < window.innerHeight / 2) {
+                            // In the header bar, or in the card at the top of a session: below it.
                             const at = systemButton.getBoundingClientRect();
                             Object.assign(systemPanel.style, { bottom: 'auto', top: `${Math.round(at.bottom + 14)}px`, right: `${Math.max(8, Math.round(window.innerWidth - at.right - 8))}px` });
                         }
@@ -13605,8 +13605,8 @@ public sealed partial class HtmlViews
                         const head = document.querySelector('body > header').getBoundingClientRect();
                         Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (head.bottom + 8) + 'px', width: 'fit-content' });
                     }
-                    else if (deskOn()) {
-                        // Below the card at the top - which full screen has put away.
+                    else if (deskOn() || box.top < window.innerHeight / 2) {
+                        // Below the header bar, or the card at the top - which full screen has put away.
                         const card = document.querySelector('.shell-page-row').getBoundingClientRect();
                         const away = document.documentElement.classList.contains('session-immersive') && !document.documentElement.classList.contains('immersive-bar-open');
                         Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (away ? 28 : card.bottom + 12) + 'px', width: 'fit-content' });

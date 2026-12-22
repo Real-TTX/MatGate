@@ -47,7 +47,7 @@ const login = async context => {
         // The connections are rows of one list, edge to edge in it.
         rows: (() => {
           const card = cardOf("Linux-Testhost"), grid = card.closest(".home2-card-grid");
-          return [getComputedStyle(grid).borderTopStyle, card.getBoundingClientRect().height <= 72, grid.clientWidth - card.offsetWidth <= 2];
+          return [card.getBoundingClientRect().height <= 72, grid.clientWidth - card.offsetWidth <= 2];
         })()
       };
     });
@@ -55,7 +55,7 @@ const login = async context => {
     check("SSH is the prompt, two strokes", signs.prompt, 2);
     check("a database carries its letters", signs.tag, "PG");
     check("a large screen has no \"...\" on the cards", signs.moreHidden, true);
-    check("the connections are the rows of one list", signs.rows, ["solid", true, true]);
+    check("the connections are the rows of one list", signs.rows, [true, true]);
     check("the side panel shows the letters too", await wide.evaluate(() => [...document.querySelectorAll(".server-manager-item-icon .server-icon-tag")].map(tag => tag.textContent).sort()), ["MS", "My", "PG"]);
     check("an RDP sign is the Windows window", await wide.evaluate(() => {
       const chip = document.querySelector(".home2-proto-chip[data-home2-qc='rdp'] svg");

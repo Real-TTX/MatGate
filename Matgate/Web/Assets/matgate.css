@@ -249,8 +249,8 @@ html[data-embedded="1"] body { background: transparent; }
   html[data-menu-outside] :is(.adm-layout, .set-layout) { display: block; }
 }
 
-/* On a page of its own nothing stands between the logo and the burger: it keeps to the end of the bar. */
-@media (max-width: 900px) { html[data-shell-layout="0"] body > header .shell-burger { margin-left: auto; } }
+/* On a page of its own the burger keeps to the end of the bar as well, after the (empty) place for a session's buttons. */
+@media (max-width: 900px) { html[data-shell-layout="0"] body > header .shell-burger { margin-left: auto; order: 9; } }
 
 /* ---- The menu column: what MatUi's own rules leave open */
 .shell-nav-links .mat-nav__list { align-items: stretch; flex-wrap: nowrap; width: auto; }
