@@ -728,7 +728,7 @@ public sealed partial class HtmlViews
         JsonObject Set(bool dark)
         {
             var set = new JsonObject();
-            if (themes is null || palette is null)
+            if (themes is null || palette is null || ThemeService.IsStandard(palette, user.AccentColor, user.AccentColor2, user.BackgroundColor))
             {
                 return set;
             }
@@ -1232,14 +1232,9 @@ public sealed partial class HtmlViews
                         return;
                     }
 
-                    const isDark = mode === "dark"
-                        || (mode === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
-                    document.documentElement.dataset.theme = mode;
                     // Set inline it beats both :root blocks - until the next load,
                     // and then the server delivers the same thing again.
-                    Object.entries(colours[isDark ? "dark" : "light"] || {}).forEach(([name, colour]) => {
-                        document.documentElement.style.setProperty(name, colour);
-                    });
+                    window.MatgateApplyTheme({ mode, light: colours.light, dark: colours.dark });
                 }
             })();
         </script>

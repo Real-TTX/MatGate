@@ -24,6 +24,7 @@
 /* The other way round where nobody chose colours: the older rules read MatUi's. */
 :root:not([data-palette="own"]) {
   --accent: var(--mat-accent);
+  --accent-2: light-dark(#2b5876, #8cb8e0);
   --bg: var(--mat-bg);
   --danger: var(--mat-danger);
   --danger-hover: var(--mat-danger);
@@ -257,6 +258,7 @@ html[data-embedded="1"] body { background: transparent; }
 .mat-nav__item > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Beside a session the column is folded away (HtmlViews.DeskSession.cs); said here for the foot, which MatUi lays out. */
 html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
+.shell-nav-links .mat-nav__item.is-dirty::after { background: var(--mat-warning); border-radius: 50%; content: ""; flex: none; height: 8px; margin-left: auto; width: 8px; }
 .shell-nav-foot .toolbar-menu { min-width: 0; position: relative; }
 .shell-nav-foot .account-menu { flex: 1 1 auto; }
 .shell-nav-foot :is(.mat-switcher, .mat-user) { width: 100%; }

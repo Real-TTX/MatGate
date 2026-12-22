@@ -1005,7 +1005,8 @@ public static partial class EndpointMapping
         var accent2 = context.Request.Query["accent2"].ToString();
         var background = context.Request.Query["background"].ToString();
 
-        Dictionary<string, string> Satz(bool dark) => themes
+        // Empty for the standard look: then nothing is written over MatUi's colours.
+        Dictionary<string, string> Satz(bool dark) => ThemeService.IsStandard(palette, accent, accent2, background) ? [] : themes
             .Values(palette, dark, accent, accent2, background)
             .Where(entry => ThemeService.Accept(entry.Key, entry.Value))
             .ToDictionary(entry => "--" + entry.Key, entry => entry.Value);

@@ -19624,9 +19624,7 @@ public sealed partial class HtmlViews
         // MatUi's density for pages that are dense (docs/ADOPTING.md 2b): everything behind the sign-in, not the sign-in itself.
         var density = string.Equals(mainClass, "login-main", StringComparison.Ordinal) ? "" : " data-density=\"compact\"";
         // MatGate's own palette is MatUi's in MatGate's green; another one, or colours of one's own, are handed to MatUi (matgate.css).
-        var ownPalette = (palette is null || palette.Key == ThemeService.DefaultKey) && string.IsNullOrWhiteSpace(accent) && string.IsNullOrWhiteSpace(accent2) && string.IsNullOrWhiteSpace(ownBackground)
-            ? ""
-            : " data-palette=\"own\"";
+        var ownPalette = ThemeService.IsStandard(palette, accent, accent2, ownBackground) ? "" : " data-palette=\"own\"";
         var requestPath = context.Request.Path.Value ?? "/";
         var shellLayout = string.Equals(mainClass, "shell-main", StringComparison.OrdinalIgnoreCase)
             || string.Equals(mainClass, "session-main", StringComparison.OrdinalIgnoreCase)
@@ -19757,7 +19755,8 @@ public sealed partial class HtmlViews
                         //   light, dark  a palette as { '--bg': '#...', ... }, the shape /api/theme/preview answers.
                         //                The sets are kept, and the one that applies is written inline on <html>:
                         //                dark for 'dark', and for 'system' while the device is set to dark - again
-                        //                each time the device switches. null forgets a kept set; left out, it stays.
+                        //                each time the device switches. null forgets a kept set; left out, it stays;
+                        //                an empty one is the standard look, MatUi's own colours.
                         // A mode alone leaves the palette alone: the server's stays, and so does a set given before
                         // (then the other set of the pair is written). Inline properties that other code wrote on
                         // <html> are never removed. The same goes to every MatGate page in a same-origin frame below
@@ -19782,10 +19781,11 @@ public sealed partial class HtmlViews
 
                             const set = kept[isDark(mode) ? 'dark' : 'light'];
                             const root = document.documentElement;
-                            // Colours somebody chose: MatUi's tokens follow them from now on (matgate.css).
+                            // Colours somebody chose: MatUi's tokens follow them from now on (matgate.css). An empty set is the standard look.
                             const names = [];
                             if (set) {
-                                root.setAttribute('data-palette', 'own');
+                                if (Object.keys(set).length) { root.setAttribute('data-palette', 'own'); }
+                                else { root.removeAttribute('data-palette'); }
                                 Object.keys(set).forEach(name => {
                                     const value = set[name];
                                     if (/^--[A-Za-z0-9-]+$/.test(name) && (typeof value === 'string' || typeof value === 'number')) {

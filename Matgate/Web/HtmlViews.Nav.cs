@@ -294,6 +294,8 @@ public sealed partial class HtmlViews
                             const key = keyOfPage(page);
                             document.querySelectorAll('[data-nav-area="' + menu + '"]').forEach(item => {
                                 mark(item, item.dataset.navKey === key);
+                                // Unsaved changes in an area of the settings: its dot, here as in the page's own list.
+                                item.classList.toggle('is-dirty', !!page && !!page.querySelector('.set-nav-item.is-dirty[data-tab-target="' + item.dataset.navKey + '"]'));
                                 const own = page ? page.querySelector('.adm-nav-item[data-tab-target="' + item.dataset.navKey + '"] .adm-nav-count') : null;
                                 const badge = item.querySelector('[data-nav-count]');
                                 if (badge && own) {
