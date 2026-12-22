@@ -20606,12 +20606,6 @@ public sealed partial class HtmlViews
                         min-width: 0;
                         justify-content: flex-end;
                     }
-                    .shell-tabs-scroll {
-                        flex: 1 1 auto;
-                        min-width: 0;
-                        overflow-x: auto;
-                        overflow-y: visible;
-                    }
                     .shell-tab {
                         align-items: center;
                         background: transparent;
@@ -20633,34 +20627,6 @@ public sealed partial class HtmlViews
                         background: var(--hover-bg);
                         color: var(--text);
                     }
-                    .shell-tabs .shell-tab,
-                    .shell-tabs .shell-tab:link,
-                    .shell-tabs .shell-tab:visited,
-                    .shell-tabs .shell-tab:hover,
-                    .shell-tabs .shell-tab:focus,
-                    .shell-tabs .shell-tab:focus-visible,
-                    .shell-tabs .shell-tab.active,
-                    .shell-tabs .shell-tab.active:hover,
-                    .shell-tabs .shell-tab.active:focus,
-                    .shell-tabs .shell-tab.active:focus-visible {
-                        text-decoration: none !important;
-                        text-decoration-line: none !important;
-                    }
-                    /* The open page is marked - before, .active was computed and then styled to
-                       precisely nothing, so the bar always looked the same. */
-                    .shell-tab.active,
-                    .shell-tab.active:hover,
-                    .shell-tab.active:focus,
-                    .shell-tab.active:focus-visible,
-                    .shell-tabs .shell-tab.active,
-                    .shell-tabs .shell-tab.active:hover,
-                    .shell-tabs .shell-tab.active:focus,
-                    .shell-tabs .shell-tab.active:focus-visible {
-                        background: transparent;
-                        box-shadow: inset 0 -2px 0 var(--accent);
-                        color: var(--text);
-                        font-weight: inherit;
-                    }
                     .shell-menu {
                         position: relative;
                         z-index: 40;
@@ -20668,10 +20634,6 @@ public sealed partial class HtmlViews
                     .shell-menu-trigger {
                         align-items: center;
                         display: inline-flex;
-                    }
-                    .shell-menu-trigger .menu-caret {
-                        display: inline-flex;
-                        margin-left: 2px;
                     }
                     /* The main menu's head (the logo and the way back) belongs to the sheet on a phone; as a dropdown
                        (the compact view on a wide screen) the menu shows its user card, entries and foot without it. */
@@ -20704,64 +20666,8 @@ public sealed partial class HtmlViews
                         width: 100%;
                     }
                     /* ==== Part 2 – header account menu and main menu (prefix hm-) ==== */
-                    /* The bar's links on a wide screen (Files, Tools, Administration): pills, the open page's tinted
-                       instead of underlined. The account menu's button is no link of the bar (no .shell-tabs, no
-                       child of the row). */
-                    .shell-nav-row,
-                    .shell-tabs { gap: 4px; }
-                    .shell-tabs .shell-tab,
-                    .shell-nav-row > .shell-tab {
-                        border-radius: var(--radius-md);
-                        min-height: 32px;
-                        padding: 4px 10px;
-                    }
-                    .shell-nav-row > .shell-tab.active,
-                    .shell-nav-row > .shell-tab.active:hover,
-                    .shell-nav-row > .shell-tab.active:focus,
-                    .shell-nav-row > .shell-tab.active:focus-visible,
-                    .shell-nav-row .shell-tabs .shell-tab.active,
-                    .shell-nav-row .shell-tabs .shell-tab.active:hover,
-                    .shell-nav-row .shell-tabs .shell-tab.active:focus,
-                    .shell-nav-row .shell-tabs .shell-tab.active:focus-visible {
-                        background: var(--accent-soft-strong);
-                        box-shadow: none;
-                        color: var(--text);
-                    }
-                    .shell-nav-row > .account-menu { margin-left: 6px; }
                     /* Both menus are a button and a panel (HtmlViews.Header.cs, the menu machinery of the layout
-                       script). The account menu: who is signed in, the settings, light/dark/system, the way out. */
-                    .hm-trigger {
-                        border-radius: var(--radius-pill);
-                        color: var(--text);
-                        font-size: 15px;
-                        font-weight: 500;
-                        gap: 8px;
-                        max-width: 260px;
-                        min-height: 36px;
-                        padding: 2px 10px 2px 4px;
-                    }
-                    .hm-trigger .account-name { max-width: 180px; }
-                    .hm-trigger .menu-caret {
-                        color: var(--muted);
-                        margin-left: -2px;
-                        transition: rotate var(--dur-fast) var(--ease);
-                    }
-                    .hm-trigger .menu-caret .icon { height: 14px; width: 14px; }
-                    .account-menu.is-open > .hm-trigger .menu-caret { color: inherit; rotate: 180deg; }
-                    .hm-trigger:hover,
-                    .hm-trigger:focus-visible {
-                        background: var(--hover-bg);
-                        color: var(--text);
-                    }
-                    /* Open, or on the settings' own page: a tint instead of the bar's underline. */
-                    .account-menu.is-open > .hm-trigger,
-                    .hm-trigger.active,
-                    .hm-trigger.active:hover,
-                    .hm-trigger.active:focus,
-                    .hm-trigger.active:focus-visible {
-                        background: var(--accent-soft);
-                        box-shadow: none;
-                    }
+                       script): the main menu behind the burger, and the account menu at the foot of the menu column. */
                     /* The panels drop down right-aligned under their button: the account menu, and the main menu in
                        the compact view on a wide screen. On a phone the main menu is a sheet (the phone block). */
                     .toolbar-menu > .hm-panel {
@@ -21113,7 +21019,7 @@ public sealed partial class HtmlViews
                         border-color: var(--surface-3);
                         color: var(--text);
                     }
-                    /* The name on the account menu's button (its pill: .hm-trigger). */
+                    /* The name on the account menu's button (HtmlViews.Nav.cs). */
                     .account-name {
                         overflow: hidden;
                         text-overflow: ellipsis;
@@ -26924,7 +26830,6 @@ public sealed partial class HtmlViews
                         .shell-burger { align-items: center; display: inline-flex; flex: 0 0 auto; width: auto; }
                         /* A thumb's width; the panel is a sheet here (see below). */
                         .shell-burger-trigger { color: var(--muted); justify-content: center; min-height: 44px; min-width: 44px; }
-                        .shell-tabs-scroll { width: 100%; }
                         .shell-tabs { align-items: center; flex: 1 1 auto; flex-direction: row; overflow: visible; width: max-content; min-width: 100%; }
                         .shell-tabs > * { width: auto; }
                         .shell-page-row {

@@ -255,6 +255,8 @@ html[data-embedded="1"] body { background: transparent; }
 .shell-nav-links .mat-nav__list { align-items: stretch; flex-wrap: nowrap; width: auto; }
 .shell-nav-links .mat-nav__group:first-child { padding-top: var(--mat-space-2); }
 .mat-nav__item > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Beside a session the column is folded away (HtmlViews.DeskSession.cs); said here for the foot, which MatUi lays out. */
+html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 .shell-nav-foot .toolbar-menu { min-width: 0; position: relative; }
 .shell-nav-foot .account-menu { flex: 1 1 auto; }
 .shell-nav-foot :is(.mat-switcher, .mat-user) { width: 100%; }
