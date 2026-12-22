@@ -166,7 +166,7 @@ public static partial class EndpointMapping
             <span class="brand-mark" aria-hidden="true">
               <img src="{BRANDMARK}" width="28" height="28" alt="">
             </span>
-            <span class="brand-word"><span>MAT</span>GATE</span>
+            <span class="brand-word">Mat<span>Gate</span></span>
           </span>
           <div class="ring" id="ring" aria-hidden="true">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 4-2.4"/><path d="M1.5 8.5a15 15 0 0 1 5-3.1"/><path d="M15 10.1a10 10 0 0 1 4 2.4"/><path d="M17.5 5.4a15 15 0 0 1 5 3.1"/><path d="M8.5 16.4a5 5 0 0 1 7 0"/><path d="M12 20h.01"/><path d="M3 3l18 18"/></svg>
@@ -343,6 +343,14 @@ public static partial class EndpointMapping
         // "app" and "version" let ThixGate recognise a MatGate when an account is added (docs/thixgate-plan.md).
         app.MapGet("/health", () => Results.Ok(new { status = "ok", app = "matgate", version = HtmlViews.ApplicationVersion() }));
         app.MapMethods("/favicon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
+        // The look of every page: MatUi and MatGate's additions to it. The address carries a hash of the content.
+        app.MapMethods("/ui/matgate.css", new[] { "GET", "HEAD" }, (HttpContext context) =>
+        {
+            context.Response.Headers.CacheControl = MatUiStyles.IsCurrent(context.Request.Query["v"])
+                ? "public, max-age=31536000, immutable"
+                : "no-cache";
+            return Results.Bytes(MatUiStyles.Bytes, "text/css; charset=utf-8");
+        });
         app.MapMethods("/favicon.ico", new[] { "GET", "HEAD" }, () => Results.File(FaviconIco, "image/x-icon"));
         app.MapMethods("/pwa-icon.svg", new[] { "GET", "HEAD" }, () => Results.Text(FaviconSvg, "image/svg+xml"));
         app.MapMethods("/icon-180.png", new[] { "GET", "HEAD" }, () => Results.File(PwaAppleTouch180, "image/png"));

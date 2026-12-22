@@ -1,0 +1,381 @@
+/* ==========================================================================
+   MatGate on MatUi
+   What only MatGate has, in MatUi's tokens. Comes last and in no layer (MatUiStyles.cs), so it needs no !important.
+   ========================================================================== */
+
+/* ---- Colours ----
+   MatGate's own palette is MatUi's look airy in MatGate's green: nothing to set. A palette or a colour somebody chose for
+   themselves (Settings, themes.json) is written as --bg, --surface, --accent ... - MatUi's tokens then follow those. */
+:root[data-palette="own"] {
+  --mat-app-accent: var(--accent);
+  --mat-app-accent-text: var(--accent);
+  --mat-app-on-accent: var(--bg);
+  --mat-bg: var(--bg);
+  --mat-bg-2: var(--bg);
+  --mat-glass: var(--bg);
+  --mat-nav-bg: var(--bg);
+  --mat-surface: var(--surface);
+  --mat-surface-2: var(--surface-2);
+  --mat-surface-3: var(--surface-3);
+  --mat-text: var(--text);
+  --mat-text-muted: var(--muted);
+}
+
+/* The other way round where nobody chose colours: the older rules read MatUi's. */
+:root:not([data-palette="own"]) {
+  --accent: var(--mat-accent);
+  --bg: var(--mat-bg);
+  --danger: var(--mat-danger);
+  --danger-hover: var(--mat-danger);
+  --line: var(--mat-border);
+  --muted: var(--mat-text-muted);
+  --panel: var(--mat-surface);
+  --primary-hover: var(--mat-accent-hover);
+  --radius: var(--mat-radius);
+  --radius-lg: var(--mat-radius-lg);
+  --shadow: var(--mat-shadow-1);
+  --shadow-strong: var(--mat-shadow-2);
+  --surface: var(--mat-surface);
+  --surface-2: var(--mat-surface-2);
+  --surface-3: var(--mat-surface-3);
+  --text: var(--mat-text);
+}
+
+/* The scroll bars of MatUi show only while something scrolls, which its script works out; MatGate does without that script. */
+* { scrollbar-color: var(--mat-scroll-thumb) transparent; }
+
+/* ---- The name ---- */
+.mg-logo { border-radius: 23%; display: block; flex: none; height: 34px; width: 34px; }
+.mg-logo--lg { height: 56px; width: 56px; }
+.mg-word { font-size: 1.32rem; font-weight: 750; letter-spacing: -.02em; line-height: 1.1; }
+.mg-word b { color: var(--mat-accent-text); font-weight: 750; }
+
+/* ---- Signing in ---- */
+.mg-auth { min-height: 100dvh; }
+.mg-auth .mat-auth__brand h1 { margin: 0; }
+.mg-auth .mat-auth__brand p { margin: 0; }
+.mg-or { align-items: center; color: var(--mat-text-muted); display: flex; font-size: var(--mat-fs-sm); gap: var(--mat-space-3); }
+.mg-or::before, .mg-or::after { border-top: 1px solid var(--mat-border-strong); content: ""; flex: 1; }
+
+/* ==========================================================================
+   The frame of a wide screen (from 901 px on, not in the compact view)
+   MatUi's shell: the menu column on the left, the header bar with the open connections as tabs, the page below it. A grid on
+   the body and display: contents on the boxes in between, so every element - and every id the scripts know - stays where it
+   is in the markup. In the layer of the older rules: it comes before them and weighs more, and a session at a desk
+   (HtmlViews.DeskSession.cs), which weighs still more, goes on from it.
+   ========================================================================== */
+.tab-plus, .home2-tools, .home2-lead, .home2-columns, .connection-choice-last { display: none; }
+/* A page in a tab stands on the background of the window around it. */
+html[data-embedded="1"] body { background: transparent; }
+@layer mg {
+  :root { --mg-nav-width: var(--mat-nav-w); }
+  .session-tab .session-tab-home { display: none; }
+  /* What only a script brings the focus to (the title of an area that opened) shows no ring. */
+  [tabindex="-1"]:focus-visible { box-shadow: none; outline: 0; }
+  /* The picture of a session has the keyboard all the time: no ring around it. */
+  .connection-panel:focus-visible { border-radius: 0; box-shadow: none; }
+}
+
+@layer mg {
+  @media (min-width: 901px) {
+    :is(§, ¤) body {
+      display: grid;
+      grid-template-columns: var(--mg-nav-width) minmax(0, 1fr);
+      grid-template-rows: calc(var(--mat-topbar-h) + env(safe-area-inset-top)) minmax(0, auto) minmax(0, 1fr) auto;
+      grid-template-areas: "brand row" "nav panels" "side panels" "foot panels";
+    }
+    § :is(body > header, body > main, .matgate-shell, .shell-body, .shell-nav-row) { display: contents; }
+    ¤ :is(body > header, .shell-nav-row) { display: contents; }
+    :is(§, ¤) :is(.shell-burger, .mobile-tab-menu, .shell-header-sep, .shell-merge-slot, .view-mode-toggle) { display: none; }
+
+    /* ---- The menu column */
+    :is(§, ¤) .brand {
+      align-self: center;
+      gap: var(--mat-space-3);
+      grid-area: brand;
+      padding: env(safe-area-inset-top) 16px 0 calc(20px + env(safe-area-inset-left));
+    }
+    :is(§, ¤) .shell-nav-links {
+      display: block;
+      grid-area: nav;
+      min-width: 0;
+      overflow-y: auto;
+      padding: 4px 12px 0 calc(12px + env(safe-area-inset-left));
+      scrollbar-width: thin;
+    }
+    :is(§, ¤) .shell-nav-foot { grid-area: foot; min-width: 0; padding-left: calc(8px + env(safe-area-inset-left)); }
+    § .shell-page-panels { grid-area: panels; }
+    § .immersive-handle { grid-area: row; }
+    § .server-manager {
+      background: transparent;
+      border: 0;
+      flex: none;
+      grid-area: side;
+      min-height: 0;
+      min-width: 0;
+      padding-left: env(safe-area-inset-left);
+      width: auto;
+    }
+    §:is([data-menu="admin"], [data-menu="settings"]) .server-manager { display: none; }
+    § .server-manager-head { display: none; }
+    § .server-manager-search { margin: 12px 12px 6px; }
+    § .server-manager-search input:not([type="checkbox"]):not([type="radio"]) { border-radius: var(--mat-radius); font-size: var(--mat-fs-sm); min-height: 30px; padding: 0 10px 0 32px; }
+    § .server-manager-tree { gap: 2px; padding: 0 4px 12px 12px; }
+    § :is(.server-manager-folder, .server-manager-item) { border-radius: var(--mat-radius); gap: 10px; min-height: 32px; padding-block: 0; padding-right: 10px; }
+    § .server-manager-folder { font-size: inherit; font-weight: 500; margin: 0; padding-left: calc(12px + var(--depth, 0) * 14px); }
+    § .server-manager-folder-icon { color: var(--mat-text-muted); }
+    § .server-manager-folder-icon .icon { height: 1.2em; width: 1.2em; }
+    § .server-manager-caret { order: 3; }
+    § .server-manager-count { background: var(--mat-surface-3); border-radius: 999px; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-weight: 650; line-height: 18px; min-width: 18px; order: 2; padding: 0 6px; text-align: center; }
+    § .server-manager-item { padding-left: calc(22px + var(--depth, 0) * 14px); }
+    § .server-manager-item--flat { padding-left: 12px; }
+    § .server-manager-item-icon { height: 18px; width: 18px; }
+    § .server-manager-item-icon > .icon { height: 16px; width: 16px; }
+    § .server-manager-item-text strong { font-size: var(--mat-fs-sm); font-weight: 500; }
+    § .server-manager-item-text small { display: none; }
+    § .server-manager-item.active { background: var(--mat-accent-soft-strong); }
+    § .server-manager-item.active strong { color: inherit; font-weight: 600; }
+    § .server-manager-dot { background: var(--mat-success); }
+
+    /* The rail: the column keeps its icons, the button at the start of the header bar brings the words back. */
+    §[data-nav="rail"] { --mg-nav-width: 60px; }
+    ¤[data-nav="rail"] { --mg-nav-width: 60px; }
+    :is(§, ¤)[data-nav="rail"] .brand { justify-self: center; padding-left: 0; padding-right: 0; }
+
+    /* ---- The header bar: the way to fold the column, the start page and the open connections, what the front one is like */
+    § .shell-page-row {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      gap: 4px;
+      grid-area: row;
+      min-height: 0;
+      min-width: 0;
+      padding: env(safe-area-inset-top) calc(var(--mat-content-pad) + env(safe-area-inset-right)) 0 calc(var(--mat-content-pad) - 8px);
+    }
+    § .desk-lead { display: inline-flex; flex: none; }
+    §:not([data-desk="1"]) #desk-back { display: none; }
+    § .desk-lead .tab-action-button { background: transparent; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-text-muted); height: var(--mat-control-h); min-height: 0; width: var(--mat-control-h); }
+    § .desk-lead .tab-action-button:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+    § .session-tabs {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      display: flex;
+      flex: 0 1 auto;
+      gap: 4px;
+      height: 100%;
+      margin: 0;
+      min-height: 0;
+      min-width: 0;
+      overflow: auto hidden;
+      padding: 0 4px;
+      scrollbar-width: none;
+    }
+    § .session-tabs::-webkit-scrollbar { display: none; }
+    § .session-tab {
+      align-items: center;
+      background: transparent;
+      border: 0;
+      border-radius: var(--mat-radius);
+      box-shadow: none;
+      color: var(--mat-text);
+      flex: 0 1 auto;
+      height: var(--mat-control-h);
+      max-width: 220px;
+      min-width: 92px;
+      position: relative;
+      transition: background var(--mat-dur-fast) var(--mat-ease);
+    }
+    § .session-tab:not(.active):hover { background: var(--mat-surface-3); }
+    § .session-tab.active { background: var(--mat-surface); box-shadow: var(--mat-shadow-1); }
+    § .session-tab::after { display: none; }
+    § .session-tab .session-tab-main { align-items: center; display: flex; height: 100%; min-height: 0; min-width: 0; padding: 0 2px 0 10px; }
+    § .session-tab .session-tab-title { font-size: var(--mat-fs-sm); gap: 8px; min-height: 0; }
+    § .session-tab:not(.active) .session-tab-title { color: var(--mat-text-muted); }
+    § .session-tab-description { display: none; }
+    § .session-tab-close { align-items: center; border-radius: var(--mat-radius-sm); color: var(--mat-text-muted); display: inline-flex; flex: none; height: 22px; justify-content: center; margin-right: 6px; min-height: 0; padding: 0; width: 22px; }
+    § .session-tab-close:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+    /* the state of a session: a dot behind its name */
+    § .session-tab:is([data-tone="ok"], [data-tone="busy"], [data-tone="bad"]) .session-tab-main::after { background: var(--mat-success); border-radius: 50%; content: ""; flex: none; height: 7px; margin: 0 6px 0 8px; width: 7px; }
+    § .session-tab:is([data-tone="busy"]) .session-tab-main::after { animation: status-pulse 1.2s ease-in-out infinite; background: var(--mat-warning); }
+    § .session-tab:is([data-tone="bad"]) .session-tab-main::after { background: var(--mat-danger); }
+    /* the start page is the first of the tabs, by its name */
+    § .session-tab--add { flex: none; margin: 0; min-width: 0; order: -1; }
+    § .session-tab--add .session-tab-main { padding: 0 12px 0 10px; width: auto; }
+    § .session-tab-plus { display: none; }
+    § .session-tab-home { display: flex; }
+
+    /* ---- What a session in front can do, at the end of the bar (by data-action, so the order the user chose stays) */
+    § #connection-tab-actions { align-items: center; background: none; border: 0; gap: 2px; margin: 0; padding: 0; }
+    § #connection-tab-actions > :is(button, .tab-action-button) { border-radius: var(--mat-radius); box-shadow: none; height: var(--mat-control-h); min-height: 0; }
+    § #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]) { background: transparent; border-color: transparent; }
+    § #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]):hover { background: var(--mat-surface-3); }
+    § #connection-tab-actions > .tab-action-button.icon-only { min-width: var(--mat-control-h); width: var(--mat-control-h); }
+    § #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child) { margin-left: 9px; position: relative; }
+    § #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child)::before { background: var(--mat-border-strong); content: ""; height: 18px; left: -6px; position: absolute; top: calc(50% - 9px); width: 1px; }
+    § #connection-tab-actions > [data-action="disconnect"] { background: transparent; border: 0; color: var(--mat-danger-text); margin-left: 8px; }
+    § #connection-tab-actions > [data-action="disconnect"]:hover { background: var(--mat-danger-bg); }
+    /* the state, where a session is in front: the page's own tabs have none */
+    § .session-statusbar { background: none; border: 0; flex: none; gap: 6px; margin-left: auto; min-height: 0; min-width: 0; padding: 0 4px; }
+    § .session-statusbar :is(.status-primary, .status-spark) { display: none; }
+    § .session-statusbar .status-secondary { gap: 6px; }
+    § .status-metrics { background: var(--mat-surface-3); border: 0; box-shadow: none; height: 26px; padding: 0 4px 0 10px; }
+    § .status-metrics .status-chip { background: none; border: 0; padding: 0 6px 0 0; }
+    § .status-message { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    § .status-system-panel { bottom: auto; top: calc(var(--mat-topbar-h) + env(safe-area-inset-top)); }
+    §:not([data-desk="1"]):not(:has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"]))) .session-statusbar { display: none; }
+
+    /* ---- A page of its own (/admin opened directly): the same column, which stays while the page scrolls */
+    ¤ body { grid-template-areas: "brand page" "nav page" ". page" "foot page"; min-height: 100vh; }
+    ¤ .brand { height: var(--mat-topbar-h); position: sticky; top: 0; }
+    ¤ .shell-nav-links { align-self: start; position: sticky; top: var(--mat-topbar-h); }
+    ¤ .shell-nav-foot { align-self: end; bottom: 0; position: sticky; }
+    ¤ body > main { grid-area: page; min-width: 0; }
+    ¤ body > :is(form, dialog, div):not(main) { grid-area: page; }
+  }
+
+  /* No column below 901 px: what it holds is in the menu behind the burger, at the end of the bar. */
+  @media (max-width: 900px) {
+    html body > header .shell-nav-row { display: none; }
+    html body > header .shell-burger { align-items: center; display: inline-flex; margin-left: auto; width: auto; }
+    html body > header .shell-burger-trigger { align-items: center; color: var(--mat-text-muted); display: inline-flex; }
+  }
+
+  /* The administration and the settings leave out their own list of areas while it stands in the menu column. */
+  html[data-menu-outside] :is(.adm-aside, .set-aside) { display: none; }
+  html[data-menu-outside] :is(.adm-layout, .set-layout) { display: block; }
+}
+
+/* On a page of its own nothing stands between the logo and the burger: it keeps to the end of the bar. */
+@media (max-width: 900px) { html[data-shell-layout="0"] body > header .shell-burger { margin-left: auto; } }
+
+/* ---- The menu column: what MatUi's own rules leave open */
+.shell-nav-links .mat-nav__list { align-items: stretch; flex-wrap: nowrap; width: auto; }
+.shell-nav-links .mat-nav__group:first-child { padding-top: var(--mat-space-2); }
+.mat-nav__item > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shell-nav-foot .toolbar-menu { min-width: 0; position: relative; }
+.shell-nav-foot .account-menu { flex: 1 1 auto; }
+.shell-nav-foot :is(.mat-switcher, .mat-user) { width: 100%; }
+.shell-nav-foot .hm-theme-error { padding: 0 var(--mat-space-3); }
+.mat-nav__version a { color: inherit; text-decoration: none; }
+.mat-nav__version a:hover { color: var(--mat-accent-text); }
+/* its popups open upwards, over their button */
+.toolbar-menu > .nav-popup { bottom: calc(100% + 6px); left: 0; max-height: calc(100dvh - 120px); position: absolute; right: auto; top: auto; width: max-content; }
+.nav-popup .mat-menu__item > .icon { color: var(--mat-text-muted); }
+.nav-popup .mat-menu__item--danger > .icon { color: inherit; }
+@media (min-width: 901px) {
+  :is(§, ¤)[data-nav="rail"] :is(.brand-word, .server-manager, .mat-nav__group, .mat-nav__badge, .mat-switcher__text, .mat-switcher__chev, .mat-user__text, .mat-user__chev, .mat-nav__version) { display: none; }
+  :is(§, ¤)[data-nav="rail"] .mat-nav__item { justify-content: center; padding: 0; }
+  :is(§, ¤)[data-nav="rail"] .mat-nav__item > span:not([class]) { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
+  :is(§, ¤)[data-nav="rail"] :is(.mat-switcher, .mat-user) { justify-content: center; padding: 0; }
+  :is(§, ¤)[data-nav="rail"] .mat-nav__account { flex-direction: column; }
+  § .tab-plus { display: inline-grid; flex: none; margin-right: auto; }
+}
+
+/* ==========================================================================
+   The start page of a wide screen: a list page as MatUi has them
+   Title, toolbar (search, count, filter, sort), the connections as the rows of a table, the quick connect below. The same
+   markup as the cards of a phone: the boxes in between are display: contents, the parts of a card stand in the columns.
+   ========================================================================== */
+@media (min-width: 901px) {
+  § .connection-picker-panel, § .session-deck:has(> .connection-picker-panel:not([hidden], .hidden)) { background: transparent; }
+  § .connection-picker-panel { padding: var(--mat-space-4) var(--mat-content-pad) var(--mat-space-8); }
+  § .connection-picker-inner { max-width: var(--mat-content-max); }
+  § .home2 { gap: var(--mat-space-3); max-width: none; }
+  § .home2-head { align-items: flex-end; margin-bottom: var(--mat-space-1); }
+  § .home2-head-copy { flex: none; margin-bottom: var(--mat-space-1); }
+  § .home2-head h1 { font-size: var(--mat-fs-2xl); font-weight: 700; letter-spacing: -.01em; line-height: 1.25; margin: 0; }
+  § .home2-lead { display: block; font-size: var(--mat-fs-sm); margin: 2px 0 0; }
+  § .home2-section { gap: var(--mat-space-2); }
+  § .home2-section-head { margin-top: var(--mat-space-3); }
+  § .home2-section-head h2 { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-weight: 600; }
+  § .home2-section-head h2 .icon { display: none; }
+  § .home2-section-head .badge { background: var(--mat-surface-3); color: var(--mat-text-muted); }
+  § :is(.home2-section-link, .home2-manage-link) { font-size: var(--mat-fs-sm); }
+
+  /* the order as it comes: the list first, what to do below it. An order the user chose stays as it is. */
+  § .home2[data-default-order] > .home2-head { display: contents; }
+  § .home2[data-default-order] > .home2-folders-section, § .home2[data-short-list] > [data-home2-recent] { display: none; }
+  § .home2[data-default-order] > :is([data-home2-all], .home2-noresults) { order: 1; }
+  § .home2[data-default-order] .home2-head-actions { order: 2; }
+  § .home2[data-default-order] > .home2-quick-section { order: 3; }
+  § .home2[data-default-order] > .home2-places-section { order: 4; }
+  § .home2[data-default-order] > .home2-workspaces-section { order: 5; }
+  § .home2[data-default-order] > .home2-farm-section { order: 6; }
+  § .home2-head-actions .button { background: var(--mat-accent); border-color: transparent; border-radius: var(--mat-radius); color: var(--mat-on-accent); min-height: var(--mat-control-h); padding: 0 14px; }
+  § .home2-head-actions .button:hover { background: var(--mat-accent-hover); }
+
+  /* ---- the toolbar */
+  § .home2-search { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); gap: var(--mat-space-2); margin: 0; min-height: 0; padding: 6px; position: relative; }
+  § .home2-search-icon { left: 17px; pointer-events: none; position: absolute; }
+  § .home2-search-icon .icon { height: 16px; width: 16px; }
+  § .home2-search .home2-search-input { background: var(--mat-surface-3); border: 1px solid transparent; border-radius: var(--mat-radius); box-shadow: none; flex: 0 1 26rem; font-size: var(--mat-fs-sm); height: var(--mat-control-h); min-height: 0; min-width: 0; padding: 0 12px 0 36px; }
+  § .home2-search .home2-search-input:focus { border-color: var(--mat-accent); outline: 0; }
+  § .home2-search:focus-within { border-color: var(--mat-border); box-shadow: var(--mat-shadow-1); outline: 0; }
+  § .home2-tools { align-items: center; display: flex; flex: none; gap: var(--mat-space-1); margin-left: auto; }
+
+  /* ---- the table */
+  § .home2-all-section > .home2-section-head { display: none; }
+  § .home2 :is([data-home2-all], [data-home2-recent], .home2-places-section) .home2-card-grid,
+  § .home2-columns { --row: 30px minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 72px; }
+  § .home2-columns > :first-child { grid-column: 1 / 3; }
+  § .home2-all-section:not([data-home2-nothing-saved]) { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); gap: 0; overflow: hidden; }
+  § .home2-columns { align-items: center; background: var(--mat-surface-2); color: var(--mat-text-muted); column-gap: 12px; display: grid; font-size: var(--mat-fs-sm); font-weight: 600; grid-template-columns: var(--row); height: 36px; padding: 0 14px; }
+  § .home2 :is([data-home2-all], [data-home2-recent], .home2-places-section) .home2-card-grid { background: var(--mat-surface); display: flex; flex-direction: column; gap: 0; margin: 0; overflow: hidden; padding: 0; }
+  § .home2 :is([data-home2-recent], .home2-places-section) .home2-card-grid { border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
+  § .home2 .home2-card-grid > .connection-choice {
+    align-items: center;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    border-top: 1px solid var(--mat-border);
+    box-shadow: none;
+    cursor: pointer;
+    display: grid;
+    gap: 0 12px;
+    grid-template-areas: "icon name kind folder last corner" "icon target kind folder last corner";
+    grid-template-columns: var(--row);
+    min-height: 48px;
+    overflow: visible;
+    padding: 6px 14px;
+    transform: none;
+  }
+  § .home2 :is([data-home2-recent], .home2-places-section) .connection-choice:first-child { border-top-color: transparent; }
+  § .home2 .home2-card-grid > .connection-choice:hover { background: var(--mat-surface-2); }
+  § .home2 .connection-choice::before, § .home2 :is(.connection-choice-mark, .connection-choice-more, .connection-choice-notes, .connection-choice-time) { display: none; }
+  § .home2 :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy, .connection-choice-badges) { display: contents; }
+  § .home2 .connection-choice .server-icon { background: color-mix(in srgb, var(--proto) 13%, var(--mat-surface)); border-radius: 8px; grid-area: icon; height: 30px; margin: 0; width: 30px; }
+  § .home2 .connection-choice .server-icon > .icon { height: 17px; width: 17px; }
+  § .home2 .connection-choice h3 { align-self: end; color: var(--mat-accent-text); font-size: var(--mat-fs-sm); font-weight: 600; grid-area: name; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  § .home2 .connection-choice h3:last-child { align-self: center; grid-row: 1 / 3; }
+  § .home2 .connection-choice .target { align-self: start; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-area: target; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  § .home2 .connection-choice .badge { background: var(--mat-surface-3); border: 0; border-radius: var(--mat-radius-pill); color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-weight: 650; grid-area: kind; height: 22px; justify-self: start; max-width: 100%; overflow: hidden; padding: 0 9px; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+  § .home2 .connection-choice .badge ~ .badge { background: none; border-radius: 0; color: var(--mat-text); font-size: var(--mat-fs-sm); font-weight: 400; grid-area: folder; height: auto; padding: 0; }
+  § .home2 .connection-choice .server-folder-badge .icon { display: none; }
+  /* whose it is stands under the folder */
+  § .home2 .connection-choice .server-folder-badge:not(:last-child) { grid-row: 1; }
+  § .home2 .connection-choice .server-folder-badge + .badge { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-row: 2; }
+  § .home2 .connection-choice-last { align-items: center; color: var(--mat-text-muted); display: flex; font-size: var(--mat-fs-sm); grid-area: last; min-width: 0; }
+  § .home2 .connection-choice-last .mat-pill, § .home2 .connection-choice[data-card-open] .connection-choice-used { display: none; }
+  § .home2 .connection-choice[data-card-open] .connection-choice-last .mat-pill { display: inline-flex; }
+  § .home2 .connection-choice-corner { align-items: center; align-self: center; display: flex; flex-direction: row-reverse; gap: 2px; grid-area: corner; justify-content: flex-start; justify-self: end; margin: 0; position: static; }
+  § .home2 .connection-choice-corner .favorite-toggle { background: transparent; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-text-muted); height: 32px; min-height: 0; width: 32px; }
+  § .home2 .connection-choice-corner .favorite-toggle:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+  § .home2 .connection-choice-corner .favorite-toggle.active { color: var(--mat-warning); }
+  /* the button shows for the row the mouse is on, and for the keyboard; the whole row does the same */
+  § .home2 .home2-card-grid > .connection-choice .connection-choice-actions { display: flex; gap: 4px; grid-area: last; justify-self: end; margin: 0; opacity: 0; padding: 0; position: relative; transition: opacity var(--mat-dur-fast) var(--mat-ease); z-index: 1; }
+  § .home2 .home2-card-grid > .connection-choice:is(:hover, :focus-within) .connection-choice-actions { opacity: 1; }
+  § .home2 .connection-choice-actions :is(button, .button) { border-radius: var(--mat-radius); box-shadow: none; font-size: var(--mat-fs-sm); min-height: 30px; padding: 0 12px; }
+  /* dragged by its grip, in the user's own order */
+  § .home2 .connection-choice .connection-grip { background: none; height: 100%; left: 0; top: 0; width: 14px; }
+  § .home2 [data-sorted] .connection-grip { display: none; }
+
+  /* ---- the quick connect: buttons in a row */
+  § .home2-quick-row { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); overflow: visible; padding: 0; }
+  § .home2-quick-row .home2-proto-chip { align-items: center; aspect-ratio: auto; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius); box-shadow: var(--mat-shadow-1); display: inline-flex; flex: none; flex-direction: row; gap: 8px; height: var(--mat-control-h); min-height: 0; padding: 0 12px; width: auto; }
+  § .home2-quick-row .home2-proto-chip:hover { background: var(--mat-surface-2); border-color: var(--mat-border-strong); transform: none; }
+  § .home2-quick-row .home2-proto-chip-icon { height: auto; width: auto; }
+  § .home2-quick-row .home2-proto-chip-icon .icon { height: 16px; width: 16px; }
+  § .home2-quick-row .home2-proto-chip-name { font-size: var(--mat-fs-sm); font-weight: 600; }
+}

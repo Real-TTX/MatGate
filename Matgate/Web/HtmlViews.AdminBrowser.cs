@@ -177,6 +177,7 @@ public sealed partial class HtmlViews
         </div>
         {{AccessStyles}}
         <style>
+            @layer mg {
             .bf-panel { display: grid; gap: 14px; }
             .bf-card, .bf-section { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius, 14px); }
             .bf-card { display: grid; overflow: hidden; }
@@ -233,6 +234,7 @@ public sealed partial class HtmlViews
                 .bf-pool-form { grid-template-columns: 1fr; }
                 .bf-pool-form > button { justify-self: start; }
                 .bf-card-head { flex-wrap: wrap; }
+            }
             }
         </style>
         <script>

@@ -39,10 +39,12 @@ public sealed partial class HtmlViews
                 })();
             </script>
             <style>
+                @layer mg {
                 .credential-hidden { display: none !important; }
                 .credential-choice { align-items: center; display: flex; gap: 8px; }
                 .credential-choice select { flex: 1 1 auto; min-width: 0; }
                 .credential-choice .button { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 6px; }
+                }
             </style>
             """;
     }
@@ -80,9 +82,11 @@ public sealed partial class HtmlViews
                 })();
             </script>
             <style>
+                @layer mg {
                 .private-key-field textarea { font-family: ui-monospace, Consolas, monospace; font-size: 12px; resize: vertical; width: 100%; }
                 .private-key-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
                 .private-key-actions .button { align-items: center; display: inline-flex; gap: 6px; }
+                }
             </style>
             """;
     }
@@ -139,10 +143,12 @@ public sealed partial class HtmlViews
                 </section>
             </div>
             <style>
+                @layer mg {
                 .credential-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
                 .credential-search { align-items: center; display: flex; flex: 1 1 auto; max-width: 360px; position: relative; }
                 .credential-search > .icon { color: var(--muted); height: 15px; left: 10px; pointer-events: none; position: absolute; width: 15px; }
                 .credential-search input:not([type="checkbox"]):not([type="radio"]) { padding-left: 32px; width: 100%; }
+                }
             </style>
             <script>
                 (() => {

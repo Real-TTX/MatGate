@@ -993,7 +993,7 @@ public sealed partial class HtmlViews
                     @media (pointer: coarse) { § { --desk-button: 42px; } }
                     § body { grid-template-columns: var(--desk-nav) minmax(0, 1fr); }
                     §:not([data-nav="open"]) body::before,
-                    §:not([data-nav="open"]) :is(.brand, .view-mode-toggle, .shell-nav-links, .account-menu, .server-manager) { display: none; }
+                    §:not([data-nav="open"]) :is(.brand, .view-mode-toggle, .shell-nav-links, .shell-nav-foot, .server-manager) { display: none; }
 
                     /* The picture: the whole page, or what the top card and the tools leave of it. */
                     § .shell-page-panels { grid-area: 1 / 2 / -1 / 3; }
@@ -1068,8 +1068,8 @@ public sealed partial class HtmlViews
                     § .session-tab-main { background: transparent; font-size: 14px; min-height: 0; height: 100%; min-width: 0; padding: 0 4px 0 10px; }
                     § .session-tab-title { font-size: 14px; }
                     § .session-tab-close { height: 100%; min-height: 0; padding: 0 7px 0 3px; }
-                    § .session-tab--add { margin: 0; }
-                    § .session-tab--add .session-tab-main { justify-content: center; padding: 0; width: var(--desk-button); }
+                    /* The way back at the start of the card leads to the start page: its tab is not needed here. */
+                    § .session-tab--add { display: none; }
 
                     /* The state: a dot, the pictures a second and the latency; in words only when something is not right. */
                     § .shell-page-row > .session-statusbar { background: none; border: 0; flex: 0 1 auto; gap: 6px; min-height: 0; min-width: 0; padding: 0 2px; }

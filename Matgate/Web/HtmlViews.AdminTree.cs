@@ -320,6 +320,7 @@ public sealed partial class HtmlViews
 
     private const string AdminTreeStyles = """
         <style>
+            @layer mg {
             .admconn { align-items: start; display: grid; gap: 16px; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
             .admtree-side { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius, 14px); display: flex; flex-direction: column; max-height: calc(100dvh - 210px); min-height: 360px; overflow: hidden; position: sticky; top: 12px; }
             .admtree-tools { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
@@ -374,7 +375,7 @@ public sealed partial class HtmlViews
             .admdetail-section h3 .icon, .admdetail-sub .icon { color: var(--accent); height: 18px; width: 18px; }
             .admdetail-access { background: transparent; border: 0; padding: 0; }
             .admdetail-facts { display: grid; gap: 10px 18px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin: 0; }
-            .admdetail-facts dt { color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; }
+            .admdetail-facts dt { color: var(--muted); font-size: 12px; font-weight: 600; }
             .admdetail-facts dd { font-size: 14px; margin: 2px 0 0; overflow-wrap: anywhere; }
             .admdetail-items { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
             .admdetail-item { align-items: center; border: 1px solid var(--line); border-radius: 12px; color: var(--text); display: flex; gap: 10px; padding: 8px 10px; text-decoration: none; }
@@ -398,6 +399,7 @@ public sealed partial class HtmlViews
                 .admdetail-stats > div + div::before { color: var(--muted); content: "·"; margin: 0 8px; }
                 .admdetail-stats strong { font-size: 15px; }
                 .admdetail-stats span { font-size: 14px; }
+            }
             }
         </style>
         """;
