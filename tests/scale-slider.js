@@ -43,7 +43,10 @@ const check = (name, got, want) => {
     await sleep(6500);
   };
   const dialog = async () => {
-    await page.locator("#connection-tab-actions button[title^='Scale'], #connection-tab-actions button[title^='Resolution']").first().click();
+    // At a desk (0.91.0) it is an area that stays open after a choice: opened only when it is not.
+    if (await page.evaluate(() => document.getElementById("resolution-dialog").classList.contains("hidden"))) {
+      await page.locator("#connection-tab-actions button[title^='Scale'], #connection-tab-actions button[title^='Resolution']").first().click();
+    }
     await sleep(400);
     return page.evaluate(() => {
       const slider = document.querySelector("#resolution-dialog .resolution-scale-slider");
@@ -87,7 +90,7 @@ const check = (name, got, want) => {
   const mark = frames.length;
   await page.locator("#resolution-dialog .resolution-scale-apply").click();
   await sleep(1500);
-  check("applying closes the dialog", await page.evaluate(() => document.getElementById("resolution-dialog").classList.contains("hidden")), true);
+  check("at a desk the area stays open after applying and shows the choice", await page.evaluate(() => [document.getElementById("resolution-dialog").classList.contains("hidden"), document.querySelector("#resolution-dialog .resolution-scale-slider").value, document.querySelector("#resolution-dialog .resolution-scale-apply").disabled]), [false, "63", true]);
   const stored = await page.evaluate(sid => (JSON.parse(localStorage.getItem("matgate.display.res.v3") || "{}"))[sid], id);
   check("63 percent is what is remembered for this connection", stored, "fit63");
   const sizes = sizesSince(mark);

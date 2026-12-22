@@ -4796,6 +4796,7 @@ public sealed partial class HtmlViews
         var body = $$"""
             <div id="matgate-shell" class="matgate-shell">
             <div class="shell-page-row">
+                {{DeskLead(context)}}
                 <!-- No button of its own for the side panel: it is chosen in the view menu ("Normal with side panel"). -->
                 <div id="session-tabs" class="session-tabs shell-page-tabs" role="tablist">
                     <div id="new-connection-tab" class="session-tab session-tab--add" role="tab" data-tab-kind="add" aria-label="{{A(T(context, "New connection"))}}">
@@ -4875,6 +4876,7 @@ public sealed partial class HtmlViews
                             <textarea data-clip-text rows="4" spellcheck="false" placeholder="{{A(Language(context) == "de" ? "Text hier eingeben oder bearbeiten ..." : "Type or edit text here ...")}}"></textarea>
                         </label>
                         <div class="clip-panel-actions" data-clip-other-actions></div>
+                        <div data-clip-history hidden></div>
                         <input type="file" data-clip-file multiple hidden>
                     </div>
                 </div>
@@ -4976,6 +4978,7 @@ public sealed partial class HtmlViews
                 </div>
                 <dialog id="file-viewer-dialog" class="matgate-dialog file-viewer-dialog"></dialog>
                 <dialog id="workspace-settings-dialog" class="matgate-dialog workspace-settings-dialog"></dialog>
+                {{DeskPanels(context)}}
             </section>
             </div>
             </div>
@@ -5064,6 +5067,10 @@ public sealed partial class HtmlViews
                 const fileIcons = {{fileIcons}};
                 const actionIcons = {{actionIcons}};
                 const websiteIcons = {{websiteIcons}};
+                // A session at a desk (HtmlViews.DeskSession.cs): its words, its signs and the keys of its area "Keys".
+                const deskText = {{DeskTextJson(context)}};
+                const deskIcons = {{DeskIconJson()}};
+                const deskKeys = {{DeskKeysJson(user, Language(context) == "de")}};
                 const archiveExtensions = {{archiveExtensions}};
                 const homeView = document.getElementById('home-view');
                 const tabsRoot = document.getElementById('session-tabs');
@@ -8321,6 +8328,11 @@ public sealed partial class HtmlViews
                 function scheduleImmersiveBarHide() {
                     clearImmersiveBarTimer();
                     immersiveBarTimer = window.setTimeout(() => {
+                        // Not from under an area of the session that is open (HtmlViews.DeskSession.cs).
+                        if (deskPanel) {
+                            scheduleImmersiveBarHide();
+                            return;
+                        }
                         document.documentElement.classList.remove('immersive-bar-open');
                         immersiveBarTimer = null;
                         showImmersiveHint();
@@ -9953,6 +9965,7 @@ public sealed partial class HtmlViews
                             'danger tab-action-disconnect');
                         addTabAction('disconnect', disconnectButton);
                         addPhoneBarActions();
+                        addDeskActions();
                         // Order first, then decide what still fits - so the actions the user put first
                         // are the ones that survive into the visible part of the row.
                         applyActionOrder();
@@ -9961,12 +9974,14 @@ public sealed partial class HtmlViews
                     else if (shellTab && agentScreenOf(shellTab)) {
                         addAgentScreenActions(shellTab);
                         addPhoneBarActions();
+                        addDeskActions();
                         applyActionOrder();
                         collapseConnectionActions(connectionTabActions);
                     }
                     else if (shellTab && sshTerminalOf(shellTab)) {
                         addSshTerminalActions(shellTab);
                         addPhoneBarActions();
+                        addDeskActions();
                         applyActionOrder();
                         collapseConnectionActions(connectionTabActions);
                     }
@@ -10405,8 +10420,7 @@ public sealed partial class HtmlViews
                         }
                         button.addEventListener('click', () => {
                             onClick();
-                            closeResolutionDialog();
-                            api.focus();
+                            resolutionChosen(() => api.focus());
                         });
                         return button;
                     };
@@ -10487,8 +10501,7 @@ public sealed partial class HtmlViews
                                 item.textContent = percent + ' %';
                                 item.addEventListener('click', () => {
                                     api.setScale(percent);
-                                    closeResolutionDialog();
-                                    api.focus();
+                                    resolutionChosen(() => api.focus());
                                 });
                                 presets.appendChild(item);
                             });
@@ -10598,6 +10611,7 @@ public sealed partial class HtmlViews
                                     openScreenResolutionDialog(screen);
                                 });
                         }
+                        addDeskPlacement(resolutionExtra);
                     }
 
                     resolutionDialog.classList.remove('hidden');
@@ -10667,7 +10681,8 @@ public sealed partial class HtmlViews
                     const kind = tab
                         ? (tab.client ? (tab.terminal ? 'terminal' : 'screen') : '')
                         : agentScreenOf(shellTab) ? 'screen' : sshTerminalOf(shellTab) ? 'terminal' : '';
-                    const at = kind === 'terminal' || (kind && phoneBarBeside()) ? 'beside' : 'over';
+                    setDesk(!!kind && deskAllowed());
+                    const at = kind === 'terminal' || (kind && (deskOn() ? deskBeside() : phoneBarBeside())) ? 'beside' : 'over';
                     if ((root.dataset.session || '') !== kind || root.dataset.barAt !== at) {
                         if (kind) {
                             root.dataset.session = kind;
@@ -10798,12 +10813,22 @@ public sealed partial class HtmlViews
                     showClipNote((uiText.clipPasted || 'Pasted') + ': ' + describeClip(found.text ? { text: found.text } : found));
                 }
 
-                // The status line is part of the bar on a phone: the same element, set into the header.
+                // The status line is part of the bar on a phone: the same element, set into the header. In a session at a
+                // desk it is part of the card at the top, and what opens from it an area at the right.
                 function placeStatusBar() {
                     const status = document.getElementById('session-statusbar');
-                    const home = phoneBar() ? document.querySelector('body > header') : document.getElementById('matgate-shell');
+                    const desk = !phoneBar() && deskOn();
+                    const home = phoneBar() ? document.querySelector('body > header') : desk ? document.querySelector('.shell-page-row') : document.getElementById('matgate-shell');
                     if (status && home && status.parentElement !== home) {
-                        home.appendChild(status);
+                        home.insertBefore(status, desk && connectionTabActions.parentElement === home ? connectionTabActions : null);
+                    }
+                    const numbers = document.getElementById('status-metrics-panel');
+                    const beside = desk ? null : document.querySelector('#session-statusbar .status-actions');
+                    if (numbers && desk && numbers.parentElement !== document.body) {
+                        document.body.appendChild(numbers);
+                    }
+                    else if (numbers && beside && numbers.nextElementSibling !== beside) {
+                        beside.before(numbers);
                     }
                 }
                 placeStatusBar();
@@ -10982,6 +11007,10 @@ public sealed partial class HtmlViews
                     // the media-query gate: a rebuild while >720px must also clean up a panel that was
                     // portaled while the viewport was narrow.
                     document.querySelectorAll('body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)').forEach(el => el.remove());
+                    // A session at a desk: its buttons go into cards around the picture.
+                    if (container && arrangeDeskActions(container)) {
+                        return;
+                    }
                     if (!container || !(phoneBar() || window.matchMedia('(max-width: 720px)').matches)) {
                         return;
                     }
@@ -13414,7 +13443,13 @@ public sealed partial class HtmlViews
                         }
                         // Just above the status bar, whatever its height (on a phone it is taller).
                         const bar = document.getElementById('session-statusbar');
-                        if (bar) {
+                        if (bar && deskOn()) {
+                            // In the card at the top: below it.
+                            const at = systemButton.getBoundingClientRect();
+                            Object.assign(systemPanel.style, { bottom: 'auto', top: `${Math.round(at.bottom + 14)}px`, right: `${Math.max(8, Math.round(window.innerWidth - at.right - 8))}px` });
+                        }
+                        else if (bar) {
+                            Object.assign(systemPanel.style, { top: '', right: '' });
                             systemPanel.style.bottom = `${Math.max(8, Math.round(window.innerHeight - bar.getBoundingClientRect().top + 8))}px`;
                         }
                         systemPanel.hidden = false;
@@ -13499,6 +13534,12 @@ public sealed partial class HtmlViews
                     if (phoneBar()) {
                         const head = document.querySelector('body > header').getBoundingClientRect();
                         Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (head.bottom + 8) + 'px', width: 'fit-content' });
+                    }
+                    else if (deskOn()) {
+                        // Below the card at the top - which full screen has put away.
+                        const card = document.querySelector('.shell-page-row').getBoundingClientRect();
+                        const away = document.documentElement.classList.contains('session-immersive') && !document.documentElement.classList.contains('immersive-bar-open');
+                        Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (away ? 28 : card.bottom + 12) + 'px', width: 'fit-content' });
                     }
                     else {
                         Object.assign(clipNote.style, { left: '', margin: '', top: '', width: '' });
@@ -13606,7 +13647,9 @@ public sealed partial class HtmlViews
                         if (permission.state !== 'granted') {
                             return;
                         }
-                        showClipState(await readClipboardContent());
+                        const found = await readClipboardContent();
+                        showClipState(found);
+                        refreshDeskClip(found);
                     }
                     catch {
                         // Not allowed here or now (another frame has the focus): it stays as it was.
@@ -13649,7 +13692,12 @@ public sealed partial class HtmlViews
                         }
                         const done = await run(target);
                         if (done !== false) {
-                            closeClipPanel();
+                            // At a desk the area stays: often there is more to paste. A text written in it has done
+                            // its work then - what is copied next may take its place.
+                            if (!deskOn()) {
+                                closeClipPanel();
+                            }
+                            clipPanel.filledText = clipPanel.querySelector('[data-clip-text]').value;
                             if (typeof done === 'string') {
                                 showClipNote(done);
                             }
@@ -13658,10 +13706,12 @@ public sealed partial class HtmlViews
                     });
                     return button;
                 }
-                async function openClipPanel() {
+                // again (true): open already, the clipboard has something new - the keyboard stays where it is.
+                async function openClipPanel(again) {
                     if (!clipPanel) {
                         return;
                     }
+                    const takeFocus = again !== true || clipPanel.contains(document.activeElement);
                     const target = clipTarget();
                     if (!target) {
                         return;
@@ -13681,10 +13731,13 @@ public sealed partial class HtmlViews
                         document.body.appendChild(clipPanel);
                     }
                     clipPanel.classList.remove('hidden');
+                    clipPanel.setAttribute('aria-modal', deskOn() ? 'false' : 'true');
+                    renderDeskClips();
                     let found = null;
                     try {
                         found = await readClipboardContent();
                         showClipState(found);
+                        clipPanel.shownClip = clipMark(found);
                     }
                     catch {
                         what.textContent = uiText.clipDenied || 'The browser does not let MatGate read the clipboard.';
@@ -13758,6 +13811,7 @@ public sealed partial class HtmlViews
                     else if (found) {
                         what.textContent = uiText.clipEmpty || 'The clipboard is empty.';
                     }
+                    clipPanel.filledText = field.value;
                     // What is in the field below - the clipboard's text, edited, or something else typed in.
                     const fieldText = () => field.value;
                     other.replaceChildren(
@@ -13773,12 +13827,16 @@ public sealed partial class HtmlViews
                         const t = clipTarget();
                         if (files.length && t && t.pasteFiles) {
                             t.pasteFiles(files);
-                            closeClipPanel();
+                            if (!deskOn()) {
+                                closeClipPanel();
+                            }
                             showClipNote(pasted(files.map(file => file.name).join(', ')));
                             t.focus();
                         }
                     };
-                    (actions.querySelector('button') || other.querySelector('button') || field).focus();
+                    if (takeFocus) {
+                        (actions.querySelector('button') || other.querySelector('button') || field).focus();
+                    }
                 }
                 window.MatgateOpenClipPanel = openClipPanel;
                 if (clipPanel) {
@@ -13894,7 +13952,8 @@ public sealed partial class HtmlViews
                     };
                 }
                 function renderStatusPanel(model) {
-                    if (!statusPanel || statusPanel.hidden) {
+                    // At a desk it stands open for long: not filled anew from under a press.
+                    if (!statusPanel || statusPanel.hidden || (deskOn() && statusPanel.matches(':active'))) {
                         return;
                     }
                     const head = document.createElement('div');
@@ -14008,7 +14067,12 @@ public sealed partial class HtmlViews
                     hint.className = 'status-panel-hint';
                     hint.textContent = uiText.stHideHint || 'Hide the status bar: Settings → Sessions';
                     parts.push(hint);
-                    statusPanel.replaceChildren(...parts);
+                    if (deskOn()) {
+                        keepDeskFocus(statusPanel, () => statusPanel.replaceChildren(...deskConnectionPanel(parts)));
+                    }
+                    else {
+                        statusPanel.replaceChildren(...parts);
+                    }
                     if (graph) {
                         api.drawHistory(graph, statusGraphColours());
                     }
@@ -14018,6 +14082,11 @@ public sealed partial class HtmlViews
                     const style = getComputedStyle(document.documentElement);
                     const accent = style.getPropertyValue('--accent').trim() || '#4a7bd0';
                     return { fps: '#2e9e6a', rtt: '#d49a1f', kbps: accent, kbpsAlpha: .18 };
+                }
+                function openStatusPanel() {
+                    statusPanel.hidden = false;
+                    statusMetrics.setAttribute('aria-expanded', 'true');
+                    renderStatusPanel(statusModel());
                 }
                 function closeStatusPanel() {
                     if (statusPanel && !statusPanel.hidden) {
@@ -14033,9 +14102,7 @@ public sealed partial class HtmlViews
                             closeStatusPanel();
                             return;
                         }
-                        statusPanel.hidden = false;
-                        statusMetrics.setAttribute('aria-expanded', 'true');
-                        renderStatusPanel(statusModel());
+                        openStatusPanel();
                     });
                     statusPanel.addEventListener('pointerdown', event => {
                         if (!(event.target instanceof HTMLInputElement) && !event.target.closest('label')) {
@@ -14043,7 +14110,7 @@ public sealed partial class HtmlViews
                         }
                     });
                     document.addEventListener('pointerdown', event => {
-                        if (!statusPanel.hidden && !statusPanel.contains(event.target) && !statusMetrics.contains(event.target)) {
+                        if (!deskOn() && !statusPanel.hidden && !statusPanel.contains(event.target) && !statusMetrics.contains(event.target)) {
                             closeStatusPanel();
                         }
                     });
@@ -14093,6 +14160,8 @@ public sealed partial class HtmlViews
                     statusMessage.hidden = !model.message;
                     renderStatusPanel(model);
                 }
+
+                {{DeskSessionScript()}}
 
                 window.MatgateWebsiteLocationChanged = (tabId, url, base) => {
                     updateWebsiteLocation(tabId, url, typeof base === 'string' ? base : '');
@@ -17630,7 +17699,7 @@ public sealed partial class HtmlViews
                     slider.addEventListener('input', show);
                     apply.addEventListener('click', () => {
                         setDisplayRes(fitResForPercent(Number(slider.value)));
-                        closeResolutionDialog();
+                        resolutionChosen();
                     });
                     show();
                     box.append(note, apply);
@@ -17659,7 +17728,7 @@ public sealed partial class HtmlViews
                         option.textContent = resolutionOptionLabel(preset, scaleOnly);
                         option.addEventListener('click', () => {
                             setDisplayRes(preset);
-                            closeResolutionDialog();
+                            resolutionChosen();
                         });
                         picks.appendChild(option);
                     }
@@ -17690,10 +17759,11 @@ public sealed partial class HtmlViews
                             fit.textContent = uiText.fitNow || 'Fit now';
                             fit.addEventListener('click', () => {
                                 fitNow();
-                                closeResolutionDialog();
+                                resolutionChosen();
                             });
                             resolutionExtra.append(resolutionHeading(uiText.optionsHeading || 'Options'), rows, fit);
                         }
+                        addDeskPlacement(resolutionExtra);
                     }
                     resolutionDialog.classList.remove('hidden');
                 }
@@ -28444,6 +28514,7 @@ public sealed partial class HtmlViews
                         .adm-nav-tile { border-radius: 999px; height: 28px; width: 28px; }
                     }
                     {{PhoneBarStyles()}}
+                    {{DeskSessionStyles()}}
                     /* Entries only the menu column shows (below 901 px they stay in the account menu and the burger). */
                     @media (max-width: 900px) { .shell-nav-only { display: none !important; } }
                     html[data-view-mode="minimal"] .shell-nav-only, html[data-embedded="1"] .shell-nav-only { display: none !important; }
@@ -28474,7 +28545,13 @@ public sealed partial class HtmlViews
                         const toggle = event.target instanceof Element ? event.target.closest('[data-shell-nav-toggle]') : null;
                         if (toggle) {
                             const railNow = parseFloat(getComputedStyle(document.body).gridTemplateColumns) < 100;
-                            document.documentElement.dataset.nav = railNow ? 'open' : 'rail';
+                            if (document.documentElement.dataset.desk === '1' && !railNow) {
+                                // A session at a desk has no rail: away it is, and as it was on the other pages.
+                                delete document.documentElement.dataset.nav;
+                            }
+                            else {
+                                document.documentElement.dataset.nav = railNow ? 'open' : 'rail';
+                            }
                             window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
                             return;
                         }
@@ -31307,6 +31384,11 @@ public sealed partial class HtmlViews
             "wrench" => """<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2 2-2.3-.6-.6-2.3z"/>""",
             "user" => """<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>""",
             "mail" => """<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>""",
+            "chevron-up" => """<path d="m6 15 6-6 6 6"/>""",
+            // A session at a desk: the connection's numbers, "fit to window", and the keys one keyboard lacks.
+            "activity" => """<path d="M3 12h4l3-8 4 16 3-8h4"/>""",
+            "fit" => """<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="8.5" y="9.5" width="7" height="5" rx="1"/>""",
+            "keycap" => """<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7.5 4v11a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5V4"/>""",
             "chevron-down" => """<path d="m6 9 6 6 6-6"/>""",
             "info" => """<circle cx="12" cy="12" r="9"/><path d="M12 17v-6"/><path d="M12 8h.01"/>""",
             // The signs one knows a connection by (0.48.0): the Windows window for a remote desktop, the
