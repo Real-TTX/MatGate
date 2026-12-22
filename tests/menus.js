@@ -72,16 +72,16 @@ const signIn = async (page) => {
   await sleep(800);
   await ctx.close();
 
-  // ================= Phone, compact view: the icon is missing there, so the entry exists
+  // ================= Phone: one bar and one view, so neither the icon nor the entry (phone-bar.js)
   const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await ctx2.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "minimal"); } catch (e) {} });
   const p2 = await ctx2.newPage();
   p2.on("pageerror", e => { console.log("JS ERROR phone: " + e.message); failures.push("JS error phone"); });
   await signIn(p2);
-  check("phone compact: icon gone", await visible(p2, "#view-mode-toggle"), false);
+  check("phone: no icon for the view", await visible(p2, "#view-mode-toggle"), false);
   await p2.locator(".shell-burger-trigger").tap();
   await sleep(600);
-  check("phone compact: menu entry present", await visible(p2, "[data-view-mode-toggle]"), true);
+  check("phone: no entry for it either", await visible(p2, "[data-view-mode-toggle]"), false);
   check("phone: Files in the burger", await visible(p2, ".shell-burger-panel a[data-server-id]"), true);
   await p2.screenshot({ path: "menu-3-phone.png" });
   await ctx2.close();

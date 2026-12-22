@@ -335,20 +335,16 @@ const check = (name, got, want) => {
   await sleep(800);
   check("nothing of that is remembered: the wide screen still has its panel", await small.evaluate(() => window.localStorage.getItem("matgate.serverManager.open")), "true");
 
-  // ---- the view on a phone: compact unless chosen otherwise, and only two to choose from
-  await small.evaluate(() => window.localStorage.removeItem("matgate.view.mode.v1"));
+  // ---- the view on a phone: there is one, with one bar (phone-bar.js) - whatever was chosen before
+  await small.evaluate(() => window.localStorage.setItem("matgate.view.mode.v1", "normal"));
   await small.reload({ waitUntil: "networkidle" });
   await sleep(1000);
-  check("a phone starts in the compact view", await small.evaluate(() => document.documentElement.dataset.viewMode), "minimal");
-  await small.click(".shell-burger-trigger");
+  check("a phone has the compact view", await small.evaluate(() => document.documentElement.dataset.viewMode), "minimal");
+  await small.click("#phone-bar-fold");
   await sleep(300);
-  await small.locator("[data-view-mode-toggle]:visible").click();
-  await sleep(500);
-  const phoneChoices = await small.evaluate(() => [...document.querySelectorAll(".view-choice-panel:not([hidden]) .toolbar-menu-item")].filter(item => item.offsetParent).map(item => (item.classList.contains("active") ? "*" : "") + item.textContent.trim()));
-  check("the menu's entry offers two views - the side panel does not fit beside the page", phoneChoices, ["Normal", "*Compact"]);
-  await small.locator(".view-choice-panel:not([hidden]) .toolbar-menu-item").filter({ hasText: /^\s*Normal\s*$/ }).click();
-  await sleep(600);
-  check("choosing normal gives the normal bars", [await small.evaluate(() => document.documentElement.dataset.viewMode), await small.evaluate(() => window.localStorage.getItem("matgate.view.mode.v1"))], ["normal", "normal"]);
+  await small.click(".shell-burger-trigger");
+  await sleep(400);
+  check("its menu is there, without a choice of views", [await small.locator("[data-server-manager-menu]:visible").count(), await small.locator("[data-view-mode-toggle]:visible").count()], [1, 0]);
 
   await b.close();
   console.log(failures.length ? "\n" + failures.length + " FAILED: " + failures.join(", ") : "\nall passed");

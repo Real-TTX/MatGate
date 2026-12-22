@@ -144,6 +144,10 @@ let feedServer;
     const now = await status().catch(() => null);
     if (now && now.online && now.version === NEW) { after = now; break; }
   }
+  if (!after) {
+    console.log("     the overview says: " + await page.evaluate(() => (document.querySelector(".agent-home [data-agent-update-box]") || {}).textContent || "-"));
+    console.log("     the agent says: " + JSON.stringify(await status().catch(e => e.message)).slice(0, 300));
+  }
   check("Matgate sent the update and the agent came back as the new version - while another process still ran the old file", after && after.version, NEW);
   holder.kill();
   await sleep(1000);

@@ -51,8 +51,8 @@ const GROUPS = [
     scripts: ["key-bar.js", "keybar-rotation.js", "screen-scale.js", "connection-form.js", "phone-field-zoom.js", "connection-order.js"],
   },
   {
-    name: "Group 10 - sessions that outlive the browser, right click, the order of the quick-connect chips, the browser under a path",
-    scripts: ["kept-sessions.js", "context-menu.js", "quick-connect-order.js", "browser-under-path.js"],
+    name: "Group 10 - sessions that outlive the browser, right click, the order of the quick-connect chips, the browser under a path, the phone's one bar",
+    scripts: ["kept-sessions.js", "context-menu.js", "quick-connect-order.js", "browser-under-path.js", "phone-bar.js"],
   },
   {
     name: "Group 11 - websites: an address of their own, the path under Matgate's, a browser tab; the settings page and what saving it keeps",
@@ -64,7 +64,7 @@ const GROUPS = [
   },
   {
     name: "Group 13 - one press on a toolbar button, the frame of the dialogs, the server manager, the account menu",
-    scripts: ["action-press.js", "server-manager.js", "account-menu.js", "phone-list.js", "admin-browser-farm.js", "no-stray-selection.js"],
+    scripts: ["action-press.js", "server-manager.js", "account-menu.js", "admin-browser-farm.js", "no-stray-selection.js"],
   },
   {
     name: "Group 14 - folders in the side panel, sessions in windows of their own, the database browser",
@@ -76,8 +76,9 @@ const GROUPS = [
       "ssh-key.js"],
   },
   {
+    // phone-list.js needs the databases that database.js (group 14) makes.
     name: "Group 16 - the status bar, cards of one size, the right-click ring, the phone's tab cards, files from the phone into an RDP session",
-    scripts: ["status-bar.js", "equal-cards.js", "hold-ring-setting.js", "tab-previews.js", "screen-upload.js"],
+    scripts: ["status-bar.js", "equal-cards.js", "hold-ring-setting.js", "tab-previews.js", "screen-upload.js", "phone-list.js"],
   },
   {
     name: "Group 17 - Matgate on MatOS: the platform contract, the Terminal and the views SSH, Remote Desktop and VNC",

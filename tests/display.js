@@ -153,8 +153,10 @@ const only = process.argv[2] || "";
   if (!only || only === "rdp") {
     const rdp = await connection("Test-RDP", "Rdp", { host: "desktop", port: "3389", targetUserName: "demo", targetPassword: "demo-only-pw", keyboardLayout: "en-us-qwerty", engine: "" });
     check("RDP: the connection uses Matgate's own engine", rdp && rdp.engine, "matgate");
-    // Clipboard owners left over from an earlier run.
-    onDesktop("pkill xclip; true");
+    // A desktop session of its own. xrdp keeps one session per person and, for as long as it lives, only the clipboard abilities EVERY
+    // client so far had: after a Guacamole session (the other tests) it offers no file transfer any more, to nobody.
+    onDesktop("pkill xclip; pkill -x Xorg; true");
+    for (let i = 0; i < 20 && onDesktop("pgrep -x Xorg || pgrep -x xrdp-chansrv || echo none") !== "none"; i++) { await sleep(500); }
 
     // --- From the start page: a page tab with the screen, and the session toolbar of an RDP session.
     await page.goto(BASE + "/?open=" + rdp.id, { waitUntil: "networkidle" });
@@ -166,6 +168,8 @@ const only = process.argv[2] || "";
       // One picture is enough: on a quiet desktop xrdp often sends the whole screen in one or two updates - more only
       // when the session changes its size on the way. What counts is that the desktop is on it.
       await waitFrames(tabFrame, 1);
+      // A session just begun is black until its programs are there.
+      for (let i = 0; i < 40 && !(await picture(tabFrame)).content; i++) { await sleep(300); }
       check("RDP: the picture arrives there", (await frames(tabFrame)) >= 1 && (await picture(tabFrame)).content, true);
       for (let i = 0; i < 20 && !(await page.evaluate(() => !!document.querySelector("#connection-tab-actions [data-action='resolution']"))); i++) { await sleep(300); }
       const actions = await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions [data-action]")].map(x => x.dataset.action));

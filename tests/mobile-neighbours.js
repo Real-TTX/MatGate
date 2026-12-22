@@ -1,5 +1,5 @@
-// Checks the neighbours of the rebuilt part: the action overflow menu ("...") and the normal
-// (non-compact) view on a phone.
+// Checks the neighbours of the phone's one bar: the sheet of the open tabs from it, a phone on which the normal view
+// was chosen before (it has the one bar as well), and the desktop.
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -8,6 +8,11 @@ const check = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
   console.log((ok ? "ok   " : "FAIL ") + name + "  got=" + JSON.stringify(got) + (ok ? "" : " want=" + JSON.stringify(want)));
   if (!ok) failures.push(name);
+};
+// With a session in front the phone's bar is folded: unfolded first, where it is.
+const unfold = async page => {
+  const fold = page.locator("#phone-bar-fold");
+  if (await fold.isVisible() && await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await fold.tap(); await sleep(300); }
 };
 const signIn = async (page) => {
   await page.goto(BASE + "/login", { waitUntil: "networkidle" });
@@ -27,31 +32,23 @@ const connecting = async (page) => {
 (async () => {
   let b = await chromium.launch({ headless: true });
 
-  // ---------- compact: the "..." menu of the actions
+  // ---------- a session: the open tabs from its bar
   const ctx1 = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await ctx1.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "minimal"); } catch (e) {} });
   const p1 = await ctx1.newPage();
   p1.on("pageerror", e => { console.log("JS ERROR compact: " + e.message); failures.push("JS error compact"); });
   await signIn(p1); await connecting(p1);
-  const more = p1.locator(".tab-action-more-trigger").first();
-  check("action overflow is there", await more.count() > 0, true);
-  if (await more.count()) {
-    await more.tap(); await sleep(500);
-    const isOpen = await p1.evaluate(() => Array.from(document.querySelectorAll("body > .tab-action-overflow-panel"))
-      .filter(x => x.style.display === "flex").map(x => x.classList.contains("mobile-tab-menu-panel") ? "connections" : "actions"));
-    check("only the action menu is open", isOpen, ["actions"]);
-    // Tap the connections button: the action menu has to give way, the sheet opens
-    await p1.locator(".mobile-tab-menu-trigger").tap(); await sleep(600);
-    const open2 = await p1.evaluate(() => Array.from(document.querySelectorAll("body > .tab-action-overflow-panel"))
-      .filter(x => x.style.display === "flex").map(x => x.classList.contains("mobile-tab-menu-panel") ? "connections" : "actions"));
-    check("only the connection sheet is open", open2, ["connections"]);
-    await p1.keyboard.press("Escape"); await sleep(400);
-  }
+  check("no second menu for the actions", await p1.locator(".tab-action-more-trigger").count(), 0);
+  await unfold(p1);
+  await p1.locator(".mobile-tab-menu-trigger").tap(); await sleep(600);
+  const open2 = await p1.evaluate(() => Array.from(document.querySelectorAll("body > .tab-action-overflow-panel"))
+    .filter(x => x.style.display === "flex").map(x => x.classList.contains("mobile-tab-menu-panel") ? "connections" : "actions"));
+  check("only the connection sheet is open", open2, ["connections"]);
+  await p1.keyboard.press("Escape"); await sleep(400);
   await ctx1.close();
 
-  // ---------- normal view on a phone: the button stays gone, the tabs are there
+  // ---------- the normal view chosen on a phone before: the one bar all the same
   const ctx2 = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  // A phone starts compact; the normal view is a choice.
   await ctx2.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "normal"); } catch (e) {} });
   const p2 = await ctx2.newPage();
   p2.on("pageerror", e => { console.log("JS ERROR normal: " + e.message); failures.push("JS error normal"); });
@@ -63,7 +60,7 @@ const connecting = async (page) => {
       button: m ? getComputedStyle(m).display : "missing",
       bar: strip ? (strip.getBoundingClientRect().height > 5) : false };
   });
-  check("normal view: button off, tab strip there", view, { mode: "normal", button: "none", bar: true });
+  check("one bar, no tab strip", { mode: view.mode, bar: view.bar }, { mode: "minimal", bar: false });
   await ctx2.close();
 
   // ---------- Desktop: unchanged

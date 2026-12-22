@@ -127,7 +127,7 @@ const LOCKED = fs.readFileSync(path.join(__dirname, "ssh-key", "locked_ed25519")
 
     // ---- Guacamole gets the key too (its log says whether the key was taken and the login worked)
     const guac = await connection("Key-guac-" + TAG, "Ssh", { ...base, privateKey: LOCKED, targetPassword: "test-only-passphrase", engine: "guacamole" });
-    const since = new Date().toISOString();
+    const since = new Date(Date.now() - 2000).toISOString(); // Docker may run on a machine whose clock is a little behind
     await page.goto(BASE + "/?open=" + guac.id, { waitUntil: "networkidle" });
     // guacd writes its log to stderr.
     const guacLog = () => { const r = require("child_process").spawnSync("docker", ["logs", "--since", since, "matgate-tests-guacd-1"], { encoding: "utf8" }); return String(r.stdout || "") + String(r.stderr || ""); };

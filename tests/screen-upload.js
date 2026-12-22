@@ -86,11 +86,11 @@ const remoteFiles = () => onDesktop("timeout 3 xclip -o -selection clipboard -t 
     }
     return screenFrame(id);
   };
-  // On the phone most actions are behind "...".
+  // On the phone most actions are in the unfolded bar.
   const openMore = async () => {
     const shown = await page.evaluate(() => { const b = document.querySelector("[data-action='upload']"); return !!b && b.getBoundingClientRect().height > 0; });
-    const more = page.locator(".tab-action-more-trigger").first();
-    if (!shown && await more.count()) {
+    const more = page.locator("#phone-bar-fold");
+    if (!shown && await more.isVisible()) {
       await more.tap();
       await sleep(400);
     }

@@ -50,6 +50,8 @@ const nextStep = async () => {
   while (Math.floor(Date.now() / 1000 / 30) === now) {
     await new Promise(r => setTimeout(r, 1000));
   }
+  // Matgate's machine may be a little behind this one: there the new step has to have begun as well.
+  await new Promise(r => setTimeout(r, 1000));
 };
 
 const signIn = async (page, name, pw) => {

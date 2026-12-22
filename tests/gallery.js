@@ -80,16 +80,13 @@ const shots = [];
     }
     throw new Error("no picture from the remote desktop");
   };
-  // On a phone most of a session's actions sit behind "...": the panel is filled when it is opened.
+  // Pressed where it is: on a phone the folded bar only hides it.
   const action = async (page, key) => {
     const press = () => page.evaluate(k => {
       const button = document.querySelector("[data-action='" + k + "']");
       if (button) { button.click(); }
       return !!button;
     }, key);
-    if (await press()) { return; }
-    await page.evaluate(() => { const more = document.querySelector(".tab-action-more-trigger"); if (more) { more.click(); } });
-    await sleep(300);
     if (!(await press())) { throw new Error("no action " + key); }
   };
   const closeTabs = async page => {
@@ -257,24 +254,15 @@ const shots = [];
       await sleep(1500);
       await shot(page, p("rdp"), "An RDP session");
       if (phone) {
-        await page.evaluate(() => { const more = document.querySelector(".tab-action-more-trigger"); if (more) { more.click(); } });
+        // The phone's one bar, unfolded: every action, and the way to the open connections.
+        await page.click("#phone-bar-fold");
         await sleep(400);
-        await shot(page, p("rdp-more"), "An RDP session, the rest of its actions");
-        await page.mouse.click(10, 400);
-        // The list of open connections only exists in the compact view: into it (a phone is usually
-        // there already - a toggle took it out of it, and the picture was never taken), the picture,
-        // and back to the view it was in.
-        const before = await page.evaluate(() => document.documentElement.dataset.viewMode === "minimal" ? "minimal" : "normal");
-        await page.evaluate(() => window.MatgateChooseView("minimal"));
-        await sleep(500);
-        if (await page.locator(".mobile-tab-menu-trigger").isVisible()) {
-          await page.click(".mobile-tab-menu-trigger");
-          await sleep(400);
-          await shot(page, p("rdp-connections"), "The open connections, in the compact view");
-          await page.evaluate(() => { const close = document.querySelector(".mobile-tab-sheet-close"); if (close) { close.click(); } });
-        }
-        await page.evaluate(mode => window.MatgateChooseView(mode), before);
-        await sleep(500);
+        await shot(page, p("rdp-bar"), "An RDP session, its bar unfolded");
+        await page.click(".mobile-tab-menu-trigger");
+        await sleep(400);
+        await shot(page, p("rdp-connections"), "The open connections");
+        await page.evaluate(() => { const close = document.querySelector(".mobile-tab-sheet-close"); if (close) { close.click(); } });
+        await sleep(400);
       }
       await action(page, "resolution");
       await sleep(500);

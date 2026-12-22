@@ -31,31 +31,20 @@ const check = (name, got, want) => {
   const chips = await page.evaluate(() => [...document.querySelectorAll(".home2-quick-row [data-home2-qc]")].map(chip => chip.dataset.home2Qc + ":" + chip.textContent.trim()));
   check("the browser is one of the chips - where the website was, not in front", [chips.indexOf("website:Browser"), chips.some(chip => /^browser:/.test(chip)), chips[0]], [5, false, "rdp:RDP"]);
 
-  // On a phone the chips are one row to swipe through. It once scrolled sideways with no sign of it, and the
-  // browser stood behind the edge of the screen for anyone who did not think of swiping: now the tile at the
-  // edge is cut, "More" stays in sight at the right end, and "Anpassen" leads to the order.
+  // On a phone quick connect is a few chips that wrap onto further lines where they must (0.48.0): nothing to swipe
+  // through, nothing hidden behind the edge, "More" the last of them, and "Anpassen" leads to the order.
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(300);
-  check("on a phone the chips are one row that scrolls sideways - the page itself does not", await page.evaluate(() => {
+  check("on a phone the chips wrap, every one within the screen - nothing scrolls sideways", await page.evaluate(() => {
     const row = document.querySelector(".home2-quick-row");
     const boxes = [...row.querySelectorAll(".home2-proto-chip")].map(c => c.getBoundingClientRect());
-    return [boxes.length, new Set(boxes.map(b => Math.round(b.top))).size, row.scrollWidth > row.clientWidth + 1,
-      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40)];
-  }), [12, 1, true, true, true]);
-  // Since 0.43.2 "More" is not pinned: it is the last tile and scrolls with the others, as the folder tiles do.
-  check("the tile at the right edge is cut, so that there is more to see", await page.evaluate(() => {
-    const row = document.querySelector(".home2-quick-row"); row.scrollLeft = 0;
-    return [...row.querySelectorAll(".home2-proto-chip")].some(c => { const b = c.getBoundingClientRect(); return b.left < innerWidth && b.right > innerWidth; });
+    return [boxes.length, new Set(boxes.map(b => Math.round(b.top))).size > 1, row.scrollWidth <= row.clientWidth + 1,
+      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40 && b.left >= 0 && b.right <= innerWidth + 1)];
+  }), [12, true, true, true, true]);
+  check("'More' is the last chip", await page.evaluate(() => {
+    const row = document.querySelector(".home2-quick-row");
+    return row.querySelector(".home2-proto-chip:last-child") === row.querySelector("[data-home2-more]");
   }), true);
-  check("'More' is the last tile and scrolls with the others", await page.evaluate(async () => {
-    const row = document.querySelector(".home2-quick-row"); row.scrollLeft = 0;
-    const more = row.querySelector("[data-home2-more]");
-    const before = more.getBoundingClientRect().left;
-    const last = row.querySelector(".home2-proto-chip:last-child") === more;
-    row.scrollLeft = row.scrollWidth; await new Promise(r => setTimeout(r, 300));
-    const after = more.getBoundingClientRect();
-    return [last, getComputedStyle(more).position !== "sticky", before > innerWidth - 10 || before > after.left, after.right <= innerWidth + 1];
-  }), [true, true, true, true]);
   check("the browser chip scrolls into sight and is not covered", await page.evaluate(async () => {
     const chip = document.querySelector(".home2-quick-row [data-home2-qc='website']");
     chip.scrollIntoView({ inline: "nearest", block: "nearest" }); await new Promise(r => setTimeout(r, 400));
@@ -64,27 +53,6 @@ const check = (name, got, want) => {
     return [b.left >= 0 && b.right <= innerWidth + 1, !!hit && chip.contains(hit)];
   }), [true, true]);
   check("'Anpassen' is there for a phone without a long press", await page.evaluate(() => !!document.querySelector(".home2-quick-section .home2-section-link")?.offsetParent), true);
-  // The start page is built anew after a favourite, an edit or a change in the settings: the row stays where it
-  // was left. A star clicked and clicked again builds it anew twice and leaves the favourites as they were.
-  check("the row stays where it was left when the start page is built anew", await page.evaluate(async () => {
-    const wait = ms => new Promise(r => setTimeout(r, ms));
-    const star = () => document.querySelector("[data-home2-card] .favorite-toggle-form button");
-    if (!star()) { return "no card with a star"; }
-    const rebuilt = async () => {
-      const row = document.querySelector(".home2-quick-row");
-      star().click();
-      for (let i = 0; i < 100 && document.querySelector(".home2-quick-row") === row; i++) { await wait(100); }
-    };
-    const before = document.querySelector(".home2-quick-row");
-    before.scrollLeft = 120;
-    await wait(300);
-    const left = before.scrollLeft;
-    await rebuilt();
-    const after = document.querySelector(".home2-quick-row");
-    const kept = [left > 60, after !== before, Math.abs(after.scrollLeft - left) <= 1, after.classList.contains("is-scrolled")];
-    await rebuilt();
-    return kept;
-  }), [true, true, true, true]);
   check("and their names are not cut off", await page.evaluate(() => [...document.querySelectorAll(".home2-quick-row .home2-proto-chip-name")].filter(name => name.scrollWidth > name.clientWidth + 1).map(name => name.textContent + ":" + name.scrollWidth + "/" + name.clientWidth)), []);
   await page.setViewportSize({ width: 1300, height: 860 });
   await sleep(300);

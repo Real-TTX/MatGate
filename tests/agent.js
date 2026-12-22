@@ -162,7 +162,13 @@ let agent;
   await page.goto(BASE + "/?open=" + server.id, { waitUntil: "networkidle" });
   await sleep(3000);
   // The agent opens on its overview: the machine, its plugins as tiles.
-  const overview = () => page.evaluate(() => {
+  // Loaded, not only opened: the agent's answer waits for the look for an update, which may take a while to fail.
+  const overviewLoaded = () => page.evaluate(() => !!document.querySelector(".connection-panel:not(.hidden) .agent-home .agent-home-state"));
+  const overview = async () => {
+    for (let i = 0; i < 50 && !(await overviewLoaded()); i++) { await sleep(300); }
+    return overviewNow();
+  };
+  const overviewNow = () => page.evaluate(() => {
     const home = document.querySelector(".connection-panel:not(.hidden) .agent-home");
     return home ? {
       online: !!home.querySelector(".agent-home-state.is-online"),

@@ -81,7 +81,8 @@ const source = () => {
   console.log("building MatIdentity from " + matIdentity + " ...");
   execFileSync("docker", ["build", "-q", "-t", "matgate-test-matidentity", matIdentity], { stdio: ["ignore", "ignore", "inherit"] });
   removeAll(true);
-  docker(["network", "create", NETWORK]);
+  // MATGATE_TEST_SUBNET: for a Docker host whose own address pools are used up.
+  docker(["network", "create", ...(process.env.MATGATE_TEST_SUBNET ? ["--subnet", process.env.MATGATE_TEST_SUBNET] : []), NETWORK]);
   docker(["run", "-d", "--name", SSH_CONTAINER, "--network", NETWORK, "-e", "USER_NAME=demo", "-e", "USER_PASSWORD=demo-only-pw",
     "-e", "PASSWORD_ACCESS=true", "lscr.io/linuxserver/openssh-server:latest"]);
   docker(["run", "-d", "--name", IDP_CONTAINER, "--network", NETWORK, "-p", "127.0.0.1:18094:2300",

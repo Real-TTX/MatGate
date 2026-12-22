@@ -73,7 +73,7 @@ const activeTitle = page => page.evaluate(() => {
   const add = page.locator('[data-tab-kind="add"]').first();
   await add.evaluate(el => (el.querySelector(".session-tab-main") || el).click());
   await sleep(1400);
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   if (await c.count()) { await c.click(); await sleep(5500); }
   const titleSession = await activeTitle(page);
   console.log("     title of the session: " + JSON.stringify(titleSession));

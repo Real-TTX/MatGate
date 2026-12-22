@@ -203,8 +203,9 @@ const shells = () => onMachine("ps -eo user:20,args | grep 'bash --noprofile' | 
   const view = await context.newPage();
   view.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
   await view.goto(BASE + "/agent/" + server.id + "/screen", { waitUntil: "domcontentloaded" });
-  for (let i = 0; i < 40 && (await view.evaluate(() => window.__screen.frames)) < 2; i++) { await sleep(300); }
-  check("pictures of the desktop arrive and are decoded", (await view.evaluate(() => window.__screen.frames)) >= 2, true);
+  // One is enough: a desktop on which nothing moves often comes in a single picture (what is on it is checked below).
+  for (let i = 0; i < 40 && (await view.evaluate(() => window.__screen.frames)) < 1; i++) { await sleep(300); }
+  check("a picture of the desktop arrives and is decoded", (await view.evaluate(() => window.__screen.frames)) >= 1, true);
   await sleep(1300);
   check("encoded by OpenH264", /OpenH264/.test((await view.evaluate(() => window.__screen.stats || {})).encoder || ""), true);
   const box = await view.locator("#screen").boundingBox();
