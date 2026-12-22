@@ -162,7 +162,7 @@ const CONNECTIONS = [
   // --- On a desktop nothing of it.
   const wide = await (await b.newContext({ viewport: { width: 1400, height: 900 }, storageState: await ctx.storageState() })).newPage();
   await wide.goto(BASE + "/", { waitUntil: "networkidle" });
-  check("not on a desktop", await wide.evaluate(() => ({ phone: document.documentElement.dataset.phone || "", fold: document.getElementById("phone-bar-fold").getBoundingClientRect().height, status: document.getElementById("session-statusbar").getBoundingClientRect().height > 0 })), { phone: "", fold: 0, status: true });
+  check("not on a desktop", await wide.evaluate(() => ({ phone: document.documentElement.dataset.phone || "", fold: document.getElementById("phone-bar-fold").getBoundingClientRect().height, column: document.querySelector(".shell-nav-links").offsetWidth > 150 })), { phone: "", fold: 0, column: true });
 
   await b.close();
   console.log(failures.length ? "\n" + failures.length + " FAILED: " + failures.join(", ") : "\nall passed");

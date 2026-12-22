@@ -87,7 +87,7 @@ const check = (name, got, want) => {
   await sleep(300);
   check("the menu button brings the column and its tree back", await shown(), true);
   // back to the start page, and to the session by its row
-  await page.click("#new-connection-tab .session-tab-main");
+  await page.click("#desk-back");
   await sleep(400);
   check("with the start page in front the row is no longer the active one", (await mark("Linux-Testhost")).active, false);
   await row("Linux-Testhost").click();

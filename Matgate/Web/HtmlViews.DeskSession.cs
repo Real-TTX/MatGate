@@ -1048,7 +1048,7 @@ public sealed partial class HtmlViews
                         align-items: center;
                         align-self: center;
                         display: flex;
-                        flex: 1 1 0;
+                        flex: 0 1 auto;
                         gap: 2px;
                         height: var(--desk-button);
                         margin: 0;

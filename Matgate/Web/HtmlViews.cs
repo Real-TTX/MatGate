@@ -6079,9 +6079,14 @@ public sealed partial class HtmlViews
                         }))));
                     }
                     // A row of the list opens its connection wherever it is pressed (on the narrow screens the card has its button).
+                    // Not with the click that closes an open menu.
+                    let menuWasOpen = false;
+                    window.addEventListener('pointerdown', () => {
+                        menuWasOpen = Array.from(document.querySelectorAll('.toolbar-menu-panel:not([hidden])')).some(panel => panel.getClientRects().length > 0);
+                    }, true);
                     root.querySelectorAll('[data-home2-card]').forEach(card => card.addEventListener('click', event => {
                         const target = event.target instanceof Element ? event.target : null;
-                        if (!window.matchMedia('(min-width: 901px)').matches || document.documentElement.dataset.viewMode === 'minimal' || viewer
+                        if (menuWasOpen || !window.matchMedia('(min-width: 901px)').matches || document.documentElement.dataset.viewMode === 'minimal' || viewer
                             || !target || target.closest('button, a, input, select, form, label') || String(window.getSelection() || '')) {
                             return;
                         }
