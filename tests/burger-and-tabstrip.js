@@ -41,7 +41,7 @@ const barHeight = page => page.evaluate(() => {
   console.log("     without tabs: " + JSON.stringify(empty));
 
   // Open a connection
-  const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
+  const c = page.locator("a:visible,button:visible").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   if (await c.count()) { await c.click(); await sleep(4500); }
   // In front a session has its cards (desk-session.js); the strip is the start page's, with the tab in it.
   await page.click("#desk-back");

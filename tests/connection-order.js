@@ -89,7 +89,8 @@ const check = (name, got, want) => {
     const cardOrder = () => admin.evaluate(f => [...document.querySelectorAll("[data-home2-all] .home2-card-grid .connection-choice[data-folder-path='" + f + "'] h3")].map(h => h.textContent.trim()), FOLDER);
     check("the start page shows the same order", await cardOrder(), ["Sort-C", "Sort-A", "Sort-B"]);
     const card = name => admin.locator("[data-home2-all] .home2-card-grid .connection-choice").filter({ has: admin.locator("h3", { hasText: new RegExp("^" + name + "$") }) }).first();
-    await drag(admin, card("Sort-C"), card("Sort-B"), "right");
+    // On a wide screen the page is a list, so behind means below.
+    await drag(admin, card("Sort-C"), card("Sort-B"), "below");
     await admin.goto(BASE + "/", { waitUntil: "networkidle" });
     await admin.evaluate(() => window.MatgateSidePanel.set(false));
     await sleep(500);

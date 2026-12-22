@@ -210,6 +210,7 @@ const startMatgate = async () => {
         await sleep(600);
         await shot(page, "mobile-side-panel");
       } else {
+        await shot(page, "start");
         await page.evaluate(() => document.querySelector("[data-home2-more]").click());
         await sleep(500);
         await shot(page, "quick-connect");

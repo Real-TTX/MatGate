@@ -261,14 +261,17 @@ needed). [→ Agent documentation](agent/README.md)
 
 ### 🗂️ Organizing & sharing
 
-- A **side panel** with favorites, recently used, folders, places and shares, all searchable. A dot marks
-  an open session.
+- **One menu column** at the left: files, credentials and tools, and under them every connection as a tree - favorites,
+  recently used, folders, places and shares, all searchable. A dot marks an open session. Administration and settings
+  take its place when chosen (the switcher at its foot). One click folds it to a narrow column of icons.
+- **Tabs in the header bar**: the overview, then everything that is open, then **+** for the next one.
+- The **start page** is a list with search, filter and sort order: kind, folder, last used, and what is connected now.
 - **Into other networks without a VPN on the gateway**: through an agent's tunnel or through a
   **WireGuard** peer (run by wireproxy, without any rights on the host).
 - **Credentials** stored once and used in many connections, personal or shared by an administrator.
 - **SSH keys** (OpenSSH, PEM or PuTTY `.ppk`) for SSH and SFTP.
 - **Folders** with icons, per-user **favorites**, search across names, folders and hosts.
-- **Drag to sort**: drag a connection in the side panel or on the start page to put it in **your own order**
+- **Drag to sort**: drag a connection in the tree or on the start page to put it in **your own order**
   (nobody else's changes), or onto another folder to move it there (for whoever may edit it). Mouse on the
   whole row, a finger on its grip.
 - **Workspaces**: bundles to share, with public links, password protection, shared text and file exchange.
@@ -326,7 +329,9 @@ needed). [→ Agent documentation](agent/README.md)
 
 As in the picture at the top, every connection opens as a tab, with its own tools beside the picture (paste, keys, sound, zoom,
 full screen) and the areas display, clipboard, files and connection at the right. The arrow leads back to the start page, the
-side panel - folded away while a session is in front - lists everything there is to open; a dot marks an open session.
+menu column - folded away while a session is in front - lists everything there is to open; a dot marks an open session.
+
+![The start page: menu column, tabs in the header bar, the list of connections](docs/images/start.png)
 
 <table>
 <tr>
@@ -629,12 +634,12 @@ connection, on a **folder** or on **all connections**.
 - **Inheritance**: an entry on a folder holds for everything in it and below, also what is filed there
   later. A folder can **stop inheriting**: then only what is given on it and below holds there.
 - There is no "deny": the **highest** level that reaches someone counts.
-- **Administration → Connections** is a tree like the side panel: all connections, folders and subfolders, the
+- **Administration → Connections** is a tree like the one in the menu: all connections, folders and subfolders, the
   connections in them (or, switched to **List**, one table to search and sort). Beside it what is chosen: a
   folder (its content, a connection or subfolder in it, edit, dissolve), a connection (overview, connect, edit,
   delete) or all connections - each with its **access**: the entries (the level changed and saved at once, a row
   to add one, the switch "inherit from above") and **who has access in the end, with every reason**. "Access
-  ..." in the side panel's right-click menu leads there as well.
+  ..." in the right-click menu of the tree leads there as well.
 - **Administration → Users** and **→ Groups** work the same way: a list to search on the left, the chosen one
   beside it. A user shows how they sign in (password, SSO, two-factor), their groups (put in and taken out
   right there) and **what they may use**, each with the reason. A group shows its members (added and removed

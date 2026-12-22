@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The H.264 encoder of Matgate's own display engine is called through function pointers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <VersionPrefix>0.91.0</VersionPrefix>
+    <VersionPrefix>0.92.0</VersionPrefix>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +16,9 @@
     <EmbeddedResource Include="Web/Assets/codemirror/*" LogicalName="codemirror/%(Filename)%(Extension)" />
     <!-- The PWA icons of the icon system (Matthix.Apps docs/ICONS.md), rendered by its render.mjs. -->
     <EmbeddedResource Include="Web/Assets/icons/*" LogicalName="icons/%(Filename)%(Extension)" />
+    <!-- The toolkit MatUi, copied unchanged, and MatGate's own additions to it (Web/MatUiStyles.cs joins them). -->
+    <EmbeddedResource Include="Web/Assets/matui/*.css;Web/Assets/matui/*.svg" LogicalName="ui/matui/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Web/Assets/matgate.css" LogicalName="ui/matgate.css" />
   </ItemGroup>
 
   <ItemGroup>

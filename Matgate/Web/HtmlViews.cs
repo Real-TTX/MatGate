@@ -319,174 +319,6 @@ public sealed partial class HtmlViews
         ["Aborted"] = "Abgebrochen"
     };
 
-    public string Login(HttpContext context, string? error = null)
-    {
-        var returnUrl = context.Request.Query["returnUrl"].ToString();
-        var returnUrlField = string.IsNullOrWhiteSpace(returnUrl)
-            ? ""
-            : $"""<input type="hidden" name="returnUrl" value="{A(returnUrl)}">""";
-        var de = Language(context) == "de";
-        var query = context.Request.Query;
-        var sso = context.RequestServices.GetService<Services.SsoSettings>();
-        error ??= query["sso"].ToString() switch
-        {
-            "failed" => de ? "Die Anmeldung über den Dienst hat nicht geklappt. Versuch es noch einmal." : "Signing in through the service did not work. Please try again.",
-            "disabled" => de ? "Dieses Konto ist in MatGate gesperrt." : "This account is disabled in Matgate.",
-            "unreachable" => de ? "Der Anmeldedienst ist gerade nicht erreichbar. Melde dich mit dem Passwort von MatGate an oder versuch es später." : "The sign-in service cannot be reached right now. Sign in with MatGate's password or try again later.",
-            _ => null,
-        };
-        var errorHtml = string.IsNullOrWhiteSpace(error)
-            ? ""
-            : $"""<div class="notice error">{E(error)}</div>""";
-        var linking = query["link"] == "1";
-        if (linking)
-        {
-            errorHtml += $"""<div class="notice" data-sso-link-notice>{E(de
-                ? "Für diese Adresse gibt es in MatGate schon ein Konto. Melde dich einmal mit dessen Passwort an - danach geht es auch über den Dienst."
-                : "There already is a MatGate account for this address. Sign in with its password once - from then on the service works as well.")}</div>""";
-        }
-
-        var ssoButtons = sso is null || sso.Providers.Count == 0 || linking
-            ? ""
-            : $$"""
-                <div class="login-sso" data-login-sso>
-                    {{string.Join("", sso.Providers.Select(provider => $$"""<a class="button login-sso-button" href="/login/sso/{{provider.Key}}{{(string.IsNullOrWhiteSpace(returnUrl) ? "" : "?returnUrl=" + Uri.EscapeDataString(returnUrl))}}" data-sso="{{provider.Key}}">{{Icon(provider.Key == Services.SsoProvider.Entra ? "grid" : "shield")}}{{E(de ? $"Mit {provider.Label} anmelden" : $"Sign in with {provider.Label}")}}</a>"""))}}
-                </div>
-                """;
-        // Only the services, when so configured - the form stays reachable with ?local=1 (and for linking).
-        var showForm = sso is null || !sso.SsoOnly || linking || query["local"] == "1";
-        var divider = ssoButtons.Length > 0 && showForm ? $"""<div class="login-divider"><span>{E(de ? "oder mit Passwort" : "or with a password")}</span></div>""" : "";
-
-        var body = $$"""
-            <section class="login-shell">
-                <div class="login-card">
-                    {{LoginAside(context)}}
-                    <div class="login-pane">
-                    <h1 class="login-title">{{T(context, "Sign in")}}</h1>
-                    <p class="login-sub">{{(Language(context) == "de" ? "Melde dich an, um deine Verbindungen zu öffnen." : "Sign in to open your connections.")}}</p>
-                    {{errorHtml}}
-                    {{ssoButtons}}
-                    {{divider}}
-                    <style>
-                        .login-sso { display: grid; gap: 8px; margin: 4px 0 8px; }
-                        .login-form[hidden] { display: none; }
-                        .login-sso-button { justify-content: center; min-height: 44px; width: 100%; }
-                        .login-divider { align-items: center; color: var(--muted); display: flex; font-size: 13px; gap: 10px; margin: 10px 0; }
-                        .login-divider::before, .login-divider::after { border-top: 1px solid var(--line); content: ""; flex: 1; }
-                    </style>
-                    <form method="post" action="/login" class="login-form"{{(showForm ? "" : " hidden")}}>
-                        {{returnUrlField}}
-                        <label class="login-field"><span>{{T(context, "Username or email")}}</span>
-                            <span class="login-input-wrap">{{Icon("user")}}<input name="username" autocomplete="username" required autofocus></span>
-                        </label>
-                        <label class="login-field"><span>{{T(context, "Password")}}</span>
-                            <span class="login-input-wrap">{{Icon("key")}}<input name="password" type="password" autocomplete="current-password" required></span>
-                        </label>
-                        <button type="submit" class="login-submit">{{Icon("arrow-right")}}{{T(context, "Sign in")}}</button>
-                    </form>
-                    </div>
-                </div>
-            </section>
-            """;
-
-        return Layout(context, null, "Login", body, "login-main");
-    }
-
-    // The brand's side of the sign-in pages: the mark, the name, and in three lines what this is.
-    private static string LoginAside(HttpContext context)
-    {
-        var de = Language(context) == "de";
-        return $$"""
-            <aside class="login-aside">
-                <div class="login-brand">
-                    <span class="login-glyph" aria-hidden="true"><img src="{{BrandMarkUri}}" alt=""></span>
-                    <span class="login-word"><span>MAT</span>GATE</span>
-                </div>
-                <p class="login-tagline">{{(de ? "Deine Rechner, Dateien und Seiten – von überall, im Browser." : "Your machines, files and pages – from anywhere, in the browser.")}}</p>
-                <ul class="login-points">
-                    <li>{{Icon("monitor")}}<span>{{(de ? "RDP, VNC und SSH ohne Client" : "RDP, VNC and SSH without a client")}}</span></li>
-                    <li>{{Icon("folder")}}<span>{{(de ? "Dateien über SFTP, SMB, FTP und WebDAV" : "Files over SFTP, SMB, FTP and WebDAV")}}</span></li>
-                    <li>{{Icon("globe")}}<span>{{(de ? "Ein Browser im eigenen Netz" : "A browser inside your network")}}</span></li>
-                </ul>
-            </aside>
-            """;
-    }
-
-    // The second step of signing in. Nobody is signed in here yet - what brings the browser here
-    // is a short-lived, signed ticket in a cookie of its own, not half a session. That is also why
-    // no name is shown: whoever does not have the password should not learn from this page whether
-    // an account exists.
-    public string TotpChallenge(HttpContext context, string? error = null)
-    {
-        var de = Language(context) == "de";
-        var errorHtml = string.IsNullOrWhiteSpace(error)
-            ? ""
-            : $"""<div class="notice error">{E(error)}</div>""";
-
-        var body = $$"""
-            <section class="login-shell">
-                <div class="login-card">
-                    {{LoginAside(context)}}
-                    <div class="login-pane">
-                    <h1 class="login-title">{{(de ? "Zweiter Schritt" : "Second step")}}</h1>
-                    <p class="login-sub">{{(de
-                        ? "Der sechsstellige Code aus deiner Authenticator-App. Ein Wiederherstellungs-Code geht auch."
-                        : "The six-digit code from your authenticator app. A recovery code works too.")}}</p>
-                    {{errorHtml}}
-                    <form method="post" action="/login/totp" class="login-form">
-                        <label class="login-field"><span>{{(de ? "Code" : "Code")}}</span>
-                            <span class="login-input-wrap">{{Icon("key")}}<input name="code" inputmode="numeric" autocomplete="one-time-code" autofocus required spellcheck="false"></span>
-                        </label>
-                        <button type="submit" class="login-submit">{{Icon("arrow-right")}}{{T(context, "Sign in")}}</button>
-                    </form>
-                    <p class="login-sub"><a href="/login">{{(de ? "Noch einmal von vorn" : "Start over")}}</a></p>
-                    </div>
-                </div>
-            </section>
-            """;
-
-        return Layout(context, null, "Login", body, "login-main");
-    }
-
-    // First-run setup wizard: shown only while no user exists (see /setup endpoints); creates the
-    // administrator account with username + email + password.
-    public string Setup(HttpContext context, string? error = null, string? userName = null, string? email = null)
-    {
-        var errorHtml = string.IsNullOrWhiteSpace(error)
-            ? ""
-            : $"""<div class="notice error">{E(error)}</div>""";
-
-        var body = $$"""
-            <section class="login-shell">
-                <div class="login-card login-card-wide">
-                    {{LoginAside(context)}}
-                    <div class="login-pane">
-                    <h1 class="login-title">{{T(context, "Initial setup")}}</h1>
-                    <p class="login-sub">{{T(context, "Welcome to MatGate! Create the administrator account to get started.")}}</p>
-                    {{errorHtml}}
-                    <form method="post" action="/setup" class="login-form">
-                        <label class="login-field"><span>{{T(context, "Username")}}</span>
-                            <span class="login-input-wrap">{{Icon("user")}}<input name="username" autocomplete="username" required autofocus minlength="3" maxlength="64" value="{{A(userName ?? "")}}"></span>
-                        </label>
-                        <label class="login-field"><span>{{T(context, "Email")}}</span>
-                            <span class="login-input-wrap">{{Icon("mail")}}<input name="email" type="email" autocomplete="email" required maxlength="200" value="{{A(email ?? "")}}"></span>
-                        </label>
-                        <label class="login-field"><span>{{T(context, "Password")}}</span>
-                            <span class="login-input-wrap">{{Icon("key")}}<input name="password" type="password" autocomplete="new-password" minlength="10" required></span>
-                        </label>
-                        <label class="login-field"><span>{{T(context, "Confirm password")}}</span>
-                            <span class="login-input-wrap">{{Icon("key")}}<input name="passwordConfirm" type="password" autocomplete="new-password" minlength="10" required></span>
-                        </label>
-                        <button type="submit" class="login-submit">{{Icon("arrow-right")}}{{T(context, "Create admin account")}}</button>
-                    </form>
-                    </div>
-                </div>
-            </section>
-            """;
-
-        return Layout(context, null, T(context, "Initial setup"), body, "login-main");
-    }
-
     public string Dashboard(HttpContext context, MatgateUser user, IReadOnlyList<ServerEndpoint> servers)
     {
         var cards = servers.Count == 0
@@ -769,6 +601,7 @@ public sealed partial class HtmlViews
             {{ExternalLoginsPanel(context, editedUser)}}
             {{AccessStyles}}
             <style>
+                @layer mg {
                 .group-checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); margin: 6px 0 12px; }
                 .group-check { align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: flex; gap: 10px; padding: 8px 10px; }
                 .group-check:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--accent); }
@@ -776,6 +609,7 @@ public sealed partial class HtmlViews
                 .access-all { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 10px; }
                 .access-file-check { font-size: 13px; margin-bottom: 4px; }
                 [data-user-access-table] td small { display: block; }
+                }
             </style>
             <section class="panel" id="password">
                 <h2>{{T(context, "Password")}}</h2>
@@ -1026,12 +860,9 @@ public sealed partial class HtmlViews
             ["groups"] = groups?.Count ?? 0,
             ["workspaces"] = workspaces.Count,
         };
-        var menuGroups = new (string Label, string[] Keys)[]
-        {
-            (de ? "Verbindungen" : "Connections", ["connections", "workspaces"]),
-            (de ? "Personen" : "People", ["users", "groups", "sso"]),
-            (de ? "Dienste" : "Services", ["browser", "desk"]),
-        };
+        var menuGroups = AdminAreas(context, currentUser)
+            .GroupBy(area => area.Group)
+            .Select(group => (Label: group.Key, Keys: group.Select(area => area.Key).ToArray()));
         string MenuItem(TabItem tab) => $$"""<a class="tab-button adm-nav-item{{(tab.Key == activeKey ? " active" : "")}}" href="?tab={{A(tab.Key)}}" data-tab-target="{{A(tab.Key)}}" role="tab" aria-selected="{{(tab.Key == activeKey ? "true" : "false")}}" title="{{A(tab.Label)}}"><span class="adm-nav-tile" aria-hidden="true">{{tab.IconHtml}}</span><span class="adm-nav-label">{{E(tab.Label)}}</span>{{(counts.TryGetValue(tab.Key, out var count) ? $"""<span class="adm-nav-count">{count}</span>""" : "")}}</a>""";
         var menu = string.Join("", menuGroups
             .Select(group => (group.Label, Items: group.Keys.Select(key => tabs.FirstOrDefault(tab => tab.Key == key)).OfType<TabItem>().ToList()))
@@ -2156,7 +1987,7 @@ public sealed partial class HtmlViews
                     <div class="about-card-brand">{{Logo()}}</div>
                     <div class="about-meta">
                         <div class="about-version">
-                            <strong>MATGATE {{E(version)}}</strong>
+                            <strong>MatGate {{E(version)}}</strong>
                         </div>
                         {{buildTimeLine}}
                         <div class="about-badges">{{buildBadge}}</div>
@@ -3086,6 +2917,7 @@ public sealed partial class HtmlViews
                 <div class="home2-head-copy">
                     <h1><span class="home2-title-list">{{(viewer is null ? (de ? "Verbindungen" : "Connections") : E(viewer.Name(de)))}}</span><span class="home2-title-side">{{(de ? "Neue Verbindung" : "New connection")}}</span></h1>
                     <p class="muted home2-side-hint">{{lead}}</p>
+                    <p class="mat-page__sub home2-lead">{{(de ? "Alles, was du öffnen darfst." : "Everything you may open.")}}</p>
                 </div>
                 {{headerActions}}
             </section>
@@ -3131,6 +2963,12 @@ public sealed partial class HtmlViews
             <section class="home2-search">
                 <span class="home2-search-icon">{{Icon("search")}}</span>
                 <input type="search" class="home2-search-input" data-home2-search autocomplete="off" spellcheck="false" placeholder="{{A(de ? "Verbindungen, Ordner oder Host suchen…" : "Search connections, folders or hosts…")}}" aria-label="{{A(de ? "Suchen" : "Search")}}">
+                <!-- The rest of the toolbar of a wide screen: how many there are, one folder of them, another order. -->
+                <span class="home2-tools">
+                    <span class="mat-toolbar__info" role="status" data-home2-info data-one="{{A(de ? "1 Verbindung" : "1 connection")}}" data-many="{{A(de ? "{n} Verbindungen" : "{n} connections")}}" data-part="{{A(de ? "{n} von {all}" : "{n} of {all}")}}"></span>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-home2-tool="filter" data-label-all="{{A(de ? "Alle" : "All")}}" aria-haspopup="menu">{{Icon("sliders")}}<span>Filter</span><small hidden></small></button>
+                    <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-home2-tool="sort" aria-haspopup="menu" data-label-own="{{A(de ? "Eigene Reihenfolge" : "Own order")}}" data-label-name="{{A(de ? "Name" : "Name")}}" data-label-used="{{A(de ? "Zuletzt verwendet" : "Last used")}}" data-label-kind="{{A(de ? "Art" : "Kind")}}">{{Icon("sort")}}<span>{{(de ? "Sortieren" : "Sort")}}</span><small hidden></small></button>
+                </span>
             </section>
             """;
 
@@ -3199,12 +3037,17 @@ public sealed partial class HtmlViews
             ["workspaces"] = WorkspacesSection(context, workspaces, workspaceAreas, de),
             ["farm"] = farmHint,
         };
-        var column = string.Join("", HomeLayout.Order(user.HomeSections)
+        var order = HomeLayout.Order(user.HomeSections);
+        var column = string.Join("", order
             .Where(key => !hidden.Contains(key))
             .Select(key => parts.GetValueOrDefault(key, "")));
+        // A wide screen shows a list page: the list first, the quick connect below it - as long as nobody chose an order of
+        // their own. What was used last stands in the list itself; a section of its own only helps with a long one.
+        var layoutAttributes = (order.SequenceEqual(HomeLayout.Keys) ? " data-default-order" : "")
+            + (connections.Count <= 8 ? " data-short-list" : "");
 
         return $$"""
-            <section class="home2" data-home2="1">
+            <section class="home2" data-home2="1"{{layoutAttributes}}>
                 {{head}}
                 {{column}}
                 <section class="home2-noresults hidden" data-home2-noresults>
@@ -3636,6 +3479,7 @@ public sealed partial class HtmlViews
                     <h2>{{Icon("monitor")}}<span>{{(de ? "Verbindungen" : "Connections")}}</span></h2>
                     <span class="badge">{{ordered.Count}}</span>
                 </div>
+                <div class="home2-columns" aria-hidden="true"><span>{{(de ? "Verbindung" : "Connection")}}</span><span>{{(de ? "Art" : "Kind")}}</span><span>{{(de ? "Ordner" : "Folder")}}</span><span>{{(de ? "Zuletzt" : "Last used")}}</span></div>
                 <div class="home2-card-grid">
                     {{cards}}
                 </div>
@@ -4081,6 +3925,10 @@ public sealed partial class HtmlViews
         var canEdit = includeEditButtons
             && !isArea
             && Services.AccessResolver.Level(user, server) >= AccessLevel.Edit;
+        var used = isArea ? null : user.RecentConnections?.FirstOrDefault(entry => entry.ServerId == server.Id);
+        var last = isArea
+            ? ""
+            : $"""<span class="connection-choice-last"><span class="connection-choice-used">{E(used is null ? "–" : RelativeTime(used.UsedAt, de))}</span><span class="mat-pill mat-pill--ok">{E(de ? "Verbunden" : "Connected")}</span></span>""";
         var actions = new List<string>
         {
             $"""<button type="button" class="{(isArea ? "" : "primary ")}workspace-open-button connection-choice-open" data-server-id="{server.Id}">{Icon(isArea ? "folder" : "play")}{T(context, isArea || server.Protocol == ServerProtocol.Website ? "Open" : "Connect")}</button>"""
@@ -4095,7 +3943,7 @@ public sealed partial class HtmlViews
             : "";
 
         return $$"""
-            <article class="connection-choice" data-home2-card="1" data-card-server="{{(isArea ? "" : server.Id.ToString())}}" data-card-access="{{(canEdit && server.OwnerUserId is null ? "1" : "0")}}" data-folder-path="{{A((server.FolderName ?? "").Trim())}}" data-fav="{{(IsFavoriteServer(user, server.Id) ? "1" : "0")}}" data-folder="{{A(FolderFilterKey(server.FolderName))}}" data-search="{{A(searchIndex)}}" style="--proto: {{ProtocolAccent(server.Protocol)}}">
+            <article class="connection-choice" data-home2-card="1" data-card-name="{{A(server.Name)}}" data-card-kind="{{A(ServerProtocolLabel(server.Protocol))}}" data-card-used="{{(used?.UsedAt.ToUnixTimeSeconds() ?? 0)}}" data-card-server="{{(isArea ? "" : server.Id.ToString())}}" data-card-access="{{(canEdit && server.OwnerUserId is null ? "1" : "0")}}" data-folder-path="{{A((server.FolderName ?? "").Trim())}}" data-fav="{{(IsFavoriteServer(user, server.Id) ? "1" : "0")}}" data-folder="{{A(FolderFilterKey(server.FolderName))}}" data-search="{{A(searchIndex)}}" style="--proto: {{ProtocolAccent(server.Protocol)}}">
                 <span class="connection-choice-mark" aria-hidden="true">{{ConnectionMark(server)}}</span>
                 {{(isArea ? "" : """<span class="connection-grip" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span>""")}}
                 <div class="connection-choice-body">
@@ -4110,6 +3958,7 @@ public sealed partial class HtmlViews
                             <h3>{{E(server.Name)}}</h3>
                             {{(isArea ? "" : $"""<p class="target">{E(ServerTargetValue(server))}</p>""")}}
                             {{extraHtml}}
+                            {{last}}
                         </div>
                         <div class="connection-choice-corner">{{settingsCorner}}{{FavoriteToggleForm(context, user, server, returnUrl)}}</div>
                         <button type="button" class="connection-choice-more" data-card-more title="{{A(de ? "Mehr" : "More")}}" aria-label="{{A((de ? "Mehr zu " : "More for ") + server.Name)}}">{{Icon("more")}}</button>
@@ -4563,6 +4412,7 @@ public sealed partial class HtmlViews
             password = T(context, "Password"),
             noActiveTab = T(context, "No active tab"),
             newConnection = T(context, "New connection"),
+            quickConnect = Language(context) == "de" ? "Schnell verbinden" : "Quick connect",
             ready = T(context, "Ready"),
             chooseConnection = Language(context) == "de" ? "Verbindung auswählen" : "Choose a connection",
             ctxReload = Language(context) == "de" ? "Neu laden" : "Reload",
@@ -4802,11 +4652,14 @@ public sealed partial class HtmlViews
                     <div id="new-connection-tab" class="session-tab session-tab--add" role="tab" data-tab-kind="add" aria-label="{{A(T(context, "New connection"))}}">
                         <button type="button" class="session-tab-main">
                             <small class="session-tab-description" aria-hidden="true"></small>
-                            <span class="session-tab-title">{{Icon("plus")}}</span>
+                            <span class="session-tab-title session-tab-plus">{{Icon("plus")}}</span>
+                            <!-- In the header bar of a wide screen the start page is the first tab, by its name. -->
+                            <span class="session-tab-title session-tab-home">{{Icon("home")}}<span>{{(Language(context) == "de" ? "Übersicht" : "Overview")}}</span></span>
                             <small class="session-tab-description" aria-hidden="true"></small>
                         </button>
                     </div>
                 </div>
+                <button id="tab-plus" type="button" class="mat-btn mat-btn--ghost mat-btn--icon tab-plus" aria-haspopup="menu" aria-label="{{A(T(context, "New connection"))}}" title="{{A(T(context, "New connection"))}}">{{Icon("plus")}}</button>
             <!-- The sessions that are out in windows of their own: a click brings one to the front, its arrow fetches it back. -->
             <div id="popped-windows" class="popped-windows" hidden aria-label="{{A(Language(context) == "de" ? "Sitzungen in eigenen Fenstern" : "Sessions in windows of their own")}}"></div>
             <div id="connection-tab-actions" class="tab-actions" aria-label="{{A(T(context, "Actions for the active tab"))}}"></div>
@@ -5077,6 +4930,15 @@ public sealed partial class HtmlViews
                 const newConnectionTab = document.getElementById('new-connection-tab');
                 const newConnectionPanel = document.getElementById('new-connection-panel');
                 const deck = document.getElementById('session-deck');
+                // More tabs than the bar has room for: the mouse wheel goes through them (in the header bar there is no scroll bar).
+                tabsRoot.addEventListener('wheel', event => {
+                    if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX) || tabsRoot.scrollWidth <= tabsRoot.clientWidth) {
+                        return;
+                    }
+
+                    event.preventDefault();
+                    tabsRoot.scrollLeft += event.deltaMode === 1 ? event.deltaY * 30 : event.deltaY;
+                }, { passive: false });
                 const connectionTabActions = document.getElementById('connection-tab-actions');
                 const statusTitle = document.getElementById('status-title');
                 const statusTarget = document.getElementById('status-target');
@@ -5949,6 +5811,24 @@ public sealed partial class HtmlViews
                 let home2KeydownWired = false;
                 // The quick connect of the start page (its dialog, for a protocol), while the page has one: ?quick=1 of a view opens it.
                 let home2QuickConnect = null;
+                // The whole list again, without a search or a filter: "All connections" in the menu.
+                let home2ShowAll = null;
+                document.addEventListener('matgate:home-all', () => {
+                    if (home2ShowAll) {
+                        home2ShowAll();
+                    }
+                });
+                // Which connections have a session open: in the list of the start page, and their number in the menu.
+                function markOpenConnections() {
+                    const cards = Array.from(document.querySelectorAll('[data-home2-card][data-card-server]:not([data-card-server=""])'));
+                    cards.forEach(card => card.toggleAttribute('data-card-open', sessionsOfServer(card.dataset.cardServer).length > 0));
+                    const badge = document.querySelector('[data-nav-home] [data-nav-count]');
+                    if (badge) {
+                        const count = new Set(cards.map(card => card.dataset.cardServer)).size;
+                        badge.textContent = String(count);
+                        badge.hidden = !count;
+                    }
+                }
                 // The Terminal of a view (/view/terminal): a shell on this machine, in a tab like any SSH session. Without the right to
                 // connect quickly it says so instead of nothing happening.
                 function openViewerTerminal() {
@@ -6104,7 +5984,132 @@ public sealed partial class HtmlViews
                             noResults.hidden = !empty;
                             noResults.classList.toggle('hidden', !empty);
                         }
+                        showTools();
                     };
+
+                    // ---- The toolbar of a wide screen (the same tiles as entries of a menu, and an order of the list)
+                    const info = root.querySelector('[data-home2-info]');
+                    const filterButton = root.querySelector('[data-home2-tool="filter"]');
+                    const sortButton = root.querySelector('[data-home2-tool="sort"]');
+                    const manageFolders = root.querySelector('.home2-folders-section .home2-manage-link');
+                    const listCards = allSection ? Array.from(allSection.querySelectorAll('[data-home2-card]')) : [];
+                    const sortKey = 'matgate.home.sort';
+                    let sorted = '';
+                    try {
+                        sorted = localStorage.getItem(sortKey) || '';
+                    }
+                    catch {
+                        // No storage: the user's own order.
+                    }
+                    const sorts = {
+                        name: (a, b) => a.dataset.cardName.localeCompare(b.dataset.cardName, undefined, { sensitivity: 'base' }),
+                        used: (a, b) => Number(b.dataset.cardUsed) - Number(a.dataset.cardUsed) || sorts.name(a, b),
+                        kind: (a, b) => a.dataset.cardKind.localeCompare(b.dataset.cardKind) || sorts.name(a, b),
+                    };
+                    const nameOfTile = tile => (tile.querySelector('.home2-folder-name') || tile).textContent.trim();
+                    const showChoice = (button, text) => {
+                        const small = button ? button.querySelector('small') : null;
+                        if (small) {
+                            small.textContent = text;
+                            small.hidden = !text;
+                            button.classList.toggle('is-active', !!text);
+                        }
+                    };
+                    function showTools() {
+                        const shown = listCards.filter(card => !card.hidden).length;
+                        if (info) {
+                            info.textContent = shown < listCards.length
+                                ? info.dataset.part.replace('{n}', shown).replace('{all}', listCards.length)
+                                : shown === 1 ? info.dataset.one : info.dataset.many.replace('{n}', shown);
+                            info.hidden = !listCards.length;
+                        }
+                        if (filterButton) {
+                            const tile = filterTiles.find(entry => entry.dataset.home2Filter === activeFilter);
+                            filterButton.hidden = !filterTiles.length;
+                            showChoice(filterButton, tile ? nameOfTile(tile) : '');
+                        }
+                        if (sortButton) {
+                            sortButton.hidden = listCards.length < 2;
+                            showChoice(sortButton, sorts[sorted] ? sortButton.dataset['label' + sorted[0].toUpperCase() + sorted.slice(1)] : '');
+                        }
+                    }
+                    // The order goes by the style alone: where a card is dragged to counts in the user's own order.
+                    const sortCards = () => {
+                        if (allSection) {
+                            allSection.toggleAttribute('data-sorted', !!sorts[sorted]);
+                        }
+                        (sorts[sorted] ? listCards.slice().sort(sorts[sorted]) : listCards).forEach((card, index) => {
+                            card.style.order = sorts[sorted] ? index : '';
+                        });
+                    };
+                    const openTool = (button, items) => {
+                        const box = button.getBoundingClientRect();
+                        window.MatgateOpenMenu({ trigger: button, at: { x: box.left, y: box.bottom + 4 }, title: button.querySelector('span').textContent, items });
+                    };
+                    if (filterButton) {
+                        filterButton.addEventListener('click', () => openTool(filterButton, [
+                            { label: filterButton.dataset.labelAll, active: activeFilter === null, onSelect: () => filterBy(null) },
+                            ...filterTiles.map(tile => ({
+                                label: nameOfTile(tile),
+                                iconHtml: (tile.querySelector('.icon') || { outerHTML: '' }).outerHTML,
+                                active: activeFilter === tile.dataset.home2Filter,
+                                onSelect: () => filterBy(tile.dataset.home2Filter)
+                            })),
+                            ...(manageFolders ? [{ separator: true }, {
+                                label: manageFolders.textContent.trim(),
+                                iconHtml: manageFolders.querySelector('.icon').outerHTML,
+                                onSelect: () => manageFolders.click()
+                            }] : [])]));
+                    }
+                    if (sortButton) {
+                        sortButton.addEventListener('click', () => openTool(sortButton, ['own', 'name', 'used', 'kind'].map(key => ({
+                            label: sortButton.dataset['label' + key[0].toUpperCase() + key.slice(1)],
+                            active: key === (sorts[sorted] ? sorted : 'own'),
+                            onSelect: () => {
+                                sorted = key === 'own' ? '' : key;
+                                try {
+                                    localStorage.setItem(sortKey, sorted);
+                                }
+                                catch {
+                                    // No storage: until the page is loaded again.
+                                }
+                                sortCards();
+                                showTools();
+                            }
+                        }))));
+                    }
+                    // A row of the list opens its connection wherever it is pressed (on the narrow screens the card has its button).
+                    // Not with the click that closes an open menu.
+                    let menuWasOpen = false;
+                    window.addEventListener('pointerdown', () => {
+                        menuWasOpen = Array.from(document.querySelectorAll('.toolbar-menu-panel:not([hidden])')).some(panel => panel.getClientRects().length > 0);
+                    }, true);
+                    root.querySelectorAll('[data-home2-card]').forEach(card => card.addEventListener('click', event => {
+                        const target = event.target instanceof Element ? event.target : null;
+                        if (menuWasOpen || !window.matchMedia('(min-width: 901px)').matches || document.documentElement.dataset.viewMode === 'minimal' || viewer
+                            || !target || target.closest('button, a, input, select, form, label') || String(window.getSelection() || '')) {
+                            return;
+                        }
+
+                        const open = card.querySelector('.connection-choice-open, .connection-choice-actions a');
+                        if (open) {
+                            open.click();
+                        }
+                    }));
+                    const filterBy = key => {
+                        activeFilter = key;
+                        filterTiles.forEach(tile => tile.classList.toggle('active', tile.dataset.home2Filter === activeFilter));
+                        apply();
+                    };
+                    home2ShowAll = () => {
+                        if (searchInput) {
+                            searchInput.value = '';
+                        }
+                        filterBy(null);
+                    };
+                    sortCards();
+                    showTools();
+                    markOpenConnections();
 
                     if (searchInput) {
                         searchInput.addEventListener('input', apply);
@@ -6113,9 +6118,7 @@ public sealed partial class HtmlViews
                     filterTiles.forEach(tile => {
                         tile.addEventListener('click', () => {
                             const key = tile.dataset.home2Filter || '';
-                            activeFilter = activeFilter === key ? null : key;
-                            filterTiles.forEach(other => other.classList.toggle('active', other.dataset.home2Filter === activeFilter));
-                            apply();
+                            filterBy(activeFilter === key ? null : key);
                             if (activeFilter !== null && allSection) {
                                 allSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }
@@ -6585,15 +6588,19 @@ public sealed partial class HtmlViews
                     button.setAttribute('data-tab-id', resolvedTab.id);
                     button.setAttribute('data-tab-kind', 'page');
                     // A page that is a session (a screen, a terminal, files, a database of a connection) rather than
-                    // a page of MatGate's own: the menu column folds to its rail while it is in front.
+                    // a page of MatGate's own: its state stands in the header bar while it is in front.
                     if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
                         && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
                         button.setAttribute('data-tab-session', '1');
                     }
-                    // The administration brings its own menu: beside it the column folds to its rail as well.
+                    // The administration and the settings have a menu of their own in the column (HtmlViews.Nav.cs).
                     if (/^\/admin(\?|$)/i.test(String(resolvedTab.url || ''))) {
-                        button.setAttribute('data-tab-admin', '1');
+                        button.setAttribute('data-tab-menu', 'admin');
                     }
+                    else if (/^\/account(\/|\?|#|$)/i.test(String(resolvedTab.url || ''))) {
+                        button.setAttribute('data-tab-menu', 'settings');
+                    }
+                    button.setAttribute('data-tab-url', String(resolvedTab.url || ''));
 
                     const main = document.createElement('button');
                     main.type = 'button';
@@ -6643,6 +6650,10 @@ public sealed partial class HtmlViews
                     button.append(main, close);
                     const entry = { ...resolvedTab, button, panel, iframe, publicUrl: '' };
                     iframe.addEventListener('load', () => {
+                        if (typeof window.MatgateNavSync === 'function') {
+                            window.MatgateNavSync();
+                        }
+
                         try {
                             const marker = iframe.contentDocument?.querySelector('[data-workspace-public-url]');
                             const publicUrl = marker?.getAttribute('data-workspace-public-url') || '';
@@ -7188,6 +7199,48 @@ public sealed partial class HtmlViews
                         }
 
                         activateNewConnectionTab();
+                    });
+
+                    // The + beside the tabs of a wide screen: a connection that stays, or a quick one by its kind. Without a
+                    // choice to make it is the way to the start page.
+                    const plus = document.getElementById('tab-plus');
+                    let plusWasOpen = false;
+                    window.addEventListener('pointerdown', event => {
+                        plusWasOpen = !!plus && plus.contains(event.target) && !!document.querySelector('.tab-plus-menu');
+                    }, true);
+                    plus?.addEventListener('click', () => {
+                        if (plusWasOpen) {
+                            plusWasOpen = false;
+                            window.MatgateCloseMenus();
+                            return;
+                        }
+
+                        const create = document.querySelector('.shell-nav-links .mat-nav__item--primary[href]');
+                        const kinds = Array.from(document.querySelectorAll('#new-connection-panel [data-home2-qc-proto]'));
+                        if (!create && !kinds.length) {
+                            activateNewConnectionTab();
+                            return;
+                        }
+
+                        const items = [];
+                        if (create) {
+                            items.push({ label: create.textContent.trim(), iconHtml: create.querySelector('.icon').outerHTML, onSelect: () => create.click() });
+                        }
+                        if (kinds.length) {
+                            items.push({ heading: uiText.quickConnect || 'Quick connect' });
+                            kinds.forEach(kind => items.push({
+                                label: (kind.querySelector('.kind-name') || kind).textContent.trim(),
+                                iconHtml: (kind.querySelector('.icon') || { outerHTML: '' }).outerHTML,
+                                onSelect: () => {
+                                    activateNewConnectionTab();
+                                    if (home2QuickConnect) {
+                                        home2QuickConnect(kind.dataset.home2QcProto);
+                                    }
+                                }
+                            }));
+                        }
+                        const box = plus.getBoundingClientRect();
+                        window.MatgateOpenMenu({ trigger: plus, at: { x: box.left, y: box.bottom + 4 }, title: plus.title, panelClass: 'tab-plus-menu', items });
                     });
 
                     // A middle click on a tab closes it, as in a browser: the same as the cross on the tab, without
@@ -9417,7 +9470,10 @@ public sealed partial class HtmlViews
                                 drag.ghost.classList.add('connection-drag-ghost');
                                 // On the element itself: a card's own rules would otherwise put it back into the flow -
                                 // and under the pointer it must never be what the pointer finds.
-                                Object.assign(drag.ghost.style, { width: box.width + 'px', height: box.height + 'px', position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none', zIndex: '60' });
+                                // A row as wide as the page would cover the list it is dragged in: a short piece of it, at the pointer.
+                                const long = box.width > 520;
+                                if (long) { drag.dx = Math.min(drag.dx, 24); }
+                                Object.assign(drag.ghost.style, { width: (long ? 280 : box.width) + 'px', height: box.height + 'px', position: 'fixed', left: '0', top: '0', margin: '0', pointerEvents: 'none', zIndex: '60' });
                                 document.body.appendChild(drag.ghost);
                                 if (!indicator.isConnected) {
                                     document.body.appendChild(indicator);
@@ -9542,10 +9598,11 @@ public sealed partial class HtmlViews
                     const homeRoot = document.querySelector('.app-view') || document.body;
                     makeConnectionsDraggable({
                         root: homeRoot,
-                        item: '[data-home2-all] .home2-card-grid .connection-choice[data-card-server]:not([data-card-server=""])',
+                        item: '[data-home2-all]:not([data-sorted]) .home2-card-grid .connection-choice[data-card-server]:not([data-card-server=""])',
                         folder: '.home2-folder-tile[data-folder-path]',
                         ignore: 'button, a, input, select, textarea, form, label',
-                        horizontal: () => true,
+                        // Cards beside each other, or rows as wide as the list: those have an above and a below.
+                        horizontal: card => card.offsetWidth < card.parentElement.clientWidth * .75,
                         idOf: card => card.dataset.cardServer || '',
                         groupOf: card => card.dataset.fav === '1' ? 'favorites:' : 'folder:' + (card.dataset.folderPath || ''),
                         folderOfItem: card => card.dataset.fav === '1' ? null : (card.dataset.folderPath || ''),
@@ -9640,6 +9697,10 @@ public sealed partial class HtmlViews
 
                 function updateTabActions() {
                     renderServerManager();
+                    markOpenConnections();
+                    if (typeof window.MatgateNavSync === 'function') {
+                        window.MatgateNavSync();
+                    }
                     checkPoppedWindow();
                     markSessionInFront();
                     if (!connectionTabActions) {
@@ -10813,14 +10874,18 @@ public sealed partial class HtmlViews
                     showClipNote((uiText.clipPasted || 'Pasted') + ': ' + describeClip(found.text ? { text: found.text } : found));
                 }
 
-                // The status line is part of the bar on a phone: the same element, set into the header. In a session at a
-                // desk it is part of the card at the top, and what opens from it an area at the right.
+                // The status line is part of the bar on a phone: the same element, set into the header. On a wide screen it is
+                // part of the header bar, beside the tabs; in a session at a desk of the card at the top, and what opens from
+                // it an area at the right. In the compact view, and in a window of its own, it is a line at the bottom.
+                const wideFrame = window.matchMedia('(min-width: 901px)');
                 function placeStatusBar() {
                     const status = document.getElementById('session-statusbar');
                     const desk = !phoneBar() && deskOn();
-                    const home = phoneBar() ? document.querySelector('body > header') : desk ? document.querySelector('.shell-page-row') : document.getElementById('matgate-shell');
+                    const root = document.documentElement;
+                    const bar = desk || (!phoneBar() && wideFrame.matches && root.dataset.viewMode !== 'minimal' && !root.hasAttribute('data-viewer') && !root.hasAttribute('data-popped'));
+                    const home = phoneBar() ? document.querySelector('body > header') : bar ? document.querySelector('.shell-page-row') : document.getElementById('matgate-shell');
                     if (status && home && status.parentElement !== home) {
-                        home.insertBefore(status, desk && connectionTabActions.parentElement === home ? connectionTabActions : null);
+                        home.insertBefore(status, bar && connectionTabActions.parentElement === home ? connectionTabActions : null);
                     }
                     const numbers = document.getElementById('status-metrics-panel');
                     const beside = desk ? null : document.querySelector('#session-statusbar .status-actions');
@@ -10832,6 +10897,7 @@ public sealed partial class HtmlViews
                     }
                 }
                 placeStatusBar();
+                window.addEventListener('resize', placeStatusBar);
                 window.addEventListener('matgate:phone', () => {
                     placeStatusBar();
                     setPhoneBar(false);
@@ -11230,6 +11296,7 @@ public sealed partial class HtmlViews
                     tabButton.setAttribute('role', 'tab');
                     tabButton.setAttribute('data-tab-id', tabId);
                     tabButton.setAttribute('data-tab-kind', 'connection');
+                    tabButton.setAttribute('data-tab-server', server.id);
 
                     const tabMain = document.createElement('button');
                     tabMain.type = 'button';
@@ -12354,6 +12421,7 @@ public sealed partial class HtmlViews
 
                     const dropped = abandonUploads(tab);
                     tab.serverId = server.id;
+                    tab.tabButton?.setAttribute('data-tab-server', server.id);
                     tab.name = server.name;
                     tab.protocol = server.protocol;
                     tab.iconHtml = server.iconHtml;
@@ -13445,8 +13513,8 @@ public sealed partial class HtmlViews
                         }
                         // Just above the status bar, whatever its height (on a phone it is taller).
                         const bar = document.getElementById('session-statusbar');
-                        if (bar && deskOn()) {
-                            // In the card at the top: below it.
+                        if (bar && bar.getBoundingClientRect().top < window.innerHeight / 2) {
+                            // In the header bar, or in the card at the top of a session: below it.
                             const at = systemButton.getBoundingClientRect();
                             Object.assign(systemPanel.style, { bottom: 'auto', top: `${Math.round(at.bottom + 14)}px`, right: `${Math.max(8, Math.round(window.innerWidth - at.right - 8))}px` });
                         }
@@ -13537,8 +13605,8 @@ public sealed partial class HtmlViews
                         const head = document.querySelector('body > header').getBoundingClientRect();
                         Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (head.bottom + 8) + 'px', width: 'fit-content' });
                     }
-                    else if (deskOn()) {
-                        // Below the card at the top - which full screen has put away.
+                    else if (deskOn() || box.top < window.innerHeight / 2) {
+                        // Below the header bar, or the card at the top - which full screen has put away.
                         const card = document.querySelector('.shell-page-row').getBoundingClientRect();
                         const away = document.documentElement.classList.contains('session-immersive') && !document.documentElement.classList.contains('immersive-bar-open');
                         Object.assign(clipNote.style, { bottom: 'auto', left: '0', margin: '0 auto', right: '0', top: (away ? 28 : card.bottom + 12) + 'px', width: 'fit-content' });
@@ -13870,6 +13938,25 @@ public sealed partial class HtmlViews
                 const statusPanel = document.getElementById('status-metrics-panel');
                 const statusSpark = document.getElementById('status-spark');
                 const latencyTone = ms => ms == null ? '' : ms < 60 ? 'ok' : ms < 150 ? 'warn' : 'bad';
+                // The state of a session as the colour of a dot: connected, on its way, gone.
+                const toneOfTab = tab => tab.lastError ? 'bad' : tab.status === ui('connected') ? 'ok' : tab.status && tab.status !== ui('ready') ? 'busy' : 'idle';
+                const toneOfScreen = state => state.statusBad ? 'bad' : state.metrics ? 'ok' : 'busy';
+                function showTabTones() {
+                    tabs.forEach(tab => {
+                        tab.tabButton.dataset.tone = toneOfTab(tab);
+                    });
+                    shellTabs.forEach(entry => {
+                        let tone = '';
+                        try {
+                            const screen = agentScreenOf(entry);
+                            tone = screen && screen.api ? toneOfScreen(screen.api.state()) : '';
+                        }
+                        catch {
+                            // A page that is still loading has no state yet.
+                        }
+                        entry.button.dataset.tone = tone;
+                    });
+                }
                 const formatRate = kbps => kbps == null ? '' : kbps >= 1000 ? (kbps / 1000).toFixed(1) + ' Mbit/s' : Math.round(kbps) + ' kbit/s';
                 function statusModel() {
                     const gateway = gatewayLatencyMs;
@@ -13912,7 +13999,7 @@ public sealed partial class HtmlViews
                         rows.push(gatewayRow, [uiText.stTunnel || 'Path', screen.kind === 'agent' ? 'Agent' : 'MatGate']);
                         return {
                             title: screen.shellTab.title || '', target: described, state: state.status || ui('ready'),
-                            tone: state.statusBad ? 'bad' : m ? 'ok' : 'busy', chips, rows, message: '', screen,
+                            tone: toneOfScreen(state), chips, rows, message: '', screen,
                         };
                     }
                     // A page in a tab (an SSH terminal or a database of MatGate's own, an admin page): its name and
@@ -13949,7 +14036,7 @@ public sealed partial class HtmlViews
                     }
                     return {
                         title: tab.name, target, state: tab.status || ui('ready'),
-                        tone: tab.lastError ? 'bad' : tab.status === ui('connected') ? 'ok' : tab.status && tab.status !== ui('ready') ? 'busy' : 'idle',
+                        tone: toneOfTab(tab),
                         chips: gatewayChip ? [gatewayChip] : [], rows, message: tab.lastError || '',
                     };
                 }
@@ -14126,6 +14213,7 @@ public sealed partial class HtmlViews
                 function updateStatusBar() {
                     followSystemStats();
                     followClipboard();
+                    showTabTones();
                     const model = statusModel();
                     statusTitle.textContent = model.title || '';
                     statusTarget.textContent = model.target || '';
@@ -19538,6 +19626,10 @@ public sealed partial class HtmlViews
         var lightVars = ThemeCss(themes, palette, dark: false, indent: 12, accent, accent2, ownBackground);
         var darkVars = ThemeCss(themes, palette, dark: true, indent: 12, accent, accent2, ownBackground);
         var darkVarsDeep = ThemeCss(themes, palette, dark: true, indent: 16, accent, accent2, ownBackground);
+        // MatUi's density for pages that are dense (docs/ADOPTING.md 2b): everything behind the sign-in, not the sign-in itself.
+        var density = string.Equals(mainClass, "login-main", StringComparison.Ordinal) ? "" : " data-density=\"compact\"";
+        // MatGate's own palette is MatUi's in MatGate's green; another one, or colours of one's own, are handed to MatUi (matgate.css).
+        var ownPalette = ThemeService.IsStandard(palette, accent, accent2, ownBackground) ? "" : " data-palette=\"own\"";
         var requestPath = context.Request.Path.Value ?? "/";
         var shellLayout = string.Equals(mainClass, "shell-main", StringComparison.OrdinalIgnoreCase)
             || string.Equals(mainClass, "session-main", StringComparison.OrdinalIgnoreCase)
@@ -19598,7 +19690,7 @@ public sealed partial class HtmlViews
             : "";
         return $$"""
             <!doctype html>
-            <html lang="{{language}}" data-theme="{{theme}}" data-look="airy"{{viewerAttribute}} data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
+            <html lang="{{language}}" data-app="matgate" data-theme="{{theme}}" data-look="airy"{{density}}{{ownPalette}}{{viewerAttribute}} data-menu="{{MenuOf(requestPath)}}" data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
             <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19668,7 +19760,8 @@ public sealed partial class HtmlViews
                         //   light, dark  a palette as { '--bg': '#...', ... }, the shape /api/theme/preview answers.
                         //                The sets are kept, and the one that applies is written inline on <html>:
                         //                dark for 'dark', and for 'system' while the device is set to dark - again
-                        //                each time the device switches. null forgets a kept set; left out, it stays.
+                        //                each time the device switches. null forgets a kept set; left out, it stays;
+                        //                an empty one is the standard look, MatUi's own colours.
                         // A mode alone leaves the palette alone: the server's stays, and so does a set given before
                         // (then the other set of the pair is written). Inline properties that other code wrote on
                         // <html> are never removed. The same goes to every MatGate page in a same-origin frame below
@@ -19693,8 +19786,11 @@ public sealed partial class HtmlViews
 
                             const set = kept[isDark(mode) ? 'dark' : 'light'];
                             const root = document.documentElement;
+                            // Colours somebody chose: MatUi's tokens follow them from now on (matgate.css). An empty set is the standard look.
                             const names = [];
                             if (set) {
+                                if (Object.keys(set).length) { root.setAttribute('data-palette', 'own'); }
+                                else { root.removeAttribute('data-palette'); }
                                 Object.keys(set).forEach(name => {
                                     const value = set[name];
                                     if (/^--[A-Za-z0-9-]+$/.test(name) && (typeof value === 'string' || typeof value === 'number')) {
@@ -19733,6 +19829,9 @@ public sealed partial class HtmlViews
                             writeSet(mode);
                             document.querySelectorAll('[data-theme-choice]').forEach(choice => {
                                 choice.setAttribute('aria-checked', choice.getAttribute('data-theme-choice') === mode ? 'true' : 'false');
+                            });
+                            document.querySelectorAll('[data-theme-cycle]').forEach(button => {
+                                button.setAttribute('data-theme-state', mode);
                             });
 
                             const onward = { mode: mode };
@@ -19777,7 +19876,11 @@ public sealed partial class HtmlViews
                 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
                 <link rel="shortcut icon" href="/favicon.ico">
                 <title>{{E(title)}} - MatGate</title>
+                <!-- MatUi and MatGate's additions to it; the rules below are the older ones, in the layer under MatUi's components
+                     (MatUiStyles.cs). -->
+                <link rel="stylesheet" href="{{MatUiStyles.Href}}">
                 <style>
+                    @layer mg {
                     :root {
                         color-scheme: light;
                         --shell-height: 34px;
@@ -19891,9 +19994,9 @@ public sealed partial class HtmlViews
                        .brand-mark of a page is the logo, and the tests read it as such. */
                     .ui-avatar {
                         align-items: center;
-                        background: linear-gradient(135deg, var(--accent), var(--accent-2));
+                        background: var(--mat-accent);
                         border-radius: 50%;
-                        color: var(--bg);
+                        color: var(--mat-on-accent);
                         display: inline-flex;
                         flex: 0 0 auto;
                         font-size: calc(var(--ui-avatar-size, 40px) * .4);
@@ -20120,10 +20223,10 @@ public sealed partial class HtmlViews
                     body:not([data-shell-layout="1"]) {
                         padding-bottom: env(safe-area-inset-bottom);
                     }
-                    html[data-embedded="1"] header {
+                    html[data-embedded="1"] body > header {
                         display: none;
                     }
-                    header {
+                    body > header {
                         background: var(--surface);
                         border-bottom: 1px solid var(--line);
                         display: flex;
@@ -20212,7 +20315,7 @@ public sealed partial class HtmlViews
                     /* A finger held on the panel opens its menu (the layout script), not the phone's own callout. */
                     .server-manager-tree { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
                     .server-manager-head { align-items: center; display: flex; flex: 0 0 auto; gap: 8px; justify-content: space-between; padding: 10px 10px 6px 14px; }
-                    .server-manager-head strong { font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+                    .server-manager-head strong { font-size: 13px; color: var(--muted); }
                     .server-manager-head a { color: var(--muted); text-decoration: none; }
                     .server-manager-head a:hover { color: var(--text); }
                     .server-manager-search { align-items: center; display: flex; flex: 0 0 auto; margin: 0 10px 8px; position: relative; }
@@ -20508,12 +20611,6 @@ public sealed partial class HtmlViews
                         min-width: 0;
                         justify-content: flex-end;
                     }
-                    .shell-tabs-scroll {
-                        flex: 1 1 auto;
-                        min-width: 0;
-                        overflow-x: auto;
-                        overflow-y: visible;
-                    }
                     .shell-tab {
                         align-items: center;
                         background: transparent;
@@ -20535,34 +20632,6 @@ public sealed partial class HtmlViews
                         background: var(--hover-bg);
                         color: var(--text);
                     }
-                    .shell-tabs .shell-tab,
-                    .shell-tabs .shell-tab:link,
-                    .shell-tabs .shell-tab:visited,
-                    .shell-tabs .shell-tab:hover,
-                    .shell-tabs .shell-tab:focus,
-                    .shell-tabs .shell-tab:focus-visible,
-                    .shell-tabs .shell-tab.active,
-                    .shell-tabs .shell-tab.active:hover,
-                    .shell-tabs .shell-tab.active:focus,
-                    .shell-tabs .shell-tab.active:focus-visible {
-                        text-decoration: none !important;
-                        text-decoration-line: none !important;
-                    }
-                    /* The open page is marked - before, .active was computed and then styled to
-                       precisely nothing, so the bar always looked the same. */
-                    .shell-tab.active,
-                    .shell-tab.active:hover,
-                    .shell-tab.active:focus,
-                    .shell-tab.active:focus-visible,
-                    .shell-tabs .shell-tab.active,
-                    .shell-tabs .shell-tab.active:hover,
-                    .shell-tabs .shell-tab.active:focus,
-                    .shell-tabs .shell-tab.active:focus-visible {
-                        background: transparent;
-                        box-shadow: inset 0 -2px 0 var(--accent);
-                        color: var(--text);
-                        font-weight: inherit;
-                    }
                     .shell-menu {
                         position: relative;
                         z-index: 40;
@@ -20570,10 +20639,6 @@ public sealed partial class HtmlViews
                     .shell-menu-trigger {
                         align-items: center;
                         display: inline-flex;
-                    }
-                    .shell-menu-trigger .menu-caret {
-                        display: inline-flex;
-                        margin-left: 2px;
                     }
                     /* The main menu's head (the logo and the way back) belongs to the sheet on a phone; as a dropdown
                        (the compact view on a wide screen) the menu shows its user card, entries and foot without it. */
@@ -20606,64 +20671,8 @@ public sealed partial class HtmlViews
                         width: 100%;
                     }
                     /* ==== Part 2 – header account menu and main menu (prefix hm-) ==== */
-                    /* The bar's links on a wide screen (Files, Tools, Administration): pills, the open page's tinted
-                       instead of underlined. The account menu's button is no link of the bar (no .shell-tabs, no
-                       child of the row). */
-                    .shell-nav-row,
-                    .shell-tabs { gap: 4px; }
-                    .shell-tabs .shell-tab,
-                    .shell-nav-row > .shell-tab {
-                        border-radius: var(--radius-md);
-                        min-height: 32px;
-                        padding: 4px 10px;
-                    }
-                    .shell-nav-row > .shell-tab.active,
-                    .shell-nav-row > .shell-tab.active:hover,
-                    .shell-nav-row > .shell-tab.active:focus,
-                    .shell-nav-row > .shell-tab.active:focus-visible,
-                    .shell-nav-row .shell-tabs .shell-tab.active,
-                    .shell-nav-row .shell-tabs .shell-tab.active:hover,
-                    .shell-nav-row .shell-tabs .shell-tab.active:focus,
-                    .shell-nav-row .shell-tabs .shell-tab.active:focus-visible {
-                        background: var(--accent-soft-strong);
-                        box-shadow: none;
-                        color: var(--text);
-                    }
-                    .shell-nav-row > .account-menu { margin-left: 6px; }
                     /* Both menus are a button and a panel (HtmlViews.Header.cs, the menu machinery of the layout
-                       script). The account menu: who is signed in, the settings, light/dark/system, the way out. */
-                    .hm-trigger {
-                        border-radius: var(--radius-pill);
-                        color: var(--text);
-                        font-size: 15px;
-                        font-weight: 500;
-                        gap: 8px;
-                        max-width: 260px;
-                        min-height: 36px;
-                        padding: 2px 10px 2px 4px;
-                    }
-                    .hm-trigger .account-name { max-width: 180px; }
-                    .hm-trigger .menu-caret {
-                        color: var(--muted);
-                        margin-left: -2px;
-                        transition: rotate var(--dur-fast) var(--ease);
-                    }
-                    .hm-trigger .menu-caret .icon { height: 14px; width: 14px; }
-                    .account-menu.is-open > .hm-trigger .menu-caret { color: inherit; rotate: 180deg; }
-                    .hm-trigger:hover,
-                    .hm-trigger:focus-visible {
-                        background: var(--hover-bg);
-                        color: var(--text);
-                    }
-                    /* Open, or on the settings' own page: a tint instead of the bar's underline. */
-                    .account-menu.is-open > .hm-trigger,
-                    .hm-trigger.active,
-                    .hm-trigger.active:hover,
-                    .hm-trigger.active:focus,
-                    .hm-trigger.active:focus-visible {
-                        background: var(--accent-soft);
-                        box-shadow: none;
-                    }
+                       script): the main menu behind the burger, and the account menu at the foot of the menu column. */
                     /* The panels drop down right-aligned under their button: the account menu, and the main menu in
                        the compact view on a wide screen. On a phone the main menu is a sheet (the phone block). */
                     .toolbar-menu > .hm-panel {
@@ -21015,7 +21024,7 @@ public sealed partial class HtmlViews
                         border-color: var(--surface-3);
                         color: var(--text);
                     }
-                    /* The name on the account menu's button (its pill: .hm-trigger). */
+                    /* The name on the account menu's button (HtmlViews.Nav.cs). */
                     .account-name {
                         overflow: hidden;
                         text-overflow: ellipsis;
@@ -21023,19 +21032,31 @@ public sealed partial class HtmlViews
                         max-width: 180px;
                     }
                     button:disabled { cursor: not-allowed; opacity: .55; }
-                    .primary { background: var(--accent); border-color: var(--accent); color: var(--bg); }
-                    .danger { background: var(--danger); border-color: var(--danger); color: var(--bg); }
+                    /* The buttons with a word on them have MatUi's measures and colours (.mat-btn): the main one filled,
+                       one that takes something away in red letters on the surface. */
+                    .button, button.primary, button.danger {
+                        border-color: transparent;
+                        border-radius: var(--mat-radius);
+                        font-weight: 600;
+                        justify-content: center;
+                        line-height: 1.2;
+                        min-height: var(--mat-control-h);
+                        padding: 0 var(--mat-space-4);
+                    }
+                    .button:where(:not(.primary, .danger)) { box-shadow: var(--mat-shadow-1); }
+                    .primary { background: var(--mat-accent); border-color: transparent; color: var(--mat-on-accent); }
+                    .danger { background: var(--mat-surface); border-color: color-mix(in srgb, var(--mat-danger) 45%, transparent); color: var(--mat-danger-text); }
                     .primary:hover,
                     .primary:focus-visible {
-                        background: var(--primary-hover);
-                        border-color: var(--primary-hover);
-                        color: var(--bg);
+                        background: var(--mat-accent-hover);
+                        border-color: transparent;
+                        color: var(--mat-on-accent);
                     }
                     .danger:hover,
                     .danger:focus-visible {
-                        background: var(--danger-hover);
-                        border-color: var(--danger-hover);
-                        color: var(--bg);
+                        background: var(--mat-danger-bg);
+                        border-color: var(--mat-danger);
+                        color: var(--mat-danger-text);
                     }
                     main { width: min(1180px, calc(100% - 24px)); margin: 22px auto 44px; }
                     main.shell-main {
@@ -21065,16 +21086,15 @@ public sealed partial class HtmlViews
                        20px headings of the panels below. Five places had overridden the 52px locally
                        anyway. */
                     h1, h2 { line-height: 1.2; margin: 0; }
-                    h1 { font-size: clamp(24px, 2.4vw, 30px); font-weight: 700; letter-spacing: -.01em; }
-                    h2 { font-size: 18px; letter-spacing: -.005em; margin-bottom: 14px; }
+                    h1 { font-size: var(--mat-fs-2xl); font-weight: 700; letter-spacing: -.01em; }
+                    h2 { font-size: var(--mat-fs-lg); font-weight: 650; letter-spacing: -.005em; margin-bottom: 14px; }
                     h3 { font-size: 15px; margin: 0 0 8px; }
+                    /* What a page belongs to, above its title: a quiet line, as MatUi's way back is one. */
                     .eyebrow {
                         color: var(--muted);
-                        font-size: 12px;
-                        font-weight: 700;
-                        letter-spacing: .06em;
-                        margin: 0 0 4px;
-                        text-transform: uppercase;
+                        font-size: var(--mat-fs-sm);
+                        font-weight: 500;
+                        margin: 0 0 2px;
                     }
                     .muted { color: var(--muted); }
                     .target {
@@ -21146,9 +21166,7 @@ public sealed partial class HtmlViews
                         color: var(--muted);
                         font-size: 12px;
                         font-weight: 700;
-                        letter-spacing: .06em;
                         padding: 0;
-                        text-transform: uppercase;
                     }
                     .settings-hint { font-size: 13px; margin: 6px 0 0; }
 
@@ -22278,12 +22296,23 @@ public sealed partial class HtmlViews
                     select,
                     textarea {
                         border: 1px solid var(--line);
-                        border-radius: var(--radius);
+                        border-radius: var(--mat-radius);
                         font: inherit;
-                        min-height: 34px;
-                        padding: 7px 9px;
+                        min-height: var(--mat-control-h);
+                        padding: 0 var(--mat-space-3);
                         width: 100%;
                     }
+                    /* The arrow of MatUi's fields, in the text's colour, instead of the browser's own. */
+                    select:not([multiple], [size]) {
+                        appearance: none;
+                        background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+                        background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+                        background-repeat: no-repeat;
+                        background-size: 5px 5px;
+                        padding-right: 36px;
+                        text-overflow: ellipsis;
+                    }
+                    input[type="file"] { padding-block: 6px; }
                     input[type="checkbox"],
                     input[type="radio"] {
                         accent-color: var(--accent);
@@ -22293,7 +22322,7 @@ public sealed partial class HtmlViews
                         padding: 0;
                         width: auto;
                     }
-                    textarea { min-height: 76px; resize: vertical; }
+                    textarea { line-height: 1.5; min-height: 76px; padding: 8px var(--mat-space-3); resize: vertical; }
                     .actions { align-items: end; display: flex; gap: 10px; }
                     .tool-panel {
                         display: grid;
@@ -22428,177 +22457,9 @@ public sealed partial class HtmlViews
                     .wide { grid-column: 1 / -1; }
                     .inline { display: inline; margin: 0; }
                     .auth-panel { display: grid; gap: 26px; grid-template-columns: minmax(0, 1fr) minmax(280px, 380px); margin: 10vh auto 0; max-width: 880px; }
-                    /* --- Login / setup: centered branded card ------------------------------------ */
-                    html:has(main.login-main) header { display: none; }
+                    /* --- Signing in and the first setup: MatUi's card, without the menu ---- */
+                    html:has(main.login-main) body > header { display: none; }
                     main.login-main { width: 100%; max-width: none; margin: 0; padding: 0; }
-                    .login-shell {
-                        display: grid;
-                        place-items: center;
-                        min-height: 100vh;
-                        min-height: 100dvh;
-                        padding: 28px 18px calc(28px + env(safe-area-inset-bottom));
-                        position: relative;
-                        overflow: hidden;
-                    }
-                    .login-shell::before {
-                        content: "";
-                        position: absolute;
-                        inset: 0;
-                        z-index: 0;
-                        pointer-events: none;
-                        background:
-                            radial-gradient(60% 55% at 12% 8%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 70%),
-                            radial-gradient(55% 50% at 92% 96%, color-mix(in srgb, var(--accent-2) 18%, transparent), transparent 72%);
-                    }
-                    /* Two halves: the brand, in its colours, and the form beside it. */
-                    .login-card {
-                        background: var(--surface);
-                        border: 1px solid var(--line);
-                        border-radius: 22px;
-                        box-shadow: var(--shadow-strong);
-                        display: grid;
-                        grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-                        max-width: 860px;
-                        min-height: 480px;
-                        overflow: hidden;
-                        position: relative;
-                        width: 100%;
-                        z-index: 1;
-                    }
-                    .login-card-wide { max-width: 920px; }
-                    .login-aside {
-                        background: linear-gradient(150deg, var(--accent), var(--accent-2));
-                        color: var(--bg);
-                        display: flex;
-                        flex-direction: column;
-                        gap: 18px;
-                        justify-content: center;
-                        overflow: hidden;
-                        padding: 40px 36px;
-                        position: relative;
-                    }
-                    /* The gate of the icon once more, large and faint, as the panel's own picture. */
-                    .login-aside::after {
-                        background: currentColor;
-                        bottom: -70px;
-                        content: "";
-                        height: 300px;
-                        -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='56 46 144 158'%3E%3Cpath fill-rule='evenodd' d='M62 198V118A66 66 0 0 1 194 118V198Z M98 198V124A30 30 0 0 1 158 124V198Z'/%3E%3C/svg%3E") center / contain no-repeat;
-                        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='56 46 144 158'%3E%3Cpath fill-rule='evenodd' d='M62 198V118A66 66 0 0 1 194 118V198Z M98 198V124A30 30 0 0 1 158 124V198Z'/%3E%3C/svg%3E") center / contain no-repeat;
-                        opacity: .08;
-                        pointer-events: none;
-                        position: absolute;
-                        right: -70px;
-                        width: 300px;
-                    }
-                    .login-brand { align-items: center; display: inline-flex; gap: 14px; position: relative; z-index: 1; }
-                    /* The app's icon of the icon system, as on the home screen. */
-                    .login-glyph {
-                        border-radius: 23%;
-                        box-shadow: 0 6px 16px -6px rgb(0 0 0 / 45%);
-                        display: inline-grid;
-                        height: 56px;
-                        overflow: hidden;
-                        width: 56px;
-                    }
-                    .login-glyph img { display: block; height: 100%; width: 100%; }
-                    .login-word { color: inherit; font-size: 23px; font-weight: 800; letter-spacing: .14em; }
-                    .login-word span { opacity: .78; }
-                    .login-tagline { font-size: 17px; font-weight: 600; line-height: 1.45; margin: 6px 0 0; position: relative; z-index: 1; }
-                    .login-points { display: grid; gap: 10px; list-style: none; margin: 4px 0 0; padding: 0; position: relative; z-index: 1; }
-                    .login-points li { align-items: center; display: flex; font-size: 13.5px; gap: 10px; opacity: .92; }
-                    .login-points .icon { flex: 0 0 auto; height: 17px; width: 17px; }
-                    .login-pane { align-content: center; display: grid; padding: 40px 38px; }
-                    .login-title { margin: 0 0 6px; font-size: 24px; line-height: 1.2; }
-                    .login-sub { color: var(--muted); margin: 0 0 22px; font-size: 14px; line-height: 1.55; }
-                    .login-form { display: grid; gap: 16px; text-align: left; }
-                    .login-form + .login-sub { margin: 18px 0 0; }
-                    .login-field { display: grid; gap: 7px; font-weight: 600; font-size: 13px; color: var(--text); }
-                    .login-input-wrap { position: relative; display: flex; align-items: center; }
-                    .login-input-wrap > .icon { position: absolute; left: 14px; width: 17px; height: 17px; color: var(--muted); pointer-events: none; }
-                    /* :not() guards match the base input rule's specificity so this padding-left wins
-                       (otherwise the icon and the typed text overlap). */
-                    .login-input-wrap input:not([type="checkbox"]):not([type="radio"]) {
-                        width: 100%;
-                        min-height: 48px;
-                        padding: 12px 14px 12px 44px;
-                        border: 1px solid color-mix(in srgb, var(--muted) 38%, var(--line));
-                        border-radius: 12px;
-                        background: var(--surface);
-                        color: var(--text);
-                        font: inherit;
-                        transition: border-color .12s ease, box-shadow .12s ease;
-                    }
-                    .login-input-wrap input:focus {
-                        outline: none;
-                        border-color: var(--accent);
-                        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-                    }
-                    .login-input-wrap:focus-within > .icon { color: var(--accent); }
-                    .login-submit {
-                        margin-top: 6px;
-                        width: 100%;
-                        display: inline-flex;
-                        align-items: center;
-                        justify-content: center;
-                        gap: 8px;
-                        min-height: 50px;
-                        padding: 13px;
-                        border: 0;
-                        border-radius: 12px;
-                        cursor: pointer;
-                        color: var(--bg);
-                        background: var(--accent);
-                        font: inherit;
-                        font-weight: 700;
-                        font-size: 15px;
-                        transition: transform .12s ease, filter .12s ease;
-                    }
-                    .login-submit:hover { filter: brightness(1.08); }
-                    .login-submit:active { transform: translateY(1px); }
-                    .login-submit .icon { width: 18px; height: 18px; }
-                    /* A phone: the brand on top, over the whole width, and the form as a sheet that rises
-                       over its lower edge - no box floating in the middle of an empty screen. */
-                    @media (max-width: 760px) {
-                        .login-shell { align-items: stretch; padding: 0; place-items: stretch; }
-                        .login-shell::before { display: none; }
-                        .login-card {
-                            background: linear-gradient(150deg, var(--accent), var(--accent-2));
-                            border: 0;
-                            border-radius: 0;
-                            box-shadow: none;
-                            display: flex;
-                            flex-direction: column;
-                            max-width: none;
-                            min-height: 100vh;
-                            min-height: 100dvh;
-                        }
-                        .login-aside {
-                            align-items: center;
-                            background: none;
-                            flex: 0 0 auto;
-                            gap: 12px;
-                            padding: calc(44px + env(safe-area-inset-top)) 24px 56px;
-                            text-align: center;
-                        }
-                        .login-aside::after { height: 220px; right: -60px; top: -40px; bottom: auto; width: 220px; }
-                        .login-tagline { font-size: 15px; font-weight: 500; margin: 0; max-width: 30ch; opacity: .92; }
-                        .login-points { display: none; }
-                        .login-pane {
-                            align-content: start;
-                            background: var(--surface);
-                            border-radius: 26px 26px 0 0;
-                            flex: 1 1 auto;
-                            margin-top: -26px;
-                            padding: 30px 22px calc(28px + env(safe-area-inset-bottom));
-                            position: relative;
-                            z-index: 1;
-                        }
-                    }
-                    .login-protos { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
-                    .login-proto { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; }
-                    .login-proto .icon { width: 13px; height: 13px; }
-                    .login-card .notice { margin-bottom: 15px; text-align: left; }
                     .notice { border-radius: var(--radius); padding: 10px 12px; }
                     /* The only surface where this rule still stands alone is the sign-in page - and
                        there it was a pale pink block in a dark window. */
@@ -22607,7 +22468,7 @@ public sealed partial class HtmlViews
                         border: 1px solid color-mix(in srgb, var(--danger) 36%, var(--line));
                         color: color-mix(in srgb, var(--danger) 80%, var(--text));
                     }
-                    .badge { background: var(--surface-2); border-radius: var(--radius); color: var(--accent); display: inline-block; font-size: 12px; font-weight: 700; padding: 3px 7px; }
+                    .badge { background: var(--surface-3); border-radius: 999px; color: var(--muted); display: inline-block; font-size: 12px; font-weight: 650; padding: 3px 9px; }
                     .badge--danger { background: color-mix(in srgb, var(--danger) 14%, var(--surface-2)); color: var(--danger); }
                     .server-title {
                         align-items: center;
@@ -22662,7 +22523,8 @@ public sealed partial class HtmlViews
                     .empty { border: 1px dashed var(--line); border-radius: var(--radius); color: var(--muted); padding: 18px; }
                     .table-wrap { overflow-x: auto; }
                     table { border-collapse: collapse; width: 100%; }
-                    th, td { border-bottom: 1px solid var(--line); padding: 12px 8px; text-align: left; vertical-align: top; }
+                    th, td { border-bottom: 1px solid var(--line); padding: 9px 14px; text-align: left; vertical-align: middle; }
+                    th { background: var(--surface-2); color: var(--muted); font-size: var(--mat-fs-sm); font-weight: 600; white-space: nowrap; }
                     .danger-zone { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); }
                     .matgate-shell {
                         background: var(--bg);
@@ -22796,9 +22658,7 @@ public sealed partial class HtmlViews
                         color: var(--muted);
                         font-size: 12px;
                         font-weight: 700;
-                        letter-spacing: .04em;
                         margin: 6px 0 -2px;
-                        text-transform: uppercase;
                     }
                     .resolution-options > .resolution-heading:first-child { margin-top: 0; }
                     /* A few choices side by side, as one control: one border around them, the chosen one filled. */
@@ -22941,9 +22801,7 @@ public sealed partial class HtmlViews
                         color: var(--muted);
                         font-size: 12px;
                         font-weight: 700;
-                        letter-spacing: .04em;
                         margin-top: 6px;
-                        text-transform: uppercase;
                     }
                     .resolution-scale-head strong { font-variant-numeric: tabular-nums; margin-top: 6px; }
                     .resolution-dialog input.resolution-scale-slider {
@@ -23449,7 +23307,7 @@ public sealed partial class HtmlViews
                      * is relocated into .shell-merge-slot by script; the global nav folds into the
                      * burger menu. Reclaims the whole second row of vertical space.
                      */
-                    html[data-view-mode="minimal"] header {
+                    html[data-view-mode="minimal"] body > header {
                         align-items: stretch;
                         flex-direction: row;
                         flex-wrap: nowrap;
@@ -24117,7 +23975,7 @@ public sealed partial class HtmlViews
                     }
                     .home2-proto-dialog-head h2 { margin: 0; }
                     .home2-proto-dialog-head .muted { margin: 2px 0 0; }
-                    .home2-proto-dialog-close { flex: 0 0 auto; }
+                    .home2-proto-dialog-close { background: transparent; box-shadow: none; color: var(--muted); flex: 0 0 auto; }
                     .home2-proto-dialog-head { flex: 0 0 auto; }
                     .home2-qc-form {
                         display: flex;
@@ -24237,9 +24095,7 @@ public sealed partial class HtmlViews
                         color: var(--muted);
                         font-size: 11.5px;
                         font-weight: 700;
-                        letter-spacing: .04em;
                         padding: 10px 10px 4px;
-                        text-transform: uppercase;
                     }
                     .kind-menu .toolbar-menu-heading:first-child { padding-top: 4px; }
                     .kind-menu .toolbar-menu-item { border-radius: 10px; gap: 10px; min-height: 48px; padding: 6px 10px 6px 7px; white-space: normal; }
@@ -24321,12 +24177,10 @@ public sealed partial class HtmlViews
                     .home2-qc-label { display: grid; font-size: 13px; gap: 5px; }
                     .home2-qc-label > span { color: var(--muted); font-weight: 600; }
                     .home2-qc-label input {
-                        background: var(--surface);
-                        border: 1px solid var(--line);
-                        border-radius: 10px;
+                        background: var(--surface-3);
+                        border: 1px solid transparent;
                         color: var(--text);
                         font: inherit;
-                        padding: 9px 11px;
                         width: 100%;
                     }
                     .home2-qc-label input:focus-visible {
@@ -24765,7 +24619,6 @@ public sealed partial class HtmlViews
                         font-weight: 700;
                         letter-spacing: 0;
                         margin: 0;
-                        text-transform: uppercase;
                     }
                     .home-browser-nav-list {
                         display: grid;
@@ -25331,7 +25184,7 @@ public sealed partial class HtmlViews
                     /* Stretch-to-window: anchor the scaler top-left so the non-uniform scale fills the panel. */
                     .guac-display.display-stretch { align-items: flex-start; justify-content: flex-start; overflow: hidden; }
                     /* Immersive session mode: hide chrome for maximum screen space (works on iOS too). */
-                    html.session-immersive header { display: none; }
+                    html.session-immersive body > header { display: none; }
                     html.session-immersive #session-tabs { display: none; }
                     html.session-immersive .session-statusbar { display: none; }
                     /* Keep the session content clear of the notch / Dynamic Island / rounded corners
@@ -25724,7 +25577,7 @@ public sealed partial class HtmlViews
                     .website-start-box > p { line-height: 1.55; margin: 0; max-width: 46ch; }
                     .website-start-group { display: grid; gap: 8px; justify-items: stretch; margin-top: 18px; text-align: left; width: 100%; }
                     .website-start-group[hidden] { display: none; }
-                    .website-start-group h3 { color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .04em; margin: 0; text-transform: uppercase; }
+                    .website-start-group h3 { color: var(--muted); font-size: 12px; font-weight: 700; margin: 0; }
                     .website-start-list { display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
                     .website-start-entry {
                         align-items: center;
@@ -26685,10 +26538,8 @@ public sealed partial class HtmlViews
                         font-weight: 600;
                         gap: 10px;
                         justify-content: space-between;
-                        letter-spacing: .06em;
                         margin: 28px 2px 10px;
                         min-height: 28px;
-                        text-transform: uppercase;
                     }
                     .agent-home-section em { background: color-mix(in srgb, var(--accent) 16%, transparent); border-radius: 999px; color: var(--accent); font-style: normal; letter-spacing: 0; margin-left: 4px; padding: 1px 8px; }
                     .agent-home-refresh { font-size: 12px; letter-spacing: 0; min-height: 28px; text-transform: none; }
@@ -26973,7 +26824,7 @@ public sealed partial class HtmlViews
                         .conn-head-icon .icon { height: 22px; width: 22px; }
                         .conn-head > div { min-width: 0; }
                         /* Compact single-row header on phones: the global nav folds into the burger menu. */
-                        header {
+                        body > header {
                             align-items: center;
                             flex-direction: row;
                             gap: 8px;
@@ -26984,7 +26835,6 @@ public sealed partial class HtmlViews
                         .shell-burger { align-items: center; display: inline-flex; flex: 0 0 auto; width: auto; }
                         /* A thumb's width; the panel is a sheet here (see below). */
                         .shell-burger-trigger { color: var(--muted); justify-content: center; min-height: 44px; min-width: 44px; }
-                        .shell-tabs-scroll { width: 100%; }
                         .shell-tabs { align-items: center; flex: 1 1 auto; flex-direction: row; overflow: visible; width: max-content; min-width: 100%; }
                         .shell-tabs > * { width: auto; }
                         .shell-page-row {
@@ -27944,7 +27794,7 @@ public sealed partial class HtmlViews
                            over the same right-hand half, which is why the last action was cut off. */
                         /* A finger wide and the same in every view. The bottom adds the device's inset,
                            otherwise an iPhone's notch eats exactly these 50px. */
-                        html[data-view-mode="minimal"] header {
+                        html[data-view-mode="minimal"] body > header {
                             flex-wrap: nowrap;
                             gap: 4px;
                             min-height: calc(50px + env(safe-area-inset-top));
@@ -28070,15 +27920,15 @@ public sealed partial class HtmlViews
                     /* The chrome (header, server manager, tab row, status bar) lies on the page itself, without a
                        surface or a line of its own; the shell's root carries the page colour for the letterbox. */
                     html[data-look="airy"][data-shell-layout="1"] { background: var(--bg); }
-                    :where(html[data-look="airy"]) :is(body[data-shell-layout="1"], header, .server-manager, .session-statusbar, .shell-page-row) { background-color: var(--bg); }
-                    :where(html[data-look="airy"]) header { border-bottom-color: transparent; }
+                    :where(html[data-look="airy"]) :is(body[data-shell-layout="1"], body > header, .server-manager, .session-statusbar, .shell-page-row) { background-color: var(--bg); }
+                    :where(html[data-look="airy"]) body > header { border-bottom-color: transparent; }
                     :where(html[data-look="airy"]) .server-manager { border-right-color: transparent; }
                     :where(html[data-look="airy"]) .session-statusbar { border-top-color: transparent; }
                     /* The glow, fixed so that the header shows the same part of it as the page behind. A phone and an
                        installed app put the status bar right above the header in the one colour of theme-color:
                        no glow there, so bar and page meet without a seam. Never behind a remote screen. */
                     @media (min-width: 901px) and (not (display-mode: standalone)) {
-                        :where(html[data-look="airy"]:not([data-viewer])) :is(body, header) { background-image: var(--airy-canvas); background-attachment: fixed; }
+                        :where(html[data-look="airy"]:not([data-viewer])) :is(body, body > header) { background-image: var(--airy-canvas); background-attachment: fixed; }
                         :where(html[data-look="airy"]:not([data-viewer])) .server-manager { background-color: transparent; }
                     }
                     /* Fewer lines: cards, panels and tiles lie on their shadow. */
@@ -28115,266 +27965,8 @@ public sealed partial class HtmlViews
                         background: var(--surface);
                         border-color: var(--accent);
                     }
-                    /* ==== MatUi shell (from 901 px on) ====
-                       The shell in the frame of every Mat web app: a menu column on the left with the logo, the
-                       button for a new connection, the entries, the side panel's connections below them and the
-                       account at the foot; right of it the tab row, the page and the status bar. Done with a grid on
-                       the body and display: contents on the boxes in between (header, main, the shell, its body, the
-                       header's row), so every element - and every id the scripts and tests know - stays where it
-                       is in the markup. Not in a focused view, not in a page shown as a tab of the shell, and not
-                       in the compact view (data-view-mode="minimal"), which keeps its one bar. */
-                    @media (min-width: 901px) {
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) body {
-                            display: grid;
-                            grid-template-columns: var(--mg-nav-width, 256px) minmax(0, 1fr);
-                            grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-                            grid-template-areas: "brand row" "nav panels" "side panels" "foot panels" "foot status";
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) body::before {
-                            background: color-mix(in srgb, var(--surface) 46%, transparent);
-                            border-right: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
-                            content: "";
-                            grid-column: 1;
-                            grid-row: 1 / -1;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(header, body > main, .matgate-shell, .shell-body, .shell-nav-row) { display: contents; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.shell-burger, .mobile-tab-menu, .shell-header-sep, .shell-merge-slot) { display: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .brand {
-                            align-self: center;
-                            grid-area: brand;
-                            padding: calc(10px + env(safe-area-inset-top)) 16px 8px calc(16px + env(safe-area-inset-left));
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .view-mode-toggle {
-                            align-self: center;
-                            grid-area: brand;
-                            justify-self: end;
-                            margin: calc(4px + env(safe-area-inset-top)) 10px 0 0;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links {
-                            display: flex;
-                            flex-direction: column;
-                            gap: 2px;
-                            grid-area: nav;
-                            min-width: 0;
-                            padding: 4px 10px 6px calc(10px + env(safe-area-inset-left));
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-tabs-scroll { display: block; overflow: visible; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-tabs { display: flex; flex-direction: column; gap: 2px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab {
-                            border-radius: 9px;
-                            font-size: 14px;
-                            gap: 10px;
-                            justify-content: flex-start;
-                            min-height: 36px;
-                            padding: 6px 10px;
-                            width: 100%;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab.active {
-                            background: color-mix(in srgb, var(--accent) 13%, transparent);
-                            color: var(--accent);
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-new {
-                            justify-content: flex-start;
-                            margin: 2px 0 10px;
-                            min-height: 38px;
-                            width: 100%;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-menu {
-                            align-self: end;
-                            border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
-                            grid-area: foot;
-                            margin: 0 10px;
-                            padding: 8px 0 calc(10px + env(safe-area-inset-bottom));
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-trigger { justify-content: flex-start; width: 100%; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-trigger .menu-caret { margin-left: auto; transform: rotate(180deg); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .account-menu-panel { bottom: calc(100% + 6px); left: 0; right: auto; top: auto; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-row { grid-area: row; min-width: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .immersive-handle { grid-area: row; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager {
-                            background: transparent;
-                            border: 0;
-                            flex: none;
-                            grid-area: side;
-                            min-width: 0;
-                            width: auto;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager[hidden] { display: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .server-manager-head { display: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-panels { grid-area: panels; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar { grid-area: status; }
-                        /* The rail: while a session is in front (or when folded by hand) the column keeps only its
-                           icons; the button at the end of the entries turns it the other way (data-nav). The words
-                           stay for screen readers. The side panel's tree has no rail form: it waits beside. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) body { grid-template-columns: 64px minmax(0, 1fr); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.brand-word, .view-mode-toggle, .server-manager, .account-name, .account-trigger .menu-caret) { display: none !important; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .brand { justify-self: center; padding-left: 0; padding-right: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .shell-nav-links { align-items: center; padding-left: 8px; padding-right: 8px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) { justify-content: center; padding: 0; width: 44px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) :is(.shell-nav-links .shell-tab, .shell-nav-new) > span {
-                            clip-path: inset(50%);
-                            height: 1px;
-                            overflow: hidden;
-                            position: absolute;
-                            white-space: nowrap;
-                            width: 1px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-menu { margin: 0 8px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]):is([data-nav="rail"], :not([data-nav="open"]):has(#session-tabs > .session-tab.active:is([data-tab-kind="connection"], [data-tab-session="1"], [data-tab-admin="1"]))) .account-trigger { justify-content: center; padding-left: 0; padding-right: 0; }
-                        /* Pages that are no shell (a page of its own, e.g. /admin opened directly): the column with
-                           the logo, the entries and the account, the page beside it. */
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) {
-                            display: grid;
-                            grid-template-columns: var(--mg-nav-width, 256px) minmax(0, 1fr);
-                            grid-template-rows: auto auto minmax(0, 1fr) auto;
-                            grid-template-areas: "brand page" "nav page" ". page" "foot page";
-                            min-height: 100vh;
-                        }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row)::before {
-                            background: color-mix(in srgb, var(--surface) 46%, transparent);
-                            border-right: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
-                            content: "";
-                            grid-column: 1;
-                            grid-row: 1 / -1;
-                        }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) :is(header, .shell-nav-row) { display: contents; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) :is(.shell-burger, .mobile-tab-menu, .shell-header-sep, .shell-merge-slot, .view-mode-toggle) { display: none; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .brand { align-self: center; grid-area: brand; padding: 14px 16px 8px; position: sticky; top: 0; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links { display: flex; flex-direction: column; gap: 2px; grid-area: nav; padding: 4px 10px; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-tabs { display: flex; flex-direction: column; gap: 2px; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links .shell-tab { border-radius: 9px; font-size: 14px; gap: 10px; justify-content: flex-start; min-height: 36px; padding: 6px 10px; width: 100%; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links .shell-tab.active { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--accent); }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-menu { align-self: end; border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent); grid-area: foot; margin: 0 10px; padding: 8px 0 10px; position: sticky; bottom: 0; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-trigger { justify-content: flex-start; width: 100%; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .account-menu-panel { bottom: calc(100% + 6px); left: 0; right: auto; top: auto; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) > main { grid-area: page; min-width: 0; }
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) > :is(form, dialog, div):not(main) { grid-area: page; }
-                    }
-                    @media (min-width: 901px) {
-                        /* The tools of a session (MatUi shell): one bar lying on its shadow at the right of the tab
-                           row, the buttons flat inside it, a thin rule where one kind of tool ends and the next
-                           begins (window, input, picture, files, the agent), "Disconnect" filled red at its end.
-                           The rules go by data-action, so the order the user chose stays as it is. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions:not(:empty) {
-                            background: var(--surface);
-                            border: 0;
-                            border-radius: 12px;
-                            box-shadow: var(--shadow);
-                            gap: 2px;
-                            margin: 4px 0 4px auto;
-                            padding: 3px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]) {
-                            background: transparent;
-                            border-color: transparent;
-                            border-radius: 9px;
-                            box-shadow: none;
-                            min-height: 30px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is(button, .tab-action-button):not([data-action="disconnect"]):hover { background: color-mix(in srgb, var(--text) 7%, transparent); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > .tab-action-button.icon-only { min-width: 32px; width: 32px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child) {
-                            margin-left: 9px;
-                            position: relative;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > :is([data-action="pointer"], [data-action="keyboard"], [data-action="resolution"], [data-action="clipboard"], [data-action="upload"], [data-action="agent-overview"], [data-action="copyUrl"]):not(:first-child)::before {
-                            background: color-mix(in srgb, var(--text) 12%, transparent);
-                            content: "";
-                            height: 18px;
-                            left: -6px;
-                            position: absolute;
-                            top: calc(50% - 9px);
-                            width: 1px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) #connection-tab-actions > [data-action="disconnect"] {
-                            border-radius: 9px;
-                            margin-left: 8px;
-                            min-height: 30px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-page-row { background: transparent; border-bottom: 0; padding-top: 4px; }
-                        /* The status bar: the same chips as before, on the page's own colour, the state as a tinted pill. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .session-statusbar:not(.is-off) { background: transparent; border-top: 1px solid color-mix(in srgb, var(--text) 6%, transparent); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .status-metrics {
-                            background: color-mix(in srgb, var(--accent) 11%, transparent);
-                            border-color: transparent;
-                            border-radius: 999px;
-                        }
-                        /* In the column an entry is a row, not a tab: no line under the one that is open. */
-                        html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab { border: 0; box-shadow: none; }
-                        html:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links .shell-tab::after { display: none; }
-                    }
-                    /* ==== The start page in the MatUi shell (from 901 px on) ====
-                       A MatUi list page: the title, quick connect as a row of chips, the search as the toolbar,
-                       and the connections as rows in one card (sign, name and address, its badges, the corner's
-                       star and settings, "Connect") instead of big tiles. The page is the list also while the
-                       side panel stands in the menu column: there it is the tree, here the list. */
-                    @media (min-width: 901px) {
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2 { margin-inline: auto; max-width: 1040px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-quick-row { display: flex; flex-wrap: wrap; gap: 8px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip {
-                            border-radius: 999px;
-                            flex: 0 0 auto;
-                            flex-direction: row;
-                            gap: 6px;
-                            min-height: 36px;
-                            padding: 3px 13px 3px 7px;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip:hover { transform: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon { height: 22px; width: 22px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-icon .icon { height: 18px; width: 18px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .home2-proto-chip-name { font-size: 13.5px; font-weight: 600; }
-                        /* The connections as rows of one card. */
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .home2-card-grid {
-                            background: var(--surface);
-                            border-radius: 14px;
-                            box-shadow: var(--shadow);
-                            display: flex;
-                            flex-direction: column;
-                            gap: 0;
-                            overflow: hidden;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice {
-                            align-items: center;
-                            background: transparent;
-                            border: 0;
-                            border-radius: 0;
-                            border-top: 1px solid color-mix(in srgb, var(--text) 7%, transparent);
-                            box-shadow: none;
-                            display: flex;
-                            flex-direction: row;
-                            gap: 14px;
-                            height: auto;
-                            justify-content: flex-start;
-                            min-height: 0;
-                            overflow: visible;
-                            padding: 9px 14px 9px 22px;
-                            position: relative;
-                            transform: none;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:first-child { border-top: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice::before { display: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover { background: color-mix(in srgb, var(--text) 4%, transparent); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) :is(.connection-choice-mark, .connection-choice-notes) { display: none; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-grip { opacity: 0; left: 2px; position: absolute; top: calc(50% - 8px); }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice:hover .connection-grip { opacity: .55; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-body { flex: 1 1 auto; min-width: 0; padding: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-title { align-items: center; display: flex; gap: 12px; margin: 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy {
-                            align-items: baseline;
-                            column-gap: 10px;
-                            display: grid;
-                            flex: 1 1 auto;
-                            grid-template-areas: "name badges" "target target";
-                            grid-template-columns: auto minmax(0, 1fr);
-                            min-width: 0;
-                        }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy h3 { font-size: 14.5px; grid-area: name; margin: 0; white-space: nowrap; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-badges { grid-area: badges; margin: 0; min-width: 0; overflow: hidden; white-space: nowrap; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-copy .target { font-size: 12.5px; grid-area: target; margin: 1px 0 0; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-corner { align-items: center; display: flex; gap: 4px; position: static; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions { flex: 0 0 auto; margin: 0; padding: 0; justify-content: flex-end; min-width: 112px; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) :is(.home2-all-section, [data-home2-recent], [data-home2-places]) .connection-choice-actions :is(.button, button) { min-height: 32px; padding: 4px 12px; }
-                    }
+                    /* The frame of a wide screen (the menu column, the header bar with the tabs, the start page as a list)
+                       is in Assets/matgate.css. */
                     /* The tools of a session on a phone and in the compact view: the same bar as a capsule - the
                        buttons flat inside one pill on its shadow, "Disconnect" at its end. */
                     @media (max-width: 900px) {
@@ -28444,9 +28036,7 @@ public sealed partial class HtmlViews
                         color: var(--muted);
                         font-size: 11.5px;
                         font-weight: 600;
-                        letter-spacing: .06em;
                         margin: 0 10px 4px;
-                        text-transform: uppercase;
                     }
                     .adm-layout .adm-nav-item.tab-button {
                         align-items: center;
@@ -28517,15 +28107,7 @@ public sealed partial class HtmlViews
                     }
                     {{PhoneBarStyles()}}
                     {{DeskSessionStyles()}}
-                    /* Entries only the menu column shows (below 901 px they stay in the account menu and the burger). */
-                    @media (max-width: 900px) { .shell-nav-only { display: none !important; } }
-                    html[data-view-mode="minimal"] .shell-nav-only, html[data-embedded="1"] .shell-nav-only { display: none !important; }
-                    @media (min-width: 901px) {
-                        .shell-nav-links { display: contents; }
-                        html[data-shell-layout="1"]:not([data-viewer]):not([data-embedded="1"]):not([data-view-mode="minimal"]) .shell-nav-links,
-                        html[data-shell-layout="0"]:not([data-viewer]):not([data-embedded="1"]) body:has(> header .shell-nav-row) .shell-nav-links { display: flex; }
                     }
-                    @media (max-width: 900px) { .shell-nav-links { display: contents; } }
                 </style>
             </head>
             <body data-shell-layout="{{(shellLayout ? "1" : "0")}}">
@@ -28539,39 +28121,7 @@ public sealed partial class HtmlViews
                     {{burgerMenu}}
                     {{viewModeToggle}}
                 </header>
-                <script>
-                    // The menu column's "New connection" (MatUi shell): the + of the tab row, wherever that is.
-                    document.addEventListener('click', (event) => {
-                        // Its fold: a rail of icons while a session is in front (the stylesheet decides), this
-                        // button turns it the other way for the moment - data-nav "open" or "rail" on the root.
-                        const toggle = event.target instanceof Element ? event.target.closest('[data-shell-nav-toggle]') : null;
-                        if (toggle) {
-                            const railNow = parseFloat(getComputedStyle(document.body).gridTemplateColumns) < 100;
-                            if (document.documentElement.dataset.desk === '1' && !railNow) {
-                                // A session at a desk has no rail: away it is, and as it was on the other pages.
-                                delete document.documentElement.dataset.nav;
-                            }
-                            else {
-                                document.documentElement.dataset.nav = railNow ? 'open' : 'rail';
-                            }
-                            window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-                            return;
-                        }
-
-                        const button = event.target instanceof Element ? event.target.closest('[data-shell-new-connection]') : null;
-                        if (!button) {
-                            return;
-                        }
-
-                        const add = document.querySelector('#new-connection-tab .session-tab-main');
-                        if (add) {
-                            add.click();
-                        }
-                        else {
-                            window.location.href = '/';
-                        }
-                    });
-                </script>
+                {{(user is null ? "" : NavScript())}}
                 <main class="{{A(mainClass)}}">{{body}}</main>
                 <!-- Every "are you sure?" in the application, on every page. The browser's own box
                      cannot be styled, cannot be told which word belongs on the button, can be
@@ -28901,14 +28451,21 @@ public sealed partial class HtmlViews
                         // redirect (the sign-in had) is no success, and the choice goes back to what it was.
                         let themeSaving = 0;
                         document.addEventListener('click', async (event) => {
-                            const choice = event.target instanceof Element ? event.target.closest('[data-theme-switch] [data-theme-choice]') : null;
+                            const choice = event.target instanceof Element ? event.target.closest('[data-theme-switch] [data-theme-choice], [data-theme-cycle]') : null;
                             if (!choice || typeof window.MatgateApplyTheme !== 'function') {
                                 return;
                             }
 
                             event.preventDefault();
-                            const mode = choice.getAttribute('data-theme-choice');
-                            const problem = choice.closest('[data-theme-switch]').querySelector('.hm-theme-error');
+                            // The button of the menu column goes on by one: the device's setting, light, dark.
+                            const states = ['system', 'light', 'dark'];
+                            const cycle = choice.hasAttribute('data-theme-cycle');
+                            const mode = cycle
+                                ? states[(states.indexOf(document.documentElement.getAttribute('data-theme')) + 1) % states.length]
+                                : choice.getAttribute('data-theme-choice');
+                            const problem = cycle
+                                ? document.querySelector('[data-theme-problem]')
+                                : choice.closest('[data-theme-switch]').querySelector('.hm-theme-error');
                             const before = document.documentElement.getAttribute('data-theme');
                             if (problem) {
                                 problem.hidden = true;
@@ -29278,6 +28835,9 @@ public sealed partial class HtmlViews
                                     try { history.replaceState(null, '', href || ('?tab=' + encodeURIComponent(key))); } catch (e) { /* ignore */ }
                                 }
                                 reveal();
+                                if (window.MatgateTop && typeof window.MatgateTop.MatgateNavSync === 'function') {
+                                    window.MatgateTop.MatgateNavSync();
+                                }
                             };
                             root.tabsActivate = (key) => activate(key, null);
                             // On a narrow screen the strip scrolls: the chosen tab is brought into view.
@@ -29471,6 +29031,9 @@ public sealed partial class HtmlViews
                             const minimal = mode === 'minimal';
                             document.documentElement.dataset.viewMode = minimal ? 'minimal' : 'normal';
                             relocateForViewMode(minimal);
+                            if (typeof window.MatgateNavSync === 'function') {
+                                window.MatgateNavSync();
+                            }
                             if (persist) {
                                 try {
                                     localStorage.setItem(viewModeStorageKey, minimal ? 'minimal' : 'normal');
@@ -29582,10 +29145,12 @@ public sealed partial class HtmlViews
                             item.addEventListener('click', event => {
                                 event.stopPropagation();
                                 window.MatgateCloseMenus();
-                                // The choice hangs from the burger it came from (with the menu closed, it is there again).
-                                const anchor = document.querySelector('.shell-burger-trigger') || item;
+                                // The choice hangs from the button its menu came from (with the menu closed, it is there again): the
+                                // burger, or the user at the foot of the menu column.
+                                const seen = button => button && button.getClientRects().length > 0;
+                                const anchor = [document.querySelector('.shell-burger-trigger'), document.querySelector('.account-trigger')].find(seen) || item;
                                 const box = anchor.getBoundingClientRect();
-                                window.setTimeout(() => openViewChoice(anchor, { x: Math.max(8, box.right - 240), y: box.bottom }), 0);
+                                window.setTimeout(() => openViewChoice(anchor, { x: Math.max(8, Math.min(box.left, box.right - 240)), y: box.bottom }), 0);
                             });
                         });
 
@@ -31479,10 +31044,11 @@ public sealed partial class HtmlViews
             "chevron-right" => """<path d="m9 6 6 6-6 6"/>""",
             "briefcase" => """<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/>""",
             "settings" => """<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>""",
-            _ => """<circle cx="12" cy="12" r="9"/>"""
+            // The rest are MatUi's.
+            _ => MatUiStyles.IconPath(name) ?? """<circle cx="12" cy="12" r="9"/>"""
         };
 
-        return $"""<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{path}</svg>""";
+        return $"""<svg class="icon mat-icon" viewBox="0 0 24 24" aria-hidden="true">{path}</svg>""";
     }
 
     // The logo is the app's icon of the icon system (Matthix.Apps docs/ICONS.md, render.mjs MatGate: the tile to the edge, Assets/icons/brand-mark.svg),
@@ -31504,7 +31070,7 @@ public sealed partial class HtmlViews
             <span class="brand-mark" aria-hidden="true">
                 <img class="brand-glyph" src="{{BrandMarkUri}}" alt="">
             </span>
-            <span class="brand-word"><span>MAT</span>GATE</span>
+            <span class="brand-word mg-word">Mat<b>Gate</b></span>
             """;
     }
 

@@ -568,6 +568,7 @@ public sealed partial class HtmlViews
 
     private const string AdminPeopleStyles = """
         <style>
+            @layer mg {
             .admp-avatar { align-items: center; background: color-mix(in srgb, var(--accent) 16%, var(--surface)); border-radius: 50%; color: var(--accent); display: inline-flex; flex: 0 0 auto; font-size: 12px; font-weight: 700; height: 30px; justify-content: center; letter-spacing: .02em; width: 30px; }
             .admp-avatar.is-admin { background: color-mix(in srgb, #c2410c 20%, var(--surface)); color: #c2410c; }
             .admp-avatar--group { border-radius: 10px; }
@@ -602,6 +603,7 @@ public sealed partial class HtmlViews
                 .admp-grant-form { flex: 1 1 100%; }
                 .admp-grant-form .access-level-select { flex: 1 1 auto; }
                 .admp-reach .acc-reasons { padding-left: 0; }
+            }
             }
         </style>
         """;

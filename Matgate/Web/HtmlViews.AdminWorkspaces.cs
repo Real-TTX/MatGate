@@ -125,12 +125,14 @@ public sealed partial class HtmlViews
             {{AccessStyles}}
             {{AdminPeopleStyles}}
             <style>
+                @layer mg {
                 .admws-tag-open { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); color: var(--accent); }
                 .admws-link { align-items: center; background: var(--surface-2, var(--surface)); border: 1px dashed var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 8px 10px; }
                 .admws-link code { flex: 1 1 auto; font-size: 13px; min-width: 0; overflow-wrap: anywhere; }
                 .admws-time { display: flex; flex-wrap: wrap; gap: 8px; }
                 .admws-time form { display: contents; }
                 .admws-description { margin: 0; white-space: pre-wrap; }
+                }
             </style>
             <script>{{AdminPeopleScript}}{{AdminWorkspacesScript}}</script>
             """;

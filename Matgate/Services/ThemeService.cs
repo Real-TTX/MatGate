@@ -75,6 +75,10 @@ public sealed class ThemeService
             ?? all.First(theme => theme.Key == DefaultKey);
     }
 
+    // MatGate's own palette and no colour of one's own: that is MatUi as it comes, in MatGate's green, and nothing is handed over.
+    public static bool IsStandard(ThemeDefinition? palette, string? accent, string? accent2, string? background) =>
+        (palette is null || palette.Key == DefaultKey) && string.IsNullOrWhiteSpace(accent) && string.IsNullOrWhiteSpace(accent2) && string.IsNullOrWhiteSpace(background);
+
     // The finished values of a theme for one mode: the base palette first, then the theme on top.
     public IReadOnlyDictionary<string, string> Values(
         ThemeDefinition theme,

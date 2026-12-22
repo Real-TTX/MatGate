@@ -148,7 +148,13 @@ const shots = process.env.SHOTS || os.tmpdir();
     await setBar(true);
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(800);
-    check("switched on again: it is back", await page.evaluate(() => document.getElementById("session-statusbar").getBoundingClientRect().height > 20), true);
+    const seen = () => page.evaluate(() => { const bar = document.getElementById("session-statusbar"); return [bar.classList.contains("is-off"), bar.getBoundingClientRect().height > 10]; });
+    check("switched on again: the start page of a wide window has no use for it", await seen(), [false, false]);
+    await page.goto(BASE + "/?open=" + rdp.id, { waitUntil: "networkidle" });
+    await sleep(1500);
+    check("with a session it is back", await seen(), [false, true]);
+    await page.evaluate(() => { const a = document.querySelector("#connection-tab-actions [data-action='disconnect']"); if (a) a.click(); });
+    await sleep(600);
 
     // --- A phone: no bar at the bottom; with a session its dot and chips are in the session's bar (phone-bar.js).
     const phone = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await context.storageState() });

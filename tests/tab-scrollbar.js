@@ -69,6 +69,19 @@ const check = (name, got, want) => {
   check("the tabs do not jump", onHover.innerHeight, position.innerHeight);
 
   await page.screenshot({ path: "tab-scrollbar.png", clip: { x: 0, y: 0, width: 760, height: 120 } });
+
+  // On a wide screen the tabs stand in the header bar: no scroll bar there, the mouse wheel goes through them.
+  await page.setViewportSize({ width: 1000, height: 700 });
+  await sleep(500);
+  await page.evaluate(() => { document.getElementById("session-tabs").scrollLeft = 0; });
+  await page.hover("#session-tabs");
+  await page.mouse.wheel(0, 200);
+  await sleep(400);
+  const wide = await page.evaluate(() => {
+    const l = document.getElementById("session-tabs");
+    return [getComputedStyle(l).scrollbarWidth, l.scrollWidth > l.clientWidth + 2, l.scrollLeft > 50, document.getElementById("tab-plus").getBoundingClientRect().right <= innerWidth];
+  });
+  check("in the header bar: no scroll bar, the wheel moves the tabs, the plus stays in sight", wide, ["none", true, true, true]);
   console.log("failed: " + JSON.stringify(failures));
   await b.close();
   process.exit(failures.length ? 1 : 0);

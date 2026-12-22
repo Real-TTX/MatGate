@@ -39,19 +39,23 @@ const login = async context => {
       const linux = signOf(cardOf("Linux-Testhost"));
       const pg = signOf(cardOf("Test-Postgres"));
       return {
-        noSquare: linux ? getComputedStyle(linux).backgroundColor : null,
+        // MatUi's list row: the sign in a tile tinted in its own colour.
+        tile: linux ? [!/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(getComputedStyle(linux).backgroundColor), Math.round(linux.getBoundingClientRect().width) === Math.round(linux.getBoundingClientRect().height)] : null,
         prompt: linux ? linux.querySelectorAll("svg path").length : null,
         tag: pg ? (pg.querySelector(".server-icon-tag") || {}).textContent : null,
         moreHidden: [...document.querySelectorAll("[data-card-more]")].every(button => getComputedStyle(button).display === "none"),
-        // The MatUi shell: the connections are rows of one card, which lies on its shadow.
-        cards: getComputedStyle(cardOf("Linux-Testhost").closest(".home2-card-grid")).boxShadow !== "none"
+        // The connections are rows of one list, edge to edge in it.
+        rows: (() => {
+          const card = cardOf("Linux-Testhost"), grid = card.closest(".home2-card-grid");
+          return [card.getBoundingClientRect().height <= 72, grid.clientWidth - card.offsetWidth <= 2];
+        })()
       };
     });
-    check("a sign has no tinted square behind it", signs.noSquare, "rgba(0, 0, 0, 0)");
+    check("a sign stands in a tinted square", signs.tile, [true, true]);
     check("SSH is the prompt, two strokes", signs.prompt, 2);
     check("a database carries its letters", signs.tag, "PG");
     check("a large screen has no \"...\" on the cards", signs.moreHidden, true);
-    check("and keeps its card - the rows of one card", signs.cards, true);
+    check("the connections are the rows of one list", signs.rows, [true, true]);
     check("the side panel shows the letters too", await wide.evaluate(() => [...document.querySelectorAll(".server-manager-item-icon .server-icon-tag")].map(tag => tag.textContent).sort()), ["MS", "My", "PG"]);
     check("an RDP sign is the Windows window", await wide.evaluate(() => {
       const chip = document.querySelector(".home2-proto-chip[data-home2-qc='rdp'] svg");
