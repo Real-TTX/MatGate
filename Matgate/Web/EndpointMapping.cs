@@ -128,7 +128,7 @@ public static partial class EndpointMapping
           }
           .brand-mark img { display: block; height: 100%; width: 100%;
           }
-          .brand-word { font-size: 15px; font-weight: 700; letter-spacing: .14em; }
+          .brand-word { font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
           .brand-word span { color: var(--accent); }
           /* The ring beats slowly while waiting and turns while a probe is in flight - the only
              moving thing on the page, so it reads as "still trying" without saying it twice. */
