@@ -1075,7 +1075,9 @@ public sealed partial class HtmlViews
                     § .shell-page-row > .session-statusbar { background: none; border: 0; flex: 0 1 auto; gap: 6px; min-height: 0; min-width: 0; padding: 0 2px; }
                     § .shell-page-row > .session-statusbar.is-off { padding: 0; }
                     § .shell-page-row > .session-statusbar :is(.status-primary, .status-clip, .status-spark, .status-chip[data-kind="rate"]) { display: none; }
-                    § .shell-page-row > .session-statusbar .status-metrics:has(.status-dot[data-tone="ok"]) .status-state { display: none; }
+                    /* All is well: the dot says so - and the word only to who hears the page. */
+                    § .shell-page-row > .session-statusbar .status-metrics { position: relative; }
+                    § .shell-page-row > .session-statusbar .status-metrics:has(.status-dot[data-tone="ok"]) .status-state { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
                     § .shell-page-row > .session-statusbar .status-metrics { background: color-mix(in srgb, var(--text) 7%, transparent); border: 0; border-radius: 999px; box-shadow: none; height: 26px; min-height: 0; padding: 0 10px; }
                     § .shell-page-row > .session-statusbar .status-metrics[aria-expanded="true"] { background: var(--accent-soft-strong); }
                     § .shell-page-row > .session-statusbar .status-chip { background: none; border: 0; padding: 0; }
