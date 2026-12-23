@@ -44,14 +44,16 @@ public sealed partial class HtmlViews
             .Select(id => byId[id])
             .ToList();
 
+        // The way to all connections stands with the recent ones - or here, where there are none beside the favourites.
+        var toAll = $"""<button type="button" class="home-all" data-nav-list>{(de ? "Alle" : "All")}</button>""";
+        var allHere = (recent.Count == 0 || !shown.Contains("recent", StringComparer.Ordinal)) && connections.Count > starters.Count;
         var favouritesSection = connections.Count == 0
             ? nothingSaved
             : HomeSectionOf("home-favorites", favourites.Count > 0 ? (de ? "Favoriten" : "Favorites") : (de ? "Verbindungen" : "Connections"),
-                ConnectionsAsSwitch(de), "tiles", string.Join("", starters.Select(card)), " data-as-of=\"home\"");
+                (allHere ? toAll : "") + ConnectionsAsSwitch(de), "tiles", string.Join("", starters.Select(card)), " data-as-of=\"home\"");
         var recentSection = recent.Count == 0
             ? ""
-            : HomeSectionOf("home-recent", de ? "Zuletzt" : "Recent",
-                $"""<button type="button" class="home-all" data-nav-list>{(de ? "Alle" : "All")}</button>""", "recent", string.Join("", recent.Select(card)));
+            : HomeSectionOf("home-recent", de ? "Zuletzt" : "Recent", toAll, "recent", string.Join("", recent.Select(card)));
 
         var parts = new Dictionary<string, string>(extra, StringComparer.Ordinal)
         {
@@ -195,7 +197,7 @@ public sealed partial class HtmlViews
                     midnight.setHours(0, 0, 0, 0);
                     const language = document.documentElement.lang || undefined;
                     const days = Math.ceil((midnight - then) / 86400000);
-                    return days <= 0 ? home.dataset.today + ', ' + then.toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit' })
+                    return days <= 0 ? home.dataset.today + ', ' + then.toLocaleTimeString(language, { hour: 'numeric', minute: '2-digit' })
                         : days === 1 ? home.dataset.yesterday
                         : days < 7 ? then.toLocaleDateString(language, { weekday: 'long' })
                         : then.toLocaleDateString(language, { day: 'numeric', month: 'short' });

@@ -90,7 +90,7 @@ public sealed partial class HtmlViews
                 de ? "Dein Passwort, die Anmeldung mit zweitem Faktor und die Geräte, auf denen Apps angemeldet sind." : "Your password, signing in with a second factor and the devices apps are signed in on.",
                 SecuritySection(context, user, recoveryCodes), Saved("password", "totp-off", "device") +TotpRecoveryNotice(context, recoveryCodes)),
             SettingsPanel(context, "home", tab == "home", Title("home"),
-                de ? "Was die Seite „Neue Verbindung“ zeigt – der Tab mit dem Plus." : "What the “New connection” page shows – the tab with the plus.",
+                de ? "Was auf Home steht." : "What stands on Home.",
                 HomeSection(context, user, servers, favoriteServers), Saved("home", "favorites")),
             SettingsPanel(context, "session", tab == "session", Title("session"),
                 de ? "Wie sich deine Sitzungen verhalten – auf jedem Gerät, auf dem du angemeldet bist. Gilt für Sitzungen, die du danach öffnest." : "How your sessions behave – on every device you are signed in on. Applies to sessions you open afterwards.",
@@ -111,7 +111,7 @@ public sealed partial class HtmlViews
     private static string SavedText(bool de, string kind) => kind switch
     {
         "appearance" => de ? "Gespeichert – gilt auf jedem Gerät, auf dem du angemeldet bist." : "Saved – applies on every device you are signed in on.",
-        "home" => de ? "Gespeichert – die Startseite nimmt es ab sofort." : "Saved – the start page uses it from now on.",
+        "home" => de ? "Gespeichert – Home nimmt es ab sofort." : "Saved – Home uses it from now on.",
         "favorites" => de ? "Aus den Favoriten genommen." : "Removed from favorites.",
         "session" or "keys" => de ? "Gespeichert – gilt für Sitzungen, die du ab jetzt öffnest." : "Saved – applies to sessions you open from now on.",
         "password" => de ? "Passwort geändert. Du bleibst angemeldet." : "Password changed. You stay signed in.",
@@ -163,7 +163,7 @@ public sealed partial class HtmlViews
             new("profile", 0, "user", de ? "Profil" : "Profile", $"{who} · {language}"),
             new("appearance", 0, "palette", de ? "Darstellung" : "Appearance", $"{mode} · {scheme}" + (ownColours ? (de ? " · eigene Farben" : " · own colours") : "")),
             new("security", 0, "lock", de ? "Sicherheit" : "Security", twoFactor),
-            new("home", 1, "home", de ? "Startseite" : "Start page", $"{favorites} · " + (de ? $"{shownSections} von {allSections} Bereichen" : $"{shownSections} of {allSections} sections")),
+            new("home", 1, "home", "Home", $"{favorites} · " + (de ? $"{shownSections} von {allSections} Bereichen" : $"{shownSections} of {allSections} sections")),
             new("session", 1, "monitor", de ? "Sitzungen" : "Sessions", session),
             new("keys", 1, "keyboard", de ? "Tastenleiste" : "Key bar", keys),
         ];
@@ -329,7 +329,7 @@ public sealed partial class HtmlViews
             ? $"""<p class="set-empty">{E(de ? "Noch keine Favoriten – markiere eine Verbindung mit dem Stern." : "No favorites yet – mark a connection with the star.")}</p>"""
             : $"""<ul class="set-fav-list">{string.Join("", favoriteServers.Select(Favorite))}</ul>""";
         var favoritesCard = SettingsCard(de ? "Favoriten" : "Favorites", favorites,
-            de ? "Stehen auf der Startseite und in der Seitenleiste oben. Den Stern setzt du an einer Verbindung." : "They come first on the start page and in the side panel. You set the star on a connection.",
+            de ? "Stehen auf Home und in der Seitenleiste oben. Den Stern setzt du an einer Verbindung." : "They stand on Home and at the top of the side panel. You set the star on a connection.",
             id: "favorites",
             pillHtml: SetPill(de ? "Gilt sofort" : "Applies at once", "accent"));
 
@@ -344,7 +344,7 @@ public sealed partial class HtmlViews
             ? SettingsCard(de ? "Schnell verbinden" : "Quick connect",
                 OrderList("quick-order-list", "quickProtocols", "hiddenQuickProtocols", "data-order-key", "data-order-visible",
                     QuickOrderItems(de, prefs), string.Join(",", SessionPreferences.QuickProtocolKeys), de),
-                de ? "Welche Arten die Startseite und der Dialog „Schnell verbinden“ anbieten, und in welcher Reihenfolge." : "Which kinds the start page and the quick-connect dialog offer, and in which order.")
+                de ? "Welche Arten Home und der Dialog „Schnell verbinden“ anbieten, und in welcher Reihenfolge." : "Which kinds Home and the quick-connect dialog offer, and in which order.")
             : "";
         // With many connections a filter above the list (no name: it is not sent; Enter does not save).
         var actionBarItems = ActionBarItems(user, servers);
@@ -355,7 +355,7 @@ public sealed partial class HtmlViews
         var actionBarCard = SettingsCard(de ? "Knöpfe in der Aktionsleiste" : "Buttons in the action bar",
             filter + OrderList("action-bar-list", "actionBarServers", "hiddenActionBarServers", "data-order-key", "data-order-visible",
                 actionBarItems, null, de, de ? "Noch keine Verbindungen." : "No connections yet."),
-            de ? "Eingeschaltete Verbindungen stehen als Knopf oben in der Leiste, solange die Startseite vorn ist – ein Druck verbindet." : "Connections switched on stand as a button in the bar at the top while the start page is in front – one press connects.");
+            de ? "Eingeschaltete Verbindungen stehen als Knopf oben in der Leiste, solange Home vorn ist – ein Druck verbindet." : "Connections switched on stand as a button in the bar at the top while Home is in front – one press connects.");
         var defaultCard = user.IsAdmin
             ? SettingsCard(de ? "Vorgabe für neue Benutzer" : "Default for new users",
                 CheckRow("asDefault",

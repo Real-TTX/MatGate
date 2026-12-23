@@ -409,6 +409,13 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 .home .home2-proto-chip-icon, .home .home2-proto-chip-icon .icon { height: 16px; width: 16px; }
 .home .home2-proto-chip-name { font-size: 13px; font-weight: 600; }
 .home .home2-section-link { color: var(--mat-text-muted); font-size: 13px; font-weight: 600; margin: 0 0 0 auto; min-height: 34px; padding: 0 4px 0 10px; }
+/* a middling window: all kinds stay in one row, "Customise" is its symbol there */
+@media (min-width: 901px) and (max-width: 1460px) {
+  .home .home2-quick-row { gap: 6px; }
+  .home .home2-proto-chip { gap: 6px; padding: 0 11px 0 9px; }
+  .home .home2-section-link { padding: 0 4px; }
+  .home .home2-section-link span { display: none; }
+}
 
 /* ---- the sections and their heads */
 .home > :is(section, .home-cols):not(.home-quick, .home2-farm-section) { margin-top: var(--home-gap); }
@@ -416,6 +423,7 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 .home-head h2 { font-size: 16px; font-weight: 680; letter-spacing: -.01em; margin: 0; }
 .home-all { background: none; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-accent-text); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; margin: 0 -8px 0 auto; min-height: 30px; padding: 0 8px; }
 .home-all:hover { background: var(--mat-accent-soft); }
+.home-all + .conn-as { margin-left: 10px; }
 .home-cols { display: grid; gap: 0 28px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
 .home-cols--recent { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .home2-farm-section { margin-top: 10px; }

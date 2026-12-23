@@ -14155,7 +14155,7 @@ public sealed partial class HtmlViews
                     }
                     if (!tab) {
                         return {
-                            title: ui('newConnection'), target: '', state: ui('ready'), tone: 'idle', chips: gatewayChip ? [gatewayChip] : [], message: '',
+                            title: document.documentElement.hasAttribute('data-viewer') ? ui('newConnection') : 'Home', target: '', state: ui('ready'), tone: 'idle', chips: gatewayChip ? [gatewayChip] : [], message: '',
                             rows: [[uiText.stState || 'State', ui('ready')], gatewayRow],
                         };
                     }
