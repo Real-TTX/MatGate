@@ -1,3 +1,4 @@
+using Matgate.Display.Rdp;
 using Matgate.Platform;
 using Matgate.Services;
 using Matgate.Web;
@@ -64,6 +65,10 @@ var dataDirectory = Path.GetFullPath(string.IsNullOrWhiteSpace(configuredDataDir
     : configuredDataDirectory);
 var keyDirectory = Path.Combine(dataDirectory, "keys");
 Directory.CreateDirectory(keyDirectory);
+
+// To terminal servers that hand out licences per device, this MatGate is one device: its id and licences have to
+// outlast the container, or every new one would use up another licence.
+RdpLicenseStore.Default = new RdpLicenseStore(Path.Combine(dataDirectory, "rdp-licenses"));
 
 builder.WebHost.ConfigureKestrel(options =>
 {

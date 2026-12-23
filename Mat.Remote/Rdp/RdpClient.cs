@@ -21,7 +21,7 @@ public sealed partial class RdpClient : IAsyncDisposable
     private readonly Action<string>? _log;
     private readonly List<StaticChannel> _channels = [];
     private readonly Dictionary<ushort, JoinedChannel> _channelsById = [];
-    private readonly Channel<byte[]> _outgoing = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
+    private Channel<byte[]> _outgoing = NewQueue();
     private readonly CancellationTokenSource _closing = new();
     // One message from the server at a time: a TPKT message has at most 65535 bytes, a fast-path one 32767.
     private readonly byte[] _pdu = new byte[65536];
@@ -37,7 +37,13 @@ public sealed partial class RdpClient : IAsyncDisposable
         _options = options;
         _handler = handler;
         _log = log;
+        _host = options.Host;
+        (_domain, _userName) = Account(options);
+        _password = options.Password;
+        _licensing = NewLicensing();
     }
+
+    private static Channel<byte[]> NewQueue() => Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
 
     public int Width { get; private set; }
 
@@ -90,22 +96,58 @@ public sealed partial class RdpClient : IAsyncDisposable
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _closing.Token);
         try
         {
-            await OpenTransportAsync(limit.Token);
-            _writer = Task.Run(WriteLoopAsync, CancellationToken.None);
-            await McsConnectAsync(limit.Token);
-            SendClientInfo();
-
-            // The licence, the capabilities and the finishing messages come from the server in its own order;
-            // the same code handles them later too, when the desktop is resized.
-            limit.CancelAfter(TimeSpan.FromSeconds(60));
-            while (!_active)
-            {
-                await ReadAndProcessAsync(limit.Token);
-            }
+            await ConnectAsync(limit);
         }
         catch (Exception exception) when (exception is not RdpException)
         {
             throw Explain(exception, cancellationToken);
+        }
+    }
+
+    // One connection after the other until a desktop is active: a farm's server may pass the session on to another one,
+    // and a licence from an earlier connection the server does not like is worth a second attempt without it.
+    private async Task ConnectAsync(CancellationTokenSource limit)
+    {
+        var redirections = 0;
+        var forgotten = false;
+        while (true)
+        {
+            _licensing = NewLicensing();
+            try
+            {
+                limit.CancelAfter(Timeout.InfiniteTimeSpan);
+                await OpenTransportAsync(limit.Token);
+                _writer = Task.Run(() => WriteLoopAsync(_stream!, _outgoing.Reader), CancellationToken.None);
+                await McsConnectAsync(limit.Token);
+                SendClientInfo();
+
+                // The licence, the capabilities and the finishing messages come from the server in its own order;
+                // the same code handles them later too, when the desktop is resized.
+                limit.CancelAfter(TimeSpan.FromSeconds(60));
+                while (!_active)
+                {
+                    await ReadAndProcessAsync(limit.Token);
+                }
+
+                return;
+            }
+            catch (RedirectedException redirected)
+            {
+                if (++redirections > MaxRedirections)
+                {
+                    throw new RdpException("The servers of the farm keep passing the session on to one another.");
+                }
+
+                await LeaveConnectionAsync();
+                Follow(redirected.Redirection);
+            }
+            catch (Exception exception) when (!forgotten && !limit.IsCancellationRequested && _licensing is { HasPresented: true, IsComplete: false })
+            {
+                forgotten = true;
+                _log?.Invoke("the connection failed after showing the stored licence (" + exception.Message + "); trying again without it");
+                _licensing.ForgetPresented();
+                await LeaveConnectionAsync();
+            }
         }
     }
 
@@ -117,7 +159,17 @@ public sealed partial class RdpClient : IAsyncDisposable
         {
             while (true)
             {
-                await ReadAndProcessAsync(limit.Token);
+                try
+                {
+                    await ReadAndProcessAsync(limit.Token);
+                }
+                catch (RedirectedException redirected)
+                {
+                    // After the user signed in on the server's own screen: only then the farm knows whose session it is.
+                    await LeaveConnectionAsync();
+                    Follow(redirected.Redirection);
+                    await ReconnectAsync(limit, cancellationToken);
+                }
             }
         }
         catch (SessionEndedException)
@@ -147,6 +199,31 @@ public sealed partial class RdpClient : IAsyncDisposable
                     _log?.Invoke("channel " + channel.Name + " failed while closing: " + exception.Message);
                 }
             }
+        }
+    }
+
+    private async Task ReconnectAsync(CancellationTokenSource limit, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await ConnectAsync(limit);
+            limit.CancelAfter(Timeout.InfiniteTimeSpan);
+        }
+        catch (Exception exception)
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                // Closed in the meantime: nobody is left who would dispose of the new connection.
+                _stream?.Dispose();
+                _tcp?.Dispose();
+            }
+
+            if (exception is RdpException || cancellationToken.IsCancellationRequested || Volatile.Read(ref _disposed) != 0)
+            {
+                throw;
+            }
+
+            throw Explain(exception, cancellationToken);
         }
     }
 
@@ -200,15 +277,14 @@ public sealed partial class RdpClient : IAsyncDisposable
         _outgoing.Writer.TryWrite(message);
     }
 
-    private async Task WriteLoopAsync()
+    private async Task WriteLoopAsync(Stream stream, ChannelReader<byte[]> outgoing)
     {
-        var stream = _stream!;
         try
         {
-            await foreach (var message in _outgoing.Reader.ReadAllAsync(_closing.Token))
+            await foreach (var message in outgoing.ReadAllAsync(_closing.Token))
             {
                 await stream.WriteAsync(message, _closing.Token);
-                if (!_outgoing.Reader.TryPeek(out _))
+                if (!outgoing.TryPeek(out _))
                 {
                     await stream.FlushAsync(_closing.Token);
                 }

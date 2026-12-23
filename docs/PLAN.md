@@ -104,8 +104,10 @@ Stellen genannt - bei Gelegenheit nachfragen, ob der Umbau trifft, was ihn gest�
   Windows-Desktop noch nicht ausprobiert, nur im Testmodus des Agents.
 - **Guacamole-Sitzungen** haben eine eigene, ältere Fassung der Text-Differenz (`HtmlViews.cs`, um
   Zeile 10700, `oskInput`) ohne Platzhalter für die Rücktaste. Auf denselben Stand bringen.
-- **RDP, eigene Engine – was fehlt:** Laufwerk in der Sitzung, Terminalserver-Lizenzen, Kerberos,
-  Weiterleitung durch einen Verbindungsbroker. Bis dahin Guacamole als Unterart.
+- **RDP, eigene Engine – was fehlt:** Laufwerk in der Sitzung, Kerberos, Sammlung am
+  Verbindungsbroker wählen (`loadbalanceinfo`), Anmeldung per RDSTLS. Bis dahin Guacamole als Unterart.
+  Lizenzaustausch und Weiterleitung sind gebaut, aber nur gegen die Beispiele der Spezifikation und einen
+  nachgestellten Server geprüft: an einem echten Terminalserver mit Lizenzserver und Broker ausprobieren.
 - **NLA-Testserver (Port 3390)** zeigt Streifen im Bild. Vermutlich sein eigener Encoder (FreeRDPs
   Decoder macht dasselbe Bild), aber nicht abschließend geprüft.
 - **`docker-compose.simple.yml`** braucht den Caddy (`edge`) nur noch fürs Komprimieren. Mit

@@ -21,7 +21,10 @@ internal static class RdpErrorInfo
             0x000C => "You were signed out.",
             0x0101 => "The server found no licence server for Remote Desktop.",
             0x0102 => "The server has no free Remote Desktop licence for this connection.",
-            >= 0x0100 and <= 0x010A => "The server ended the connection for licensing reasons.",
+            0x0104 or 0x0105 => "The server does not accept the Remote Desktop licence this computer showed.",
+            0x0109 => "The server could not renew this computer's Remote Desktop licence.",
+            0x010A => "The server is not licensed for Remote Desktop connections.",
+            >= 0x0100 and <= 0x0108 => $"The server ended the connection for licensing reasons (code 0x{code:X}).",
             >= 0x0400 and <= 0x0412 => "The connection broker of the server farm could not place this session.",
             // What is left are complaints about a message this client sent. The code is what a bug report needs.
             _ => $"The server ended the connection because of a protocol error (code 0x{code:X}).",

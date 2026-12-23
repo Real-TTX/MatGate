@@ -100,9 +100,15 @@ public sealed partial class RdpClient
         {
             // Until the licence is settled the server's messages carry a security header; its flags say
             // "licence". Anything else means the server skipped that step.
-            if (data.Length >= 4 && (BinaryPrimitives.ReadUInt16LittleEndian(data) & 0x0080) != 0)
+            if (IsLicensing(data))
             {
-                License(data[4..]);
+                if (_licensing.Receive(data[4..]) is { } answer)
+                {
+                    // The security header again: flags that say "licence", and nothing else.
+                    Send(McsData(_ioChannel, [0x80, 0x00, 0x00, 0x00, .. answer]));
+                }
+
+                _licensed = _licensing.IsComplete;
                 return;
             }
 
@@ -143,31 +149,30 @@ public sealed partial class RdpClient
                     Data(body);
                     break;
                 case 10:
-                    throw new RdpException("This server passes the session on to another one (a connection broker), which MatGate's own engine cannot follow yet. Open this connection with Guacamole.");
+                    var redirection = RdpRedirection.Parse(body);
+                    if (redirection.IsRequired)
+                    {
+                        throw new RedirectedException(redirection);
+                    }
+
+                    break;
             }
         }
     }
 
-    private void License(ReadOnlySpan<byte> data)
+    // A licensing message, or already one of the session? Where the first starts with its flags, the second has its
+    // length - which may well have the bit for "licence" set. But then it is exactly the length of the data, and a
+    // kind follows that only session messages have.
+    internal static bool IsLicensing(ReadOnlySpan<byte> data)
     {
-        var reader = new WireReader(data);
-        var type = reader.U8();
-        reader.Skip(3);
-        if (type == 0xFF)
+        if (data.Length < 8 || (BinaryPrimitives.ReadUInt16LittleEndian(data) & 0x0080) == 0)
         {
-            // An "error" that is none: code 7 means this client needs no licence.
-            var code = reader.U32();
-            if (code == 0x00000007)
-            {
-                _licensed = true;
-                return;
-            }
-
-            throw new RdpException("The RDP server refused the connection for licensing reasons (code " + code + ").");
+            return false;
         }
 
-        // A real licence exchange, as terminal servers with client access licences start it.
-        throw new RdpException("This server asks for a Remote Desktop licence (a terminal server). MatGate's own engine cannot do that yet - open this connection with Guacamole.");
+        var ofSession = BinaryPrimitives.ReadUInt16LittleEndian(data) == data.Length
+            && (BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) & 0x0F) is 1 or 6 or 7 or 10;
+        return !ofSession || BinaryPrimitives.ReadUInt16LittleEndian(data[6..]) == data.Length - 4;
     }
 
     // ---- capabilities -----------------------------------------------------------------------------------
