@@ -44,12 +44,12 @@ public sealed partial class HtmlViews
                 <td><strong>{{E(SsoProviderLabel(login.Provider))}}</strong><small class="muted">{{E(login.Email)}}</small></td>
                 <td class="muted">{{(login.LastSignInAt is { } last ? E(last.ToLocalTime().ToString("dd.MM.yyyy HH:mm")) : "-")}}</td>
                 <td>{{(login.LastGroups.Count == 0 ? $"""<span class="muted">{E(de ? "keine" : "none")}</span>""" : string.Join(" ", login.LastGroups.Select(group => SsoGroupChip(group, names))))}}{{(login.LastGroupsIncomplete ? $"""<p class="sso-warning" data-sso-incomplete>{E(de ? "Zu viele Gruppen: Der Dienst hat bei der letzten Anmeldung keine mitgeschickt. Die Gruppen in MatGate sind unverändert geblieben. In Entra unter „Tokenkonfiguration“ auf „Der Anwendung zugewiesene Gruppen“ umstellen." : "Too many groups: the service sent none at the last sign-in. The groups in MatGate were left as they were. In Entra, under \"Token configuration\", switch to \"Groups assigned to the application\".")}</p>""" : "")}}</td>
-                <td class="table-actions">
+                <td class="mat-table__cell-actions">
                     <form method="post" action="/admin/users/{{user.Id}}/unlink" data-confirm="{{A(de ? "Verknüpfung lösen? Dieses Konto meldet sich danach nicht mehr als dieser Benutzer an." : "Unlink? This account then no longer signs in as this user.")}}">
                         {{Csrf(context)}}
                         <input type="hidden" name="provider" value="{{A(login.Provider)}}">
                         <input type="hidden" name="subject" value="{{A(login.Subject)}}">
-                        <button type="submit" class="danger">{{Icon("x")}}{{(de ? "Lösen" : "Unlink")}}</button>
+                        <button type="submit" class="mat-btn mat-btn--danger">{{Icon("x")}}{{(de ? "Lösen" : "Unlink")}}</button>
                     </form>
                 </td>
             </tr>
@@ -58,19 +58,20 @@ public sealed partial class HtmlViews
             ? $"""<p class="muted">{E(de ? "Dieser Benutzer hat kein eigenes Passwort und meldet sich nur über den Dienst an. Mit einem Passwort (unten) geht beides." : "This user has no password of its own and signs in through the service only. With a password (below) both work.")}</p>"""
             : "";
         return $$"""
-            <section class="panel" data-external-logins>
-                <h2>{{(de ? "Anmeldung über Dienste" : "Sign-in services")}}</h2>
+            <section class="mat-card" data-external-logins>
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Anmeldung über Dienste" : "Sign-in services")}}</h2></div>
+                <div class="mat-card__body">
                 <p class="muted settings-lead">{{(de
-                    ? "Konten von MatIdentity oder Microsoft, mit denen sich dieser Benutzer anmeldet. „Gruppen“ ist, was der Dienst zuletzt genannt hat; mit Gruppen von MatGate verknüpft werden sie unter Administration → Anmeldung."
-                    : "Accounts of MatIdentity or Microsoft this user signs in with. \"Groups\" is what the service named last; they are linked to groups of MatGate under Administration → Sign-in.")}}</p>
+                    ? "Konten, mit denen sich dieser Benutzer anmeldet."
+                    : "Accounts this user signs in with.")}}</p>
                 {{noPassword}}
-                <div class="table-wrap">
-                    <table class="access-table">
-                        <thead><tr><th>{{(de ? "Dienst" : "Service")}}</th><th>{{(de ? "Zuletzt" : "Last")}}</th><th>{{(de ? "Gruppen" : "Groups")}}</th><th class="table-actions"></th></tr></thead>
+                <div class="mat-table-wrap">
+                    <table class="mat-table access-table">
+                        <thead><tr><th>{{(de ? "Dienst" : "Service")}}</th><th>{{(de ? "Zuletzt" : "Last")}}</th><th>{{(de ? "Gruppen" : "Groups")}}</th><th class="mat-table__cell-actions"></th></tr></thead>
                         <tbody>{{(rows.Length == 0 ? $"""<tr><td colspan="4" class="muted">{E(de ? "Noch kein Konto verknüpft." : "No account linked yet.")}</td></tr>""" : rows)}}</tbody>
                     </table>
                 </div>
-            </section>
+            </div></section>
             <style>
                 @layer mg {
                 [data-external-logins] td small { display: block; }
@@ -94,13 +95,14 @@ public sealed partial class HtmlViews
 
         var examples = string.Join(", ", (settings?.Providers ?? []).Select(provider => provider.Key == Services.SsoProvider.Entra ? "entra:<Objekt-ID>" : "matidentity:Technik"));
         return $$"""
-            <section class="panel" data-group-external>
-                <h2>{{(de ? "Verknüpfte Gruppen der Anmelde-Dienste" : "Linked groups of the sign-in services")}}</h2>
+            <section class="mat-card" data-group-external>
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Verknüpfte Gruppen der Anmelde-Dienste" : "Linked groups of the sign-in services")}}</h2></div>
+                <div class="mat-card__body">
                 <p class="muted">{{(de
-                    ? $"Eine pro Zeile, z. B. {examples}. Wer sich über den Dienst anmeldet und in einer davon ist, kommt in diese Gruppe - und wieder heraus, wenn nicht mehr. Die genaue Schreibweise steht auf der Seite eines Benutzers, der sich schon angemeldet hat."
-                    : $"One per line, e.g. {examples}. Whoever signs in through the service and is in one of them is put into this group - and out again once no longer. The exact spelling is on the page of a user who signed in before.")}}</p>
-                <textarea name="externalGroups" rows="3" spellcheck="false" data-group-external-field>{{E(string.Join("\n", linked))}}</textarea>
-            </section>
+                    ? $"Eine pro Zeile, z. B. {examples}."
+                    : $"One per line, e.g. {examples}.")}}</p>
+                <textarea class="mat-textarea" name="externalGroups" rows="3" spellcheck="false" data-group-external-field>{{E(string.Join("\n", linked))}}</textarea>
+            </div></section>
             """;
     }
 
@@ -121,17 +123,17 @@ public sealed partial class HtmlViews
         var origin = context.Request.Scheme + "://" + context.Request.Host.Value;
         var secretNote = de ? "Gespeichert - leer lassen, um es zu behalten" : "Stored - leave empty to keep it";
         string Field(string label, string name, string value, string hint, string type = "text", string placeholder = "", string extra = "") => $$"""
-            <label class="sso-field"><span>{{E(label)}}</span><input type="{{type}}" name="{{name}}" value="{{A(value)}}" placeholder="{{A(placeholder)}}" autocomplete="off" spellcheck="false"{{extra}}>{{(hint.Length == 0 ? "" : $"""<small class="muted">{E(hint)}</small>""")}}</label>
+            <label class="mat-field sso-field"><span class="mat-label">{{E(label)}}</span><input class="mat-input" type="{{type}}" name="{{name}}" value="{{A(value)}}" placeholder="{{A(placeholder)}}" autocomplete="off" spellcheck="false"{{extra}}>{{(hint.Length == 0 ? "" : $"""<small class="muted">{E(hint)}</small>""")}}</label>
             """;
         string Secret(string label, string name, string value) =>
             Field(label, name, "", "", "password", value.Length > 0 ? secretNote : "", " autocomplete=\"new-password\"");
         string Copy(string label, string value) => $$"""
-            <div class="sso-copy"><span>{{E(label)}}</span><code>{{E(value)}}</code><button type="button" class="button" data-sso-copy="{{A(value)}}">{{Icon("copy")}}<span>{{E(de ? "Kopieren" : "Copy")}}</span></button></div>
+            <div class="sso-copy"><span>{{E(label)}}</span><code>{{E(value)}}</code><button type="button" class="mat-btn mat-btn--secondary" data-sso-copy="{{A(value)}}">{{Icon("copy")}}<span>{{E(de ? "Kopieren" : "Copy")}}</span></button></div>
             """;
         string Card(string key, string title, string lead, bool on, string fields, string copies, string status = "", string steps = "") => $$"""
-            <section class="sso-card{{(on ? " is-on" : "")}}" data-sso-card="{{key}}">
+            <section class="mat-card sso-card{{(on ? " is-on" : "")}}" data-sso-card="{{key}}">
                 <header class="sso-card-head">
-                    <label class="sso-switch"><input type="checkbox" name="{{key}}Enabled"{{Checked(on)}} data-sso-enabled><span class="sso-switch-track" aria-hidden="true"></span></label>
+                    <label class="mat-switch mat-switch--bare sso-switch"><input type="checkbox" name="{{key}}Enabled"{{Checked(on)}} data-sso-enabled><span class="mat-switch__track" aria-hidden="true"></span></label>
                     <div><h3>{{E(title)}}</h3><p class="muted">{{E(lead)}}</p>{{status}}</div>
                     <span class="sso-state" data-sso-state>{{(on ? (de ? "An" : "On") : (de ? "Aus" : "Off"))}}</span>
                 </header>
@@ -139,7 +141,7 @@ public sealed partial class HtmlViews
                     {{steps}}
                     {{copies}}
                     <div class="sso-fields">{{fields}}</div>
-                    <div class="sso-check"><button type="button" class="button" data-sso-test="{{key}}">{{Icon("refresh")}}<span>{{E(de ? "Verbindung prüfen" : "Check the connection")}}</span></button><span class="muted" data-sso-test-result></span></div>
+                    <div class="sso-check"><button type="button" class="mat-btn mat-btn--secondary" data-sso-test="{{key}}">{{Icon("refresh")}}<span>{{E(de ? "Verbindung prüfen" : "Check the connection")}}</span></button><span class="muted" data-sso-test-result></span></div>
                 </div>
             </section>
             """;
@@ -147,8 +149,8 @@ public sealed partial class HtmlViews
         var matIdentity = Card(
             "matIdentity",
             "MatIdentity",
-            de ? "Die Anmeldung der Mat-Familie. In MatIdentity unter Apps eine App für MatGate anlegen; für Gruppen dort „Send the person's groups to the app“ ankreuzen."
-               : "The sign-in of the Mat family. In MatIdentity, add an app for MatGate under Apps; for groups tick \"Send the person's groups to the app\" there.",
+            de ? "In MatIdentity eine App für MatGate anlegen und „Send the person's groups to the app“ ankreuzen."
+               : "Add an app for MatGate in MatIdentity and tick \"Send the person's groups to the app\".",
             config.MatIdentityEnabled,
             Field(de ? "Adresse von MatIdentity" : "MatIdentity's address", "matIdentityAuthority", config.MatIdentityAuthority, "", "url", "https://id.example.com")
             + Field("Client-ID", "matIdentityClientId", config.MatIdentityClientId, "", "text", "matgate")
@@ -200,7 +202,7 @@ public sealed partial class HtmlViews
                 "Alternativ <em>App-Rollen</em> anlegen (z. B. „Technik“) und unter <em>Unternehmensanwendungen</em> zuweisen: die kommen mit ihrem Namen an.",
                 "Mandanten-ID und Anwendungs-ID von der <em>Übersicht</em> hier eintragen, „Verbindung prüfen“, speichern.")
             : Steps(
-                "In the <strong>Entra admin center</strong>, under <em>App registrations</em> → <em>New registration</em>: name \"Matgate\", accounts in this directory only, platform <em>Web</em> with the redirect URI below.",
+                "In the <strong>Entra admin center</strong>, under <em>App registrations</em> → <em>New registration</em>: name \"MatGate\", accounts in this directory only, platform <em>Web</em> with the redirect URI below.",
                 "Under <em>Certificates &amp; secrets</em>, add a client secret and enter it here (the <em>value</em>, not the ID). It expires - renew it in time.",
                 "Under <em>Token configuration</em> → <em>Add groups claim</em>: <em>Security groups</em>, with many groups better <em>Groups assigned to the application</em>. Entra sends groups as object IDs - they get a name below under \"Groups of the services\".",
                 "Or add <em>app roles</em> (e.g. \"Engineering\") and assign them under <em>Enterprise applications</em>: those arrive with their name.",
@@ -257,20 +259,20 @@ public sealed partial class HtmlViews
                     <form method="post" action="/admin/sso/group" class="sso-group-row" data-sso-group="{{A(value)}}">
                         {{Csrf(context)}}<input type="hidden" name="value" value="{{A(value)}}">
                         <div class="sso-group-what"><span class="sso-group-provider">{{E(SsoProviderLabel(provider))}}</span><code title="{{A(value)}}">{{E(raw)}}</code><small class="muted" data-sso-group-people>{{people}}</small></div>
-                        <label class="sso-group-name"><span>{{(de ? "Name" : "Name")}}</span><input type="text" name="name" value="{{A(names.TryGetValue(value, out var given) ? given : "")}}" placeholder="{{A(de ? "z. B. Technik" : "e.g. Engineering")}}" maxlength="80" autocomplete="off"></label>
-                        <label class="sso-group-link"><span>{{(de ? "Gruppe in MatGate" : "Group in MatGate")}}</span><select name="group" data-sso-group-select>{{options}}</select></label>
-                        <button type="submit" class="button" data-sso-group-save>{{Icon("save")}}<span>{{T(context, "Save")}}</span></button>
+                        <label class="sso-group-name"><span>{{(de ? "Name" : "Name")}}</span><input class="mat-input" type="text" name="name" value="{{A(names.TryGetValue(value, out var given) ? given : "")}}" placeholder="{{A(de ? "z. B. Technik" : "e.g. Engineering")}}" maxlength="80" autocomplete="off"></label>
+                        <label class="sso-group-link"><span>{{(de ? "Gruppe in MatGate" : "Group in MatGate")}}</span><select class="mat-select" name="group" data-sso-group-select>{{options}}</select></label>
+                        <button type="submit" class="mat-btn mat-btn--secondary" data-sso-group-save>{{Icon("save")}}<span>{{T(context, "Save")}}</span></button>
                     </form>
                     """;
             }));
         var groupsSection = $$"""
-            <section class="sso-groups" id="sso-groups" data-sso-groups>
+            <section class="mat-card sso-groups" id="sso-groups" data-sso-groups>
                 <h3>{{(de ? "Gruppen der Dienste" : "Groups of the services")}}</h3>
                 <p class="muted">{{(de
-                    ? "Was die Dienste bei einer Anmeldung als Gruppe oder App-Rolle genannt haben. Mit einer Gruppe von MatGate verknüpft, kommt jeder hinein, den der Dienst darin nennt - und wieder heraus, wenn nicht mehr; wer schon angemeldet war, sofort. Entra nennt Gruppen nur mit ihrer Objekt-ID: ein Name hier macht sie lesbar."
-                    : "What the services named as a group or app role at a sign-in. Linked to a group of MatGate, everyone the service names in it is put in - and out again once no longer; who signed in before, right away. Entra names groups by their object ID only: a name here makes them readable.")}}</p>
+                    ? "Wer beim Dienst in der Gruppe ist, bekommt die Rechte der Gruppe in MatGate."
+                    : "Whoever is in the group at the service gets the rights of the group in MatGate.")}}</p>
                 {{(groupRows.Length == 0
-                    ? $"""<p class="sso-groups-empty muted">{E(de ? "Noch keine. Sobald sich jemand über einen Dienst anmeldet, stehen seine Gruppen hier." : "None yet. As soon as someone signs in through a service, their groups are listed here.")}</p>"""
+                    ? $"""<p class="sso-groups-empty muted">{E(de ? "Noch keine. Sie erscheinen nach der ersten Anmeldung über einen Dienst." : "None yet. They appear after the first sign-in through a service.")}</p>"""
                     : $"""<div class="sso-group-list">{groupRows}</div>""")}}
             </section>
             """;
@@ -279,64 +281,35 @@ public sealed partial class HtmlViews
             ? $"""<p class="sso-note">{E(de ? "Diese Werte kommen zurzeit aus Umgebungsvariablen. Speichern übernimmt sie hierher - danach gilt, was hier steht." : "These values come from environment variables at the moment. Saving takes them over - from then on what is here holds.")}</p>"""
             : "";
         return $$"""
-            <section class="panel sso-panel" data-sso-panel>
+            <div class="sso-panel" data-sso-panel>
                 <p class="muted settings-lead">{{(de
-                    ? "Anmelden über einen Dienst statt mit einem Passwort von Matgate. Wer neu kommt, bekommt einen Benutzer ohne Rechte - die kommen über Gruppen von MatGate, die man unten unter „Gruppen der Dienste“ mit Gruppen des Dienstes verknüpft. Ein bestehendes Konto mit derselben Adresse wird erst nach seinem Passwort verknüpft."
-                    : "Sign in through a service instead of with a password of Matgate. Someone new gets a user without rights - those come from groups of MatGate, linked below under \"Groups of the services\" to groups of the service. An existing account with the same address is linked only after its password.")}}</p>
+                    ? "Wer neu dazukommt, hat noch keine Rechte: dafür unten Gruppen verknüpfen."
+                    : "Someone new has no rights yet: link groups below for that.")}}</p>
                 {{fromEnvironment}}
                 <form method="post" action="/admin/sso" class="sso-form" data-sso-form>
                     {{Csrf(context)}}
                     {{matIdentity}}
                     {{entra}}
-                    <section class="sso-card sso-card--plain">
-                        <label class="check"><input type="checkbox" name="ssoOnly"{{Checked(config.SsoOnly)}}> <span><strong>{{(de ? "Nur über die Dienste anmelden" : "Sign in through the services only")}}</strong><small class="muted">{{(de ? "Das Passwortfeld verschwindet von der Anmeldeseite. Notzugang bleibt: " : "The password field leaves the sign-in page. The way in when a service is down stays: ")}}<code>/login?local=1</code></small></span></label>
+                    <section class="mat-card sso-card sso-card--plain">
+                        <label class="mat-check"><input type="checkbox" name="ssoOnly"{{Checked(config.SsoOnly)}}><span><strong>{{(de ? "Nur über die Dienste anmelden" : "Sign in through the services only")}}</strong><small class="muted">{{(de ? "Das Passwortfeld verschwindet. Notzugang: " : "The password field goes. Way in for emergencies: ")}}<code>/login?local=1</code></small></span></label>
                     </section>
-                    <div class="actions"><button type="submit" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
+                    <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
                 </form>
                 {{groupsSection}}
-            </section>
+            </div>
             <style>
                 @layer mg {
-                .sso-panel { display: grid; gap: 14px; }
-                .sso-form { display: grid; gap: 14px; }
                 .sso-note { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-radius: 10px; margin: 0; padding: 10px 14px; }
-                .sso-card { border: 1px solid var(--line); border-radius: var(--radius, 14px); display: grid; gap: 0; overflow: hidden; }
-                .sso-card.is-on { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
-                .sso-card--plain { padding: 14px 16px; }
-                .sso-card--plain label span { display: grid; gap: 2px; }
-                .sso-card-head { align-items: flex-start; display: flex; gap: 14px; padding: 14px 16px; }
-                .sso-card-head h3 { font-size: 16px; margin: 0 0 2px; }
-                .sso-card-head p { font-size: 13px; margin: 0; }
-                .sso-card-head > div { flex: 1 1 auto; }
-                .sso-state { align-self: flex-start; flex: 0 0 auto; white-space: nowrap; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 10px; background: var(--surface-2, var(--line)); }
-                .sso-card.is-on .sso-state { background: color-mix(in srgb, var(--accent) 18%, var(--surface)); color: var(--accent); }
-                .sso-card-body { border-top: 1px solid var(--line); display: grid; gap: 12px; padding: 14px 16px; }
-                .sso-card:not(.is-on) .sso-card-body { display: none; }
-                .sso-fields { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-                .sso-field { align-content: start; display: grid; gap: 4px; }
-                .sso-field > span { font-size: 13px; font-weight: 600; }
-                .sso-field small { font-size: 12px; }
                 .sso-copy { align-items: center; background: var(--surface-2, var(--surface)); border: 1px dashed var(--line); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 8px 12px; padding: 8px 10px; }
                 .sso-copy > span { font-size: 13px; font-weight: 600; }
                 .sso-copy code { flex: 1 1 auto; font-size: 13px; overflow-wrap: anywhere; }
                 .sso-check { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
                 .sso-check .ok { color: var(--accent); font-weight: 600; }
                 .sso-check .bad { color: var(--danger, #b3261e); }
-                .sso-switch { cursor: pointer; flex: 0 0 auto; margin-top: 2px; position: relative; }
-                .sso-switch input { height: 1px; opacity: 0; position: absolute; width: 1px; }
-                .sso-switch-track { background: var(--line); border-radius: 999px; display: block; height: 24px; position: relative; transition: background .15s; width: 42px; }
-                .sso-switch-track::after { background: #fff; border-radius: 50%; box-shadow: 0 1px 3px rgba(0,0,0,.25); content: ""; height: 18px; left: 3px; position: absolute; top: 3px; transition: transform .15s; width: 18px; }
-                .sso-switch input:checked + .sso-switch-track { background: var(--accent); }
-                .sso-switch input:checked + .sso-switch-track::after { transform: translateX(18px); }
-                .sso-switch input:focus-visible + .sso-switch-track { box-shadow: var(--focus-ring); }
                 .sso-status { font-size: 13px; font-weight: 600; margin: 6px 0 0; }
                 .sso-status.muted { font-weight: 400; }
                 .sso-steps { display: grid; font-size: 13px; gap: 6px; line-height: 1.45; margin: 0; padding-left: 20px; }
                 .sso-steps em { font-style: normal; font-weight: 600; }
-                .sso-groups { border-top: 1px solid var(--line); display: grid; gap: 8px; padding-top: 14px; }
-                .sso-groups h3 { font-size: 16px; margin: 0; }
-                .sso-groups > p { font-size: 13px; margin: 0; }
-                .sso-group-list { border: 1px solid var(--line); border-radius: var(--radius, 14px); overflow: hidden; }
                 .sso-group-row { align-items: end; display: grid; gap: 10px 14px; grid-template-columns: minmax(200px, 1.3fr) minmax(150px, 1fr) minmax(170px, 1fr) auto; padding: 10px 14px; }
                 .sso-group-row + .sso-group-row { border-top: 1px solid var(--line); }
                 .sso-group-what { align-self: center; display: grid; gap: 2px; min-width: 0; }

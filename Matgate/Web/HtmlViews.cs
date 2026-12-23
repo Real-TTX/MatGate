@@ -24,24 +24,26 @@ public sealed partial class HtmlViews
         ["Info"] = "Info",
         ["Create workspace"] = "Workspace anlegen",
         ["New workspace"] = "Neuer Workspace",
+        ["Validity"] = "Gültigkeit",
+        ["Description"] = "Beschreibung",
         ["Shared text"] = "Gemeinsamer Text",
         ["Workspace content"] = "Workspace-Inhalt",
         ["Text"] = "Text",
         ["Log"] = "Log",
-        ["Valid until"] = "Gueltig bis",
+        ["Valid until"] = "Gültig bis",
         ["No expiry set"] = "Kein Ablauf festgelegt",
         ["Expired"] = "Abgelaufen",
         ["Workspace visibility"] = "Workspace-Sichtbarkeit",
         ["Show all"] = "Alle anzeigen",
         ["No active workspaces."] = "Keine aktiven Workspaces.",
-        ["No activity yet."] = "Noch keine Aktivitaet.",
+        ["No activity yet."] = "Noch keine Aktivität.",
         ["Time"] = "Zeit",
         ["Actor"] = "Akteur",
         ["Action"] = "Aktion",
         ["Path"] = "Pfad",
         ["Details"] = "Details",
         ["Open sessions"] = "Offene Sitzungen",
-        ["Public URL"] = "Oeffentliche URL",
+        ["Public URL"] = "Öffentliche URL",
         ["Root path"] = "Stammordner",
         ["Shared note file"] = "Gemeinsame Notizdatei",
         ["Allow uploads"] = "Uploads erlauben",
@@ -50,21 +52,21 @@ public sealed partial class HtmlViews
         ["Clear password"] = "Passwort entfernen",
         ["Enter password"] = "Passwort eingeben",
         ["Unlock"] = "Freigeben",
-        ["Personal"] = "Persoenlich",
+        ["Personal"] = "Persönlich",
         ["Shared"] = "Gemeinsam",
         ["Files"] = "Dateien",
         ["Settings"] = "Einstellungen",
         ["Delete workspace"] = "Workspace löschen",
-        ["Public access validity (hours)"] = "Oeffentliche Gueltigkeit (Stunden)",
+        ["Public access validity (hours)"] = "Öffentliche Gültigkeit (Stunden)",
         ["External access is available for this duration."] = "Externer Zugriff ist für diese Dauer verfügbar.",
         ["This external workspace access has expired."] = "Dieser externe Workspace-Zugriff ist abgelaufen.",
-        ["Please contact the owner or open the admin view if you manage this workspace."] = "Bitte kontaktiere den Besitzer oder oeffne die Admin-Ansicht, wenn du diesen Workspace verwaltest.",
+        ["Please contact the owner or open the admin view if you manage this workspace."] = "Bitte kontaktiere den Besitzer oder öffne die Admin-Ansicht, wenn du diesen Workspace verwaltest.",
         ["+24h"] = "+24h",
         ["+7d"] = "+7d",
         ["No workspaces yet."] = "Noch keine Workspaces vorhanden.",
-        ["Select a workspace to see files, text and log."] = "Waehle einen Workspace aus, um Dateien, Text und Log zu sehen.",
+        ["Select a workspace to see files, text and log."] = "Wähle einen Workspace aus, um Dateien, Text und Log zu sehen.",
         ["Shared folders, text and open sessions in one place."] = "Gemeinsame Ordner, Text und offene Sitzungen an einem Ort.",
-        ["A workspace is a shared folder with a public link and shared text."] = "Ein Workspace ist ein geteilter Ordner mit oeffentlichem Link und gemeinsamem Text.",
+        ["A workspace is a shared folder with a public link and shared text."] = "Ein Workspace ist ein geteilter Ordner mit öffentlichem Link und gemeinsamem Text.",
         ["Top level"] = "Oberste Ebene",
         ["Uploads are disabled for this workspace."] = "Uploads sind für diesen Workspace deaktiviert.",
         ["Text exchange is disabled for this workspace."] = "Der Textaustausch ist für diesen Workspace deaktiviert.",
@@ -74,14 +76,14 @@ public sealed partial class HtmlViews
         ["Network tools"] = "Netzwerkwerkzeuge",
         ["Tool"] = "Werkzeug",
         ["Select tool"] = "Werkzeug auswählen",
-        ["Reachability and latency check."] = "Erreichbarkeit und Latenz pruefen.",
-        ["Resolve hostnames and addresses."] = "Hostnamen und Adressen aufloesen.",
-        ["Test TCP ports live."] = "TCP-Ports live pruefen.",
+        ["Reachability and latency check."] = "Erreichbarkeit und Latenz prüfen.",
+        ["Resolve hostnames and addresses."] = "Hostnamen und Adressen auflösen.",
+        ["Test TCP ports live."] = "TCP-Ports live prüfen.",
         ["Stream a file and watch transfer speed."] = "Eine Datei streamen und die Übertragungsgeschwindigkeit sehen.",
         ["About"] = "Über",
         ["About MatGate"] = "MatGate",
         ["Local login for RDP, VNC, SSH, websites and file access in your home network."] = "Lokale Anmeldung für RDP-, VNC-, SSH-, Website- und Dateizugriffe im Heimnetz.",
-        ["Live output streams below."] = "Die Ausgabe laeuft live unten ein.",
+        ["Live output streams below."] = "Die Ausgabe läuft live unten ein.",
         ["Folder view"] = "Ordneransicht",
         ["Server view"] = "Serveransicht",
         ["Folders"] = "Ordner",
@@ -210,7 +212,7 @@ public sealed partial class HtmlViews
         ["No access"] = "Kein Zugriff",
         ["Your user is not allowed to perform this action."] = "Dein Benutzer hat für diese Aktion keine Berechtigung.",
         ["Global servers only. Own servers are automatically available to the owner."] = "Nur globale Server. Eigene Server sind für den Besitzer automatisch verfügbar.",
-        ["This file is not a supported archive."] = "Diese Datei ist kein unterstuetztes Archiv.",
+        ["This file is not a supported archive."] = "Diese Datei ist kein unterstütztes Archiv.",
         ["To Home"] = "Zu Home",
         ["New connection"] = "Neue Verbindung",
         ["Actions for the active tab"] = "Aktionen für den aktiven Tab",
@@ -234,7 +236,7 @@ public sealed partial class HtmlViews
         ["Send clipboard"] = "Zwischenablage senden",
         ["Text"] = "Text",
         ["Send to active tab"] = "An aktiven Tab senden",
-        ["Paste to active tab"] = "In aktiven Tab einfuegen",
+        ["Paste to active tab"] = "In aktiven Tab einfügen",
         ["Close"] = "Schließen",
         ["Server"] = "Server",
         ["Server icon"] = "Server-Icon",
@@ -257,7 +259,7 @@ public sealed partial class HtmlViews
         ["Website (Beta)"] = "Website (Beta)",
         ["Ping"] = "Ping",
         ["Lookup"] = "Lookup",
-        ["Port check"] = "Portpruefung",
+        ["Port check"] = "Portprüfung",
         ["Count"] = "Anzahl",
         ["Interval"] = "Intervall",
         ["Timeout"] = "Zeitlimit",
@@ -265,7 +267,7 @@ public sealed partial class HtmlViews
         ["URL"] = "URL",
         ["Start"] = "Starten",
         ["Output"] = "Ausgabe",
-        ["Running"] = "Laeuft",
+        ["Running"] = "Läuft",
         ["Complete"] = "Fertig",
         ["Failed"] = "Fehlgeschlagen",
         ["Aborted"] = "Abgebrochen",
@@ -274,16 +276,16 @@ public sealed partial class HtmlViews
         ["Speed"] = "Geschwindigkeit",
         ["Duration"] = "Dauer",
         ["Canonical name"] = "Kanonischer Name",
-        ["Resolved addresses"] = "Aufgeloeste Adressen",
+        ["Resolved addresses"] = "Aufgelöste Adressen",
         ["Status code"] = "Statuscode",
         ["Content type"] = "Inhaltstyp",
-        ["Content length"] = "Inhaltslaenge",
+        ["Content length"] = "Inhaltslänge",
         ["Open website"] = "Website öffnen",
         ["Open in new tab"] = "In neuem Tab öffnen",
         ["Website proxy"] = "Website-Proxy",
         ["Opening website"] = "Website wird geöffnet",
         ["Website loaded"] = "Website geladen",
-        ["Forward"] = "Vorwaerts",
+        ["Forward"] = "Vorwärts",
         ["Logout"] = "Logout",
         ["Username or password is invalid."] = "Benutzername oder Passwort stimmt nicht.",
         ["Invalid data"] = "Ungültige Daten",
@@ -370,22 +372,17 @@ public sealed partial class HtmlViews
                 """));
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{T(context, "Administration")}}</p>
-                    <h1>{{T(context, "Users")}}</h1>
-                </div>
-                <a class="button primary" href="/admin/users/new">{{Icon("plus")}}{{T(context, "Create user")}}</a>
-            </section>
-            <section class="panel">
-                <h2>{{T(context, "Existing users")}}</h2>
-                <div class="table-wrap">
-                    <table>
+            {{PageHead(Language(context) == "de", [new("Administration", "/admin")], T(context, "Users"))}}
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Existing users")}}</h2></div>
+                <div class="mat-card__body">
+                <div class="mat-table-wrap">
+                    <table class="mat-table">
                         <thead><tr><th>{{T(context, "Name")}}</th><th>{{T(context, "Display")}}</th><th>{{T(context, "Roles")}}</th><th>{{T(context, "Status")}}</th></tr></thead>
                         <tbody>{{rows}}</tbody>
                     </table>
                 </div>
-            </section>
+            </div></section>
             """;
 
         return Layout(context, currentUser, T(context, "Users"), body);
@@ -393,59 +390,59 @@ public sealed partial class HtmlViews
 
     public string UserCreate(HttpContext context, MatgateUser currentUser)
     {
+        var de = Language(context) == "de";
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{T(context, "User")}}</p>
-                    <h1>{{T(context, "Create user")}}</h1>
-                </div>
-                <a class="button" href="/admin/users">{{Icon("users")}}{{T(context, "Users")}}</a>
-            </section>
-            <form method="post" action="/admin/users" class="stack">
+            <div class="mat-page mat-page--narrow">
+            {{PageHead(de, [new("Administration", "/admin"), new(T(context, "Users"), AdminUsersUrl())], T(context, "Create user"))}}
+            <form method="post" action="/admin/users" class="mat-form">
                 {{Csrf(context)}}
-                <section class="panel">
-                    <h2>{{T(context, "Profile")}}</h2>
-                    <div class="form-grid">
-                        <label><span>{{T(context, "Username")}}<span class="req" aria-hidden="true">*</span></span>
-                            <input name="username" required aria-required="true" minlength="3" maxlength="64">
+                <section class="mat-card">
+                    <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Profile")}}</h2></div>
+                    <div class="mat-card__body">
+                    <div class="mat-form__grid">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "Username")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                            <input class="mat-input" name="username" required aria-required="true" minlength="3" maxlength="64">
                         </label>
-                        <label>{{T(context, "Email (optional)")}}
-                            <input name="email" type="email" maxlength="200">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "Email (optional)")}}</span>
+                            <input class="mat-input" name="email" type="email" maxlength="200">
                         </label>
-                        <label>{{T(context, "Display name")}}
-                            <input name="displayName">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "Display name")}}</span>
+                            <input class="mat-input" name="displayName">
                         </label>
-                        <label><span>{{T(context, "Initial password")}}<span class="req" aria-hidden="true">*</span></span>
-                            <input name="password" type="password" minlength="10" required aria-required="true">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "Initial password")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                            <input class="mat-input" name="password" type="password" minlength="10" required aria-required="true">
                         </label>
-                    <label>{{T(context, "Preferred language")}}
-                        <select name="preferredLanguage">
+                    <label class="mat-field"><span class="mat-label">{{T(context, "Preferred language")}}</span>
+                        <select class="mat-select" name="preferredLanguage">
                             {{LanguageOptions(context, "en")}}
                         </select>
                     </label>
-                    <label>{{T(context, "Preferred theme")}}
-                        <select name="preferredTheme">
+                    <label class="mat-field"><span class="mat-label">{{T(context, "Preferred theme")}}</span>
+                        <select class="mat-select" name="preferredTheme">
                             {{ThemeOptions(context, "system")}}
                         </select>
                     </label>
                 </div>
-            </section>
-                <section class="panel">
-                    <h2>{{T(context, "Permissions")}}</h2>
-                    <div class="form-grid">
-                        <label class="check"><input type="checkbox" name="isAdmin"> {{T(context, "Administrator")}}</label>
-                        <label class="check"><input type="checkbox" name="canManageServers"> {{T(context, "Manage servers")}}</label>
-                        <label class="check"><input type="checkbox" name="canCreateServers"> {{T(context, "Can create own servers")}}</label>
-                        <label class="check"><input type="checkbox" name="canQuickConnect"> {{(Language(context) == "de" ? "Quick-Connect erlauben" : "Allow quick connect")}}</label>
-                        <label class="check"><input type="checkbox" name="fileShareGlobal"> {{(Language(context) == "de" ? "Ordner \"Global\" (für alle Benutzer)" : "\"Global\" folder (shared with everyone)")}}</label>
-                        <label class="check"><input type="checkbox" name="fileShareConnection"> {{(Language(context) == "de" ? "Ordner \"Connection\" (je Verbindung)" : "\"Connection\" folder (one per connection)")}}</label>
-                        <label class="check"><input type="checkbox" name="fileSharePersonal" checked> {{(Language(context) == "de" ? "Ordner \"User\" (eigener Ordner)" : "\"User\" folder (their own)")}}</label>
+                </div></section>
+                <section class="mat-card">
+                    <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Permissions")}}</h2></div>
+                    <div class="mat-card__body">
+                    <div class="mat-form__grid">
+                        <label class="mat-check"><input type="checkbox" name="isAdmin"><span>{{T(context, "Administrator")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canManageServers"><span>{{T(context, "Manage servers")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canCreateServers"><span>{{T(context, "Can create own servers")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canQuickConnect"><span>{{(Language(context) == "de" ? "Quick-Connect erlauben" : "Allow quick connect")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="fileShareGlobal"><span>{{(Language(context) == "de" ? "Ordner \"Global\" (für alle Benutzer)" : "\"Global\" folder (shared with everyone)")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="fileShareConnection"><span>{{(Language(context) == "de" ? "Ordner \"Connection\" (je Verbindung)" : "\"Connection\" folder (one per connection)")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="fileSharePersonal" checked><span>{{(Language(context) == "de" ? "Ordner \"User\" (eigener Ordner)" : "\"User\" folder (their own)")}}</span></label>
                     </div>
-                </section>
-                <div class="actions">
-                    <button type="submit" class="primary">{{Icon("plus")}}{{T(context, "Create")}}</button>
+                </div></section>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" class="mat-btn mat-btn--primary">{{Icon("plus")}}{{T(context, "Create")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="{{A(AdminUsersUrl())}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
                 </div>
             </form>
+            </div>
             """;
 
         return Layout(context, currentUser, T(context, "Create user"), body);
@@ -480,8 +477,8 @@ public sealed partial class HtmlViews
                 var rule = editedUser.FileAccessRules?.FirstOrDefault(r => r.ServerId == server.Id);
                 var fileCell = isFile
                     ? $$"""
-                        <label class="check access-file-check"><input type="checkbox" name="readonly_{{server.Id:N}}"{{Checked(rule?.ReadOnly ?? false)}}{{disabled}}> <span>{{(de ? "Immer nur lesen" : "Always read-only")}}</span></label>
-                        <input type="text" name="subpath_{{server.Id:N}}" value="{{A(rule?.SubPath ?? "")}}" placeholder="{{A(de ? "Unterordner (optional)" : "Subfolder (optional)")}}"{{disabled}}>
+                        <label class="mat-check access-file-check"><input type="checkbox" name="readonly_{{server.Id:N}}"{{Checked(rule?.ReadOnly ?? false)}}{{disabled}}><span>{{(de ? "Immer nur lesen" : "Always read-only")}}</span></label>
+                        <input class="mat-input" type="text" name="subpath_{{server.Id:N}}" value="{{A(rule?.SubPath ?? "")}}" placeholder="{{A(de ? "Unterordner (optional)" : "Subfolder (optional)")}}"{{disabled}}>
                         """
                     : """<span class="muted">-</span>""";
                 return $$"""
@@ -490,7 +487,7 @@ public sealed partial class HtmlViews
                             <span class="server-name-cell">{{ServerIcon(server, "small")}}<a href="/admin/servers/{{server.Id}}">{{E(server.Name)}}</a></span>
                             {{(string.IsNullOrWhiteSpace(server.FolderName) ? "" : $"""<small class="muted">{E(server.FolderName)}</small>""")}}
                         </td>
-                        <td><span class="badge">{{E(ServerProtocolLabel(server.Protocol))}}</span></td>
+                        <td><span class="mat-pill mat-pill--plain">{{E(ServerProtocolLabel(server.Protocol))}}</span></td>
                         <td>{{AccessLevelSelect("level_" + server.Id.ToString("N"), direct, de, withNone: true, disabled)}}</td>
                         <td>{{AccessLevelBadge(level, de)}}</td>
                         <td><div class="access-reasons">{{AccessReasonsHtml(reasons, de)}}</div></td>
@@ -505,83 +502,75 @@ public sealed partial class HtmlViews
                 """));
 
         var deleteButton = currentUser.Id == editedUser.Id
-            ? $"""<button type="button" disabled>{Icon("trash")}{T(context, "Cannot delete own user")}</button>"""
-            : $"""<button type="submit" class="danger">{Icon("trash")}{T(context, "Delete user")}</button>""";
+            ? $"""<button type="button" class="mat-btn mat-btn--secondary" disabled>{Icon("trash")}{T(context, "Cannot delete own user")}</button>"""
+            : $"""<button type="submit" class="mat-btn mat-btn--danger">{Icon("trash")}{T(context, "Delete user")}</button>""";
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{T(context, "Users")}}</p>
-                    <h1>{{E(editedUser.UserName)}}</h1>
-                </div>
-                <a class="button" href="{{A(AdminUsersUrl(editedUser.Id))}}">{{T(context, "Back")}}</a>
-            </section>
-            <section class="panel">
-                <h2>{{T(context, "Profile")}}</h2>
+            <div class="mat-page mat-page--narrow">
+            {{PageHead(de, [new("Administration", "/admin"), new(T(context, "Users"), AdminUsersUrl())], PersonName(editedUser), E(editedUser.UserName))}}
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Profile")}}</h2></div>
+                <div class="mat-card__body">
                 <form method="post" action="/admin/users/{{editedUser.Id}}/update" class="settings-form">
                     {{Csrf(context)}}
                     <fieldset class="settings-group">
-                        <legend>{{(de ? "Angaben" : "Details")}}</legend>
-                        <div class="form-grid">
-                            <label>{{T(context, "Display name")}}
-                                <input name="displayName" value="{{A(editedUser.DisplayName)}}">
+                        <div class="mat-form__grid">
+                            <label class="mat-field"><span class="mat-label">{{T(context, "Display name")}}</span>
+                                <input class="mat-input" name="displayName" value="{{A(editedUser.DisplayName)}}">
                             </label>
-                            <label>{{T(context, "Email (optional)")}}
-                                <input name="email" type="email" maxlength="200" value="{{A(editedUser.Email)}}">
+                            <label class="mat-field"><span class="mat-label">{{T(context, "Email (optional)")}}</span>
+                                <input class="mat-input" name="email" type="email" maxlength="200" value="{{A(editedUser.Email)}}">
                             </label>
-                            <label>{{T(context, "Preferred language")}}
-                                <select name="preferredLanguage">
+                            <label class="mat-field"><span class="mat-label">{{T(context, "Preferred language")}}</span>
+                                <select class="mat-select" name="preferredLanguage">
                                     {{LanguageOptions(context, editedUser.PreferredLanguage)}}
                                 </select>
                             </label>
-                            <label>{{T(context, "Preferred theme")}}
-                                <select name="preferredTheme">
+                            <label class="mat-field"><span class="mat-label">{{T(context, "Preferred theme")}}</span>
+                                <select class="mat-select" name="preferredTheme">
                                     {{ThemeOptions(context, editedUser.PreferredTheme)}}
                                 </select>
                             </label>
                         </div>
-                        <label class="check"><input type="checkbox" name="isEnabled"{{Checked(editedUser.IsEnabled)}}> <span>{{T(context, "Enabled")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="isEnabled"{{Checked(editedUser.IsEnabled)}}><span>{{T(context, "Enabled")}}</span></label>
                     </fieldset>
                     <fieldset class="settings-group">
                         <legend>{{(de ? "Was dieser Benutzer darf" : "What this user may do")}}</legend>
                         <p class="muted settings-hint">{{(de
-                            ? "Ein Administrator darf ohnehin alles - die übrigen Haken fallen dann nicht mehr ins Gewicht."
-                            : "An administrator may do everything anyway - the other ticks then no longer carry weight.")}}</p>
-                        <label class="check"><input type="checkbox" name="isAdmin"{{Checked(editedUser.IsAdmin)}}> <span>{{T(context, "Administrator")}}</span></label>
-                        <label class="check"><input type="checkbox" name="canManageServers"{{Checked(editedUser.CanManageServers)}}> <span>{{T(context, "Manage servers")}}</span></label>
-                        <label class="check"><input type="checkbox" name="canCreateServers"{{Checked(editedUser.CanCreateServers)}}> <span>{{T(context, "Can create own servers")}}</span></label>
-                        <label class="check"><input type="checkbox" name="canQuickConnect"{{Checked(editedUser.CanQuickConnect)}}> <span>{{(de ? "Quick-Connect erlauben" : "Allow quick connect")}}</span></label>
-                        <label class="check"><input type="checkbox" name="canSeeAllDesk"{{Checked(editedUser.CanSeeAllDesk)}}> <span>{{(de ? "Fernwartung: alle Sitzungen sehen" : "Remote maintenance: see all sessions")}}</span></label>
-                        <label class="check"><input type="checkbox" name="canServeServerQueue"{{Checked(editedUser.ServesServerQueue)}}> <span>{{(de ? "Fernwartung: Server-Warteschlange bedienen" : "Remote maintenance: serve the server's waiting queue")}}</span></label>
+                            ? "Ein Administrator darf alles."
+                            : "An administrator may do everything.")}}</p>
+                        <label class="mat-check"><input type="checkbox" name="isAdmin"{{Checked(editedUser.IsAdmin)}}><span>{{T(context, "Administrator")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canManageServers"{{Checked(editedUser.CanManageServers)}}><span>{{T(context, "Manage servers")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canCreateServers"{{Checked(editedUser.CanCreateServers)}}><span>{{T(context, "Can create own servers")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canQuickConnect"{{Checked(editedUser.CanQuickConnect)}}><span>{{(de ? "Quick-Connect erlauben" : "Allow quick connect")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canSeeAllDesk"{{Checked(editedUser.CanSeeAllDesk)}}><span>{{(de ? "Fernwartung: alle Sitzungen sehen" : "Remote maintenance: see all sessions")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="canServeServerQueue"{{Checked(editedUser.ServesServerQueue)}}><span>{{(de ? "Fernwartung: Server-Warteschlange bedienen" : "Remote maintenance: serve the server's waiting queue")}}</span></label>
                     </fieldset>
                     <fieldset class="settings-group">
                         <legend>{{(de ? "Ablagen" : "Places")}}</legend>
                         <p class="muted settings-hint">{{(de
-                            ? "Welche Ordner dieser Benutzer im Dateimanager und auf dem umgeleiteten Laufwerk sieht. Eine Änderung wirkt erst, wenn er eine Sitzung neu aufbaut - laufende Sitzungen behalten ihre Ordner."
-                            : "Which folders this user sees in the file manager and on the redirected drive. A change takes effect the next time they connect; sessions already running keep their folders.")}}</p>
-                        <label class="check"><input type="checkbox" name="fileShareGlobal"{{Checked(editedUser.FileShare.Global)}}> <span>{{(de ? "Ordner \"Global\" (für alle Benutzer)" : "\"Global\" folder (shared with everyone)")}}</span></label>
-                        <label class="check"><input type="checkbox" name="fileShareConnection"{{Checked(editedUser.FileShare.Connection)}}> <span>{{(de ? "Ordner \"Connection\" (je Verbindung)" : "\"Connection\" folder (one per connection)")}}</span></label>
-                        <label class="check"><input type="checkbox" name="fileSharePersonal"{{Checked(editedUser.FileShare.Personal)}}> <span>{{(de ? "Ordner \"User\" (eigener Ordner)" : "\"User\" folder (their own)")}}</span></label>
+                            ? "Gilt ab der nächsten Sitzung."
+                            : "Takes effect with the next session.")}}</p>
+                        <label class="mat-check"><input type="checkbox" name="fileShareGlobal"{{Checked(editedUser.FileShare.Global)}}><span>{{(de ? "Ordner \"Global\" (für alle Benutzer)" : "\"Global\" folder (shared with everyone)")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="fileShareConnection"{{Checked(editedUser.FileShare.Connection)}}><span>{{(de ? "Ordner \"Connection\" (je Verbindung)" : "\"Connection\" folder (one per connection)")}}</span></label>
+                        <label class="mat-check"><input type="checkbox" name="fileSharePersonal"{{Checked(editedUser.FileShare.Personal)}}><span>{{(de ? "Ordner \"User\" (eigener Ordner)" : "\"User\" folder (their own)")}}</span></label>
                     </fieldset>
-                    <div class="actions"><button type="submit" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
+                    <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
                 </form>
-            </section>
-            <section class="panel" data-user-access>
-                <h2>{{(de ? "Gruppen und Zugriff" : "Groups and access")}}</h2>
+            </div></section>
+            <section class="mat-card" data-user-access>
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Gruppen und Zugriff" : "Groups and access")}}</h2></div>
+                <div class="mat-card__body">
                 <p class="muted settings-lead">{{(de
-                    ? (editedUser.IsAdmin
-                        ? "Administratoren dürfen ohnehin alles - hier ist deshalb nichts einzustellen."
-                        : "Was dieser Benutzer darf, kommt aus seinen Gruppen, aus Freigaben auf Ordnern und aus dem, was er hier direkt bekommt. „Darf“ zeigt, was am Ende gilt, und „Warum“ jeden Grund dafür. Eigene Verbindungen gehören immer ihrem Besitzer.")
-                    : (editedUser.IsAdmin
-                        ? "Administrators may do everything anyway - so there is nothing to set here."
-                        : "What this user may do comes from their groups, from entries on folders and from what they are given here directly. \"May\" shows what holds in the end, \"Why\" every reason for it. Own connections always belong to their owner."))}}</p>
-                <form method="post" action="/admin/users/{{editedUser.Id}}/access" class="stack">
+                    ? (editedUser.IsAdmin ? "Administratoren dürfen alles." : "„Darf“ ist das Ergebnis, „Warum“ nennt den Grund.")
+                    : (editedUser.IsAdmin ? "Administrators may do everything." : "\"May\" is the result, \"Why\" gives the reason."))}}</p>
+                <form method="post" action="/admin/users/{{editedUser.Id}}/access" class="mat-form">
                     {{Csrf(context)}}
                     <h3>{{(de ? "Gruppen" : "Groups")}}</h3>
                     <div class="group-checks">{{groupChecks}}</div>
                     <label class="access-all">{{(de ? "Direkt auf alle Verbindungen" : "Directly on all connections")}}{{AccessLevelSelect("level_all", allLevel, de, withNone: true, disabled)}}</label>
-                    <div class="table-wrap">
-                        <table class="access-table" data-user-access-table>
+                    <div class="mat-table-wrap">
+                        <table class="mat-table access-table" data-user-access-table>
                             <thead>
                                 <tr>
                                     <th>{{T(context, "Name")}}</th>
@@ -595,9 +584,9 @@ public sealed partial class HtmlViews
                             <tbody>{{accessRows}}</tbody>
                         </table>
                     </div>
-                    <div class="actions"><button type="submit" class="primary"{{disabled}} data-user-access-save>{{Icon("save")}}{{T(context, "Save access")}}</button></div>
+                    <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary"{{disabled}} data-user-access-save>{{Icon("save")}}{{T(context, "Save access")}}</button></div>
                 </form>
-            </section>
+            </div></section>
             {{ExternalLoginsPanel(context, editedUser)}}
             {{AccessStyles}}
             <style>
@@ -611,40 +600,44 @@ public sealed partial class HtmlViews
                 [data-user-access-table] td small { display: block; }
                 }
             </style>
-            <section class="panel" id="password">
-                <h2>{{T(context, "Password")}}</h2>
+            <section class="mat-card" id="password">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Password")}}</h2></div>
+                <div class="mat-card__body">
                 <p class="muted settings-lead">{{(de
-                    ? "Mindestens 10 Zeichen. Der Benutzer bleibt angemeldet, wo er es schon ist - sag ihm das neue Passwort auf einem anderen Weg als per Mail."
-                    : "At least 10 characters. The user stays signed in where they already are - tell them the new password by some route other than email.")}}</p>
-                <form method="post" action="/admin/users/{{editedUser.Id}}/password" class="form-grid">
+                    ? "Mindestens 10 Zeichen."
+                    : "At least 10 characters.")}}</p>
+                <form method="post" action="/admin/users/{{editedUser.Id}}/password" class="mat-form__grid">
                     {{Csrf(context)}}
-                    <label>{{T(context, "New password")}}
-                        <input name="password" type="password" minlength="10" required>
+                    <label class="mat-field"><span class="mat-label">{{T(context, "New password")}}</span>
+                        <input class="mat-input" name="password" type="password" minlength="10" required>
                     </label>
-                    <div class="actions"><button type="submit" class="primary">{{Icon("key")}}{{T(context, "Set password")}}</button></div>
+                    <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--primary">{{Icon("key")}}{{T(context, "Set password")}}</button></div>
                 </form>
-            </section>
-            <section class="panel">
-                <h2>{{(Language(context) == "de" ? "Zwei-Faktor-Anmeldung" : "Two-factor sign-in")}}</h2>
+            </div></section>
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(Language(context) == "de" ? "Zwei-Faktor-Anmeldung" : "Two-factor sign-in")}}</h2></div>
+                <div class="mat-card__body">
                 {{(editedUser.TotpEnabled
                     ? $$"""
                         <p class="muted settings-lead">{{(Language(context) == "de"
-                            ? $"Eingeschaltet, {editedUser.TotpRecoveryHashes.Count} Wiederherstellungs-Codes übrig. Abschalten hilft, wenn Telefon und Codes weg sind - danach ist das Konto wieder nur durch das Passwort geschützt, bis es neu eingerichtet wird."
-                            : $"On, {editedUser.TotpRecoveryHashes.Count} recovery codes left. Switching it off helps when the phone and the codes are gone - after that the account is protected by the password alone until it is set up again.")}}</p>
+                            ? $"Eingeschaltet, {editedUser.TotpRecoveryHashes.Count} Wiederherstellungs-Codes übrig."
+                            : $"On, {editedUser.TotpRecoveryHashes.Count} recovery codes left.")}}</p>
                         <form method="post" action="/admin/users/{{editedUser.Id}}/totp-reset">
                             {{Csrf(context)}}
-                            <div class="actions"><button type="submit" class="danger">{{Icon("x")}}{{(Language(context) == "de" ? "Zwei-Faktor abschalten" : "Turn two-factor off")}}</button></div>
+                            <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--danger">{{Icon("x")}}{{(Language(context) == "de" ? "Zwei-Faktor abschalten" : "Turn two-factor off")}}</button></div>
                         </form>
                         """
-                    : $$"""<p class="muted settings-lead">{{(Language(context) == "de" ? "Nicht eingeschaltet. Einrichten kann sie nur der Benutzer selbst - das Geheimnis darf niemand sonst zu sehen bekommen." : "Not on. Only the user can set it up - nobody else may get to see the secret.")}}</p>""")}}
-            </section>
-            <section class="panel danger-zone">
-                <h2>{{T(context, "Remove")}}</h2>
-                <form method="post" action="/admin/users/{{editedUser.Id}}/delete">
+                    : $$"""<p class="muted settings-lead">{{(Language(context) == "de" ? "Nicht eingeschaltet. Einrichten kann sie nur der Benutzer selbst." : "Not on. Only the user can set it up.")}}</p>""")}}
+            </div></section>
+            <div class="mat-btn-row">
+                <a class="mat-btn mat-btn--secondary" href="{{A(AdminUsersUrl(editedUser.Id))}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                <span class="mat-btn-row__spacer"></span>
+                <form method="post" action="/admin/users/{{editedUser.Id}}/delete" data-confirm="{{A(de ? $"Benutzer „{editedUser.UserName}“ wirklich löschen?" : $"Delete the user \"{editedUser.UserName}\"?")}}">
                     {{Csrf(context)}}
                     {{deleteButton}}
                 </form>
-            </section>
+            </div>
+            </div>
             """;
 
         return Layout(context, currentUser, Language(context) == "de" ? "Benutzer bearbeiten" : "Edit user", body);
@@ -672,21 +665,21 @@ public sealed partial class HtmlViews
         var deleteLabel = de ? "Löschen" : "Delete";
         var confirmDelete = de ? "Wirklich löschen?" : "Delete this entry?";
 
-        string DeleteForm(string action) => $$"""<form method="post" action="{{action}}" data-confirm="{{A(confirmDelete)}}">{{Csrf(context)}}<button type="submit" class="icon-button danger-action" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form>""";
-        string EditLink(string href) => $$"""<a class="icon-button" href="{{href}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a>""";
+        string DeleteForm(string action) => $$"""<form method="post" action="{{action}}" data-confirm="{{A(confirmDelete)}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm danger-action" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form>""";
+        string EditLink(string href) => $$"""<a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="{{href}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a>""";
 
         var serverRows = string.Join("", servers.Select(server => $$"""
             <tr>
                 <td><span class="server-name-cell">{{ServerIcon(server, "small")}}<a href="/admin/servers/{{server.Id}}">{{E(server.Name)}}</a></span></td>
                 <td>{{ServerScopeBadge(context, server, users)}}</td>
                 <td>{{(string.IsNullOrWhiteSpace(server.FolderName) ? "<span class=\"muted\">-</span>" : ServerFolderBadge(context, server))}}</td>
-                <td data-sort-value="{{A(ServerProtocolLabel(server.Protocol))}}"><span class="badge">{{E(ServerProtocolLabel(server.Protocol))}}</span></td>
+                <td data-sort-value="{{A(ServerProtocolLabel(server.Protocol))}}"><span class="mat-pill mat-pill--plain">{{E(ServerProtocolLabel(server.Protocol))}}</span></td>
                 <td>{{E(ServerTargetValue(server))}}</td>
                 <td>{{(server.IsEnabled ? T(context, "Active") : T(context, "Off"))}}</td>
-                <td class="table-actions"><div class="row-actions"><a class="icon-button" href="/connect/{{server.Id}}" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(T(context, "Connection"))}}" title="{{A(openLabel)}}" aria-label="{{A(openLabel)}}">{{Icon("play")}}</a>{{EditLink($"/admin/servers/{server.Id}")}}{{DeleteForm($"/admin/servers/{server.Id}/delete")}}</div></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/connect/{{server.Id}}" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(T(context, "Connection"))}}" title="{{A(openLabel)}}" aria-label="{{A(openLabel)}}">{{Icon("play")}}</a>{{EditLink($"/admin/servers/{server.Id}")}}{{DeleteForm($"/admin/servers/{server.Id}/delete")}}</div></td>
             </tr>
             """));
-        var serverHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Folder")}}</th><th data-sortable>{{T(context, "Type")}}</th><th data-sortable>{{T(context, "Target")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
+        var serverHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Folder")}}</th><th data-sortable>{{T(context, "Type")}}</th><th data-sortable>{{T(context, "Target")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
         var serverTable = DataTable(de ? "Server suchen..." : "Search servers...", serverHeaders, serverRows, T(context, "No servers yet."), 7, 15, "", "");
 
         // Gallery view: the same connection cards as the start page (icon, badges, name, target),
@@ -700,7 +693,7 @@ public sealed partial class HtmlViews
                             {{ServerIcon(server)}}
                             <div class="connection-choice-copy">
                                 <div class="connection-choice-badges">
-                                    <span class="badge">{{E(ServerProtocolLabel(server.Protocol))}}</span>
+                                    <span class="mat-pill mat-pill--plain">{{E(ServerProtocolLabel(server.Protocol))}}</span>
                                     {{(string.IsNullOrWhiteSpace(server.FolderName) ? "" : ServerFolderBadge(context, server))}}
                                     {{ServerScopeBadge(context, server, users)}}
                                     {{(server.IsEnabled ? "" : $"<span class=\"badge muted\">{E(T(context, "Off"))}</span>")}}
@@ -714,8 +707,8 @@ public sealed partial class HtmlViews
                         </div>
                     </div>
                     <div class="connection-choice-actions">
-                        <a class="button primary" href="/connect/{{server.Id}}" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(T(context, "Connection"))}}">{{Icon("play")}}{{T(context, server.Protocol == ServerProtocol.Website ? "Open" : "Connect")}}</a>
-                        <form method="post" action="/admin/servers/{{server.Id}}/delete" data-confirm="{{A(confirmDelete)}}">{{Csrf(context)}}<button type="submit" class="danger icon-only" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form>
+                        <a class="mat-btn mat-btn--primary" href="/connect/{{server.Id}}" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(T(context, "Connection"))}}">{{Icon("play")}}{{T(context, server.Protocol == ServerProtocol.Website ? "Open" : "Connect")}}</a>
+                        <form method="post" action="/admin/servers/{{server.Id}}/delete" data-confirm="{{A(confirmDelete)}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--danger icon-only" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form>
                     </div>
                 </article>
                 """));
@@ -772,13 +765,13 @@ public sealed partial class HtmlViews
             """;
 
         var serversPanel = $$"""
-            <section class="panel">
+            <section class="mat-card"><div class="mat-card__body">
                 <div class="server-view-bar">
                     <div class="view-switch" data-server-view-switch role="group" aria-label="{{A(de ? "Ansicht" : "View")}}">
                         <button type="button" class="view-switch-btn" data-server-view="gallery">{{Icon("grid")}}<span>{{(de ? "Galerie" : "Gallery")}}</span></button>
                         <button type="button" class="view-switch-btn" data-server-view="list">{{Icon("list")}}<span>{{(de ? "Liste" : "List")}}</span></button>
                     </div>
-                    <a class="button primary" href="/admin/servers/new">{{Icon("plus")}}{{(de ? "Neuer Server" : "New server")}}</a>
+                    <a class="mat-btn mat-btn--primary" href="/admin/servers/new">{{Icon("plus")}}{{(de ? "Neuer Server" : "New server")}}</a>
                 </div>
                 <div class="server-view-panel" data-server-view-panel="gallery">
                     <label class="home2-search server-gallery-search">
@@ -790,7 +783,7 @@ public sealed partial class HtmlViews
                 </div>
                 <div class="server-view-panel" data-server-view-panel="list" hidden>{{serverTable}}</div>
                 {{serverViewScript}}
-            </section>
+            </div></section>
             """;
 
         var userRows = string.Join("", users.OrderBy(u => u.UserName).Select(u => $$"""
@@ -800,12 +793,12 @@ public sealed partial class HtmlViews
                 <td>{{E(u.DisplayName)}}</td>
                 <td>{{RoleLabels(context, u)}}</td>
                 <td>{{(u.IsEnabled ? T(context, "Active") : T(context, "Locked"))}}</td>
-                <td class="table-actions"><div class="row-actions">{{EditLink($"/admin/users/{u.Id}")}}{{(u.Id == currentUser.Id ? "" : DeleteForm($"/admin/users/{u.Id}/delete"))}}</div></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions">{{EditLink($"/admin/users/{u.Id}")}}{{(u.Id == currentUser.Id ? "" : DeleteForm($"/admin/users/{u.Id}/delete"))}}</div></td>
             </tr>
             """));
-        var userHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Email")}}</th><th data-sortable>{{T(context, "Display")}}</th><th data-sortable>{{T(context, "Roles")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
+        var userHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Email")}}</th><th data-sortable>{{T(context, "Display")}}</th><th data-sortable>{{T(context, "Roles")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
         var userTable = DataTable(de ? "Benutzer suchen..." : "Search users...", userHeaders, userRows, T(context, "No users created yet."), 6, 15, "",
-            $$"""<a class="button primary" href="/admin/users/new">{{Icon("plus")}}{{T(context, "Create user")}}</a>""");
+            $$"""<a class="mat-btn mat-btn--primary" href="/admin/users/new">{{Icon("plus")}}{{T(context, "Create user")}}</a>""");
 
         var workspaceRows = string.Join("", workspaces
             .OrderByDescending(WorkspaceIsPublicAccessActive)
@@ -813,15 +806,15 @@ public sealed partial class HtmlViews
             .Select(w => $$"""
             <tr>
                 <td><span class="server-name-cell">{{Icon("briefcase")}}<a href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}">{{E(w.Name)}}</a></span></td>
-                <td><span class="badge">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
-                <td data-sort-value="{{A(WorkspaceValidityLabel(context, w))}}"><span class="badge" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
+                <td><span class="mat-pill mat-pill--plain">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
+                <td data-sort-value="{{A(WorkspaceValidityLabel(context, w))}}"><span class="mat-pill mat-pill--plain" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
                 <td>{{(WorkspaceIsPublicAccessActive(w) ? T(context, "Active") : T(context, "Expired"))}}</td>
-                <td class="table-actions"><div class="row-actions"><a class="icon-button" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(openLabel)}}" aria-label="{{A(openLabel)}}">{{Icon("external-link")}}</a>{{EditLink($"/workspaces/{w.Id}?tab=settings")}}{{DeleteForm($"/workspaces/{w.Id}/delete")}}</div></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(openLabel)}}" aria-label="{{A(openLabel)}}">{{Icon("external-link")}}</a>{{EditLink($"/workspaces/{w.Id}?tab=settings")}}{{DeleteForm($"/workspaces/{w.Id}/delete")}}</div></td>
             </tr>
             """));
-        var workspaceHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Validity")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
+        var workspaceHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Validity")}}</th><th data-sortable>{{T(context, "Status")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
         var workspaceTable = DataTable(de ? "Workspaces suchen..." : "Search workspaces...", workspaceHeaders, workspaceRows, T(context, "No workspaces yet."), 5, 15, "",
-            $$"""<a class="button primary" href="/workspaces/new">{{Icon("plus")}}{{(de ? "Neuer Workspace" : "New workspace")}}</a>""");
+            $$"""<a class="mat-btn mat-btn--primary" href="/workspaces/new">{{Icon("plus")}}{{(de ? "Neuer Workspace" : "New workspace")}}</a>""");
 
         var tabs = new List<TabItem>
         {
@@ -869,11 +862,11 @@ public sealed partial class HtmlViews
             .Where(group => group.Items.Count > 0)
             .Select(group => $$"""<div class="adm-nav-group" role="presentation"><p class="adm-nav-heading">{{E(group.Label)}}</p>{{string.Join("", group.Items.Select(MenuItem))}}</div>"""));
         var panels = string.Join("", tabs.Select(tab =>
-            $"""<div class="tab-panel{(tab.Key == activeKey ? "" : " hidden")}" data-tab-panel="{A(tab.Key)}">{tab.Panel}</div>"""));
+            $"""<div class="tab-panel{(tab.Key == activeKey ? "" : " hidden")}" data-tab-panel="{A(tab.Key)}"><div class="mat-page adm-page">{PageHead(de, [new(T(context, "Administration"))], tab.Label, E(AdminAreaNote(tab.Key, de)))}{tab.Panel}</div></div>"""));
         var body = $$"""
             <div class="adm-layout" data-tabs data-admin-menu>
                 <aside class="adm-aside">
-                    <h1 class="adm-title">{{T(context, "Administration")}}</h1>
+                    <p class="adm-title">{{T(context, "Administration")}}</p>
                     <nav class="adm-nav tab-strip" role="tablist" aria-label="{{A(T(context, "Administration"))}}">{{menu}}</nav>
                 </aside>
                 <div class="adm-main tab-panels">{{panels}}</div>
@@ -898,18 +891,12 @@ public sealed partial class HtmlViews
 
         var createButton = currentUser.IsAdmin || currentUser.CanManageServers || currentUser.CanCreateServers
             ? $$"""
-                <a class="button primary" href="/admin/servers/new">{{Icon("plus")}}{{T(context, "Create server")}}</a>
+                <a class="mat-btn mat-btn--primary" href="/admin/servers/new">{{Icon("plus")}}{{T(context, "Create server")}}</a>
                 """
             : "";
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{T(context, "Administration")}}</p>
-                    <h1>{{T(context, "Servers")}}</h1>
-                </div>
-                {{createButton}}
-            </section>
+            {{PageHead(Language(context) == "de", [new("Administration", "/admin")], T(context, "Servers"))}}
             {{ManagedServersSection(context, T(context, "Servers"), visibleServers, emptyMessage, users)}}
             """;
 
@@ -931,33 +918,24 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" style="--proto: {{ProtocolAccent(server.Protocol)}}" aria-hidden="true">{{Icon(server.SignKey())}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Verbindung" : "Connection")}}</p>
-                        <h1>{{E(server.Name)}}</h1>
-                        <p class="muted">{{E(ServerProtocolLabel(server.Protocol))}} &middot; {{E(ServerTargetValue(server))}} &middot; {{ServerScopeText(context, server, users)}}</p>
-                    </div>
-                </section>
-                <form id="server-edit-form" method="post" action="/admin/servers/{{server.Id}}" class="stack server-form" data-server-form>
+            <div class="mat-page mat-page--narrow">
+                {{PageHead(de, [new(de ? "Verbindungen" : "Connections", ServerFormBackUrl(returnTo))], server.Name, $"{E(ServerProtocolLabel(server.Protocol))} · {E(ServerTargetValue(server))} · {ServerScopeText(context, server, users)}")}}
+                <form id="server-edit-form" method="post" action="/admin/servers/{{server.Id}}" class="mat-form server-form" data-server-form>
                     {{Csrf(context)}}
                     {{ServerFields(context, currentUser, server, null, folders, returnTo)}}
                 </form>
                 {{ServerFormScript()}}
-                <section class="panel conn-actions">
-                    <div class="form-actions">
-                        <button type="submit" form="server-edit-form" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button>
-                        <a class="button" href="{{ServerFormBackUrl(returnTo)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                        {{(server.OwnerUserId is null && Services.AccessResolver.Level(currentUser, server) >= AccessLevel.Manage ? $"""<a class="button" href="{A(EndpointMapping.AccessUrlForServer(server.Id))}" data-server-access>{Icon("shield")}{E(de ? "Zugriff" : "Access")}</a>""" : "")}}
-                        <span class="spacer"></span>
-                        <form method="post" action="/admin/servers/{{server.Id}}/delete" data-confirm="{{A(de ? $"Verbindung „{server.Name}“ wirklich löschen?" : $"Delete the connection \"{server.Name}\"?")}}">
-                            {{Csrf(context)}}
-                            <input type="hidden" name="return" value="{{A(returnTo)}}">
-                            <button type="submit" class="danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
-                        </form>
-                    </div>
-                </section>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" form="server-edit-form" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="{{ServerFormBackUrl(returnTo)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                    {{(server.OwnerUserId is null && Services.AccessResolver.Level(currentUser, server) >= AccessLevel.Manage ? $"""<a class="mat-btn mat-btn--secondary" href="{A(EndpointMapping.AccessUrlForServer(server.Id))}" data-server-access>{Icon("shield")}{E(de ? "Zugriff" : "Access")}</a>""" : "")}}
+                    <span class="mat-btn-row__spacer"></span>
+                    <form method="post" action="/admin/servers/{{server.Id}}/delete" data-confirm="{{A(de ? $"Verbindung „{server.Name}“ wirklich löschen?" : $"Delete the connection \"{server.Name}\"?")}}">
+                        {{Csrf(context)}}
+                        <input type="hidden" name="return" value="{{A(returnTo)}}">
+                        <button type="submit" class="mat-btn mat-btn--danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
+                    </form>
+                </div>
             </div>
             """;
 
@@ -973,25 +951,17 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" aria-hidden="true">{{Icon("plus")}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Verbindung" : "Connection")}}</p>
-                        <h1>{{(de ? "Neue Verbindung" : "New connection")}}</h1>
-                    </div>
-                </section>
-                <form id="server-create-form" method="post" action="/admin/servers" class="stack server-form" data-server-form>
+            <div class="mat-page mat-page--narrow">
+                {{PageHead(de, [new(de ? "Verbindungen" : "Connections", ServerFormBackUrl(returnTo))], de ? "Neue Verbindung" : "New connection")}}
+                <form id="server-create-form" method="post" action="/admin/servers" class="mat-form server-form" data-server-form>
                     {{Csrf(context)}}
                     {{ServerFields(context, currentUser, null, preferredProtocol, folders, returnTo)}}
                 </form>
                 {{ServerFormScript()}}
-                <section class="panel conn-actions">
-                    <div class="form-actions">
-                        <button type="submit" form="server-create-form" class="primary">{{Icon("plus")}}{{(de ? "Anlegen" : "Create")}}</button>
-                        <a class="button" href="{{ServerFormBackUrl(returnTo)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                    </div>
-                </section>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" form="server-create-form" class="mat-btn mat-btn--primary">{{Icon("plus")}}{{(de ? "Anlegen" : "Create")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="{{ServerFormBackUrl(returnTo)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                </div>
             </div>
             """;
 
@@ -1005,9 +975,9 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         var body = $$"""
-            <section class="panel">
+            <section class="mat-card"><div class="mat-card__body">
                 <p class="muted">{{(de ? "Gespeichert." : "Saved.")}} <a href="/">{{(de ? "Zu den Verbindungen" : "To the connections")}}</a></p>
-            </section>
+            </div></section>
             <script>
                 (() => {
                     try {
@@ -1051,10 +1021,10 @@ public sealed partial class HtmlViews
         string AccessLink(ServerFolder folder) =>
             (folder.Servers.Any(server => server.OwnerUserId is null) || (folderObjects ?? []).Any(own => own.OwnerUserId is null && ServerFolders.Same(own.Name, folder.Name)))
             && Services.AccessResolver.CanManageFolder(currentUser, folder.Name)
-                ? $"""<a class="icon-button" href="{A(EndpointMapping.AccessUrlForFolder(folder.Name))}" title="{A(accessLabel)}" aria-label="{A(accessLabel)}" data-folder-access>{Icon("shield")}</a>"""
+                ? $"""<a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="{A(EndpointMapping.AccessUrlForFolder(folder.Name))}" title="{A(accessLabel)}" aria-label="{A(accessLabel)}" data-folder-access>{Icon("shield")}</a>"""
                 : "";
         var allAccess = Services.AccessResolver.CanManageAll(currentUser)
-            ? $"""<a class="button" href="{A(EndpointMapping.AccessUrlForAll)}" data-access-all-link>{Icon("shield")}{E(Language(context) == "de" ? "Zugriff auf alle Verbindungen" : "Access to all connections")}</a>"""
+            ? $"""<a class="mat-btn mat-btn--secondary" href="{A(EndpointMapping.AccessUrlForAll)}" data-access-all-link>{Icon("shield")}{E(Language(context) == "de" ? "Zugriff auf alle Verbindungen" : "Access to all connections")}</a>"""
             : "";
         var de = Language(context) == "de";
         // The folders of the connections, and those that exist on their own - also while empty.
@@ -1075,11 +1045,11 @@ public sealed partial class HtmlViews
                 <td><span class="server-name-cell"><span class="server-icon small">{{FolderIcon(folder.IconKey)}}</span><a href="{{A(FolderEditUrl(folder.Name))}}">{{E(folder.Name)}}</a></span></td>
                 <td data-sort-value="{{folder.Servers.Count}}">{{folder.Servers.Count}}</td>
                 <td class="muted">{{E(string.Join(", ", folder.Servers.Take(6).Select(server => server.Name)) + (folder.Servers.Count > 6 ? ", ..." : ""))}}</td>
-                <td class="table-actions"><div class="row-actions"><a class="icon-button" href="{{A(FolderEditUrl(folder.Name))}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a>{{AccessLink(folder)}}<form method="post" action="/admin/folders/delete" data-confirm="{{A(de ? $"Ordner „{folder.Name}“ auflösen? Seine {folder.Servers.Count} Verbindung(en) bleiben erhalten, nur ohne Ordner." : $"Dissolve the folder \"{folder.Name}\"? Its {folder.Servers.Count} connection(s) stay, only without a folder.")}}">{{Csrf(context)}}<input type="hidden" name="name" value="{{A(folder.Name)}}"><button type="submit" class="icon-button danger-action" title="{{A(dissolveLabel)}}" aria-label="{{A(dissolveLabel)}}">{{Icon("trash")}}</button></form></div></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="{{A(FolderEditUrl(folder.Name))}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a>{{AccessLink(folder)}}<form method="post" action="/admin/folders/delete" data-confirm="{{A(de ? $"Ordner „{folder.Name}“ auflösen? Seine {folder.Servers.Count} Verbindung(en) bleiben erhalten, nur ohne Ordner." : $"Dissolve the folder \"{folder.Name}\"? Its {folder.Servers.Count} connection(s) stay, only without a folder.")}}">{{Csrf(context)}}<input type="hidden" name="name" value="{{A(folder.Name)}}"><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm danger-action" title="{{A(dissolveLabel)}}" aria-label="{{A(dissolveLabel)}}">{{Icon("trash")}}</button></form></div></td>
             </tr>
             """));
-        var headers = $$"""<th data-sortable>{{(de ? "Ordner" : "Folder")}}</th><th data-sortable>{{(de ? "Verbindungen" : "Connections")}}</th><th>{{(de ? "Darin" : "In it")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
-        var create = $$"""<a class="button primary" href="/admin/folders/new" data-folder-new-link>{{Icon("plus")}}{{(de ? "Neuer Ordner" : "New folder")}}</a>{{allAccess}}""";
+        var headers = $$"""<th data-sortable>{{(de ? "Ordner" : "Folder")}}</th><th data-sortable>{{(de ? "Verbindungen" : "Connections")}}</th><th>{{(de ? "Darin" : "In it")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
+        var create = $$"""<a class="mat-btn mat-btn--primary" href="/admin/folders/new" data-folder-new-link>{{Icon("plus")}}{{(de ? "Neuer Ordner" : "New folder")}}</a>{{allAccess}}""";
         var table = DataTable(
             de ? "Ordner suchen..." : "Search folders...",
             headers,
@@ -1090,12 +1060,12 @@ public sealed partial class HtmlViews
             create);
 
         return $$"""
-            <section class="panel" data-folders>
+            <section class="mat-card" data-folders><div class="mat-card__body">
                 <p class="muted settings-lead">{{(de
                     ? "Ordner fassen Verbindungen zusammen; ein Unterordner ist ein Name mit „/“ (Labor/Linux). Ein Ordner, den ein Admin oder Server-Verwalter anlegt, sehen alle - auch solange er leer ist. Über das Schild gibt man einen Ordner frei: was dort gilt, gilt für alles darin und darunter, bis ein Unterordner nicht mehr erbt."
                     : "Folders group connections; a subfolder is a name with \"/\" (Lab/Linux). A folder an administrator or server manager makes is seen by everyone - also while it is empty. The shield gives a folder to people: what holds there holds for everything in it and below, until a subfolder stops inheriting.")}}</p>
                 {{table}}
-            </section>
+            </div></section>
             """;
     }
 
@@ -1119,7 +1089,7 @@ public sealed partial class HtmlViews
                 ? $"""<small class="muted">{E(server.FolderName)}</small>"""
                 : "";
             return $$"""
-                <label class="check" data-search="{{A($"{server.Name} {ServerTargetValue(server)} {server.FolderName}".ToLowerInvariant())}}"><input type="checkbox" name="server" value="{{server.Id}}"{{Checked(chosen.Contains(server.Id))}}> {{ServerIcon(server, "small")}}<span>{{E(server.Name)}}</span>{{elsewhere}}</label>
+                <label class="mat-check" data-search="{{A($"{server.Name} {ServerTargetValue(server)} {server.FolderName}".ToLowerInvariant())}}"><input type="checkbox" name="server" value="{{server.Id}}"{{Checked(chosen.Contains(server.Id))}}>{{ServerIcon(server, "small")}}<span>{{E(server.Name)}}</span>{{elsewhere}}</label>
                 """;
         }));
 
@@ -1145,7 +1115,7 @@ public sealed partial class HtmlViews
                     if (search) {
                         search.addEventListener('input', () => {
                             const term = search.value.trim().toLowerCase();
-                            form.querySelectorAll('.conn-check-list .check').forEach((row) => {
+                            form.querySelectorAll('.conn-check-list > label').forEach((row) => {
                                 row.hidden = !!term && !(row.getAttribute('data-search') || '').includes(term);
                             });
                         });
@@ -1157,55 +1127,49 @@ public sealed partial class HtmlViews
         var dissolve = isNew
             ? ""
             : $$"""
-                <span class="spacer"></span>
+                <span class="mat-btn-row__spacer"></span>
                 <form method="post" action="/admin/folders/delete" data-confirm="{{A(de ? $"Ordner „{original}“ auflösen? Seine Verbindungen bleiben erhalten, nur ohne Ordner." : $"Dissolve the folder \"{original}\"? Its connections stay, only without a folder.")}}">
                     {{Csrf(context)}}
                     <input type="hidden" name="name" value="{{A(original)}}">
-                    <button type="submit" class="danger" data-folder-dissolve>{{Icon("trash")}}{{(de ? "Ordner auflösen" : "Dissolve folder")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--danger" data-folder-dissolve>{{Icon("trash")}}{{(de ? "Ordner auflösen" : "Dissolve folder")}}</button>
                 </form>
                 """;
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head">
-                    <div>
-                        <p class="eyebrow">{{(de ? "Ordner" : "Folder")}}</p>
-                        <h1>{{E(isNew ? (de ? "Neuer Ordner" : "New folder") : original)}}</h1>
-                    </div>
-                </section>
-                <form id="folder-form" method="post" action="/admin/folders/save" class="stack server-form">
+            <div class="mat-page mat-page--narrow">
+                {{PageHead(de, [new("Administration", "/admin"), new(de ? "Verbindungen" : "Connections", "/admin?tab=connections")], isNew ? (de ? "Neuer Ordner" : "New folder") : original)}}
+                <form id="folder-form" method="post" action="/admin/folders/save" class="mat-form server-form">
                     {{Csrf(context)}}
                     <input type="hidden" name="original" value="{{A(original)}}">
-                    <section class="panel server-form-section">
+                    <section class="mat-card server-form-section"><div class="mat-card__body">
                         {{(string.IsNullOrWhiteSpace(error) ? "" : $"<p class=\"error\" data-folder-error>{E(error)}</p>")}}
                         <h2>{{(de ? "Ordner" : "Folder")}}</h2>
                         <div class="conn-grid">
-                            <label class="conn-wide"><span>{{T(context, "Name")}}<span class="req" aria-hidden="true">*</span></span>
-                                <input name="name" value="{{A(name)}}" required aria-required="true" maxlength="{{ServerFolders.MaxNameLength}}" placeholder="NAS, Work, Lab">
+                            <label class="mat-field conn-wide"><span class="mat-label">{{T(context, "Name")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                                <input class="mat-input" name="name" value="{{A(name)}}" required aria-required="true" maxlength="{{ServerFolders.MaxNameLength}}" placeholder="NAS, Work, Lab">
                             </label>
                         </div>
                         <div class="conn-icon">
                             <span class="conn-field-label">{{(de ? "Symbol" : "Icon")}}</span>
                             <div class="conn-icon-body">{{ServerIconPicker("iconKey", iconKey, T(context, "Default folder icon"), "Auto")}}</div>
                         </div>
-                    </section>
-                    <section class="panel server-form-section">
-                        <h2>{{(de ? "Verbindungen in diesem Ordner" : "Connections in this folder")}}</h2>
+                    </div></section>
+                    <section class="mat-card server-form-section">
+                        <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Verbindungen in diesem Ordner" : "Connections in this folder")}}</h2></div>
+                        <div class="mat-card__body">
                         <p class="muted conn-lead">{{(de
                             ? "Angekreuzt liegt die Verbindung in diesem Ordner. Steht hinter ihr ein anderer Ordner, zieht sie von dort hierher um."
                             : "Ticked, the connection lies in this folder. With another folder named behind it, it moves here from there.")}}</p>
-                        {{(servers.Count > 8 ? $$"""<label class="data-table-search"><input type="search" data-folder-search placeholder="{{A(de ? "Verbindung suchen..." : "Search connections...")}}" aria-label="{{A(de ? "Verbindung suchen..." : "Search connections...")}}"></label>""" : "")}}
+                        {{(servers.Count > 8 ? $$"""<label class="data-table-search"><input class="mat-input" type="search" data-folder-search placeholder="{{A(de ? "Verbindung suchen..." : "Search connections...")}}" aria-label="{{A(de ? "Verbindung suchen..." : "Search connections...")}}"></label>""" : "")}}
                         <div class="conn-check-list">{{checks}}</div>
-                    </section>
+                    </div></section>
                 </form>
                 {{script}}
-                <section class="panel conn-actions">
-                    <div class="form-actions">
-                        <button type="submit" form="folder-form" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button>
-                        <a class="button" href="/admin?tab=folders">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                        {{(!isNew && Services.AccessResolver.CanManageFolder(user, original) ? $"""<a class="button" href="{A(EndpointMapping.AccessUrlForFolder(original))}" data-folder-access>{Icon("shield")}{E(de ? "Zugriff" : "Access")}</a>""" : "")}}
-                        {{dissolve}}
-                    </div>
-                </section>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" form="folder-form" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="/admin?tab=folders">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                    {{(!isNew && Services.AccessResolver.CanManageFolder(user, original) ? $"""<a class="mat-btn mat-btn--secondary" href="{A(EndpointMapping.AccessUrlForFolder(original))}" data-folder-access>{Icon("shield")}{E(de ? "Zugriff" : "Access")}</a>""" : "")}}
+                    {{dissolve}}
+                </div>
             </div>
             """;
 
@@ -1239,7 +1203,7 @@ public sealed partial class HtmlViews
         var downLabel = de ? "Weiter nach hinten" : "Move back";
 
         string Move(KeyBarButton button, string direction, string label, bool possible) => $$"""
-            <form method="post" action="/account/keys/{{A(button.Id)}}/move">{{Csrf(context)}}<input type="hidden" name="direction" value="{{direction}}"><button type="submit" class="icon-button" data-key-move="{{direction}}" title="{{A(label)}}" aria-label="{{A(label)}}"{{(possible ? "" : " disabled")}}>{{Icon(direction == "up" ? "arrow-up" : "arrow-down")}}</button></form>
+            <form method="post" action="/account/keys/{{A(button.Id)}}/move">{{Csrf(context)}}<input type="hidden" name="direction" value="{{direction}}"><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-key-move="{{direction}}" title="{{A(label)}}" aria-label="{{A(label)}}"{{(possible ? "" : " disabled")}}>{{Icon(direction == "up" ? "arrow-up" : "arrow-down")}}</button></form>
             """;
 
         var rows = string.Join("", buttons.Select((button, index) => $$"""
@@ -1248,19 +1212,19 @@ public sealed partial class HtmlViews
                 <td>{{E(KeyBar.Describe(button, de))}}</td>
                 <td>{{E(button.Sticky ? (de ? "bleibt für die nächste Taste gedrückt" : "stays down for the next key") : (de ? "drückt einmal" : "presses once"))}}</td>
                 <td>{{E(KeyBarScopeLabel(button.Scope, de))}}</td>
-                <td class="table-actions"><div class="row-actions">{{Move(button, "up", upLabel, index > 0)}}{{Move(button, "down", downLabel, index < buttons.Count - 1)}}<a class="icon-button" href="/account/keys/{{A(button.Id)}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a><form method="post" action="/account/keys/{{A(button.Id)}}/delete" data-confirm="{{A(de ? $"Knopf „{KeyBar.Label(button, de)}“ entfernen?" : $"Remove the button \"{KeyBar.Label(button, de)}\"?")}}">{{Csrf(context)}}<button type="submit" class="icon-button danger-action" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form></div></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions">{{Move(button, "up", upLabel, index > 0)}}{{Move(button, "down", downLabel, index < buttons.Count - 1)}}<a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/account/keys/{{A(button.Id)}}" title="{{A(editLabel)}}" aria-label="{{A(editLabel)}}">{{Icon("edit")}}</a><form method="post" action="/account/keys/{{A(button.Id)}}/delete" data-confirm="{{A(de ? $"Knopf „{KeyBar.Label(button, de)}“ entfernen?" : $"Remove the button \"{KeyBar.Label(button, de)}\"?")}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm danger-action" title="{{A(deleteLabel)}}" aria-label="{{A(deleteLabel)}}">{{Icon("trash")}}</button></form></div></td>
             </tr>
             """));
-        var headers = $$"""<th>{{(de ? "Knopf" : "Button")}}</th><th>{{(de ? "Tasten" : "Keys")}}</th><th>{{(de ? "Verhalten" : "Behaviour")}}</th><th>{{(de ? "Zeigen in" : "Shown in")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
+        var headers = $$"""<th>{{(de ? "Knopf" : "Button")}}</th><th>{{(de ? "Tasten" : "Keys")}}</th><th>{{(de ? "Verhalten" : "Behaviour")}}</th><th>{{(de ? "Zeigen in" : "Shown in")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
         var create = buttons.Count >= KeyBar.MaxButtons
             ? ""
-            : $$"""<a class="button primary" href="/account/keys/new" data-key-new>{{Icon("plus")}}{{(de ? "Neuer Knopf" : "New button")}}</a>""";
+            : $$"""<a class="mat-btn mat-btn--primary" href="/account/keys/new" data-key-new>{{Icon("plus")}}{{(de ? "Neuer Knopf" : "New button")}}</a>""";
         // Only someone who has a list of their own has something to reset. It stands below the list on the left,
         // outlined: it deletes, but it is not the main thing of this page.
         var reset = user.KeyBar is null
             ? ""
             : $$"""
-                <form method="post" action="/account/keys/reset" data-confirm="{{A(de ? "Die Tastenleiste auf die Vorgabe zurücksetzen? Eigene Knöpfe und die eigene Reihenfolge gehen dabei verloren." : "Reset the key bar to the default? Your own buttons and your own order are lost.")}}">{{Csrf(context)}}<button type="submit" class="button set-danger-outline" data-key-reset>{{Icon("refresh")}}<span>{{(de ? "Auf Vorgabe zurücksetzen" : "Reset to default")}}</span></button></form>
+                <form method="post" action="/account/keys/reset" data-confirm="{{A(de ? "Die Tastenleiste auf die Vorgabe zurücksetzen? Eigene Knöpfe und die eigene Reihenfolge gehen dabei verloren." : "Reset the key bar to the default? Your own buttons and your own order are lost.")}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--secondary set-danger-outline" data-key-reset>{{Icon("refresh")}}<span>{{(de ? "Auf Vorgabe zurücksetzen" : "Reset to default")}}</span></button></form>
                 """;
         var table = DataTable(
             de ? "Knopf suchen..." : "Search buttons...",
@@ -1272,14 +1236,7 @@ public sealed partial class HtmlViews
             create,
             reset);
 
-        return SettingsCard(
-            de ? "Knöpfe" : "Buttons",
-            table,
-            de
-                ? "In Guacamole-Sitzungen sind sie die oberste Reihe der Bildschirmtastatur. Eine Änderung gilt für Sitzungen, die danach geöffnet werden."
-                : "In Guacamole sessions they are the top row of the on-screen keyboard. A change applies to sessions opened afterwards.",
-            pillHtml: user.KeyBar is null ? SetPill(de ? "Vorgabe" : "Default", "neutral") : "",
-            attributes: "data-key-bar");
+        return SettingsCard("", table, attributes: "data-key-bar");
     }
 
     // One button of the key bar: its keys, what is written on it, where it shows.
@@ -1296,7 +1253,7 @@ public sealed partial class HtmlViews
         var title = isNew ? (de ? "Neuer Knopf" : "New button") : (clean is null ? (de ? "Knopf" : "Button") : KeyBar.Label(clean, de));
 
         var modifierChecks = string.Join("", KeyBar.Modifiers.Select(modifier => $$"""
-            <label class="check"><input type="checkbox" name="mod{{modifier.Name}}"{{Checked(button.Keys.Contains(modifier.Name, StringComparer.OrdinalIgnoreCase))}}> <span>{{E(de ? modifier.LongDe : modifier.LongEn)}}</span></label>
+            <label class="mat-check"><input type="checkbox" name="mod{{modifier.Name}}"{{Checked(button.Keys.Contains(modifier.Name, StringComparer.OrdinalIgnoreCase))}}><span>{{E(de ? modifier.LongDe : modifier.LongEn)}}</span></label>
             """));
         var keyOptions = string.Join("", KeyBar.Named.Select(key =>
         {
@@ -1341,49 +1298,49 @@ public sealed partial class HtmlViews
             : $$"""
                 <form method="post" action="/account/keys/{{A(button.Id)}}/delete" data-confirm="{{A(de ? "Diesen Knopf entfernen?" : "Remove this button?")}}">
                     {{Csrf(context)}}
-                    <button type="submit" class="button set-danger-outline" data-key-delete>{{Icon("trash")}}<span>{{(de ? "Knopf entfernen" : "Remove button")}}</span></button>
+                    <button type="submit" class="mat-btn mat-btn--danger" data-key-delete>{{Icon("trash")}}<span>{{(de ? "Knopf entfernen" : "Remove button")}}</span></button>
                 </form>
                 """;
         // The form's content as before, in two cards of the settings; the buttons below it in the usual order.
         var keysCard = SettingsCard(de ? "Tasten" : "Keys", $$"""
             <div class="quick-protocol-grid">{{modifierChecks}}</div>
-            <div class="form-grid">
-                <label>{{(de ? "Taste" : "Key")}}
-                    <select name="key">
+            <div class="mat-form__grid">
+                <label class="mat-field"><span class="mat-label">{{(de ? "Taste" : "Key")}}</span>
+                    <select class="mat-select" name="key">
                         <option value=""{{(main is null ? " selected" : "")}}>{{(de ? "Keine - nur die Zusatztasten" : "None - the modifiers alone")}}</option>
                         <option value="char"{{(isCharacter ? " selected" : "")}}>{{(de ? "Buchstabe, Ziffer oder Zeichen ..." : "Letter, digit or character ...")}}</option>
                         {{keyOptions}}
                     </select>
                 </label>
-                <label data-key-character{{(isCharacter ? "" : " hidden")}}>{{(de ? "Zeichen" : "Character")}}
-                    <input name="character" maxlength="2" size="3" autocomplete="off" autocapitalize="off" spellcheck="false" value="{{A(character)}}">
+                <label class="mat-field" data-key-character{{(isCharacter ? "" : " hidden")}}><span class="mat-label">{{(de ? "Zeichen" : "Character")}}</span>
+                    <input class="mat-input" name="character" maxlength="2" size="3" autocomplete="off" autocapitalize="off" spellcheck="false" value="{{A(character)}}">
                 </label>
             </div>
-            <label class="toggle-row" data-key-sticky{{(main is null ? "" : " hidden")}}>
+            <label class="mat-switch" data-key-sticky{{(main is null ? "" : " hidden")}}>
                 <input type="checkbox" name="sticky"{{Checked(button.Sticky)}}>
-                <span class="toggle-switch" aria-hidden="true"></span>
-                <span class="toggle-copy"><strong>{{(de ? "Bleibt für die nächste Taste gedrückt" : "Stays down for the next key")}}</strong><small>{{(de ? "Erst der Knopf, dann eine Taste der Tastatur oder ein anderer Knopf - wie Strg und Alt in der Vorgabe. Ausgeschaltet wird die Zusatztaste nur einmal angetippt." : "First the button, then a key of the keyboard or another button - like Ctrl and Alt in the default. Switched off, the modifier is only tapped once.")}}</small></span>
+                <span class="mat-switch__track" aria-hidden="true"></span>
+                <span class="mat-switch__copy"><strong>{{(de ? "Bleibt für die nächste Taste gedrückt" : "Stays down for the next key")}}</strong><small>{{(de ? "Erst der Knopf, dann eine Taste." : "First the button, then a key.")}}</small></span>
             </label>
             """,
             de
-                ? "Die Zusatztasten werden gehalten, während die Taste gedrückt wird - Strg und C ergeben Strg+C. Strg+V fügt ein, was auf diesem Gerät in der Zwischenablage liegt; Strg+Alt+Entf geht an Windows selbst."
-                : "The modifiers are held while the key is pressed - Ctrl and C make Ctrl+C. Ctrl+V pastes what is on this device's clipboard; Ctrl+Alt+Del goes to Windows itself.");
+                ? "Strg und C ergeben Strg+C."
+                : "Ctrl and C make Ctrl+C.");
         var placeCard = SettingsCard(de ? "Aussehen und Ort" : "Look and place", $$"""
-            <div class="form-grid">
-                <label>{{(de ? "Beschriftung" : "Label")}}
-                    <input name="label" maxlength="{{KeyBar.MaxLabelLength}}" autocomplete="off" value="{{A(button.Label)}}" placeholder="{{A(de ? "automatisch aus den Tasten" : "from the keys")}}">
+            <div class="mat-form__grid">
+                <label class="mat-field"><span class="mat-label">{{(de ? "Beschriftung" : "Label")}}</span>
+                    <input class="mat-input" name="label" maxlength="{{KeyBar.MaxLabelLength}}" autocomplete="off" value="{{A(button.Label)}}" placeholder="{{A(de ? "automatisch aus den Tasten" : "from the keys")}}">
                 </label>
-                <label>{{(de ? "Zeigen in" : "Show in")}}
-                    <select name="scope">{{scopeOptions}}</select>
+                <label class="mat-field"><span class="mat-label">{{(de ? "Zeigen in" : "Show in")}}</span>
+                    <select class="mat-select" name="scope">{{scopeOptions}}</select>
                 </label>
             </div>
             <p class="set-hint">{{(de
-                ? "Ein Terminal kennt keine Windows-Taste: Knöpfe mit ihr erscheinen dort nicht, was auch eingestellt ist."
-                : "A terminal knows no Windows key: buttons with it do not appear there, whatever is set.")}}</p>
+                ? "Knöpfe mit der Windows-Taste erscheinen nicht im Terminal."
+                : "Buttons with the Windows key do not appear in a terminal.")}}</p>
             """);
         var actions = FormActions(
-            $"""<button type="submit" form="key-button-form" class="button primary">{Icon("save")}<span>{E(T(context, "Save"))}</span></button>""",
-            $"""<a class="button" href="/account?tab=keys">{Icon("arrow-left")}<span>{E(T(context, "Back"))}</span></a>""",
+            $"""<button type="submit" form="key-button-form" class="mat-btn mat-btn--primary">{Icon("save")}<span>{E(T(context, "Save"))}</span></button>""",
+            $"""<a class="mat-btn mat-btn--secondary" href="/account?tab=keys">{Icon("arrow-left")}<span>{E(T(context, "Back"))}</span></a>""",
             deleteForm);
         var errorNotice = string.IsNullOrWhiteSpace(error) ? "" : SetNotice("error", E(error), attributes: "data-key-error");
         var content = $$"""
@@ -1402,8 +1359,8 @@ public sealed partial class HtmlViews
             true,
             isNew ? (de ? "Neuer Knopf" : "New button") : (de ? "Knopf bearbeiten" : "Edit button"),
             isNew
-                ? (de ? "Welche Tasten er drückt, was auf ihm steht und wo er erscheint." : "Which keys it presses, what it says and where it shows.")
-                : (de ? $"„{title}“ – welche Tasten er drückt, was auf ihm steht und wo er erscheint." : $"“{title}” – which keys it presses, what it says and where it shows."),
+                ? ""
+                : title,
             content,
             backHref: "/account?tab=keys",
             backLabel: de ? "Tastenleiste" : "Key bar");
@@ -1418,23 +1375,21 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         var body = $$"""
-            <section class="ws-create">
-                <div class="ws-create-head">
-                    <h1>{{(de ? "Neuer Workspace" : "New workspace")}}</h1>
-                    <p class="muted">{{T(context, "A workspace is a shared folder with a public link and shared text.")}}</p>
-                </div>
+            <div class="mat-page mat-page--narrow ws-create">
+                {{PageHead(de, [new(de ? "Dateien" : "Files"), new(T(context, "Workspaces"), "/workspaces")], de ? "Neuer Workspace" : "New workspace", T(context, "A workspace is a shared folder with a public link and shared text."))}}
                 <form method="post" action="/workspaces" class="ws-create-form">
                     {{Csrf(context)}}
-                    <label class="ws-field">
-                        <span>{{T(context, "Name")}}</span>
-                        <input name="name" required maxlength="120" autofocus placeholder="{{A(de ? "z. B. Projekt X" : "e.g. Project X")}}">
+                    <section class="mat-card"><div class="mat-card__body mat-form">
+                    <label class="mat-field">
+                        <span class="mat-label">{{T(context, "Name")}}</span>
+                        <input class="mat-input" name="name" required maxlength="120" autofocus placeholder="{{A(de ? "z. B. Projekt X" : "e.g. Project X")}}">
                     </label>
-                    <label class="ws-field">
-                        <span>{{T(context, "Description")}} <small class="muted">({{(de ? "optional" : "optional")}})</small></span>
-                        <textarea name="description" rows="2" placeholder="{{A(de ? "Wofür ist dieser Workspace?" : "What is this workspace for?")}}"></textarea>
+                    <label class="mat-field">
+                        <span class="mat-label">{{T(context, "Description")}} <small class="muted">({{(de ? "optional" : "optional")}})</small></span>
+                        <textarea class="mat-textarea" name="description" rows="2" placeholder="{{A(de ? "Wofür ist dieser Workspace?" : "What is this workspace for?")}}"></textarea>
                     </label>
-                    <div class="ws-field">
-                        <span>{{(de ? "Gültigkeit des öffentlichen Zugriffs" : "Public access validity")}}</span>
+                    <div class="mat-field">
+                        <span class="mat-label">{{(de ? "Gültigkeit des öffentlichen Zugriffs" : "Public access validity")}}</span>
                         <div class="ws-validity" data-ws-validity>
                             <input type="hidden" name="publicAccessHours" value="24" data-ws-validity-input>
                             <button type="button" class="ws-validity-option active" data-ws-hours="24">{{(de ? "1 Tag" : "1 day")}}</button>
@@ -1442,13 +1397,14 @@ public sealed partial class HtmlViews
                             <button type="button" class="ws-validity-option" data-ws-hours="720">{{(de ? "30 Tage" : "30 days")}}</button>
                         </div>
                     </div>
-                    <label class="ws-field">
-                        <span>{{T(context, "Access password")}} <small class="muted">({{(de ? "optional" : "optional")}})</small></span>
-                        <input name="password" type="password" autocomplete="new-password" placeholder="{{A(de ? "Leer = kein Passwort" : "Empty = no password")}}">
+                    <label class="mat-field">
+                        <span class="mat-label">{{T(context, "Access password")}} <small class="muted">({{(de ? "optional" : "optional")}})</small></span>
+                        <input class="mat-input" name="password" type="password" autocomplete="new-password" placeholder="{{A(de ? "Leer = kein Passwort" : "Empty = no password")}}">
                     </label>
-                    <div class="ws-create-actions">
-                        <button type="submit" class="button primary">{{Icon("plus")}}<span>{{(de ? "Workspace anlegen" : "Create workspace")}}</span></button>
-                        <a class="button" href="/workspaces">{{Icon("arrow-left")}}<span>{{T(context, "Workspaces")}}</span></a>
+                    </div></section>
+                    <div class="mat-btn-row mat-btn-row--sticky">
+                        <button type="submit" class="mat-btn mat-btn--primary">{{Icon("plus")}}<span>{{(de ? "Workspace anlegen" : "Create workspace")}}</span></button>
+                        <a class="mat-btn mat-btn--secondary" href="/workspaces">{{Icon("arrow-left")}}<span>{{T(context, "Back")}}</span></a>
                     </div>
                 </form>
                 <script>
@@ -1468,7 +1424,7 @@ public sealed partial class HtmlViews
                         });
                     })();
                 </script>
-            </section>
+            </div>
             """;
 
         return Layout(context, currentUser, T(context, "Create workspace"), body);
@@ -1494,16 +1450,16 @@ public sealed partial class HtmlViews
         string wsRow(WorkspaceDefinition w) => $$"""
             <tr>
                 <td><span class="server-name-cell">{{Icon("briefcase")}}<a href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}">{{E(w.Name)}}</a></span></td>
-                <td><span class="badge">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
-                <td data-sort-value="{{A(WorkspaceValidityLabel(context, w))}}"><span class="badge" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
-                <td class="table-actions"><div class="row-actions"><a class="icon-button" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(T(context, "Open"))}}" aria-label="{{A(T(context, "Open"))}}">{{Icon("external-link")}}</a><a class="icon-button" href="/workspaces/{{w.Id}}?tab=settings" title="{{A(de ? "Bearbeiten" : "Edit")}}" aria-label="{{A(de ? "Bearbeiten" : "Edit")}}">{{Icon("edit")}}</a></div></td>
+                <td><span class="mat-pill mat-pill--plain">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
+                <td data-sort-value="{{A(WorkspaceValidityLabel(context, w))}}"><span class="mat-pill mat-pill--plain" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
+                <td class="mat-table__cell-actions"><div class="mat-table__actions"><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(T(context, "Open"))}}" aria-label="{{A(T(context, "Open"))}}">{{Icon("external-link")}}</a><a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/workspaces/{{w.Id}}?tab=settings" title="{{A(de ? "Bearbeiten" : "Edit")}}" aria-label="{{A(de ? "Bearbeiten" : "Edit")}}">{{Icon("edit")}}</a></div></td>
             </tr>
             """;
-        var wsHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Validity")}}</th><th class="table-actions">{{T(context, "Actions")}}</th>""";
+        var wsHeaders = $$"""<th data-sortable>{{T(context, "Name")}}</th><th data-sortable>{{T(context, "Scope")}}</th><th data-sortable>{{T(context, "Validity")}}</th><th class="mat-table__cell-actions">{{T(context, "Actions")}}</th>""";
 
         var activeTable = DataTable(de ? "Workspaces suchen..." : "Search workspaces...", wsHeaders,
             string.Join("", active.Select(wsRow)), de ? "Keine aktiven Workspaces." : "No active workspaces.", 4, 15, "",
-            $$"""<a class="button primary" href="/workspaces/new">{{Icon("plus")}}{{(de ? "Neuer Workspace" : "New workspace")}}</a>""");
+            $$"""<a class="mat-btn mat-btn--primary" href="/workspaces/new">{{Icon("plus")}}{{(de ? "Neuer Workspace" : "New workspace")}}</a>""");
 
         // Expired workspaces: one-click re-activation (+24h / +7d), only for workspaces the user
         // may edit (owner or admin). ExtendPublicAccess re-bases from "now" when already expired.
@@ -1513,43 +1469,41 @@ public sealed partial class HtmlViews
                 {{Csrf(context)}}
                 <input type="hidden" name="publicAccessHours" value="{{hours}}">
                 <input type="hidden" name="returnUrl" value="/workspaces">
-                <button type="submit" class="button ws-extend-btn" title="{{A((de ? "Verlängern um " : "Extend by ") + label)}}">{{Icon("clock")}}<span>+{{E(label)}}</span></button>
+                <button type="submit" class="mat-btn mat-btn--secondary ws-extend-btn" title="{{A((de ? "Verlängern um " : "Extend by ") + label)}}">{{Icon("clock")}}<span>+{{E(label)}}</span></button>
             </form>
             """;
         string wsExpiredRow(WorkspaceDefinition w) => $$"""
             <tr>
                 <td><span class="server-name-cell">{{Icon("briefcase")}}<a href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}">{{E(w.Name)}}</a></span></td>
-                <td><span class="badge">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
-                <td><span class="badge" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
-                <td class="table-actions">
-                    <div class="row-actions">
+                <td><span class="mat-pill mat-pill--plain">{{(w.IsPrivate ? T(context, "Personal") : T(context, "Shared"))}}</span></td>
+                <td><span class="mat-pill mat-pill--plain" title="{{A(WorkspacePublicAccessExpiresText(context, w))}}">{{E(WorkspaceValidityLabel(context, w))}}</span></td>
+                <td class="mat-table__cell-actions">
+                    <div class="mat-table__actions">
                         {{(canEditWs(w) ? extendForm(w, 24, "24h") + extendForm(w, 168, "7d") : "")}}
-                        <a class="icon-button" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(T(context, "Open"))}}" aria-label="{{A(T(context, "Open"))}}">{{Icon("external-link")}}</a>
+                        <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/workspaces/{{w.Id}}" data-shell-open-tab="1" data-shell-title="{{A(w.Name)}}" data-shell-description="{{A(T(context, "Workspace"))}}" title="{{A(T(context, "Open"))}}" aria-label="{{A(T(context, "Open"))}}">{{Icon("external-link")}}</a>
                     </div>
                 </td>
             </tr>
             """;
 
         var expiredSection = expired.Count == 0 ? "" : $$"""
-            <section class="panel workspace-expired-panel">
-                <h2 class="workspace-expired-head">{{(de ? "Abgelaufen" : "Expired")}} <span class="badge">{{expired.Count}}</span></h2>
-                <div class="table-wrap">
-                    <table>
+            <section class="workspace-expired-panel">
+                <h2 class="workspace-expired-head">{{(de ? "Abgelaufen" : "Expired")}} <span class="mat-pill mat-pill--plain">{{expired.Count}}</span></h2>
+                <div class="mat-table-wrap">
+                    <table class="mat-table">
                         <thead><tr>{{wsHeaders}}</tr></thead>
-                        <tbody>{{string.Join("", expired.Select(wsExpiredRow))}}</tbody>
+                        <tbody>{{LabelCells(wsHeaders, string.Join("", expired.Select(wsExpiredRow)))}}</tbody>
                     </table>
                 </div>
             </section>
             """;
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <h1>{{T(context, "Workspaces")}}</h1>
-                </div>
-            </section>
-            <section class="panel">{{activeTable}}</section>
+            <div class="mat-page">
+            {{PageHead(de, [new(de ? "Dateien" : "Files")], T(context, "Workspaces"))}}
+            {{activeTable}}
             {{expiredSection}}
+            </div>
             """;
 
         return Layout(context, currentUser, string.IsNullOrWhiteSpace(pageTitleOverride) ? T(context, "Workspaces") : pageTitleOverride!, body);
@@ -1671,19 +1625,20 @@ public sealed partial class HtmlViews
                     {{WorkspacePublicUrlLine(context, publicUrl)}}
                 </div>
             </section>
-            <section class="panel">
-                <h2>{{T(context, "Enter password")}}</h2>
+            <section class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{T(context, "Enter password")}}</h2></div>
+                <div class="mat-card__body">
                 {{(string.IsNullOrWhiteSpace(error) ? "" : $"<p class=\"error\">{E(error)}</p>")}}
-                <form method="post" action="/workspace/{{workspace.Id}}/unlock" class="stack">
+                <form method="post" action="/workspace/{{workspace.Id}}/unlock" class="mat-form">
                     {{Csrf(context)}}
-                    <label>{{T(context, "Password")}}
-                        <input name="password" type="password" autocomplete="current-password" required>
+                    <label class="mat-field"><span class="mat-label">{{T(context, "Password")}}</span>
+                        <input class="mat-input" name="password" type="password" autocomplete="current-password" required>
                     </label>
-                    <div class="actions">
-                        <button type="submit" class="primary">{{Icon("key")}}{{T(context, "Unlock")}}</button>
+                    <div class="mat-btn-row mat-btn-row--plain">
+                        <button type="submit" class="mat-btn mat-btn--primary">{{Icon("key")}}{{T(context, "Unlock")}}</button>
                     </div>
                 </form>
-            </section>
+            </div></section>
             """;
 
         return Layout(context, null, workspace.Name, body, "workspace-public-main");
@@ -1709,25 +1664,21 @@ public sealed partial class HtmlViews
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{T(context, "Tools")}}</p>
-                    <h1>{{T(context, "Network tools")}}</h1>
-                </div>
-            </section>
-            <section class="panel tool-panel">
+            <div class="mat-page">
+            {{PageHead(Language(context) == "de", [new(T(context, "Tools"))], T(context, "Network tools"))}}
+            <section class="mat-card tool-panel"><div class="mat-card__body">
                 <form class="tool-form" data-tools-form>
                     {{Csrf(context)}}
                     <div class="tool-select-row">
-                        <label class="tool-select-label">{{T(context, "Select tool")}}
-                            <select name="tool" data-tool-select>
+                        <label class="mat-field tool-select-label"><span class="mat-label">{{T(context, "Select tool")}}</span>
+                            <select class="mat-select" name="tool" data-tool-select>
                                 <option value="ping" data-endpoint="/api/tools/ping" data-title="{{A(T(context, "Ping"))}}" data-description="{{A(T(context, "Reachability and latency check."))}}" selected>{{T(context, "Ping")}}</option>
                                 <option value="lookup" data-endpoint="/api/tools/lookup" data-title="{{A(T(context, "Lookup"))}}" data-description="{{A(T(context, "Resolve hostnames and addresses."))}}">{{T(context, "Lookup")}}</option>
                                 <option value="port-check" data-endpoint="/api/tools/port-check" data-title="{{A(T(context, "Port check"))}}" data-description="{{A(T(context, "Test TCP ports live."))}}">{{T(context, "Port check")}}</option>
                                 <option value="download" data-endpoint="/api/tools/download" data-title="{{A(T(context, "Download"))}}" data-description="{{A(T(context, "Stream a file and watch transfer speed."))}}">{{T(context, "Download")}}</option>
                             </select>
                         </label>
-                        <span class="badge tool-status" data-tool-status>{{T(context, "Ready")}}</span>
+                        <span class="mat-pill mat-pill--plain tool-status" data-tool-status>{{T(context, "Ready")}}</span>
                     </div>
                     <div class="tool-summary" aria-live="polite">
                         <div class="tool-summary-icon-stack">
@@ -1744,55 +1695,55 @@ public sealed partial class HtmlViews
                     </div>
                     <div class="tool-fields">
                         <section class="tool-field-group" data-tool-fields="ping">
-                            <div class="form-grid tool-form-grid">
-                                <label>{{T(context, "Host or IP")}}
-                                    <input name="host" required placeholder="192.168.1.1">
+                            <div class="mat-form__grid tool-form-grid">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Host or IP")}}</span>
+                                    <input class="mat-input" name="host" required placeholder="192.168.1.1">
                                 </label>
-                                <label>{{T(context, "Count")}}
-                                    <input name="count" type="number" min="1" max="30" value="4">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Count")}}</span>
+                                    <input class="mat-input" name="count" type="number" min="1" max="30" value="4">
                                 </label>
-                                <label>{{T(context, "Interval")}} (ms)
-                                    <input name="intervalMs" type="number" min="0" max="60000" value="1000">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Interval")}} (ms)</span>
+                                    <input class="mat-input" name="intervalMs" type="number" min="0" max="60000" value="1000">
                                 </label>
-                                <label>{{T(context, "Timeout")}} (ms)
-                                    <input name="timeoutMs" type="number" min="100" max="60000" value="1000">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Timeout")}} (ms)</span>
+                                    <input class="mat-input" name="timeoutMs" type="number" min="100" max="60000" value="1000">
                                 </label>
                             </div>
                         </section>
                         <section class="tool-field-group" data-tool-fields="lookup" hidden>
-                            <div class="form-grid tool-form-grid">
-                                <label>{{T(context, "Host or IP")}}
-                                    <input name="host" required placeholder="nas.local">
+                            <div class="mat-form__grid tool-form-grid">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Host or IP")}}</span>
+                                    <input class="mat-input" name="host" required placeholder="nas.local">
                                 </label>
                             </div>
                         </section>
                         <section class="tool-field-group" data-tool-fields="port-check" hidden>
-                            <div class="form-grid tool-form-grid">
-                                <label>{{T(context, "Host or IP")}}
-                                    <input name="host" required placeholder="192.168.1.10">
+                            <div class="mat-form__grid tool-form-grid">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Host or IP")}}</span>
+                                    <input class="mat-input" name="host" required placeholder="192.168.1.10">
                                 </label>
-                                <label>{{T(context, "Ports")}}
-                                    <input name="ports" required placeholder="80,443,3389">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Ports")}}</span>
+                                    <input class="mat-input" name="ports" required placeholder="80,443,3389">
                                 </label>
-                                <label>{{T(context, "Timeout")}} (ms)
-                                    <input name="timeoutMs" type="number" min="100" max="60000" value="1000">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "Timeout")}} (ms)</span>
+                                    <input class="mat-input" name="timeoutMs" type="number" min="100" max="60000" value="1000">
                                 </label>
                             </div>
                         </section>
                         <section class="tool-field-group" data-tool-fields="download" hidden>
-                            <div class="form-grid tool-form-grid">
-                                <label>{{T(context, "URL")}}
-                                    <input name="url" required placeholder="http://192.168.1.10/bigfile.iso">
+                            <div class="mat-form__grid tool-form-grid">
+                                <label class="mat-field"><span class="mat-label">{{T(context, "URL")}}</span>
+                                    <input class="mat-input" name="url" required placeholder="http://192.168.1.10/bigfile.iso">
                                 </label>
                             </div>
                         </section>
                     </div>
-                    <div class="actions tool-actions">
-                        <button type="submit" class="primary">{{Icon("play")}}<span>{{T(context, "Start")}}</span></button>
+                    <div class="mat-btn-row mat-btn-row--plain tool-actions">
+                        <button type="submit" class="mat-btn mat-btn--primary">{{Icon("play")}}<span>{{T(context, "Start")}}</span></button>
                     </div>
                     <pre class="tool-output" data-tool-output>{{T(context, "Ready")}}</pre>
                 </form>
-            </section>
+            </div></section>
             <script>
                 (() => {
                     const toolText = {{toolText}};
@@ -1958,6 +1909,7 @@ public sealed partial class HtmlViews
                     syncTool();
                 })();
             </script>
+            </div>
             """;
 
         return Layout(context, user, T(context, "Tools"), body);
@@ -1976,14 +1928,9 @@ public sealed partial class HtmlViews
         var copyrightYear = DateTimeOffset.Now.Year;
 
         return $$"""
-            <section class="about-page">
-                <div class="page-head about-head">
-                    <div class="about-copy">
-                        <p class="eyebrow">{{T(context, "About")}}</p>
-                        <h1>MatGate</h1>
-                    </div>
-                </div>
-                <section class="panel about-card">
+            <div class="mat-page mat-page--narrow about-page">
+                <header class="mat-page__head"><div class="mat-page__title"><h1>{{T(context, "About")}}</h1></div></header>
+                <section class="mat-card about-card">
                     <div class="about-card-brand">{{Logo()}}</div>
                     <div class="about-meta">
                         <div class="about-version">
@@ -1994,7 +1941,7 @@ public sealed partial class HtmlViews
                     </div>
                     <p class="about-copyright muted">&copy; {{copyrightYear}} Matthias Schmoldt</p>
                 </section>
-            </section>
+            </div>
             """;
     }
 
@@ -2192,7 +2139,7 @@ public sealed partial class HtmlViews
         return $$"""
             <section class="panel">
                 <h2>{{T(context, "Settings")}}</h2>
-                <form method="post" action="/workspaces/{{workspace.Id}}/update" class="stack">
+                <form method="post" action="/workspaces/{{workspace.Id}}/update" class="mat-form">
                     {{Csrf(context)}}
                     <input type="hidden" name="tab" value="settings">
                     {{WorkspaceSettingsFields(context, workspace, defaultRootPath, false)}}
@@ -2425,7 +2372,7 @@ public sealed partial class HtmlViews
                     </div>
                     {{(includeInfo ? $$"""
                     <div class="workspace-tab-panel{{(infoTabActive ? "" : " hidden")}}" data-workspace-panel="info">
-                        <div class="stack">
+                        <div class="mat-form">
                             <section class="panel stack workspace-info-panel">
                                 <div class="row split workspace-summary">
                                     <div>
@@ -2454,7 +2401,7 @@ public sealed partial class HtmlViews
                     """ : "")}}
                     {{(includeSettings ? $$"""
                     <div class="workspace-tab-panel{{(settingsTabActive ? "" : " hidden")}}" data-workspace-panel="settings">
-                        <div class="stack">
+                        <div class="mat-form">
                             {{WorkspaceSettingsPanel(context, workspace, defaultRootPath)}}
                             {{WorkspaceSessionsPanel(context, sessions)}}
                             {{WorkspaceDangerPanel(context, workspace, "/workspaces")}}
@@ -4097,14 +4044,14 @@ public sealed partial class HtmlViews
         // inputs and all.
         var de = Language(context) == "de";
         var body = $$"""
-            <section class="panel message-panel">
-                <h1>{{E(title)}}</h1>
-                <p role="alert">{{E(message)}}</p>
-                <div class="form-actions">
-                    <button type="button" class="primary" onclick="history.back()">{{Icon("arrow-left")}}{{(de ? "Zurück" : "Back")}}</button>
-                    <a class="button" href="/">{{Icon("home")}}{{T(context, "To Home")}}</a>
+            <div class="mat-page mat-page--narrow message-panel">
+                <header class="mat-page__head"><div class="mat-page__title"><h1>{{E(title)}}</h1></div></header>
+                <p class="mat-alert mat-alert--warning" role="alert">{{E(message)}}</p>
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="button" class="mat-btn mat-btn--primary" onclick="history.back()">{{Icon("arrow-left")}}{{(de ? "Zurück" : "Back")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="/">{{Icon("home")}}{{T(context, "To Home")}}</a>
                 </div>
-            </section>
+            </div>
             """;
 
         return Layout(context, user, title, body);
@@ -4758,7 +4705,7 @@ public sealed partial class HtmlViews
                 <form id="credential-dialog" class="credential-dialog hidden">
                     <div class="dialog-head"><h2>{{T(context, "Credentials")}}</h2><button type="button" class="dialog-x" data-dialog-x aria-label="{{A(T(context, "Close"))}}" title="{{A(T(context, "Close"))}}">&times;</button></div>
                     <div class="dialog-body">
-                        <div id="credential-fields" class="stack"></div>
+                        <div id="credential-fields" class="mat-form"></div>
                     </div>
                     <div class="actions dialog-foot">
                         <button type="submit" class="primary">{{Icon("save")}}{{T(context, "Send")}}</button>
@@ -19403,7 +19350,7 @@ public sealed partial class HtmlViews
                     <form id="credential-dialog" class="credential-dialog hidden">
                         <div class="dialog-head"><h2>Zugangsdaten</h2></div>
                         <div class="dialog-body">
-                            <div id="credential-fields" class="stack"></div>
+                            <div id="credential-fields" class="mat-form"></div>
                         </div>
                         <div class="actions dialog-foot">
                             <button type="submit" class="primary">Senden</button>
@@ -21608,23 +21555,6 @@ public sealed partial class HtmlViews
                     .set-eye[aria-pressed="true"] .set-eye-hide { display: inline-flex; }
                     .set-eye-show { display: inline-flex; }
                     /* The save bar ends each form: always "Save", "Discard" once something changed, and what is unsaved. */
-                    .set-savebar {
-                        align-items: center;
-                        background: var(--surface);
-                        border: 1px solid var(--line);
-                        border-radius: var(--radius-card);
-                        bottom: 12px;
-                        box-shadow: var(--shadow-pop);
-                        display: flex;
-                        flex-wrap: wrap;
-                        gap: 8px;
-                        padding: 10px 12px;
-                        position: sticky;
-                        transition: border-color var(--dur) var(--ease);
-                        z-index: 3;
-                    }
-                    form[data-dirty] > .set-savebar { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-                    .set-savebar > .button { justify-content: center; min-height: var(--control-h); padding: 6px 14px; }
                     .set-savebar-status { align-items: center; color: var(--muted); display: inline-flex; font-size: 14px; gap: 8px; margin-left: auto; }
                     .set-savebar-status::before { background: var(--warning); border-radius: 50%; content: ""; flex: 0 0 auto; height: 8px; width: 8px; }
                     .set-savebar-status:empty { display: none; }
@@ -22003,13 +21933,6 @@ public sealed partial class HtmlViews
                         .set-card-lead { font-size: 14px; }
                         .set-colour-hint { font-size: 14px; }
                         .set-mode-seg { max-width: none; }
-                        .set-savebar {
-                            border-radius: 16px 16px 0 0;
-                            bottom: 0;
-                            margin-inline: -12px;
-                            padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-                        }
-                        .set-savebar > .button { flex: 1 1 0; min-height: 44px; }
                         .set-savebar-status { flex: 1 0 100%; margin-left: 0; order: -1; }
                         .set-card .button,
                         .set-actions .button { min-height: 44px; }
@@ -24099,27 +24022,6 @@ public sealed partial class HtmlViews
                     .icon-picker-option .icon { height: 22px; width: 22px; }
                     .icon-picker-auto { font-size: 11px; font-weight: 800; letter-spacing: .02em; }
                     /* New-workspace: simple modern create form. */
-                    .ws-create {
-                        display: flex;
-                        flex-direction: column;
-                        gap: 20px;
-                        margin: 0 auto;
-                        max-width: 640px;
-                        width: 100%;
-                    }
-                    .ws-create-head h1 { margin: 0 0 6px; }
-                    .ws-create-head .muted { margin: 0; }
-                    .ws-create-form {
-                        background: var(--surface);
-                        border: 1px solid var(--line);
-                        border-radius: 16px;
-                        display: flex;
-                        flex-direction: column;
-                        gap: 16px;
-                        padding: 20px;
-                    }
-                    .ws-field { display: grid; gap: 6px; }
-                    .ws-field > span { font-weight: 600; }
                     .ws-validity { display: flex; flex-wrap: wrap; gap: 8px; }
                     .ws-validity-option {
                         background: var(--surface-2);
@@ -24139,7 +24041,6 @@ public sealed partial class HtmlViews
                         color: var(--accent);
                         font-weight: 700;
                     }
-                    .ws-create-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
                     /* Expired workspace one-click extend buttons. */
                     .ws-extend-form { display: inline-flex; margin: 0; }
                     .ws-extend-btn { gap: 5px; min-height: 32px; padding: 4px 10px; }
@@ -27877,7 +27778,7 @@ public sealed partial class HtmlViews
                         :where(html[data-look="airy"]:not([data-viewer])) .server-manager { background-color: transparent; }
                     }
                     /* Fewer lines: cards, panels and tiles lie on their shadow. */
-                    :where(html[data-look="airy"]) :is(.panel, .card, .auth-panel, .set-card, .acc-card, .about-card, .connection-choice, .home2-proto-chip, .tool-summary, .home2-new-folder, .set-savebar) {
+                    :where(html[data-look="airy"]) :is(.panel, .card, .auth-panel, .set-card, .acc-card, .about-card, .connection-choice, .home2-proto-chip, .tool-summary, .home2-new-folder) {
                         border-color: transparent;
                         box-shadow: var(--shadow);
                     }
@@ -28810,6 +28711,9 @@ public sealed partial class HtmlViews
                             }
                             const searchInput = root.querySelector('[data-table-search]');
                             const emptyRow = root.querySelector('[data-table-empty]');
+                            // An empty list and a search without a hit are two different things to say.
+                            const emptyText = emptyRow ? emptyRow.cells[0].textContent : '';
+                            const nothingFound = document.documentElement.lang === 'de' ? 'Nichts gefunden.' : 'Nothing found.';
                             const pager = root.querySelector('[data-pagination]');
                             const pageSize = parseInt(root.getAttribute('data-page-size') || '0', 10) || 0;
                             const headers = Array.from(root.querySelectorAll('thead th'));
@@ -28868,7 +28772,10 @@ public sealed partial class HtmlViews
                                 const start = pageSize ? (page - 1) * pageSize : 0;
                                 const end = pageSize ? start + pageSize : total;
                                 visible.slice(start, end).forEach((r) => r.classList.remove('hidden'));
-                                if (emptyRow) { emptyRow.classList.toggle('hidden', total > 0); }
+                                if (emptyRow) {
+                                    emptyRow.cells[0].textContent = rows.length > 0 ? nothingFound : emptyText;
+                                    emptyRow.classList.toggle('hidden', total > 0);
+                                }
                                 renderPager(pages);
                             };
 
@@ -29634,7 +29541,7 @@ public sealed partial class HtmlViews
             : string.IsNullOrEmpty(server.Password)
                 ? (Language(context) == "de" ? "keins gespeichert" : "none stored")
                 : (Language(context) == "de" ? "gespeichert - leer lassen behält es" : "stored - leave empty to keep it");
-        var clearPassword = server is null ? "" : $"""<label class="check" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres"><input type="checkbox" name="clearPassword"> {T(context, "Clear saved target password")}</label>""";
+        var clearPassword = server is null ? "" : $"""<label class="mat-check" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres"><input type="checkbox" name="clearPassword"><span>{T(context, "Clear saved target password")}</span></label>""";
         var canManageGlobal = currentUser.IsAdmin || currentUser.CanManageServers;
         var canCreatePrivate = currentUser.IsAdmin || currentUser.CanCreateServers;
         var scopeValue = server?.OwnerUserId is not null ? "private" : "global";
@@ -29653,9 +29560,9 @@ public sealed partial class HtmlViews
 
         var canChangeScope = currentUser.IsAdmin || (currentUser.CanManageServers && currentUser.CanCreateServers);
         // When scope can't be changed, show a read-only value + ONE hidden field to submit it. (Previously
-        // a disabled <select> AND a hidden <input> both carried name="scope" - the duplicate the user saw.)
+        // a disabled <select class="mat-select"> AND a hidden <input class="mat-input"> both carried name="scope" - the duplicate the user saw.)
         var scopeControl = canChangeScope
-            ? $"""<select name="scope"><option value="global"{Selected(scopeValue == "global")}>{T(context, "Global")}</option><option value="private"{Selected(scopeValue == "private")}>{T(context, "Own server")}</option></select>"""
+            ? $"""<select class="mat-select" name="scope"><option value="global"{Selected(scopeValue == "global")}>{T(context, "Global")}</option><option value="private"{Selected(scopeValue == "private")}>{T(context, "Own server")}</option></select>"""
             : $"""<span class="static-field">{T(context, scopeValue == "private" ? "Own server" : "Global")}</span><input type="hidden" name="scope" value="{A(scopeValue)}">""";
 
         var de = Language(context) == "de";
@@ -29685,28 +29592,30 @@ public sealed partial class HtmlViews
 
         var basicSection = $$"""
             <input type="hidden" name="return" value="{{A(returnTo)}}">
-            <section class="panel server-form-section">
-                <h2>{{(de ? "Art der Verbindung" : "Kind of connection")}}</h2>
+            <section class="mat-card server-form-section">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Art der Verbindung" : "Kind of connection")}}</h2></div>
+                <div class="mat-card__body">
                 {{ServerProtocolPicker(context, effectiveProtocol)}}
-            </section>
-            <section class="panel server-form-section">
-                <h2>{{(de ? "Ziel" : "Target")}}</h2>
+            </div></section>
+            <section class="mat-card server-form-section">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Ziel" : "Target")}}</h2></div>
+                <div class="mat-card__body">
                 <div class="conn-grid">
-                    <label class="conn-wide"><span>{{T(context, "Name")}}<span class="req" aria-hidden="true">*</span></span>
-                        <input name="name" value="{{A(server?.Name)}}" required aria-required="true" placeholder="{{A(de ? "z. B. Büro-PC" : "e.g. Office PC")}}">
+                    <label class="mat-field conn-wide"><span class="mat-label">{{T(context, "Name")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                        <input class="mat-input" name="name" value="{{A(server?.Name)}}" required aria-required="true" placeholder="{{A(de ? "z. B. Büro-PC" : "e.g. Office PC")}}">
                     </label>
-                    <label class="conn-host" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres"><span>{{T(context, "Host or IP")}}<span class="req" aria-hidden="true">*</span></span>
-                        <input name="host" value="{{A(server?.Host)}}" placeholder="{{A(de ? "Name oder Adresse des Rechners" : "the machine's name or address")}}" required aria-required="true" autocapitalize="off" spellcheck="false">
+                    <label class="mat-field conn-host" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres"><span class="mat-label">{{T(context, "Host or IP")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                        <input class="mat-input" name="host" value="{{A(server?.Host)}}" placeholder="{{A(de ? "Name oder Adresse des Rechners" : "the machine's name or address")}}" required aria-required="true" autocapitalize="off" spellcheck="false">
                     </label>
-                    <label class="conn-port" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres">Port
-                        <input name="port" type="number" min="1" max="65535" value="{{A(port)}}" placeholder="3389" data-port-input>
+                    <label class="mat-field conn-port" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,mssql,mysql,postgres"><span class="mat-label">Port</span>
+                        <input class="mat-input" name="port" type="number" min="1" max="65535" value="{{A(port)}}" placeholder="3389" data-port-input>
                     </label>
                     {{TunnelChoice(context, server)}}
-                    <label class="conn-wide" data-protocols="website"><span>{{T(context, "Website URL")}}<span class="req" aria-hidden="true">*</span></span>
-                        <input name="websiteUrl" value="{{A(websiteUrl)}}" placeholder="https://nas.local/admin/" required aria-required="true" autocapitalize="off" spellcheck="false">
+                    <label class="mat-field conn-wide" data-protocols="website"><span class="mat-label">{{T(context, "Website URL")}}<span class="mat-req" aria-hidden="true">*</span></span>
+                        <input class="mat-input" name="websiteUrl" value="{{A(websiteUrl)}}" placeholder="https://nas.local/admin/" required aria-required="true" autocapitalize="off" spellcheck="false">
                     </label>
-                    <label class="conn-wide" data-protocols="website">{{T(context, "Open as")}}
-                        <select name="websiteRenderMode">
+                    <label class="mat-field conn-wide" data-protocols="website"><span class="mat-label">{{T(context, "Open as")}}</span>
+                        <select class="mat-select" name="websiteRenderMode">
                             <option value="native"{{((server?.WebsiteRenderMode ?? WebsiteRenderMode.Native) == WebsiteRenderMode.Native ? " selected" : "")}}>{{(de ? "Nativ (Reverse-Proxy)" : "Native (reverse proxy)")}}</option>
                             <option value="chromiumvnc"{{(server?.WebsiteRenderMode == WebsiteRenderMode.ChromiumVnc ? " selected" : "")}}>via Chromium VNC</option>
                             <option value="firefoxvnc"{{(server?.WebsiteRenderMode == WebsiteRenderMode.FirefoxVnc ? " selected" : "")}}>via Firefox VNC</option>
@@ -29731,9 +29640,10 @@ public sealed partial class HtmlViews
                         : "Linux and macOS without a window (as the system's service) - in a terminal on the machine; instead of linux-x64 also linux-arm64, osx-arm64 or osx-x64:")}}</p>
                     <pre class="conn-code"><code>curl -fsSL -o matgate-agent https://github.com/Real-TTX/Matgate/releases/download/agent-latest/matgate-agent-linux-x64&#10;chmod +x matgate-agent &amp;&amp; sudo ./matgate-agent setup</code></pre>
                 </div>
-            </section>
-            <section class="panel server-form-section" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,website,mssql,mysql,postgres">
-                <h2>{{(de ? "Anmeldung" : "Sign-in")}}</h2>
+            </div></section>
+            <section class="mat-card server-form-section" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,agent,website,mssql,mysql,postgres">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Anmeldung" : "Sign-in")}}</h2></div>
+                <div class="mat-card__body">
                 <p class="muted conn-lead" data-protocols="website">{{(de
                     ? "Nur nötig, wenn die Seite Name und Passwort im Dialog des Browsers verlangt, oder für Proxmox (dort meldet MatGate damit an). Die meisten Oberflächen haben ihre eigene Anmeldeseite - dann bleibt das leer."
                     : "Only needed when the page asks for name and password in the browser's own dialog, or for Proxmox (MatGate signs in with them there). Most applications have a sign-in page of their own - leave this empty then.")}}</p>
@@ -29742,35 +29652,36 @@ public sealed partial class HtmlViews
                     : "Whatever stays empty here, MatGate asks for when connecting.")}}</p>
                 <div class="conn-grid">
                     {{CredentialChoice(context, server)}}
-                    <label data-protocols="rdp,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres" data-credential-own>{{(de ? "Benutzer" : "User")}}
-                        <input name="targetUserName" value="{{A(server?.CredentialId is null ? server?.UserName : "")}}" autocomplete="off" autocapitalize="off" spellcheck="false">
+                    <label class="mat-field" data-protocols="rdp,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres" data-credential-own><span class="mat-label">{{(de ? "Benutzer" : "User")}}</span>
+                        <input class="mat-input" name="targetUserName" value="{{A(server?.CredentialId is null ? server?.UserName : "")}}" autocomplete="off" autocapitalize="off" spellcheck="false">
                     </label>
-                    <label data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres" data-credential-own>{{(de ? "Passwort" : "Password")}}
-                        <input name="targetPassword" type="password" autocomplete="new-password" placeholder="{{A(passwordPlaceholder)}}">
+                    <label class="mat-field" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres" data-credential-own><span class="mat-label">{{(de ? "Passwort" : "Password")}}</span>
+                        <input class="mat-input" name="targetPassword" type="password" autocomplete="new-password" placeholder="{{A(passwordPlaceholder)}}">
                     </label>
                     <!-- An agent has no user, only the token its setup shows. -->
-                    <label class="conn-wide" data-protocols="agent">{{(de ? "Token des Agents" : "Agent token")}}
-                        <input name="targetPassword" type="password" autocomplete="new-password" placeholder="{{A(server is null ? (de ? "wird im Setup des Agents angezeigt" : "shown by the agent's setup") : passwordPlaceholder)}}">
+                    <label class="mat-field conn-wide" data-protocols="agent"><span class="mat-label">{{(de ? "Token des Agents" : "Agent token")}}</span>
+                        <input class="mat-input" name="targetPassword" type="password" autocomplete="new-password" placeholder="{{A(server is null ? (de ? "wird im Setup des Agents angezeigt" : "shown by the agent's setup") : passwordPlaceholder)}}">
                     </label>
-                    <label data-protocols="rdp,smb" data-credential-own><span>{{(de ? "Domäne" : "Domain")}} <small class="muted">(optional)</small></span>
-                        <input name="domain" value="{{A(server?.Domain)}}" autocapitalize="off" spellcheck="false">
+                    <label class="mat-field" data-protocols="rdp,smb" data-credential-own><span class="mat-label">{{(de ? "Domäne" : "Domain")}} <small class="muted">(optional)</small></span>
+                        <input class="mat-input" name="domain" value="{{A(server?.Domain)}}" autocapitalize="off" spellcheck="false">
                     </label>
                     {{PrivateKeyField(de, server?.CredentialId is null && !string.IsNullOrEmpty(server?.PrivateKey), " data-protocols=\"ssh,sftp\" data-credential-own")}}
                 </div>
                 {{clearPassword}}
-            </section>
-            <section class="panel server-form-section">
-                <h2>{{(de ? "Einordnung" : "Filing")}}</h2>
+            </div></section>
+            <section class="mat-card server-form-section">
+                <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Einordnung" : "Filing")}}</h2></div>
+                <div class="mat-card__body">
                 <div class="conn-grid">
-                    <label>{{(de ? "Ordner" : "Folder")}}
-                        <select data-folder-select aria-label="{{A(de ? "Ordner" : "Folder")}}">
+                    <label class="mat-field"><span class="mat-label">{{(de ? "Ordner" : "Folder")}}</span>
+                        <select class="mat-select" data-folder-select aria-label="{{A(de ? "Ordner" : "Folder")}}">
                             <option value="">{{(de ? "Kein Ordner" : "No folder")}}</option>
                             {{folderOptions}}
                             <option value="__new__">{{(de ? "Neuer Ordner ..." : "New folder ...")}}</option>
                         </select>
                     </label>
                     <label data-folder-new hidden>{{(de ? "Name des neuen Ordners" : "Name of the new folder")}}
-                        <input data-folder-new-input maxlength="80" placeholder="NAS, Work, Lab">
+                        <input class="mat-input" data-folder-new-input maxlength="80" placeholder="NAS, Work, Lab">
                     </label>
                     <input type="hidden" name="folderName" value="{{A(folderName)}}" data-folder-value>
                     <label>{{(de ? "Sichtbar für" : "Visible to")}}
@@ -29787,13 +29698,13 @@ public sealed partial class HtmlViews
                         {{ServerIconPicker("iconKey", iconKey, T(context, "Default by connection type"), "Auto")}}
                     </div>
                 </div>
-                <label class="toggle-row">
+                <label class="mat-switch">
                     <input type="checkbox" name="isEnabled"{{Checked(server?.IsEnabled ?? true)}}>
-                    <span class="toggle-switch" aria-hidden="true"></span>
-                    <span class="toggle-copy"><strong>{{(de ? "Aktiv" : "Enabled")}}</strong><small>{{(de ? "Ausgeschaltet bleibt die Verbindung gespeichert, wird aber niemandem angeboten." : "Switched off, the connection stays stored but is offered to nobody.")}}</small></span>
+                    <span class="mat-switch__track" aria-hidden="true"></span>
+                    <span class="mat-switch__copy"><strong>{{(de ? "Aktiv" : "Enabled")}}</strong><small>{{(de ? "Ausgeschaltet bleibt die Verbindung gespeichert, wird aber niemandem angeboten." : "Switched off, the connection stays stored but is offered to nobody.")}}</small></span>
                 </label>
-            </section>
-            <section class="panel server-form-section conn-more">
+            </div></section>
+            <section class="mat-card server-form-section conn-more"><div class="mat-card__body">
                 <button type="button" class="conn-more-toggle" data-more-toggle aria-expanded="{{(moreOpen ? "true" : "false")}}">
                     <span class="conn-more-chevron" aria-hidden="true">{{Icon("chevron-right")}}</span>
                     <span class="conn-more-title">{{(de ? "Weitere Einstellungen" : "More settings")}}</span>
@@ -29802,8 +29713,8 @@ public sealed partial class HtmlViews
                 <div class="conn-more-body" data-more-body{{(moreOpen ? "" : " hidden")}}>
                     <div class="conn-grid" data-protocols="rdp">
                         {{EngineSelect(context, server, ServerProtocol.Rdp)}}
-                        <label>{{T(context, "RDP keyboard layout")}}
-                            <input name="keyboardLayout" list="keyboardLayouts" value="{{A(keyboardLayout)}}" autocomplete="off">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "RDP keyboard layout")}}</span>
+                            <input class="mat-input" name="keyboardLayout" list="keyboardLayouts" value="{{A(keyboardLayout)}}" autocomplete="off">
                             <datalist id="keyboardLayouts">
                                 <option value="de-de-qwertz">Deutsch (QWERTZ)</option>
                                 <option value="de-ch-qwertz">Schweiz Deutsch (QWERTZ)</option>
@@ -29814,19 +29725,19 @@ public sealed partial class HtmlViews
                                 <option value="es-es-qwerty">Espanol (QWERTY)</option>
                             </datalist>
                         </label>
-                        <label class="check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}> {{T(context, "Ignore RDP certificate")}}</label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}><span>{{T(context, "Ignore RDP certificate")}}</span></label>
                     </div>
                     <div class="conn-grid" data-protocols="vnc">
                         {{EngineSelect(context, server, ServerProtocol.Vnc)}}
                     </div>
                     <div class="conn-grid" data-protocols="ssh">
                         {{EngineSelect(context, server, ServerProtocol.Ssh)}}
-                        <label>{{T(context, "SSH font size")}}
-                            <input name="terminalFontSize" type="number" min="8" max="24" value="{{terminalFontSize}}">
+                        <label class="mat-field"><span class="mat-label">{{T(context, "SSH font size")}}</span>
+                            <input class="mat-input" name="terminalFontSize" type="number" min="8" max="24" value="{{terminalFontSize}}">
                         </label>
                     </div>
                     <div class="conn-grid" data-protocols="website">
-                        <label class="check conn-wide"><input type="checkbox" name="websitePathMode"{{Checked(server?.WebsitePathMode ?? false)}}> {{(de ? "Unter Matgates eigener Adresse öffnen (der alte Weg) – nur Nativ" : "Open under MatGate's own address (the old way) – native only")}}</label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="websitePathMode"{{Checked(server?.WebsitePathMode ?? false)}}><span>{{(de ? "Unter Matgates eigener Adresse öffnen (der alte Weg) – nur Nativ" : "Open under MatGate's own address (the old way) – native only")}}</span></label>
                         <p class="muted conn-wide">{{(Matgate.Services.WebsiteSiteService.Available
                             ? (de
                                 ? $"Nativ geöffnete Websites bekommen hier eine eigene Adresse ({Matgate.Services.WebsiteSiteService.PatternText}) und laufen dort unverändert. Der Haken ist nur für Seiten gedacht, die so nicht gehen."
@@ -29834,15 +29745,15 @@ public sealed partial class HtmlViews
                             : (de
                                 ? "Diese Installation hat keine eigenen Adressen für Websites (MATGATE_WEBSITE_HOST): nativ geöffnete Seiten laufen unter Matgates Adresse und werden dafür umgeschrieben. Oberflächen, die ihre eigene Adresse auswerten (UniFi und andere), gehen so nicht - dafür gibt es die eigenen Adressen oder „via … VNC“."
                                 : "This installation has no addresses of their own for websites (MATGATE_WEBSITE_HOST): natively opened pages run under MatGate's address and are rewritten for it. Applications that read their own address (UniFi and others) do not work that way - that is what the addresses of their own, or \"via … VNC\", are for."))}}</p>
-                        <label class="check conn-wide"><input type="checkbox" name="websiteFarmToolbar"{{Checked(server?.WebsiteFarmToolbar ?? false)}}> {{(de ? "Browser-Bedienleiste zeigen (sonst Kiosk-Vollbild) – nur VNC-Modi" : "Show browser toolbar (otherwise kiosk fullscreen) – VNC modes only")}}</label>
-                        <label class="check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}> {{T(context, "Ignore certificate")}}</label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="websiteFarmToolbar"{{Checked(server?.WebsiteFarmToolbar ?? false)}}><span>{{(de ? "Browser-Bedienleiste zeigen (sonst Kiosk-Vollbild) – nur VNC-Modi" : "Show browser toolbar (otherwise kiosk fullscreen) – VNC modes only")}}</span></label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}><span>{{T(context, "Ignore certificate")}}</span></label>
                     </div>
                     <div class="conn-grid" data-protocols="agent">
-                        <label class="check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}> {{(de ? "Zertifikat ignorieren (selbst signiertes Zertifikat des Agents)" : "Ignore certificate (the agent's self-signed certificate)")}}</label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}><span>{{(de ? "Zertifikat ignorieren (selbst signiertes Zertifikat des Agents)" : "Ignore certificate (the agent's self-signed certificate)")}}</span></label>
                     </div>
                     <div class="conn-grid" data-protocols="wireguard">
-                        <label class="conn-wide">{{(de ? "WireGuard-Konfiguration" : "WireGuard configuration")}}
-                            <textarea name="wgConfig" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" style="font-family: ui-monospace, Consolas, monospace" placeholder="{{A(server?.Protocol == ServerProtocol.WireGuard
+                        <label class="mat-field conn-wide"><span class="mat-label">{{(de ? "WireGuard-Konfiguration" : "WireGuard configuration")}}</span>
+                            <textarea class="mat-textarea" name="wgConfig" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" style="font-family: ui-monospace, Consolas, monospace" placeholder="{{A(server?.Protocol == ServerProtocol.WireGuard
                                 ? (de ? "Gespeichert. Leer lassen behält sie, eine neue ersetzt sie." : "Stored. Leave empty to keep it, a new one replaces it.")
                                 : "[Interface]\nPrivateKey = ...\nAddress = 10.8.0.2/32\n\n[Peer]\nPublicKey = ...\nEndpoint = vpn.example.com:51820\nAllowedIPs = 192.168.1.0/24")}}"></textarea>
                             <small class="muted">{{(de
@@ -29851,23 +29762,23 @@ public sealed partial class HtmlViews
                         </label>
                     </div>
                     <div class="conn-grid" data-protocols="mssql,mysql,postgres">
-                        <label>{{(de ? "Datenbank" : "Database")}} <small class="muted">(optional)</small>
-                            <input name="databaseName" value="{{A(server?.DatabaseName)}}" autocapitalize="off" spellcheck="false" placeholder="{{A(de ? "leer: alle, die der Benutzer sehen darf" : "empty: every one the user may see")}}">
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Datenbank" : "Database")}} <small class="muted">(optional)</small></span>
+                            <input class="mat-input" name="databaseName" value="{{A(server?.DatabaseName)}}" autocapitalize="off" spellcheck="false" placeholder="{{A(de ? "leer: alle, die der Benutzer sehen darf" : "empty: every one the user may see")}}">
                         </label>
-                        <label class="check"><input type="checkbox" name="dbTrustCertificate" value="true"{{(server?.IgnoreCertificate == true && ServerEndpoint.IsDatabaseProtocol(server.Protocol) ? " checked" : "")}}> {{(de ? "Zertifikat nicht prüfen (eigenes Zertifikat des Servers)" : "Do not check the certificate (the server's own)")}}</label>
+                        <label class="mat-check"><input type="checkbox" name="dbTrustCertificate" value="true"{{(server?.IgnoreCertificate == true && ServerEndpoint.IsDatabaseProtocol(server.Protocol) ? " checked" : "")}}><span>{{(de ? "Zertifikat nicht prüfen (eigenes Zertifikat des Servers)" : "Do not check the certificate (the server's own)")}}</span></label>
                     </div>
                     <div class="conn-grid" data-protocols="sftp,ftp,smb">
-                        <label class="conn-wide">{{T(context, "File start path / SMB share")}}
-                            <input name="fileRootPath" value="{{A(server?.FileRootPath)}}" placeholder="{{A(de ? "/home/user oder Freigabe/Ordner" : "/home/user or share/folder")}}" autocapitalize="off" spellcheck="false">
+                        <label class="mat-field conn-wide"><span class="mat-label">{{T(context, "File start path / SMB share")}}</span>
+                            <input class="mat-input" name="fileRootPath" value="{{A(server?.FileRootPath)}}" placeholder="{{A(de ? "/home/user oder Freigabe/Ordner" : "/home/user or share/folder")}}" autocapitalize="off" spellcheck="false">
                         </label>
                     </div>
                     <div class="conn-grid">
-                        <label class="conn-wide">{{T(context, "Notes")}}
-                            <textarea name="notes" rows="3">{{E(server?.Notes)}}</textarea>
+                        <label class="mat-field conn-wide"><span class="mat-label">{{T(context, "Notes")}}</span>
+                            <textarea class="mat-textarea" name="notes" rows="3">{{E(server?.Notes)}}</textarea>
                         </label>
                     </div>
                 </div>
-            </section>
+            </div></section>
             """;
         return basicSection;
     }
@@ -29915,8 +29826,8 @@ public sealed partial class HtmlViews
 
         var noteHtml = note.Length > 0 ? "<small class=\"muted\" data-engine-note>" + E(note) + "</small>" : "";
         return $"""
-            <label>{T(context, "Open as")}
-                <select name="engine">
+            <label class="mat-field"><span class="mat-label">{T(context, "Open as")}</span>
+                <select class="mat-select" name="engine">
                     <option value=""{(engine == "" ? " selected" : "")}>{E(own)}</option>
                     <option value="guacamole"{(engine == "guacamole" ? " selected" : "")}>Guacamole</option>
                 </select>
@@ -30099,23 +30010,24 @@ public sealed partial class HtmlViews
 
     private static string RoleLabels(HttpContext context, MatgateUser user)
     {
-        var labels = new List<string>();
+        // An administrator may do everything: the single rights would say nothing more.
         if (user.IsAdmin)
         {
-            labels.Add("""<span class="badge">ADMIN</span>""");
+            return """<span class="mat-pill mat-pill--plain">Administrator</span>""";
         }
 
+        var labels = new List<string>();
         if (user.CanManageServers)
         {
-            labels.Add("""<span class="badge">MANAGE</span>""");
+            labels.Add($"""<span class="mat-pill mat-pill--plain">{T(context, "Manage servers")}</span>""");
         }
 
         if (user.CanCreateServers)
         {
-            labels.Add("""<span class="badge">CREATE</span>""");
+            labels.Add($"""<span class="mat-pill mat-pill--plain">{T(context, "Can create own servers")}</span>""");
         }
 
-        return labels.Count == 0 ? """<span class="badge">USER</span>""" : string.Join(" ", labels);
+        return labels.Count == 0 ? $"""<span class="mat-pill mat-pill--plain">{T(context, "User")}</span>""" : string.Join(" ", labels);
     }
 
     private static string ServerIcon(ServerEndpoint server, string size = "")
@@ -30148,7 +30060,7 @@ public sealed partial class HtmlViews
 
     private static string ServerScopeBadge(HttpContext context, ServerEndpoint server, IReadOnlyList<MatgateUser>? users = null, MatgateUser? currentUser = null)
     {
-        return $"""<span class="badge">{ServerScopeText(context, server, users, currentUser)}</span>""";
+        return $"""<span class="mat-pill mat-pill--plain">{ServerScopeText(context, server, users, currentUser)}</span>""";
     }
 
     private static string ServerTargetValue(ServerEndpoint server)
@@ -30273,18 +30185,19 @@ public sealed partial class HtmlViews
         var pageSizeAttr = pageSize > 0 ? $" data-page-size=\"{pageSize}\"" : "";
         var listActions = string.IsNullOrWhiteSpace(listActionsHtml)
             ? ""
-            : $"""<div class="data-table-actions">{listActionsHtml}</div>""";
+            : $"""<div class="mat-actions">{listActionsHtml}</div>""";
+        var tools = string.IsNullOrWhiteSpace(toolbarActionsHtml) ? "" : $"""<span class="mat-toolbar__end">{toolbarActionsHtml}</span>""";
         return $$"""
-            <section class="data-table" data-table{{pageSizeAttr}}>
-                <div class="data-table-toolbar">
-                    <label class="data-table-search"><input type="search" data-table-search placeholder="{{A(searchPlaceholder)}}" aria-label="{{A(searchPlaceholder)}}"></label>
-                    <div class="data-table-toolbar-actions">{{toolbarActionsHtml}}</div>
+            <section class="mat-list" data-table{{pageSizeAttr}}>
+                <div class="mat-toolbar">
+                    <label class="mat-input-icon mat-toolbar__search">{{Icon("search")}}<input class="mat-input" type="search" data-table-search placeholder="{{A(searchPlaceholder)}}" aria-label="{{A(searchPlaceholder)}}"></label>
+                    {{tools}}
                 </div>
-                <div class="table-wrap">
-                    <table>
+                <div class="mat-table-wrap">
+                    <table class="mat-table">
                         <thead><tr>{{headersHtml}}</tr></thead>
                         <tbody data-table-body>
-                            {{rowsHtml}}
+                            {{LabelCells(headersHtml, rowsHtml)}}
                             <tr data-table-empty class="hidden"><td colspan="{{columnCount}}" class="muted">{{E(emptyMessage)}}</td></tr>
                         </tbody>
                     </table>
@@ -30297,10 +30210,10 @@ public sealed partial class HtmlViews
 
     // A button row in guideline order: positive (Save) -> neutral (Back) -> spacer -> destructive
     // (Delete). Any part may be empty; the spacer only appears when there is a destructive action.
-    private static string FormActions(string positiveHtml, string neutralHtml = "", string destructiveHtml = "")
+    private static string FormActions(string positiveHtml, string neutralHtml = "", string destructiveHtml = "", bool sticky = false)
     {
-        var spacer = string.IsNullOrWhiteSpace(destructiveHtml) ? "" : """<span class="spacer"></span>""";
-        return $"""<div class="form-actions">{positiveHtml}{neutralHtml}{spacer}{destructiveHtml}</div>""";
+        var spacer = string.IsNullOrWhiteSpace(destructiveHtml) ? "" : """<span class="mat-btn-row__spacer"></span>""";
+        return $"""<div class="mat-btn-row{(sticky ? " mat-btn-row--sticky" : " mat-btn-row--plain")}">{positiveHtml}{neutralHtml}{spacer}{destructiveHtml}</div>""";
     }
 
     public static string Language(HttpContext context)
@@ -30528,20 +30441,20 @@ public sealed partial class HtmlViews
         var groups = ColourGroup(
             de ? "Akzentfarbe" : "Accent colour",
             de
-                ? "Die Farbe der Knöpfe und Hervorhebungen. MatGate hält sie lesbar: der Farbton bleibt, die Helligkeit wird angepasst, wenn die Schrift darauf sonst verschwindet."
-                : "The colour of buttons and highlights. MatGate keeps it readable: the hue stays, the lightness is adjusted when the label on it would otherwise vanish.",
+                ? "Für Knöpfe und Hervorhebungen."
+                : "For buttons and highlights.",
             "accentOwn", "accentColor", user.AccentColor, values.GetValueOrDefault("accent", "#08714f"), AccentPresets())
             + ColourGroup(
                 de ? "Zweite Akzentfarbe" : "Second accent colour",
                 de
-                    ? "Für das Zeichen, die Verläufe und alles, was nebenbei hervorgehoben wird. Sie trägt keine Schrift, darf also kräftiger sein als die erste."
-                    : "For the mark, the gradients and anything highlighted in passing. It carries no text, so it may be bolder than the first.",
+                    ? "Für das Zeichen und die Verläufe."
+                    : "For the mark and the gradients.",
                 "accent2Own", "accentColor2", user.AccentColor2, values.GetValueOrDefault("accent-2", "#2b5876"), AccentPresets())
             + ColourGroup(
                 de ? "Hintergrund" : "Background",
                 de
-                    ? "Der Grund, auf dem alles liegt. Aus ihm leitet MatGate die Flächen darüber ab - Felder, Linien, Schrift -, damit eine frei gewählte Farbe nicht die Lesbarkeit mitnimmt."
-                    : "The ground everything sits on. MatGate derives the surfaces above it - panels, lines, text - so a freely chosen colour does not take readability with it.",
+                    ? "Felder, Linien und Schrift richten sich danach."
+                    : "Panels, lines and text follow it.",
                 "backgroundOwn", "backgroundColor", user.BackgroundColor, values.GetValueOrDefault("bg", "#e2e9e9"), BackgroundPresets());
 
         return groups + ColourSheet(de);
@@ -30625,13 +30538,13 @@ public sealed partial class HtmlViews
                 <form method="post" action="/account/totp/disable" class="set-totp-off">
                     {{Csrf(context)}}
                     {{off}}
-                    <div class="set-card-foot"><button type="submit" class="button set-danger-outline">{{Icon("x")}}<span>{{E(de ? "Zwei-Faktor ausschalten" : "Turn two-factor off")}}</span></button></div>
+                    <div class="set-card-foot"><button type="submit" class="mat-btn mat-btn--danger">{{Icon("x")}}<span>{{E(de ? "Zwei-Faktor ausschalten" : "Turn two-factor off")}}</span></button></div>
                 </form>
                 """;
             return SettingsCard(title, body,
                 de
-                    ? "Beim Anmelden fragt MatGate nach dem Passwort und danach nach einem Code aus deiner Authenticator-App."
-                    : "When signing in, MatGate asks for the password and then for a code from your authenticator app.",
+                    ? "Beim Anmelden fragt MatGate zusätzlich nach einem Code aus deiner Authenticator-App."
+                    : "When signing in, MatGate also asks for a code from your authenticator app.",
                 id: "set-totp",
                 pillHtml: SetPill(de ? "An" : "On", "success"));
         }
@@ -30655,7 +30568,7 @@ public sealed partial class HtmlViews
                                     <p class="set-hint">{{E(de ? "Keine Kamera zur Hand? Dann von Hand eintragen:" : "No camera at hand? Then type it in:")}}</p>
                                     <div class="set-totp-secret">
                                         <p class="totp-secret"><code id="set-totp-secret">{{E(user.TotpSecret)}}</code></p>
-                                        <button type="button" class="button" data-copy-from="#set-totp-secret">{{Icon("copy")}}<span>{{E(de ? "Kopieren" : "Copy")}}</span></button>
+                                        <button type="button" class="mat-btn mat-btn--secondary" data-copy-from="#set-totp-secret">{{Icon("copy")}}<span>{{E(de ? "Kopieren" : "Copy")}}</span></button>
                                     </div>
                                 </div>
                             </div>
@@ -30675,11 +30588,11 @@ public sealed partial class HtmlViews
                 </ol>
                 <form id="totp-cancel" method="post" action="/account/totp/disable">{{Csrf(context)}}</form>
                 """;
-            var foot = $"""<button type="submit" form="set-totp-confirm" class="button primary">{Icon("check")}<span>{E(de ? "Einschalten" : "Turn on")}</span></button><button type="submit" form="totp-cancel" class="button">{Icon("x")}<span>{E(de ? "Abbrechen" : "Cancel")}</span></button>""";
+            var foot = $"""<button type="submit" form="set-totp-confirm" class="mat-btn mat-btn--primary">{Icon("check")}<span>{E(de ? "Einschalten" : "Turn on")}</span></button><button type="submit" form="totp-cancel" class="mat-btn mat-btn--secondary">{Icon("x")}<span>{E(de ? "Abbrechen" : "Cancel")}</span></button>""";
             return SettingsCard(title, body,
                 de
-                    ? "Scann den Code mit deiner Authenticator-App und tipp dann die sechs Ziffern ein, die sie anzeigt. Erst danach ist der zweite Faktor eingeschaltet - wer hier abbricht, sperrt sich nicht aus."
-                    : "Scan the code with your authenticator app, then type the six digits it shows. Only then is the second factor on - stopping here does not lock you out.",
+                    ? "Erst mit den sechs Ziffern ist der zweite Faktor eingeschaltet."
+                    : "The second factor is on only once you enter the six digits.",
                 id: "set-totp",
                 pillHtml: SetPill(de ? "Wird eingerichtet" : "Being set up", "warning"),
                 footHtml: foot);
@@ -30688,13 +30601,13 @@ public sealed partial class HtmlViews
         var start = $$"""
             <form method="post" action="/account/totp/start">
                 {{Csrf(context)}}
-                <button type="submit" class="button primary">{{Icon("key")}}<span>{{E(de ? "Einrichten" : "Set up")}}</span></button>
+                <button type="submit" class="mat-btn mat-btn--primary">{{Icon("key")}}<span>{{E(de ? "Einrichten" : "Set up")}}</span></button>
             </form>
             """;
         return SettingsCard(title, notice,
             de
-                ? "Ein Passwort allein kann abhandenkommen. Mit dem zweiten Faktor fragt MatGate beim Anmelden zusätzlich nach einem Code, den deine Authenticator-App alle 30 Sekunden neu ausrechnet - übertragen wird dabei nichts."
-                : "A password alone can go astray. With the second factor MatGate also asks for a code that your authenticator app works out anew every 30 seconds - nothing is transmitted in the process.",
+                ? "Beim Anmelden zusätzlich ein Code aus deiner Authenticator-App."
+                : "Also a code from your authenticator app when you sign in.",
             id: "set-totp",
             pillHtml: SetPill(de ? "Aus" : "Off", "neutral"),
             footHtml: start);

@@ -22,15 +22,15 @@ public sealed partial class HtmlViews
         // Step 16 E: the design and the waiting queue of the invitation (only offered where there are designs / queues besides the person's own list).
         var designChoice = choices is { Designs.Count: > 0 }
             ? $$"""
-                <label>{{E("Design")}}
-                    <select name="design" data-desk-quick-design>{{string.Join("", choices.Designs.Select(design => $"""<option value="{A(design.Id)}"{Selected(design.IsDefault)}>{E(design.InternalName)}</option>"""))}}</select>
+                <label class="mat-field"><span class="mat-label">{{E("Design")}}</span>
+                    <select class="mat-select" name="design" data-desk-quick-design>{{string.Join("", choices.Designs.Select(design => $"""<option value="{A(design.Id)}"{Selected(design.IsDefault)}>{E(design.InternalName)}</option>"""))}}</select>
                 </label>
                 """
             : "";
         var queueChoice = choices is { Queues.Count: > 0 }
             ? $$"""
-                <label>{{E(de ? "Wer sieht den Rechner?" : "Who sees the machine?")}}
-                    <select name="queue" data-desk-quick-queue>
+                <label class="mat-field"><span class="mat-label">{{E(de ? "Wer sieht den Rechner?" : "Who sees the machine?")}}</span>
+                    <select class="mat-select" name="queue" data-desk-quick-queue>
                         <option value="">{{E(de ? "Nur ich" : "Only me")}}</option>
                         {{string.Join("", choices.Queues.Select(queue => $"""<option value="{A(queue.Queue)}">{E(queue.Queue == Models.DeskQueues.Server ? (de ? $"Alle mit „Server-Warteschlange bedienen“ ({queue.Name})" : $"Everybody who serves the server's waiting queue ({queue.Name})") : (de ? "Gruppe " : "Group ") + queue.Name)}</option>"""))}}
                     </select>
@@ -47,7 +47,7 @@ public sealed partial class HtmlViews
             return $$"""
                 <div class="desk-quick-link" data-desk-quick-link="phone">
                     <span class="desk-quick-system">{{E(de ? "iPhone und iPad (App QuickDesk)" : "iPhone and iPad (app QuickDesk)")}}</span>
-                    <button type="button" class="button" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "App-Link kopieren" : "Copy app link")}}</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "App-Link kopieren" : "Copy app link")}}</span></button>
                 </div>
                 """;
         }
@@ -59,7 +59,7 @@ public sealed partial class HtmlViews
                 <div class="desk-quick-link" data-desk-quick-link="{{A(system)}}">
                     <span class="desk-quick-system">{{E(QuickSystemLabel(system, de))}}</span>
                     <a href="/desk/quick/{{A(invite.Code)}}/{{A(system)}}" download>{{Icon("download")}}<span>{{E(de ? "Herunterladen" : "Download")}}</span></a>
-                    <button type="button" class="button" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "Link kopieren" : "Copy link")}}</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-desk-quick-copy="{{A(link)}}">{{Icon("copy")}}<span>{{E(de ? "Link kopieren" : "Copy link")}}</span></button>
                 </div>
                 """;
         })) + PhoneLink(invite);
@@ -73,14 +73,14 @@ public sealed partial class HtmlViews
         var result = created is null
             ? ""
             : $$"""
-                <section class="panel desk-quick-result" data-desk-quick-result>
+                <section class="mat-card desk-quick-result" data-desk-quick-result><div class="mat-card__body">
                     <p class="eyebrow">{{E(created.Note.Length > 0 ? (de ? $"Einladung für {created.Note}" : $"Invitation for {created.Note}") : (de ? "Neue Einladung" : "New invitation"))}}</p>
                     <h2 class="desk-quick-code" data-desk-quick-code>{{E(created.Code)}}</h2>
                     {{Links(created)}}
                     <p class="muted">{{E(de
                         ? $"Schick den Link dem anderen. Sobald das Programm dort läuft, erscheint der PC in MatDesk unter „Wartende Sitzungen“ – ohne ID eintippen. Der Code gilt bis {When(created.Expires)}. Das Programm braucht keine Installation und endet mit dem Schließen; der andere wird vor jedem Zugriff gefragt."
                         : $"Send the link to the other person. As soon as the program runs there, the PC appears in MatDesk under \"Waiting sessions\" - no ID to type. The code counts until {When(created.Expires)}. The program needs no installation and ends when it is closed; the other person is asked before every access.")}}</p>
-                </section>
+                </div></section>
                 """;
 
         var others = invites.Where(invite => created is null || invite.Code != created.Code).ToList();
@@ -96,7 +96,7 @@ public sealed partial class HtmlViews
         var list = others.Count == 0
             ? ""
             : $$"""
-                <section class="bf-section">
+                <section class="mat-card bf-section">
                     <h3>{{E(de ? "Meine Einladungen" : "My invitations")}}</h3>
                     {{DataTable(de ? "Einladungen suchen..." : "Search invitations...", headers, rows, de ? "Keine Einladung." : "No invitation.", 4, 10)}}
                 </section>
@@ -108,7 +108,6 @@ public sealed partial class HtmlViews
                 .desk-quick-system { min-width: 170px; }
                 .desk-quick-code { font-family: ui-monospace, Consolas, monospace; letter-spacing: .25em; margin: 4px 0 12px; }
                 .desk-quick-result { margin-top: 16px; }
-                .bf-section { margin-top: 22px; }
             </style>
             """;
 
@@ -125,30 +124,24 @@ public sealed partial class HtmlViews
             """;
 
         var body = $$"""
-            <section class="page-head">
-                <div>
-                    <p class="eyebrow">{{E(de ? "Fernwartung" : "Remote maintenance")}}</p>
-                    <h1>{{E(de ? "QuickDesk erstellen" : "Create QuickDesk")}}</h1>
-                    <p class="muted">{{E(de
-                        ? "Ein Programm ohne Installation für den, den du unterstützen willst. Es trägt die Adresse dieses Servers und deine Einladung im Dateinamen, zeigt eine ID und ein Kennwort und fragt vor jedem Zugriff."
-                        : "A program without installation for the person you want to support. It carries this server's address and your invitation in its file name, shows an ID and a password and asks before every access.")}}</p>
-                </div>
-            </section>
+            <div class="mat-page">
+            {{PageHead(de, [new(de ? "Fernwartung" : "Remote maintenance")], de ? "QuickDesk erstellen" : "Create QuickDesk", E(de ? "Ein Programm ohne Installation für den, dem du helfen willst." : "A program without installation for the person you want to help."))}}
             {{style}}
             {{notice}}
-            <section class="panel">
-                <form method="post" action="/desk/quick" class="form-grid" data-desk-quick-form>
+            <section class="mat-card"><div class="mat-card__body">
+                <form method="post" action="/desk/quick" class="mat-form__grid" data-desk-quick-form>
                     {{Csrf(context)}}
-                    <label>{{E(de ? "Für wen? (Notiz, nur für dich)" : "For whom? (a note, only for you)")}}
-                        <input name="note" maxlength="80" autocomplete="off" placeholder="{{A(de ? "Frau Müller" : "Mrs Miller")}}">
+                    <label class="mat-field"><span class="mat-label">{{E(de ? "Für wen? (Notiz, nur für dich)" : "For whom? (a note, only for you)")}}</span>
+                        <input class="mat-input" name="note" maxlength="80" autocomplete="off" placeholder="{{A(de ? "Frau Müller" : "Mrs Miller")}}">
                     </label>
                     {{designChoice}}
                     {{queueChoice}}
-                    {{FormActions($"""<button type="submit" class="button primary">{Icon("plus")}<span>{E(de ? "Einladung erstellen" : "Create invitation")}</span></button>""")}}
+                    {{FormActions($"""<button type="submit" class="mat-btn mat-btn--primary">{Icon("plus")}<span>{E(de ? "Einladung erstellen" : "Create invitation")}</span></button>""")}}
                 </form>
-            </section>
+            </div></section>
             {{result}}
             {{list}}
+            </div>
             {{script}}
             """;
         return Layout(context, user, de ? "QuickDesk erstellen" : "Create QuickDesk", body);

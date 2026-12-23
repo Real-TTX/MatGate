@@ -81,53 +81,40 @@ public sealed partial class HtmlViews
         };
 
         string Mode(string value, string label, string hint) =>
-            $$"""<label class="check"><input type="radio" name="quickDesk" value="{{A(value)}}"{{Checked(desk.Settings.QuickDesk == value)}}> <span>{{E(label)}} <span class="muted">– {{E(hint)}}</span></span></label>""";
+            $$"""<label class="mat-check"><input type="radio" name="quickDesk" value="{{A(value)}}"{{Checked(desk.Settings.QuickDesk == value)}}><span>{{E(label)}} <span class="muted">– {{E(hint)}}</span></span></label>""";
 
         var settings = $$"""
-            <form method="post" action="/admin/desk/settings" class="bf-card is-on" data-desk-settings>
+            <form method="post" action="/admin/desk/settings" class="mat-card bf-card is-on" data-desk-settings>
                 {{Csrf(context)}}
-                <div class="bf-card-head">
-                    <div>
-                        <h3>{{(de ? "Fernwartung (MatDesk, QuickDesk)" : "Remote maintenance (MatDesk, QuickDesk)")}}</h3>
-                        <p class="muted">{{(de
-                            ? "Apps wie MatDesk verbinden sich hier mit Rechnern, die sich über QuickDesk melden. Das Kennwort der Sitzung kennt der Rechner allein, und die Person am Rechner wird immer gefragt."
-                            : "Apps like MatDesk connect here to machines that sign in through QuickDesk. Only the machine knows the session password, and the person at the machine is always asked.")}}</p>
-                    </div>
-                </div>
-                <div class="bf-card-body">
+                <div class="mat-card__head"><h3 class="mat-card__title">{{(de ? "Einstellungen" : "Settings")}}</h3></div>
+                <div class="mat-card__body">
                     <fieldset class="settings-group">
                         <legend>{{(de ? "QuickDesk ohne Installation" : "QuickDesk without installation")}}</legend>
                         {{Mode(DeskApi.QuickOn, de ? "An" : "On", de ? "mit oder ohne Einladung" : "with or without an invitation")}}
-                        {{Mode(DeskApi.QuickInvite, de ? "Nur mit Einladung" : "Only with an invitation", de ? "nur Programme, die ein Benutzer mit seiner Einladung erzeugt hat" : "only programs a user made with their invitation")}}
+                        {{Mode(DeskApi.QuickInvite, de ? "Nur mit Einladung" : "Only with an invitation", de ? "nur Programme, die ein Benutzer erstellt hat" : "only programs a user made")}}
                         {{Mode(DeskApi.QuickOff, de ? "Aus" : "Off", de ? "kein Rechner bekommt eine ID" : "no machine gets an ID")}}
                     </fieldset>
                     <fieldset class="settings-group">
-                        <legend>{{(de ? "Dauerhafter Zugriff" : "Permanent access")}}</legend>
-                        <label class="check"><input type="checkbox" name="quickDeskUnattended" value="on"{{Checked(desk.Settings.QuickDeskUnattended)}}> <span>{{(de ? "Dauerhafter Zugriff aus QuickDesk" : "Permanent access from QuickDesk")}} <span class="muted">– {{(de ? "ein Supporter darf in einer laufenden Sitzung anbieten, dass dieser Rechner künftig ohne Nachfrage erreichbar ist; der Kunde entscheidet am Rechner" : "a supporter may offer, in a running session, that the machine stays reachable without asking; the customer decides at the machine")}}</span></span></label>
-                        <label class="bf-field"><span>{{(de ? "Geräte je Konto (höchstens)" : "Devices per account (at most)")}}</span><input type="number" name="maxDevices" min="1" max="{{DeskApi.MaxDevicesPerAccountLimit}}" value="{{desk.Settings.MaxDevicesPerAccount}}" data-desk-max-devices><small class="muted">{{(de ? "Gilt für den unbeaufsichtigten Zugriff aus MatDesk und den dauerhaften Zugriff aus QuickDesk." : "Applies to unattended access from MatDesk and permanent access from QuickDesk.")}}</small></label>
+                        <legend>{{(de ? "Erlaubt" : "Allowed")}}</legend>
+                        <label class="mat-check"><input type="checkbox" name="quickDeskUnattended" value="on"{{Checked(desk.Settings.QuickDeskUnattended)}}><span>{{(de ? "Dauerhafter Zugriff aus QuickDesk" : "Permanent access from QuickDesk")}} <span class="muted">– {{(de ? "der Kunde stimmt am Rechner zu" : "the customer agrees at the machine")}}</span></span></label>
+                        <label class="mat-check"><input type="checkbox" name="anonymousConnections" value="on"{{Checked(desk.Settings.AnonymousConnections)}} data-desk-anonymous><span>{{(de ? "Verbinden ohne Konto" : "Connecting without an account")}} <span class="muted">– {{(de ? "mit Nachfrage am Rechner, höchstens 15 Minuten" : "with the question at the machine, 15 minutes at most")}}</span></span></label>
+                        <label class="mat-check"><input type="checkbox" name="usb" value="on"{{Checked(desk.Settings.Usb)}} data-desk-usb><span>{{(de ? "USB-Geräte weiterleiten" : "Redirecting USB devices")}} <span class="muted">– {{(de ? "mit Zustimmung am Rechner" : "with consent at the machine")}}</span></span></label>
                     </fieldset>
-                    <fieldset class="settings-group">
-                        <legend>{{(de ? "Anonyme Verbindungen" : "Anonymous connections")}}</legend>
-                        <label class="check"><input type="checkbox" name="anonymousConnections" value="on"{{Checked(desk.Settings.AnonymousConnections)}} data-desk-anonymous> <span>{{(de ? "Anonyme Verbindungen" : "Anonymous connections")}} <span class="muted">– {{(de ? "wer kein Konto hat, darf sich mit ID und Kennwort mit einem QuickDesk-Rechner verbinden – nie mit einem Gerät, immer mit Nachfrage am Rechner, der „ANONYME VERBINDUNG“ zeigt, und höchstens 15 Minuten je Verbindung" : "a viewer without an account may connect to a QuickDesk machine with its ID and password - never to a device, always with the question at the machine, which shows \"ANONYMOUS CONNECTION\", and at most 15 minutes per connection")}}</span></span></label>
-                    </fieldset>
-                    <fieldset class="settings-group">
-                        <legend>{{(de ? "USB-Weiterleitung" : "USB redirection")}}</legend>
-                        <label class="check"><input type="checkbox" name="usb" value="on"{{Checked(desk.Settings.Usb)}} data-desk-usb> <span>{{(de ? "USB-Weiterleitung" : "USB redirection")}} <span class="muted">– {{(de ? "ein Supporter darf in einer gesteuerten Sitzung USB-Geräte seines PCs am fernen Rechner anschließen – nie bei „Nur ansehen“ oder anonym, immer mit Zustimmung am Rechner je Gerät" : "a supporter may attach USB devices of their PC to the remote machine in a controlled session - never when only watching or anonymous, always with consent at the machine for each device")}}</span></span></label>
-                    </fieldset>
-                    <div class="bf-fields">
-                        <label class="bf-field"><span>{{(de ? "Anzeigename" : "Display name")}}</span><input type="text" name="displayName" value="{{A(desk.Settings.DisplayName)}}" maxlength="60" placeholder="MatGate" autocomplete="off"><small class="muted">{{(de ? "So nennen die Apps diesen Server, und so sieht ihn die Person am Rechner („… möchte zugreifen“)." : "What the apps call this server, and what the person at the machine sees (\"... wants to access\").")}}</small></label>
+                    <div class="mat-form__grid adm-fields">
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Anzeigename" : "Display name")}}</span><input class="mat-input" type="text" name="displayName" value="{{A(desk.Settings.DisplayName)}}" maxlength="60" placeholder="MatGate" autocomplete="off"><small class="muted">{{(de ? "So heißt dieser Server in den Apps und in der Rückfrage." : "This server's name in the apps and in the question.")}}</small></label>
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Geräte je Konto (höchstens)" : "Devices per account (at most)")}}</span><input class="mat-input" type="number" name="maxDevices" min="1" max="{{DeskApi.MaxDevicesPerAccountLimit}}" value="{{desk.Settings.MaxDevicesPerAccount}}" data-desk-max-devices></label>
                     </div>
                 </div>
-                <div class="bf-card-foot"><button type="submit" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
+                <div class="bf-card-foot"><button type="submit" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button></div>
             </form>
             """;
 
         var rows = string.Join("", desk.Recent.Select(entry => $$"""
             <tr>
                 <td data-sort-value="{{entry.Started.UtcDateTime:O}}">{{E(When(entry.Started))}}{{(entry.Ended is { } ended ? " – " + E(ended.ToLocalTime().ToString("HH:mm")) : "")}}</td>
-                <td>{{E(entry.UserName)}}{{(entry.Anonymous ? " <span class=\"badge\" data-desk-log-anonymous>" + (de ? "anonym" : "anonymous") + "</span> <span class=\"muted\">" + E(entry.Address ?? "") + "</span>" : "")}}{{(entry.Node is { } node ? " <span class=\"badge\">" + E((de ? "über " : "via ") + node) + "</span>" : "")}}</td>
+                <td>{{E(entry.UserName)}}{{(entry.Anonymous ? " <span class=\"mat-pill mat-pill--plain\" data-desk-log-anonymous>" + (de ? "anonym" : "anonymous") + "</span> <span class=\"muted\">" + E(entry.Address ?? "") + "</span>" : "")}}{{(entry.Node is { } node ? " <span class=\"mat-pill mat-pill--plain\">" + E((de ? "über " : "via ") + node) + "</span>" : "")}}</td>
                 <td>{{E(entry.HostName)}} <span class="muted">{{E(DeskApi.FormatId(entry.DeskId))}}</span></td>
-                <td><span class="badge">{{E(entry.HostKind == "device" ? (de ? "Gerät" : "Device") : "QuickDesk")}}</span></td>
+                <td><span class="mat-pill mat-pill--plain">{{E(entry.HostKind == "device" ? (de ? "Gerät" : "Device") : "QuickDesk")}}</span></td>
                 <td>{{E(ModeOf(entry))}}</td>
                 <td>{{E(DeviceEvent(entry) ?? Outcome(entry.Outcome))}}{{(!entry.Kind.StartsWith("Desk USB", StringComparison.Ordinal) && EndReason(entry.EndReason) is { } why ? " <span class=\"muted\">(" + E(why) + ")</span>" : "")}}</td>
             </tr>
@@ -146,37 +133,37 @@ public sealed partial class HtmlViews
             <tr data-desk-device>
                 <td>{{E(device.Name)}} <span class="muted">{{E(device.Os)}}</span></td>
                 <td>{{E(DeskApi.FormatId(device.DeskId))}}</td>
-                <td><span class="badge" data-desk-origin="{{A(device.Origin ?? "")}}">{{E(Origin(device.Origin ?? ""))}}</span></td>
+                <td><span class="mat-pill mat-pill--plain" data-desk-origin="{{A(device.Origin ?? "")}}">{{E(Origin(device.Origin ?? ""))}}</span></td>
                 <td>{{E(string.IsNullOrEmpty(device.Supporter) ? device.Owner ?? "" : device.Supporter)}} <span class="muted">{{E(device.Owner ?? "")}}</span></td>
-                <td><span class="badge">{{E(device.Online ? (de ? "online" : "online") : (de ? "offline" : "offline"))}}</span></td>
+                <td><span class="mat-pill mat-pill--plain">{{E(device.Online ? (de ? "online" : "online") : (de ? "offline" : "offline"))}}</span></td>
                 <td data-sort-value="{{(device.LastSeen is { } seen ? seen.UtcDateTime.ToString("O") : "")}}">{{E(device.LastSeen is { } at ? When(at) : "–")}}</td>
             </tr>
             """));
         var deviceHeaders = $$"""<th data-sortable>{{(de ? "Gerät" : "Device")}}</th><th data-sortable>ID</th><th data-sortable>{{(de ? "Herkunft" : "Origin")}}</th><th data-sortable>{{(de ? "Supporter" : "Supporter")}}</th><th data-sortable>{{(de ? "Zustand" : "State")}}</th><th data-sortable>{{(de ? "Zuletzt gesehen" : "Last seen")}}</th>""";
         var devices = $$"""
-            <section class="bf-section" data-desk-devices>
+            <section class="mat-card bf-section" data-desk-devices>
                 <h3>{{(de ? "Geräte (dauerhafter Zugriff)" : "Devices (permanent access)")}}</h3>
-                <p class="muted">{{(de ? "Rechner, die ohne Nachfrage erreichbar sind: von MatDesk („Unbeaufsichtigter Zugriff“) oder aus einer QuickDesk-Sitzung eingerichtet. Entfernt wird ein Gerät unter Verbindungen; ein eingerichteter Agent deinstalliert sich dann selbst." : "Machines that can be reached without asking: set up by MatDesk (\"unattended access\") or from a QuickDesk session. A device is removed under Connections; an agent that was set up removes itself then.")}}</p>
+                <p class="muted">{{(de ? "Ohne Nachfrage erreichbar. Entfernen unter Verbindungen." : "Reachable without asking. Remove them under Connections.")}}</p>
                 {{DataTable(de ? "Geräte suchen..." : "Search devices...", deviceHeaders, deviceRows, de ? "Noch kein Gerät eingerichtet." : "No device set up yet.", 6, 15, "", "")}}
             </section>
             """;
 
         // Step 13: an anonymous session says so (and until when it may run), one on a relay node names the node.
         string LiveExtras(Mat.Desk.Server.DeskActiveSession session) =>
-            (session.Anonymous ? $" <span class=\"badge\" data-desk-live-anonymous>{(de ? "anonym" : "anonymous")}</span>" : "")
+            (session.Anonymous ? $" <span class=\"mat-pill mat-pill--plain\" data-desk-live-anonymous>{(de ? "anonym" : "anonymous")}</span>" : "")
             + (session.Until is { } until ? $" <span class=\"muted\">{E((de ? "bis " : "until ") + until.ToLocalTime().ToString("HH:mm"))}</span>" : "")
-            + (session.Node is { } node ? $" <span class=\"badge\" data-desk-live-node=\"{A(node)}\">{E((de ? "über " : "via ") + node)}</span>" : "")
+            + (session.Node is { } node ? $" <span class=\"mat-pill mat-pill--plain\" data-desk-live-node=\"{A(node)}\">{E((de ? "über " : "via ") + node)}</span>" : "")
             + (session.Anonymous && session.Session is { } id
-                ? $" <form method=\"post\" action=\"/admin/desk/close\" style=\"display:inline\" data-desk-live-close>{Csrf(context)}<input type=\"hidden\" name=\"session\" value=\"{A(id)}\"><button type=\"submit\" class=\"danger\">{(de ? "Beenden" : "End")}</button></form>"
+                ? $" <form method=\"post\" action=\"/admin/desk/close\" style=\"display:inline\" data-desk-live-close>{Csrf(context)}<input type=\"hidden\" name=\"session\" value=\"{A(id)}\"><button type=\"submit\" class=\"mat-btn mat-btn--danger\">{(de ? "Beenden" : "End")}</button></form>"
                 : "");
 
         var live = desk.Active.Count == 0
             ? ""
             : $$"""
-                <section class="bf-section" data-desk-live>
+                <section class="mat-card bf-section" data-desk-live>
                     <h3>{{(de ? "Laufende Sitzungen" : "Running sessions")}}</h3>
                     <ul class="muted">
-                        {{string.Join("", desk.Active.Select(session => $"<li data-desk-live-row data-mode=\"{A(session.Mode ?? "waiting")}\">{E(session.Viewer)} → {E(session.HostName)} <span class=\"muted\">{E(DeskApi.FormatId(session.DeskId))}</span> <span class=\"badge\">{E(session.Mode is null ? (de ? "wartet auf Zustimmung" : "waiting for permission") : session.Mode == DeskModes.View ? (de ? "sieht" : "watching") : (de ? "steuert" : "controlling"))}</span>{LiveExtras(session)}</li>"))}}
+                        {{string.Join("", desk.Active.Select(session => $"<li data-desk-live-row data-mode=\"{A(session.Mode ?? "waiting")}\">{E(session.Viewer)} → {E(session.HostName)} <span class=\"muted\">{E(DeskApi.FormatId(session.DeskId))}</span> <span class=\"mat-pill mat-pill--plain\">{E(session.Mode is null ? (de ? "wartet auf Zustimmung" : "waiting for permission") : session.Mode == DeskModes.View ? (de ? "sieht" : "watching") : (de ? "steuert" : "controlling"))}</span>{LiveExtras(session)}</li>"))}}
                     </ul>
                 </section>
                 """;
@@ -186,12 +173,12 @@ public sealed partial class HtmlViews
             {{live}}
             {{devices}}
             {{(desk.Branding is { } branding ? DeskBrandingPanel(context, branding, de) : "")}}
-            <section class="bf-section">
+            <section class="mat-card bf-section">
                 <h3>{{(de ? "QuickDesk erstellen" : "Create QuickDesk")}}</h3>
-                <p class="muted">{{(de ? "Ein Programm ohne Installation für den, den du unterstützen willst – mit der Adresse dieses Servers und deiner Einladung im Dateinamen." : "A program without installation for the person you want to support - with this server's address and your invitation in its file name.")}}</p>
-                <p><a class="button primary" href="/desk/quick" data-desk-quick-link-admin>{{Icon("plus")}}<span>{{(de ? "QuickDesk erstellen" : "Create QuickDesk")}}</span></a></p>
+                <p class="muted">{{(de ? "Ein Programm ohne Installation für den, dem du helfen willst." : "A program without installation for the person you want to help.")}}</p>
+                <p><a class="mat-btn mat-btn--primary" href="/desk/quick" data-desk-quick-link-admin>{{Icon("plus")}}<span>{{(de ? "QuickDesk erstellen" : "Create QuickDesk")}}</span></a></p>
             </section>
-            <section class="bf-section">
+            <section class="mat-card bf-section">
                 <h3>{{(de ? "Protokoll der Desk-Sitzungen" : "Desk sessions")}}</h3>
                 {{log}}
             </section>

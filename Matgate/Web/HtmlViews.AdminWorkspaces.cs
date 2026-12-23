@@ -27,10 +27,7 @@ public sealed partial class HtmlViews
         if (asList)
         {
             return $$"""
-                <section class="panel admconn-list" data-admin-workspaces-list>
-                    <div class="admconn-list-bar">{{viewSwitch}}</div>
-                    {{listHtml}}
-                </section>
+                <div class="admconn-list" data-admin-workspaces-list>{{WithViewSwitch(listHtml, viewSwitch)}}</div>
                 {{AdminTreeStyles}}
                 """;
         }
@@ -83,7 +80,7 @@ public sealed partial class HtmlViews
         var side = PeopleSide(
             de ? "Workspaces suchen ..." : "Search workspaces ...",
             viewSwitch,
-            $$"""<a class="button primary admtree-new" href="/workspaces/new">{{Icon("plus")}}<span>{{(de ? "Neuer Workspace" : "New workspace")}}</span></a>""",
+            $$"""<a class="mat-btn mat-btn--primary admtree-new" href="/workspaces/new">{{Icon("plus")}}<span>{{(de ? "Neuer Workspace" : "New workspace")}}</span></a>""",
             "Workspaces",
             items,
             de);
@@ -94,25 +91,21 @@ public sealed partial class HtmlViews
             var open = workspaces.Count(Open);
             var soon = workspaces.Count(workspace => Open(workspace) && workspace.PublicAccessExpiresAt is { } until && until - now < TimeSpan.FromDays(1));
             detail = $$"""
-                <div class="admdetail-head">
-                    <span class="admdetail-icon">{{Icon("briefcase")}}</span>
-                    <div><p class="eyebrow">Workspaces</p><h2>{{(de ? "Alle Workspaces" : "All workspaces")}}</h2></div>
-                </div>
-                <div class="admdetail-stats" data-admws-stats>
-                    <div><strong>{{workspaces.Count}}</strong><span>Workspaces</span></div>
-                    <div><strong>{{open}}</strong><span>{{(de ? "offen" : "open")}}</span></div>
-                    <div><strong>{{soon}}</strong><span>{{(de ? "laufen heute ab" : "end within a day")}}</span></div>
-                    <div><strong>{{workspaces.Count - open}}</strong><span>{{(de ? "abgelaufen oder aus" : "expired or off")}}</span></div>
-                    <div><strong>{{workspaces.Count(workspace => string.IsNullOrEmpty(workspace.AccessPasswordHash) && Open(workspace))}}</strong><span>{{(de ? "offen ohne Passwort" : "open without password")}}</span></div>
+                <div class="mat-stats admdetail-stats" data-admws-stats>
+                    <div class="mat-stat"><span class="mat-stat__label">Workspaces</span><strong class="mat-stat__value">{{workspaces.Count}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "offen" : "open")}}</span><strong class="mat-stat__value">{{open}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "enden heute" : "end today")}}</span><strong class="mat-stat__value">{{soon}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "geschlossen" : "closed")}}</span><strong class="mat-stat__value">{{workspaces.Count - open}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "ohne Passwort" : "no password")}}</span><strong class="mat-stat__value">{{workspaces.Count(workspace => string.IsNullOrEmpty(workspace.AccessPasswordHash) && Open(workspace))}}</strong></div>
                 </div>
                 <p class="muted admdetail-hint">{{(de
-                    ? "Ein Workspace ist ein Ordner, den man über einen Link nach außen gibt - zum Hoch- und Herunterladen, auf Wunsch mit Passwort und immer nur für eine Zeit. Links einen wählen: dort steht der Link, wie lange er noch gilt, und man kann verlängern oder den Zugang sofort beenden."
-                    : "A workspace is a folder given out through a link - to upload and download, with a password if wanted and always for a time only. Pick one on the left: it shows the link and how long it still holds, and it can be extended or ended right away.")}}</p>
+                    ? "Links einen Workspace wählen."
+                    : "Pick a workspace on the left.")}}</p>
                 """;
         }
         else
         {
-            detail = $$"""<a class="button admdetail-back" href="{{A(AdminWorkspacesUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Workspaces" : "All workspaces")}}</a>"""
+            detail = $$"""<a class="mat-btn mat-btn--secondary admdetail-back" href="{{A(AdminWorkspacesUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Workspaces" : "All workspaces")}}</a>"""
                 + WorkspaceDetailPane(context, chosen, OwnerName(chosen), de);
         }
 
@@ -174,14 +167,14 @@ public sealed partial class HtmlViews
         };
 
         string Extend(int hours, string label) => $$"""
-            <form method="post" action="/workspaces/{{workspace.Id}}/extend">{{Csrf(context)}}<input type="hidden" name="publicAccessHours" value="{{hours}}"><input type="hidden" name="returnUrl" value="{{A(self)}}"><button type="submit" class="button" data-admws-extend="{{hours}}">{{Icon("plus")}}{{E(label)}}</button></form>
+            <form method="post" action="/workspaces/{{workspace.Id}}/extend">{{Csrf(context)}}<input type="hidden" name="publicAccessHours" value="{{hours}}"><input type="hidden" name="returnUrl" value="{{A(self)}}"><button type="submit" class="mat-btn mat-btn--secondary" data-admws-extend="{{hours}}">{{Icon("plus")}}{{E(label)}}</button></form>
             """;
         var end = open && workspace.IsEnabled
-            ? $$"""<form method="post" action="/workspaces/{{workspace.Id}}/expire" data-confirm="{{A(de ? "Den öffentlichen Zugang jetzt beenden? Der Link geht dann sofort nicht mehr; verlängern öffnet ihn wieder." : "End the public access now? The link stops working at once; extending opens it again.")}}">{{Csrf(context)}}<input type="hidden" name="returnUrl" value="{{A(self)}}"><button type="submit" class="button" data-admws-expire>{{Icon("x")}}{{(de ? "Jetzt beenden" : "End now")}}</button></form>"""
+            ? $$"""<form method="post" action="/workspaces/{{workspace.Id}}/expire" data-confirm="{{A(de ? "Den öffentlichen Zugang jetzt beenden? Der Link geht dann sofort nicht mehr; verlängern öffnet ihn wieder." : "End the public access now? The link stops working at once; extending opens it again.")}}">{{Csrf(context)}}<input type="hidden" name="returnUrl" value="{{A(self)}}"><button type="submit" class="mat-btn mat-btn--secondary" data-admws-expire>{{Icon("x")}}{{(de ? "Jetzt beenden" : "End now")}}</button></form>"""
             : "";
         var timeCard = $$"""
-            <section class="admdetail-section" data-admws-time>
-                <h3>{{Icon("clock")}}{{(de ? "Wie lange offen" : "How long open")}}</h3>
+            <section class="mat-card admdetail-section" data-admws-time>
+                <h3 class="mat-card__title">{{Icon("clock")}}{{(de ? "Wie lange offen" : "How long open")}}</h3>
                 <p class="admp-summary" data-admws-until>{{E(until)}}</p>
                 <div class="admws-time">
                     {{Extend(24, de ? "1 Tag" : "1 day")}}
@@ -202,20 +195,20 @@ public sealed partial class HtmlViews
                     <div class="admp-badges">{{string.Join("", badges)}}</div>
                 </div>
             </div>
-            <div class="admdetail-actions">
-                <a class="button primary" href="/workspaces/{{workspace.Id}}" data-shell-open-tab="1" data-shell-title="{{A(workspace.Name)}}" data-shell-description="Workspace" data-admws-open>{{Icon("external-link")}}{{(de ? "Öffnen" : "Open")}}</a>
-                <a class="button" href="/workspaces/{{workspace.Id}}?tab=settings" data-admws-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
-                <a class="button" href="/workspaces/{{workspace.Id}}?tab=log">{{Icon("list")}}{{(de ? "Protokoll" : "Log")}}</a>
-                <span class="spacer"></span>
-                <form method="post" action="/workspaces/{{workspace.Id}}/delete" data-confirm="{{A(de ? $"Workspace „{workspace.Name}“ löschen? Ein eigener Ordner wird mit allen Dateien gelöscht." : $"Delete the workspace \"{workspace.Name}\"? A folder of its own is deleted with all its files.")}}">{{Csrf(context)}}<input type="hidden" name="returnUrl" value="{{A(AdminWorkspacesUrl())}}"><button type="submit" class="danger" data-admws-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>
+            <div class="mat-btn-row mat-btn-row--plain admdetail-actions">
+                <a class="mat-btn mat-btn--primary" href="/workspaces/{{workspace.Id}}" data-shell-open-tab="1" data-shell-title="{{A(workspace.Name)}}" data-shell-description="Workspace" data-admws-open>{{Icon("external-link")}}{{(de ? "Öffnen" : "Open")}}</a>
+                <a class="mat-btn mat-btn--secondary" href="/workspaces/{{workspace.Id}}?tab=settings" data-admws-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
+                <a class="mat-btn mat-btn--secondary" href="/workspaces/{{workspace.Id}}?tab=log">{{Icon("list")}}{{(de ? "Protokoll" : "Log")}}</a>
+                <span class="mat-btn-row__spacer"></span>
+                <form method="post" action="/workspaces/{{workspace.Id}}/delete" data-confirm="{{A(de ? $"Workspace „{workspace.Name}“ löschen? Ein eigener Ordner wird mit allen Dateien gelöscht." : $"Delete the workspace \"{workspace.Name}\"? A folder of its own is deleted with all its files.")}}">{{Csrf(context)}}<input type="hidden" name="returnUrl" value="{{A(AdminWorkspacesUrl())}}"><button type="submit" class="mat-btn mat-btn--danger" data-admws-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>
             </div>
-            <section class="admdetail-section" data-admws-link>
-                <h3>{{Icon("globe")}}{{(de ? "Öffentlicher Link" : "Public link")}}</h3>
-                <div class="admws-link"><code>{{E(link)}}</code><button type="button" class="button" data-admws-copy="{{A(link)}}">{{Icon("copy")}}<span>{{(de ? "Kopieren" : "Copy")}}</span></button></div>
+            <section class="mat-card admdetail-section" data-admws-link>
+                <h3 class="mat-card__title">{{Icon("globe")}}{{(de ? "Öffentlicher Link" : "Public link")}}</h3>
+                <div class="admws-link"><code>{{E(link)}}</code><button type="button" class="mat-btn mat-btn--secondary" data-admws-copy="{{A(link)}}">{{Icon("copy")}}<span>{{(de ? "Kopieren" : "Copy")}}</span></button></div>
                 {{(string.IsNullOrWhiteSpace(workspace.Description) ? "" : $"""<p class="admws-description muted">{E(workspace.Description)}</p>""")}}
             </section>
             {{timeCard}}
-            <section class="admdetail-section"><h3>{{Icon("list")}}{{(de ? "Übersicht" : "Overview")}}</h3><dl class="admdetail-facts">{{string.Join("", facts.Select(fact => $"<div><dt>{E(fact.Label)}</dt><dd>{E(fact.Value)}</dd></div>"))}}</dl></section>
+            <section class="mat-card admdetail-section"><h3 class="mat-card__title">{{Icon("list")}}{{(de ? "Übersicht" : "Overview")}}</h3><dl class="admdetail-facts">{{string.Join("", facts.Select(fact => $"<div><dt>{E(fact.Label)}</dt><dd>{E(fact.Value)}</dd></div>"))}}</dl></section>
             """;
     }
 
