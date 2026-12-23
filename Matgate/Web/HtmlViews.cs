@@ -28711,6 +28711,9 @@ public sealed partial class HtmlViews
                             }
                             const searchInput = root.querySelector('[data-table-search]');
                             const emptyRow = root.querySelector('[data-table-empty]');
+                            // An empty list and a search without a hit are two different things to say.
+                            const emptyText = emptyRow ? emptyRow.cells[0].textContent : '';
+                            const nothingFound = document.documentElement.lang === 'de' ? 'Nichts gefunden.' : 'Nothing found.';
                             const pager = root.querySelector('[data-pagination]');
                             const pageSize = parseInt(root.getAttribute('data-page-size') || '0', 10) || 0;
                             const headers = Array.from(root.querySelectorAll('thead th'));
@@ -28769,7 +28772,10 @@ public sealed partial class HtmlViews
                                 const start = pageSize ? (page - 1) * pageSize : 0;
                                 const end = pageSize ? start + pageSize : total;
                                 visible.slice(start, end).forEach((r) => r.classList.remove('hidden'));
-                                if (emptyRow) { emptyRow.classList.toggle('hidden', total > 0); }
+                                if (emptyRow) {
+                                    emptyRow.cells[0].textContent = rows.length > 0 ? nothingFound : emptyText;
+                                    emptyRow.classList.toggle('hidden', total > 0);
+                                }
                                 renderPager(pages);
                             };
 
