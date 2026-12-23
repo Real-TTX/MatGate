@@ -110,7 +110,7 @@ public sealed partial class HtmlViews
         ["The passwords do not match."] = "Die Passwörter stimmen nicht überein.",
         ["This email address is already in use."] = "Diese E-Mail-Adresse wird bereits verwendet.",
         ["Password"] = "Passwort",
-        ["Sign in"] = "Einloggen",
+        ["Sign in"] = "Anmelden",
         ["Dashboard"] = "Dashboard",
         ["Connections"] = "Verbindungen",
         ["Page"] = "Seite",
