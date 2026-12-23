@@ -143,6 +143,7 @@ const FOLDER = "Rechtsklick";
   // Two tabs that are no sessions: the settings of two connections, opened from the cards' menus.
   for (const name of ["Linux-Testhost", "Linux-Testhost 2"]) {
     await page.click("#new-connection-tab");
+    await page.click(".mat-nav__item[data-nav-list]");
     await sleep(300);
     await rightClick(card(name));
     await choose(page, "Settings");
