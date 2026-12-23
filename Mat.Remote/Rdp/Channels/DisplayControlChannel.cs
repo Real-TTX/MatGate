@@ -9,6 +9,9 @@ namespace Matgate.Display.Rdp.Channels;
 // nothing happens at all.
 public sealed class DisplayControlChannel : DynamicChannel
 {
+    // One monitor of a layout, in pixels; Left and Top place it among the others (any origin).
+    public readonly record struct Monitor(int Left, int Top, int Width, int Height, bool Primary);
+
     public const string ChannelName = "Microsoft::Windows::RDS::DisplayControl";
 
     // What a monitor may measure (MS-RDPEDISP 2.2.2.2.1). The width must be even on top of that.
@@ -119,6 +122,103 @@ public sealed class DisplayControlChannel : DynamicChannel
         }
 
         return true;
+    }
+
+    // Asks for a desktop over these monitors (two or more). Nothing is made to fit: a layout the protocol or this
+    // server does not take (Takes) is not sent. False then, or when the server is not ready; true says the
+    // request went out, not that the server will follow it.
+    public bool SetLayout(IReadOnlyList<Monitor> monitors)
+    {
+        var send = Send;
+        if (send is null || !Takes(monitors))
+        {
+            return false;
+        }
+
+        // The primary monitor's top left corner is 0,0, the others lie around it (MS-RDPEDISP 2.2.2.2.1).
+        var main = Math.Max(0, monitors.ToList().FindIndex(monitor => monitor.Primary));
+        var length = HeaderLength + 8 + monitors.Count * MonitorLength;
+        var layout = new ByteWriter(length)
+            .U32(TypeMonitorLayout)
+            .U32((uint)length)
+            .U32(MonitorLength)
+            .U32((uint)monitors.Count);
+        for (var index = 0; index < monitors.Count; index++)
+        {
+            var monitor = monitors[index];
+            layout
+                .U32(index == main ? Primary : 0)
+                .U32(unchecked((uint)(monitor.Left - monitors[main].Left)))
+                .U32(unchecked((uint)(monitor.Top - monitors[main].Top)))
+                .U32((uint)monitor.Width)
+                .U32((uint)monitor.Height)
+                .U32(0)
+                .U32(0)
+                .U32(0)
+                .U32(100)
+                .U32(100);
+        }
+
+        try
+        {
+            send(layout.ToArray());
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            Report("sending the monitor layout failed: " + exception.Message);
+            return false;
+        }
+
+        return true;
+    }
+
+    // Whether this server can be asked for these monitors: two or more and no more than it takes, each of a size the
+    // protocol allows (an even width), none over another, all of them touching (at least at a corner), and
+    // together no more area than the server announced.
+    public bool Takes(IReadOnlyList<Monitor> monitors)
+    {
+        lock (_gate)
+        {
+            if (!_ready || monitors.Count < 2 || monitors.Count > _maxMonitors
+                || monitors.Sum(monitor => (long)monitor.Width * monitor.Height) > _maxArea)
+            {
+                return false;
+            }
+        }
+
+        return monitors.All(monitor => monitor.Width is >= MinWidth and <= MaxMonitorWidth && (monitor.Width & 1) == 0
+                                       && monitor.Height is >= MinHeight and <= MaxMonitorHeight)
+            && AreConnected(monitors);
+    }
+
+    // None over another, and every monitor reached from the first one over monitors that touch.
+    public static bool AreConnected(IReadOnlyList<Monitor> monitors)
+    {
+        for (var one = 0; one < monitors.Count; one++)
+        {
+            for (var other = one + 1; other < monitors.Count; other++)
+            {
+                var (a, b) = (monitors[one], monitors[other]);
+                if (a.Left < b.Left + b.Width && b.Left < a.Left + a.Width && a.Top < b.Top + b.Height && b.Top < a.Top + a.Height)
+                {
+                    return false;
+                }
+            }
+        }
+
+        var open = monitors.Skip(1).ToList();
+        var reached = new Queue<Monitor>(monitors.Take(1));
+        while (reached.TryDequeue(out var from))
+        {
+            foreach (var next in open.Where(monitor => from.Left <= monitor.Left + monitor.Width && monitor.Left <= from.Left + from.Width
+                                                       && from.Top <= monitor.Top + monitor.Height && monitor.Top <= from.Top + from.Height).ToList())
+            {
+                open.Remove(next);
+                reached.Enqueue(next);
+            }
+        }
+
+        return open.Count == 0;
     }
 
     // The size SetSize would ask for: at least 200 by 200, at most 8192 by 8192, an even width, and - keeping

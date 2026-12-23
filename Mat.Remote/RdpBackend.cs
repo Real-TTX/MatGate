@@ -10,7 +10,7 @@ namespace Matgate.Display;
 // RDP for a screen session: Matgate's own RDP client plus what a viewer needs around it - asking for a
 // password when the server wants one, the clipboard in both directions (text, pictures, files), sound, and a
 // desktop that follows the size of the viewer's window.
-internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IScreenLocalClipboard
+internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IScreenLocalClipboard, IScreenMonitors
 {
     // The id under which this side announces a list of files; the name is what the server goes by.
     private const uint FileListFormat = 0xC0D0;
@@ -58,10 +58,17 @@ internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IS
     private bool _reactivating;
     private bool _settled;
 
+    // The monitors the desktop spans, from its top left corner (none: one monitor), a change of them that is under
+    // way, and that one monitor is wanted again even if the whole desktop's size stays the same.
+    private readonly SemaphoreSlim _switching = new(1, 1);
+    private volatile IReadOnlyList<ScreenMonitor> _monitors;
+    private volatile bool _oneMonitor;
+
     public RdpBackend(ScreenTarget target, IScreenHost host)
     {
         _target = target;
         _host = host;
+        _monitors = FromTopLeft(target.Monitors);
     }
 
     private sealed record LocalFile(string Name, string Path)
@@ -285,8 +292,8 @@ internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IS
                 }
 
                 // A desktop over several monitors keeps their size.
-                if (display is null || !display.IsReady || _wantWidth <= 0 || _settled || _target.Monitors.Count > 1
-                    || (client.Width == _wantWidth && client.Height == _wantHeight))
+                if (display is null || !display.IsReady || _wantWidth <= 0 || _monitors.Count > 1
+                    || (!_oneMonitor && (_settled || (client.Width == _wantWidth && client.Height == _wantHeight))))
                 {
                     continue;
                 }
@@ -296,6 +303,12 @@ internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IS
                     && now - _lastLayout < (_reactivating ? 30000 : 3000);
                 if (!inFlight && active && now - _lastLayout > 400 && now - _resizedAt > 600)
                 {
+                    if (_oneMonitor)
+                    {
+                        _host.Log($"asked for one monitor again ({_wantWidth} x {_wantHeight})");
+                    }
+
+                    _oneMonitor = false;
                     display.SetSize(_wantWidth, _wantHeight);
                     _askedWidth = _wantWidth;
                     _askedHeight = _wantHeight;
@@ -307,6 +320,129 @@ internal sealed class RdpBackend : IScreenBackend, IRdpHandler, IScreenMeter, IS
         catch (OperationCanceledException)
         {
         }
+    }
+
+    // ---- the monitors of the viewer's computer ----------------------------------------------------------------
+
+    // How long the server gets to take a layout before it is asked once more, and before it counts as one that does not.
+    private const int LayoutRetry = 3000;
+    private const int LayoutTimeout = 8000;
+
+    public IReadOnlyList<ScreenMonitor> Monitors => _monitors;
+
+    public async Task<bool> SetMonitorsAsync(IReadOnlyList<ScreenMonitor> monitors, CancellationToken cancellationToken)
+    {
+        await _switching.WaitAsync(cancellationToken);
+        try
+        {
+            var wanted = FromTopLeft(monitors);
+            if (wanted.SequenceEqual(_monitors))
+            {
+                return true;
+            }
+
+            if (_client is not { } client || _display is not { } display || !await UntilAsync(() => display.IsReady && client.IsActive, LayoutRetry, cancellationToken))
+            {
+                return false;
+            }
+
+            if (wanted.Count == 0)
+            {
+                // One monitor again: the size of the viewer's window, from here on as with any other session.
+                _oneMonitor = true;
+                _settled = false;
+                _monitors = [];
+                return true;
+            }
+
+            var layout = wanted.Select(monitor => new DisplayControlChannel.Monitor(monitor.Left, monitor.Top, monitor.Width, monitor.Height, monitor.Primary)).ToList();
+            if (!display.Takes(layout))
+            {
+                return false;
+            }
+
+            // From here on the size of the window counts no more; what was asked for before gets its answer first.
+            var before = _monitors;
+            _monitors = wanted;
+            var (width, height) = (wanted.Max(monitor => monitor.Left + monitor.Width), wanted.Max(monitor => monitor.Top + monitor.Height));
+            var sameSize = client.Width == width && client.Height == height;
+            var done = false;
+            try
+            {
+                await UntilAsync(() => client.IsActive && Environment.TickCount64 - Math.Max(_lastLayout, _resizedAt) > 600, LayoutRetry, cancellationToken);
+                var reactivated = false;
+                bool Followed()
+                {
+                    // The server shuts the session down and brings it up in the new layout; in a desktop of the same size
+                    // that is all there is to see.
+                    reactivated |= !client.IsActive;
+                    return client.IsActive && client.Width == width && client.Height == height && (!sameSize || reactivated);
+                }
+
+                for (var spent = 0; spent < LayoutTimeout && !done; spent += LayoutRetry)
+                {
+                    if (!display.SetLayout(layout))
+                    {
+                        break;
+                    }
+
+                    _lastLayout = Environment.TickCount64;
+                    _host.Log($"asked for {wanted.Count} monitors ({width} x {height})");
+                    done = await UntilAsync(Followed, Math.Min(LayoutRetry, LayoutTimeout - spent), cancellationToken);
+                    if (done)
+                    {
+                        _host.Log($"the server followed after {Environment.TickCount64 - _lastLayout} ms");
+                    }
+
+                    if (sameSize)
+                    {
+                        // Nothing says whether it did when the size stays: asked is as good as it gets.
+                        done = true;
+                    }
+                }
+
+                return done;
+            }
+            finally
+            {
+                if (!done)
+                {
+                    _monitors = before;
+                }
+            }
+        }
+        finally
+        {
+            _switching.Release();
+        }
+    }
+
+    // Two monitors or more, moved so that their top left corner is 0,0; one alone is a desktop like any other.
+    private static List<ScreenMonitor> FromTopLeft(IReadOnlyList<ScreenMonitor> monitors)
+    {
+        if (monitors.Count < 2)
+        {
+            return [];
+        }
+
+        var (left, top) = (monitors.Min(monitor => monitor.Left), monitors.Min(monitor => monitor.Top));
+        return monitors.Select(monitor => monitor with { Left = monitor.Left - left, Top = monitor.Top - top }).ToList();
+    }
+
+    private static async Task<bool> UntilAsync(Func<bool> condition, int milliseconds, CancellationToken cancellationToken)
+    {
+        var end = Environment.TickCount64 + milliseconds;
+        while (!condition())
+        {
+            if (Environment.TickCount64 >= end)
+            {
+                return false;
+            }
+
+            await Task.Delay(20, cancellationToken);
+        }
+
+        return true;
     }
 
     // ---- mouse and keyboard ----------------------------------------------------------------------------------
