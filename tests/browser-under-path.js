@@ -31,20 +31,16 @@ const check = (name, got, want) => {
   const chips = await page.evaluate(() => [...document.querySelectorAll(".home2-quick-row [data-home2-qc]")].map(chip => chip.dataset.home2Qc + ":" + chip.textContent.trim()));
   check("the browser is one of the chips - where the website was, not in front", [chips.indexOf("website:Browser"), chips.some(chip => /^browser:/.test(chip)), chips[0]], [5, false, "rdp:RDP"]);
 
-  // On a phone quick connect is a few chips that wrap onto further lines where they must (0.48.0): nothing to swipe
-  // through, nothing hidden behind the edge, "More" the last of them, and "Anpassen" leads to the order.
+  // On a phone the chips are one row to swipe, from edge to edge: the page itself stays as wide as the phone, a chip
+  // cut off at the edge shows that there is more, and "Anpassen" at its end leads to the order.
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(300);
-  check("on a phone the chips wrap, every one within the screen - nothing scrolls sideways", await page.evaluate(() => {
+  check("on a phone the chips are one row to swipe - and the page is not", await page.evaluate(() => {
     const row = document.querySelector(".home2-quick-row");
     const boxes = [...row.querySelectorAll(".home2-proto-chip")].map(c => c.getBoundingClientRect());
-    return [boxes.length, new Set(boxes.map(b => Math.round(b.top))).size > 1, row.scrollWidth <= row.clientWidth + 1,
-      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40 && b.left >= 0 && b.right <= innerWidth + 1)];
-  }), [12, true, true, true, true]);
-  check("'More' is the last chip", await page.evaluate(() => {
-    const row = document.querySelector(".home2-quick-row");
-    return row.querySelector(".home2-proto-chip:last-child") === row.querySelector("[data-home2-more]");
-  }), true);
+    return [boxes.length, new Set(boxes.map(b => Math.round(b.top))).size, row.scrollWidth > row.clientWidth + 1,
+      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40 && b.height >= 40), getComputedStyle(row).maskImage !== "none"];
+  }), [11, 1, true, true, true, true]);
   check("the browser chip scrolls into sight and is not covered", await page.evaluate(async () => {
     const chip = document.querySelector(".home2-quick-row [data-home2-qc='website']");
     chip.scrollIntoView({ inline: "nearest", block: "nearest" }); await new Promise(r => setTimeout(r, 400));
@@ -57,8 +53,8 @@ const check = (name, got, want) => {
   await page.setViewportSize({ width: 1300, height: 860 });
   await sleep(300);
 
-  // The dialog (under "More") still has the browser, for a start address or a sign-in.
-  await page.click(".home2-quick-row [data-home2-more]");
+  // The dialog (behind the button of the field) still has the browser, for a start address or a sign-in.
+  await page.click("[data-home] [data-home2-more]");
   await page.waitForSelector("[data-home2-proto-dialog][open]", { timeout: 10000 });
   await chooseKind(page, "[data-home2-proto-dialog]", "website");
   const asked = () => page.evaluate(() => ({

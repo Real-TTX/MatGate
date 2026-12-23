@@ -18,6 +18,9 @@ const check = (name, got, want) => {
   await page.fill("input[name=password]", "test-only-pw");
   await page.click(".login-submit");
   await sleep(1700);
+  // (A browser that is new to MatGate starts on Home whatever it had stored; from the second page on it is the list.)
+  await page.goto(BASE + "/", { waitUntil: "networkidle" });
+  await sleep(800);
 
   const c = page.locator("[data-home2-card]:visible", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
   await c.click();
@@ -36,7 +39,9 @@ const check = (name, got, want) => {
   // To the home page, and press a star there
   const add = page.locator('[data-tab-kind="add"]').first();
   await add.evaluate(el => (el.querySelector(".session-tab-main") || el).click());
-  await sleep(1500);
+  await sleep(500);
+  await page.click(".mat-nav__item[data-nav-list]");
+  await sleep(1000);
   // The star of the connection in the list of all: what was used last stands above it, or is left out while the list is short.
   const star = page.locator("[data-home2-all] [data-home2-card]", { has: page.locator("h3", { hasText: /^Linux-Testhost$/ }) }).first().locator(".favorite-toggle-form button");
   check("star is there", await star.count() > 0, true);

@@ -27,6 +27,9 @@ const FOLDER = "Rechtsklick";
   await page.fill("input[name=\"password\"]", "test-only-pw");
   await Promise.all([page.waitForURL(u => !/login/.test(u.toString()), { timeout: 20000 }), page.click(".login-submit")]);
   await sleep(1000);
+  // (A browser that is new to MatGate starts on Home whatever it had stored; from the second page on it is the list.)
+  await page.goto(BASE + "/", { waitUntil: "networkidle" });
+  await sleep(800);
 
   // The menu that is open: its entries ("-" is a line between them), or null.
   const menu = target => target.evaluate(() => {
@@ -38,7 +41,7 @@ const FOLDER = "Rechtsklick";
   const choose = (target, label) => target.evaluate(wanted => {
     [...document.querySelectorAll(".toolbar-menu-panel[data-menu-dynamic] .toolbar-menu-item")].find(entry => entry.textContent.trim() === wanted).click();
   }, label);
-  const card = name => page.locator("[data-home2-card]", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) }).first();
+  const card = name => page.locator("[data-home2-all] [data-home2-card]", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) }).first();
   const favourite = name => page.evaluate(wanted => {
     const found = [...document.querySelectorAll("[data-home2-all] [data-home2-card]")].find(entry => entry.querySelector("h3").textContent === wanted);
     return found ? found.dataset.fav : null;
@@ -120,6 +123,7 @@ const FOLDER = "Rechtsklick";
   await page.keyboard.press("Escape");
 
   // ================================================================================== a quick-connect chip
+  await page.click(".mat-nav__item[data-nav-home]");
   await rightClick(page.locator(".home2-quick-row [data-home2-qc='ssh']"), { x: 20, y: 20 });
   check("a chip: connect with it, or arrange the chips", await menu(page), ["SSH", "-", "Change order and selection"]);
   await choose(page, "SSH");
@@ -133,11 +137,13 @@ const FOLDER = "Rechtsklick";
   check("the second leads to where the chips are arranged", await page.evaluate(() => [...document.querySelectorAll(".shell-page-panel iframe")].map(frame => new URL(frame.src).pathname + new URL(frame.src).hash)), ["/account#quick-order-list"]);
   await page.click(".session-tab[data-tab-kind='page'] .session-tab-close");
   await sleep(300);
+  await page.click(".mat-nav__item[data-nav-list]");
 
   // ================================================================================== tabs
   // Two tabs that are no sessions: the settings of two connections, opened from the cards' menus.
   for (const name of ["Linux-Testhost", "Linux-Testhost 2"]) {
     await page.click("#new-connection-tab");
+    await page.click(".mat-nav__item[data-nav-list]");
     await sleep(300);
     await rightClick(card(name));
     await choose(page, "Settings");

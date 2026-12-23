@@ -74,6 +74,9 @@ const check = (name, got, want) => {
   try {
     for (const name of NAMES) { await make(name, FOLDER); }
 
+    // The page beside the panel is the list, not Home.
+    await require("./list-on-start-page")(admin);
+
     // ---- side panel: C above A, in the user's own order
     await openPanel(admin);
     check("the folder starts in the order of the names", await panelOrder(admin, FOLDER), NAMES);
