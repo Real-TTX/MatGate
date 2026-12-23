@@ -20,12 +20,29 @@ const check = (name, got, want) => {
     await page.fill("input[name='password']", "test-only-pw");
     await Promise.all([page.waitForURL(u => !/login/.test(u.toString()), { timeout: 20000 }), page.click(".login-submit")]);
 
-    // A session page to look at: the agent screen agent-screen.js sets up (the same page as RDP and VNC).
-    const servers = await page.evaluate(async () => {
+    // A session page to look at: an agent's screen (the same page as RDP and VNC). The page is there whether or not
+    // the agent answers, so the script makes a connection of its own - the ones of agent-screen.js need Windows.
+    const NAME = "Test-Rechtsklick-Agent";
+    const servers = () => page.evaluate(async () => {
       const text = await (await fetch("/", { credentials: "same-origin" })).text();
       return JSON.parse(text.match(/const availableServers = (\[.*?\]);/s)[1]);
     });
-    const target = servers.find(s => s.name === "Test-Bildschirm") || servers.find(s => s.name === "Test-Agent");
+    if (!(await servers()).some(s => s.name === NAME)) {
+      await page.goto(BASE + "/admin/servers/new", { waitUntil: "networkidle" });
+      await Promise.all([page.waitForNavigation({ waitUntil: "networkidle" }), page.evaluate(name => {
+        document.querySelector("[data-protocol-option='Agent']").click();
+        const set = (field, value) => {
+          const all = [...document.querySelectorAll("[name='" + field + "']")];
+          const el = all.find(e => !e.disabled) || all[0];
+          el.value = value;
+          el.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        set("name", name); set("host", "agent-linux"); set("port", "7488"); set("targetPassword", "test-only-linux-agent-token");
+        document.querySelector("[name='name']").form.requestSubmit();
+      }, NAME)]);
+    }
+    const target = (await servers()).find(s => s.name === NAME);
+    check("the connection to an agent is there", !!target, true);
     const sessionPage = async () => page.evaluate(async id => {
       const html = await (await fetch("/agent/" + id + "/screen", { credentials: "same-origin" })).text();
       const body = new DOMParser().parseFromString(html, "text/html").body;
@@ -41,7 +58,7 @@ const check = (name, got, want) => {
     check("the wait is short, medium or long", await page.evaluate(() => [...document.querySelectorAll("#set-long-press option")].map(o => [o.value, o.textContent.split(" ")[0]])),
       await page.evaluate(() => document.documentElement.lang === "de") ? [["400", "Kurz"], ["550", "Mittel"], ["850", "Lang"]] : [["400", "Short"], ["550", "Medium"], ["850", "Long"]]);
     check("the circle is on by default", await page.evaluate(() => document.querySelector("#set-form-session [name='holdRing']").checked), true);
-    check("a session page shows it, with the medium wait", target ? await sessionPage() : null, ["550", "on"]);
+    check("a session page shows it, with the medium wait", await sessionPage(), ["550", "on"]);
 
     await page.selectOption("#set-long-press", "850");
     await page.evaluate(() => { const box = document.querySelector("#set-form-session [name='holdRing']"); box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); });
@@ -50,27 +67,33 @@ const check = (name, got, want) => {
     check("saved: long, circle off", await page.evaluate(() => [document.getElementById("set-long-press").value, document.querySelector("#set-form-session [name='holdRing']").checked]), ["850", false]);
     check("the session page waits long and hides the circle", await sessionPage(), ["850", "off"]);
     // The page hides the ring by its own rule.
-    if (target) {
-      const view = await page.context().newPage();
-      await view.route("**/agent/*/screen*", async route => {
-        const response = await route.fetch();
-        await route.fulfill({ response, body: (await response.text()).replace(/<script[\s\S]*?<\/script>/g, "") });
-      });
-      await view.goto(BASE + "/agent/" + target.id + "/screen", { waitUntil: "domcontentloaded" });
-      check("its circle is not drawn", await view.evaluate(() => {
-        const ring = document.createElement("div");
-        ring.className = "hold-ring show";
-        document.body.appendChild(ring);
-        return getComputedStyle(ring).display;
-      }), "none");
-      await view.close();
-    }
+    const view = await page.context().newPage();
+    await view.route("**/agent/*/screen*", async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replace(/<script[\s\S]*?<\/script>/g, "") });
+    });
+    await view.goto(BASE + "/agent/" + target.id + "/screen", { waitUntil: "domcontentloaded" });
+    check("its circle is not drawn", await view.evaluate(() => {
+      const ring = document.createElement("div");
+      ring.className = "hold-ring show";
+      document.body.appendChild(ring);
+      return getComputedStyle(ring).display;
+    }), "none");
+    await view.close();
 
     // Back as it was.
     await page.selectOption("#set-long-press", "550");
     await page.evaluate(() => { const box = document.querySelector("#set-form-session [name='holdRing']"); box.checked = true; box.dispatchEvent(new Event("change", { bubbles: true })); });
     await save();
     check("switched on again", await sessionPage(), ["550", "on"]);
+
+    // Its connection goes again, on its own page as a person would do it.
+    await page.goto(BASE + "/admin/servers/" + target.id, { waitUntil: "networkidle" });
+    await page.evaluate(async () => {
+      const form = document.querySelector("form[action$='/delete']");
+      await fetch(form.getAttribute("action"), { method: "POST", body: new FormData(form), credentials: "same-origin", redirect: "manual" });
+    });
+    check("and its connection is gone", (await servers()).some(s => s.name === NAME), false);
   }
   finally {
     await b.close();
