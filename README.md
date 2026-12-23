@@ -405,9 +405,21 @@ takes over, and the connection form says so. "Via Chromium / Firefox VNC" websit
 browser farm. MatGate's own engine needs a browser with WebCodecs: a current Edge, Chrome, Firefox or
 Safari.
 
-Guacamole is still the way for what MatGate's RDP client does not do yet: a drive in the session, terminal
-servers that hand out Remote Desktop licences, sign-in through Kerberos only, and servers that only know
-the old RDP encryption or the CredSSP scheme from before 2018.
+**Terminal servers (RDS).** MatGate's RDP client takes part in the licence exchange. With licences **per
+device**, the whole MatGate counts as one device: the licence server issues it one licence, kept in
+`data/rdp-licenses` together with the device's id and shown again at the next connection. Without that folder
+every new container would use up another licence. Whether one device licence covers everybody who connects
+through MatGate is a question for your licence terms; licences **per user** avoid it.
+
+**Connection brokers.** When a farm passes the session on to another of its servers, MatGate follows, before the
+desktop is there and in the middle of a session. Enter a session host or the farm's DNS name as the host. Through
+an agent or another tunnel this only works when the farm uses routing tokens, because the other server's address
+cannot be reached there; MatGate then names the server.
+
+Guacamole is still the way for what MatGate's RDP client does not do yet: a drive in the session, sign-in
+through Kerberos only, choosing a collection at the broker itself (`loadbalanceinfo` in `.rdp` files), farms
+that hand over the sign-in only encrypted (RDSTLS), and servers that only know the old RDP encryption or the
+CredSSP scheme from before 2018.
 
 ---
 
@@ -587,6 +599,7 @@ Everything MatGate keeps lives under the data directory (`./data`, mounted at `/
 ├─ desk-log.json            the last 500 desk sessions (who, which machine, when, the answer at the machine)
 ├─ desk-branding.json       the designs of QuickDesk and the permanent links with their counters
 ├─ desk-logos/              the logo of each design: the PNG the server drew (never the upload)
+├─ rdp-licenses/            this MatGate's device id and licences for terminal servers (keep them, see Two engines)
 ├─ guacamole.properties     generated Guacamole config
 └─ user-mapping.xml         generated Guacamole mapping (no cleartext credentials)
 ```
