@@ -37,7 +37,7 @@ public sealed partial class HtmlViews
 
         var designRows = string.Join("", branding.Designs.Select(design => $$"""
             <tr data-desk-design="{{A(design.Id)}}">
-                <td>{{(design.HasLogo ? $"""<img class="desk-brand-logo" style="height:28px;width:28px" src="{A(DeskApi.BrandLogoPath(design.Id, design.Version))}" alt=""> """ : "")}}<a href="/admin/desk/designs/{{A(design.Id)}}">{{E(design.InternalName)}}</a>{{(design.IsDefault ? $""" <span class="mat-pill mat-pill--plain" data-desk-design-default>{(de ? "Standard" : "Default")}</span>""" : "")}}</td>
+                <td><span class="server-name-cell">{{(design.HasLogo ? $"""<img class="desk-brand-logo" style="height:28px;width:28px" src="{A(DeskApi.BrandLogoPath(design.Id, design.Version))}" alt=""> """ : "")}}<a href="/admin/desk/designs/{{A(design.Id)}}">{{E(design.InternalName)}}</a>{{(design.IsDefault ? $""" <span class="mat-pill mat-pill--plain" data-desk-design-default>{(de ? "Standard" : "Default")}</span>""" : "")}}</span></td>
                 <td>{{E(design.DisplayName)}}</td>
                 <td>{{(design.Accent is { } accent ? $"""<span class="desk-brand-swatch" style="background:{A(accent)}"></span> {E(accent)}""" : "–")}}</td>
                 <td>{{branding.Links.Count(link => link.DesignId == design.Id)}}</td>
