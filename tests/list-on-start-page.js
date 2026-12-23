@@ -1,12 +1,15 @@
-// The list of connections on the start page. On a wide screen the side panel has it, and the page beside
-// the panel shows quick connect only; with the panel put away the page is the list again. The scripts that
-// are about that list say so with this, before they open the page: the panel starts put away, as for
-// somebody who closed it (a script that opens it itself is not overruled).
+// The list of connections on the start page. The page opens on Home (tests/home.js), and beside it stands the side
+// panel. The scripts that are about the list say so with this, before they open the page: the page starts on the
+// list, as for somebody who was there last, and the panel starts put away, as for somebody who closed it (a script
+// that opens Home or the panel itself is not overruled).
 module.exports = target => target.addInitScript(() => {
   try {
+    if (window.sessionStorage.getItem("matgate.home.view") === null) {
+      window.sessionStorage.setItem("matgate.home.view", "list");
+    }
     if (window.localStorage.getItem("matgate.serverManager.open") === null) {
       window.localStorage.setItem("matgate.serverManager.open", "false");
     }
   }
-  catch { /* no storage: then the panel is there */ }
+  catch { /* no storage: then Home and the panel are there */ }
 });

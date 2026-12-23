@@ -21,7 +21,7 @@ const PHONE = { width: 390, height: 844 };
 const LABEL = {
   osk: /on-screen keyboard|Bildschirmtastatur/i,
   device: /device keyboard|Geraetetastatur/i,
-  paste: /Paste to active tab|In aktiven Tab einfuegen/i,
+  paste: /Paste to active tab|In aktiven Tab einf(ue|ü)gen/i,
   send: /Send files to the session|Dateien in die Sitzung/i,
   area: /Files for this connection|Dateien dieser Verbindung/i,
 };

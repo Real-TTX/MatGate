@@ -49,10 +49,13 @@ const check = (name, got, want) => {
     await sleep(100);
   };
 
-  // ---- there from the start, in place of the list on the start page
+  // ---- there from the start, beside Home and the list
   check("on a wide screen it is there from the start - and the tab row has no button for it", [await shown(), await page.evaluate(() => !!document.getElementById("server-manager-toggle"))], [true, false]);
   const beside = await startPage();
-  check("the start page beside it is quick connect and the list", [beside.quick, beside.list, /Connections|Verbindungen/.test(beside.title)], [true, true, true]);
+  check("the start page beside it is Home: quick connect and connections", [beside.quick, beside.list, beside.title], [true, true, undefined]);
+  await page.click(".mat-nav__item[data-nav-list]");
+  const listed = await startPage();
+  check("and the list of all connections", [listed.quick, listed.list, /Connections|Verbindungen/.test(listed.title)], [false, true, true]);
   const widthBeside = await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth);
   const tabRow = () => page.evaluate(() => {
     const row = document.querySelector(".shell-page-row").getBoundingClientRect();
@@ -306,7 +309,7 @@ const check = (name, got, want) => {
   await sleep(1000);
   const sheet = () => small.evaluate(() => [document.getElementById("server-manager").offsetWidth]);
   check("on a phone it is not there until asked for, though the wide screen has it shown", await sheet(), [0]);
-  check("the start page there is the list, as ever", await small.evaluate(() => [...document.querySelectorAll("[data-home2-card]")].some(card => card.offsetParent)), true);
+  check("the start page there has connections, as ever", await small.evaluate(() => [...document.querySelectorAll("[data-home2-card]")].some(card => card.offsetParent)), true);
   await small.click(".shell-burger-trigger");
   await sleep(300);
   await small.locator("[data-server-manager-menu]:visible").click();

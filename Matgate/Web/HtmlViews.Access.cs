@@ -125,7 +125,7 @@ public sealed partial class HtmlViews
                     <span class="acc-avatar acc-avatar--{{(grant.PrincipalKind == AccessPrincipalKind.Group ? "group" : "user")}}" aria-hidden="true">{{Icon(grant.PrincipalKind == AccessPrincipalKind.Group ? "users" : "user")}}</span>
                     <span class="acc-who"><strong>{{E(Who(grant))}}</strong><small>{{E(Note(grant))}}</small></span>
                     {{AccessLevelSelect("level_" + grant.Id.ToString("N"), grant.Level, de, withNone: false, " data-access-autosave")}}
-                    <button type="submit" class="icon-button acc-remove" name="level_{{grant.Id:N}}" value="none" title="{{A(de ? "Entfernen" : "Remove")}}" aria-label="{{A(de ? "Entfernen" : "Remove")}}" data-access-remove>{{Icon("x")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm acc-remove" name="level_{{grant.Id:N}}" value="none" title="{{A(de ? "Entfernen" : "Remove")}}" aria-label="{{A(de ? "Entfernen" : "Remove")}}" data-access-remove>{{Icon("x")}}</button>
                 </li>
                 """));
         var principalOptions =
@@ -162,7 +162,7 @@ public sealed partial class HtmlViews
 
         return $$"""
             <div class="acc" data-access-page="{{target.Kind}}">
-                <form method="post" action="/admin/access" class="acc-card" id="access-form" data-access-form>
+                <form method="post" action="/admin/access" class="mat-card acc-card" id="access-form" data-access-form>
                     {{hidden}}
                     <div class="acc-card-head">
                         <h3>{{Icon("shield")}}{{(de ? "Freigaben" : "Entries")}}</h3>
@@ -171,14 +171,14 @@ public sealed partial class HtmlViews
                     {{inherit}}
                     <ul class="acc-list" data-access-given>{{(entries.Length == 0 ? $"""<li class="acc-empty muted">{E(de ? "Hier ist nichts freigegeben." : "Nothing is given here.")}</li>""" : entries)}}</ul>
                     <div class="acc-add">
-                        <select name="newPrincipal" data-access-new-principal aria-label="{{A(de ? "Gruppe oder Benutzer" : "Group or user")}}"><option value="">{{(de ? "Gruppe oder Benutzer hinzufügen ..." : "Add a group or user ...")}}</option>{{principalOptions}}</select>
+                        <select class="mat-select" name="newPrincipal" data-access-new-principal aria-label="{{A(de ? "Gruppe oder Benutzer" : "Group or user")}}"><option value="">{{(de ? "Gruppe oder Benutzer hinzufügen ..." : "Add a group or user ...")}}</option>{{principalOptions}}</select>
                         {{AccessLevelSelect("newLevel", AccessLevel.Connect, de, withNone: false, " data-access-new-level")}}
-                        <button type="submit" name="action" value="add" class="primary" data-access-add>{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
+                        <button type="submit" name="action" value="add" class="mat-btn mat-btn--primary" data-access-add>{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
                         <button type="submit" name="action" value="save" hidden data-access-save>{{T(context, "Save")}}</button>
                     </div>
                     <div class="acc-legend">{{legend}}</div>
                 </form>
-                <section class="acc-card">
+                <section class="mat-card acc-card">
                     <div class="acc-card-head">
                         <h3>{{Icon("users")}}{{(de ? "Wer hat Zugriff?" : "Who has access?")}}</h3>
                         <p class="muted">{{(de ? "Alle, die am Ende dürfen, mit jedem Grund. Es gilt der höchste." : "Everyone who may in the end, with every reason. The highest holds.")}}</p>
@@ -221,17 +221,10 @@ public sealed partial class HtmlViews
         };
         var self = context.Request.Path + context.Request.QueryString;
         var body = $$"""
-            <div class="conn-page access-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" aria-hidden="true">{{Icon("shield")}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Zugriff" : "Access")}} · {{E(kindLabel)}}</p>
-                        <h1>{{E(target.Name)}}</h1>
-                    </div>
-                    <span class="spacer"></span>
-                    <a class="button" href="{{A(target.BackUrl)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                </section>
+            <div class="mat-page mat-page--narrow access-page">
+                {{PageHead(de, [new("Administration", "/admin"), new(de ? "Verbindungen" : "Connections", target.BackUrl)], (de ? "Zugriff" : "Access") + ": " + target.Name, "", de ? "Zugriff" : "Access")}}
                 {{AccessEditor(context, target, grants, users, groups, rows, self)}}
+                <div class="mat-btn-row"><a class="mat-btn mat-btn--secondary" href="{{A(target.BackUrl)}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a></div>
             </div>
             """;
 
@@ -242,7 +235,7 @@ public sealed partial class HtmlViews
         <style>
             @layer mg {
             .acc { display: grid; gap: 16px; }
-            .acc-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius, 14px); display: grid; gap: 12px; padding: 16px 18px; }
+            .acc-card { display: grid; gap: 12px; }
             .acc-card-head h3 { align-items: center; display: flex; font-size: 16px; gap: 8px; margin: 0 0 2px; }
             .acc-card-head h3 .icon { color: var(--accent); height: 18px; width: 18px; }
             .acc-card-head p { font-size: 13px; margin: 0; }

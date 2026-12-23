@@ -264,8 +264,12 @@ needed). [→ Agent documentation](agent/README.md)
 - **One menu column** at the left: files, credentials and tools, and under them every connection as a tree - favorites,
   recently used, folders, places and shares, all searchable. A dot marks an open session. Administration and settings
   take its place when chosen (the switcher at its foot). One click folds it to a narrow column of icons.
-- **Tabs in the header bar**: the overview, then everything that is open, then **+** for the next one.
-- The **start page** is a list with search, filter and sort order: kind, folder, last used, and what is connected now.
+- **Tabs in the header bar**: Home, then everything that is open, then **+** for the next one.
+- **Home** has one field for both: type a name to open a saved connection, or an address to connect to it right away. Below it
+  the sessions that are open, each with its picture, the favorites and what was used last. The pictures are made in the
+  browser and stored nowhere. Which sections stand there, and in what order, is up to every user.
+- **Connections** has all of them, with search, filter and sort order: kind, folder, last used, and what is connected now.
+- **A list or tiles**, on Home and for all connections: one click, remembered on the device.
 - **Into other networks without a VPN on the gateway**: through an agent's tunnel or through a
   **WireGuard** peer (run by wireproxy, without any rights on the host).
 - **Credentials** stored once and used in many connections, personal or shared by an administrator.
@@ -328,10 +332,10 @@ needed). [→ Agent documentation](agent/README.md)
 ## 📸 Screenshots
 
 As in the picture at the top, every connection opens as a tab, with its own tools beside the picture (paste, keys, sound, zoom,
-full screen) and the areas display, clipboard, files and connection at the right. The arrow leads back to the start page, the
+full screen) and the areas display, clipboard, files and connection at the right. The arrow leads back to Home, the
 menu column - folded away while a session is in front - lists everything there is to open; a dot marks an open session.
 
-![The start page: menu column, tabs in the header bar, the list of connections](docs/images/start.png)
+![Home: menu column, tabs in the header bar, the open sessions with their pictures, the favorites](docs/images/start.png)
 
 <table>
 <tr>
@@ -668,8 +672,9 @@ connection, on a **folder** or on **all connections**.
 - **Signs**: a connection is shown by its mark alone, in the protocol's colour - the Windows window for RDP,
   the prompt for SSH, a cylinder with PG / My / MS for a database, and for an agent the system it last said it
   runs on (Windows, Linux, macOS). Windows, Linux and Apple can also be chosen as a connection's own icon.
-- **On a phone** the start page is a list: one row per connection, a tap connects, "⋮" holds the rest (favourite,
-  settings, access, copy the address). Quick connect and the folders are chips instead of tiles.
+- **On a phone** Home has the same parts: the kinds of a quick connection and the open sessions are rows to swipe. All
+  connections are a list there: one row each, a tap connects, "⋮" holds the rest (favourite, settings, access, copy the
+  address).
 - **Read only on a database** runs one reading statement at a time inside a read-only transaction that is
   rolled back. A database login that cannot write is still the safest answer.
 - Roles on the user: `Admin` (everything), `Manage servers` (edits every shared connection, makes shared

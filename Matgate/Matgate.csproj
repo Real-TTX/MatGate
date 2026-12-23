@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <!-- The H.264 encoder of Matgate's own display engine is called through function pointers. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-    <VersionPrefix>0.92.1</VersionPrefix>
+    <VersionPrefix>0.94.0</VersionPrefix>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,6 +19,7 @@
     <!-- The toolkit MatUi, copied unchanged, and MatGate's own additions to it (Web/MatUiStyles.cs joins them). -->
     <EmbeddedResource Include="Web/Assets/matui/*.css;Web/Assets/matui/*.svg" LogicalName="ui/matui/%(Filename)%(Extension)" />
     <EmbeddedResource Include="Web/Assets/matgate.css" LogicalName="ui/matgate.css" />
+    <EmbeddedResource Include="Web/Assets/matgate.pages.css" LogicalName="ui/matgate.pages.css" />
   </ItemGroup>
 
   <ItemGroup>

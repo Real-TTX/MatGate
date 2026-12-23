@@ -145,12 +145,24 @@ public sealed class MatgateUser
 // session UI reads these at load and enables the matching controls/behaviours.
 public static class HomeLayout
 {
-    // The sections of the home page in their built-in order. Anyone who configures nothing sees
-    // exactly this.
+    // The sections of Home in their built-in order. Anyone who configures nothing sees exactly this, without the ones
+    // of OnRequest.
     public static readonly string[] Keys =
+    [
+        "search", "quick", "open", "favorites", "recent", "places", "workspaces", "farm",
+    ];
+
+    // The places and the shares stand on the page of the connections; on Home only for whoever switches them on.
+    private static readonly string[] OnRequest = ["places", "workspaces"];
+
+    // The start page before Home, as it came. The settings always sent the whole order, so it is stored for everybody who
+    // ever saved something on that page, without having arranged anything.
+    private static readonly string[] KeysBefore =
     [
         "search", "quick", "folders", "recent", "connections", "places", "workspaces", "farm",
     ];
+
+    private static bool IsFromBefore(IEnumerable<string>? order) => order?.Any(key => key is "connections" or "folders") == true;
 
     public static bool IsKnown(string key)
     {
@@ -160,11 +172,25 @@ public static class HomeLayout
     // The stored order, extended by everything not yet in it. A section that did not exist at the
     // time of the last save does not vanish this way - it is appended at the end, and can be dragged
     // away from there.
-    public static IReadOnlyList<string> Order(IEnumerable<string>? stored)
+    public static IReadOnlyList<string> Order(IReadOnlyCollection<string>? stored)
     {
-        var ordered = new List<string>();
-        foreach (var key in stored ?? [])
+        var fromBefore = IsFromBefore(stored);
+        if (stored is null || (fromBefore && stored.SequenceEqual(KeysBefore, StringComparer.Ordinal)))
         {
+            return Keys;
+        }
+
+        var ordered = new List<string>();
+        foreach (var entry in stored)
+        {
+            // An order from before Home: the favourites stand where the list of all connections was, and the open sessions
+            // above the first of the lists.
+            var key = entry == "connections" ? "favorites" : entry;
+            if (fromBefore && key is "favorites" or "recent" && !ordered.Contains("open", StringComparer.Ordinal))
+            {
+                ordered.Add("open");
+            }
+
             if (IsKnown(key) && !ordered.Contains(key, StringComparer.Ordinal))
             {
                 ordered.Add(key);
@@ -180,6 +206,14 @@ public static class HomeLayout
         }
 
         return ordered;
+    }
+
+    // What does not stand on Home. Whoever arranged nothing since there is a Home has the built-in choice, without what they
+    // had switched off before.
+    public static IReadOnlySet<string> Hidden(IReadOnlyCollection<string>? order, IReadOnlyCollection<string>? hidden)
+    {
+        var arranged = order is { Count: > 0 } && !IsFromBefore(order);
+        return (hidden ?? []).Concat(arranged ? [] : OnRequest).Where(IsKnown).ToHashSet(StringComparer.Ordinal);
     }
 }
 

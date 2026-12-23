@@ -84,19 +84,19 @@ public sealed partial class HtmlViews
                 de ? "Wie du in MatGate heißt und wie man dich erreicht." : "Your name in MatGate and how to reach you.",
                 ProfileSection(context, user), Saved("profile")),
             SettingsPanel(context, "appearance", tab == "appearance", Title("appearance"),
-                de ? "Hell oder dunkel, Farbschema und eigene Farben – gilt auf jedem Gerät, auf dem du angemeldet bist." : "Light or dark, colour scheme and your own colours – applies on every device you are signed in on.",
+                de ? "Gilt auf jedem Gerät, auf dem du angemeldet bist." : "Applies on every device you are signed in on.",
                 AppearanceSection(context, user), Saved("appearance")),
             SettingsPanel(context, "security", tab == "security", Title("security"),
-                de ? "Dein Passwort, die Anmeldung mit zweitem Faktor und die Geräte, auf denen Apps angemeldet sind." : "Your password, signing in with a second factor and the devices apps are signed in on.",
+                de ? "Passwort, zweiter Faktor und angemeldete Apps." : "Password, second factor and signed-in apps.",
                 SecuritySection(context, user, recoveryCodes), Saved("password", "totp-off", "device") +TotpRecoveryNotice(context, recoveryCodes)),
             SettingsPanel(context, "home", tab == "home", Title("home"),
-                de ? "Was die Seite „Neue Verbindung“ zeigt – der Tab mit dem Plus." : "What the “New connection” page shows – the tab with the plus.",
+                de ? "Was auf Home steht." : "What stands on Home.",
                 HomeSection(context, user, servers, favoriteServers), Saved("home", "favorites")),
             SettingsPanel(context, "session", tab == "session", Title("session"),
-                de ? "Wie sich deine Sitzungen verhalten – auf jedem Gerät, auf dem du angemeldet bist. Gilt für Sitzungen, die du danach öffnest." : "How your sessions behave – on every device you are signed in on. Applies to sessions you open afterwards.",
+                de ? "Gilt für Sitzungen, die du danach öffnest." : "Applies to sessions you open afterwards.",
                 SessionSection(context, user), Saved("session")),
             SettingsPanel(context, "keys", tab == "keys", Title("keys"),
-                de ? "Die Knöpfe unter einer Sitzung am Telefon oder Tablet: Tasten, die dessen Tastatur nicht hat, und deine eigenen Tastenkürzel." : "The buttons below a session on a phone or tablet: keys its keyboard does not have, and your own shortcuts.",
+                de ? "Zusatztasten für Sitzungen am Handy und Tablet." : "Extra keys for sessions on a phone or tablet.",
                 KeyBarPanel(context, user), Saved("keys")),
         });
 
@@ -111,7 +111,7 @@ public sealed partial class HtmlViews
     private static string SavedText(bool de, string kind) => kind switch
     {
         "appearance" => de ? "Gespeichert – gilt auf jedem Gerät, auf dem du angemeldet bist." : "Saved – applies on every device you are signed in on.",
-        "home" => de ? "Gespeichert – die Startseite nimmt es ab sofort." : "Saved – the start page uses it from now on.",
+        "home" => de ? "Gespeichert – Home nimmt es ab sofort." : "Saved – Home uses it from now on.",
         "favorites" => de ? "Aus den Favoriten genommen." : "Removed from favorites.",
         "session" or "keys" => de ? "Gespeichert – gilt für Sitzungen, die du ab jetzt öffnest." : "Saved – applies to sessions you open from now on.",
         "password" => de ? "Passwort geändert. Du bleibst angemeldet." : "Password changed. You stay signed in.",
@@ -141,7 +141,7 @@ public sealed partial class HtmlViews
                 ? (de ? "Zwei-Faktor wird eingerichtet" : "Two-factor being set up")
                 : (de ? "Zwei-Faktor aus" : "Two-factor off");
         var allSections = HomeLayout.Keys.Length;
-        var shownSections = allSections - (user.HiddenHomeSections ?? []).Where(HomeLayout.IsKnown).Distinct(StringComparer.Ordinal).Count();
+        var shownSections = allSections - HomeLayout.Hidden(user.HomeSections, user.HiddenHomeSections).Count;
         var favorites = de
             ? (favoriteCount == 1 ? "1 Favorit" : $"{favoriteCount} Favoriten")
             : (favoriteCount == 1 ? "1 favorite" : $"{favoriteCount} favorites");
@@ -163,7 +163,7 @@ public sealed partial class HtmlViews
             new("profile", 0, "user", de ? "Profil" : "Profile", $"{who} · {language}"),
             new("appearance", 0, "palette", de ? "Darstellung" : "Appearance", $"{mode} · {scheme}" + (ownColours ? (de ? " · eigene Farben" : " · own colours") : "")),
             new("security", 0, "lock", de ? "Sicherheit" : "Security", twoFactor),
-            new("home", 1, "home", de ? "Startseite" : "Start page", $"{favorites} · " + (de ? $"{shownSections} von {allSections} Bereichen" : $"{shownSections} of {allSections} sections")),
+            new("home", 1, "home", "Home", $"{favorites} · " + (de ? $"{shownSections} von {allSections} Bereichen" : $"{shownSections} of {allSections} sections")),
             new("session", 1, "monitor", de ? "Sitzungen" : "Sessions", session),
             new("keys", 1, "keyboard", de ? "Tastenleiste" : "Key bar", keys),
         ];
@@ -183,12 +183,12 @@ public sealed partial class HtmlViews
         var invalid = emailError.Length > 0 ? " aria-invalid=\"true\" aria-describedby=\"set-email-error\" " : " ";
         var rows = FieldRow("set-display-name",
                 de ? "Anzeigename" : "Display name",
-                de ? "So erscheinst du in Matgate." : "How you appear in Matgate.",
-                $"""<input id="set-display-name" name="displayName" value="{A(user.DisplayName)}">""")
+                de ? "So erscheinst du in MatGate." : "How you appear in Matgate.",
+                $"""<input class="mat-input" id="set-display-name" name="displayName" value="{A(user.DisplayName)}">""")
             + FieldRow("set-email",
                 de ? "E-Mail (optional)" : "Email (optional)",
                 de ? "Steht in der Authenticator-App als Kontoname." : "Shown as the account name in your authenticator app.",
-                $"""<input id="set-email" name="email" type="email" maxlength="200"{invalid}value="{A(user.Email)}">""",
+                $"""<input class="mat-input" id="set-email" name="email" type="email" maxlength="200"{invalid}value="{A(user.Email)}">""",
                 emailError.Length > 0 ? SetNotice("error", E(emailError), "set-email-error") : "")
             + SelectRow("set-language", "preferredLanguage",
                 de ? "Sprache" : "Language",
@@ -222,10 +222,10 @@ public sealed partial class HtmlViews
             """);
         var scheme = SettingsCard(schemeTitle,
             $"""<div class="theme-cards set-theme-cards" role="radiogroup" aria-label="{A(schemeTitle)}">{ThemeCards(context, user.PreferredThemeName)}</div>""",
-            de ? "Jedes Schema hat einen hellen und einen dunklen Satz – die Wahl oben entscheidet, welcher gilt." : "Every scheme has a light and a dark set – the choice above decides which one applies.");
+            de ? "Jedes Schema gibt es hell und dunkel." : "Every scheme comes in light and dark.");
         var colours = SettingsCard(de ? "Eigene Farben" : "Your own colours",
             ColourGroups(context, user),
-            de ? "Statt der Farben des Schemas. MatGate passt sie an, wo sie sonst schlecht lesbar wären." : "Instead of the scheme's colours. MatGate adjusts them where they would be hard to read.");
+            de ? "Statt der Farben des Schemas." : "Instead of the scheme's colours.");
 
         return $$"""
             <form id="set-form-appearance" method="post" action="/account" class="set-form" data-settings-form>
@@ -267,7 +267,7 @@ public sealed partial class HtmlViews
                 Error("mismatch", "set-pw-confirm"));
         var password = SettingsCard(de ? "Passwort ändern" : "Change password", rows,
             de ? "Mindestens 8 Zeichen. Du bleibst danach angemeldet." : "At least 8 characters. You stay signed in afterwards.",
-            footHtml: $"""<button type="submit" class="button primary">{Icon("key")}<span>{E(de ? "Passwort ändern" : "Change password")}</span></button>""");
+            footHtml: $"""<button type="submit" class="mat-btn mat-btn--primary">{Icon("key")}<span>{E(de ? "Passwort ändern" : "Change password")}</span></button>""");
 
         // The unnamed user name first: a password manager files the new password under the right account.
         return $$"""
@@ -287,7 +287,7 @@ public sealed partial class HtmlViews
         var show = de ? "Passwort zeigen" : "Show password";
         var described = invalid ? " aria-invalid=\"true\" aria-describedby=\"" + A(id) + "-error\" " : " ";
         var min = minLength > 0 ? " minlength=\"" + minLength.ToString(CultureInfo.InvariantCulture) + "\" " : " ";
-        return $"""<div class="set-field-eye"><input id="{A(id)}" type="password" name="{A(name)}" autocomplete="{A(autocomplete)}"{min}required{described}spellcheck="false"><button type="button" class="set-eye" aria-pressed="false" aria-controls="{A(id)}" aria-label="{A(show)}" title="{A(show)}"><span class="set-eye-show">{Icon("eye")}</span><span class="set-eye-hide">{Icon("eye-off")}</span></button></div>""";
+        return $"""<div class="set-field-eye"><input class="mat-input" id="{A(id)}" type="password" name="{A(name)}" autocomplete="{A(autocomplete)}"{min}required{described}spellcheck="false"><button type="button" class="set-eye" aria-pressed="false" aria-controls="{A(id)}" aria-label="{A(show)}" title="{A(show)}"><span class="set-eye-show">{Icon("eye")}</span><span class="set-eye-hide">{Icon("eye-off")}</span></button></div>""";
     }
 
     // The recovery codes, shown once right after the second factor was switched on - at the top of the section,
@@ -303,10 +303,10 @@ public sealed partial class HtmlViews
         return SetNotice("warning", $$"""
             <strong>{{E(de ? "Deine Wiederherstellungs-Codes" : "Your recovery codes")}}</strong>
             <p>{{E(de
-                ? "Schreib sie auf und leg sie weg. Jeder gilt einmal und ersetzt den Code aus der App, wenn das Telefon weg ist. Ein zweites Mal kann sie niemand anzeigen - gespeichert sind nur ihre Abdrücke."
-                : "Write them down and put them away. Each works once and stands in for the app's code when the phone is gone. Nobody can show them a second time - only their fingerprints are stored.")}}</p>
+                ? "Jetzt aufschreiben: Sie werden nur einmal gezeigt. Jeder gilt einmal, wenn das Telefon weg ist."
+                : "Write them down now: they are shown only once. Each works once, when the phone is gone.")}}</p>
             <ul class="totp-codes" id="set-totp-codes">{{string.Join("", recoveryCodes.Select(code => $"<li>{E(code)}</li>"))}}</ul>
-            <div class="set-notice-actions"><button type="button" class="button" data-copy-from="#set-totp-codes">{{Icon("copy")}}<span>{{E(de ? "Codes kopieren" : "Copy codes")}}</span></button></div>
+            <div class="set-notice-actions"><button type="button" class="mat-btn mat-btn--secondary" data-copy-from="#set-totp-codes">{{Icon("copy")}}<span>{{E(de ? "Codes kopieren" : "Copy codes")}}</span></button></div>
             """, "set-totp-codes-notice");
     }
 
@@ -329,7 +329,7 @@ public sealed partial class HtmlViews
             ? $"""<p class="set-empty">{E(de ? "Noch keine Favoriten – markiere eine Verbindung mit dem Stern." : "No favorites yet – mark a connection with the star.")}</p>"""
             : $"""<ul class="set-fav-list">{string.Join("", favoriteServers.Select(Favorite))}</ul>""";
         var favoritesCard = SettingsCard(de ? "Favoriten" : "Favorites", favorites,
-            de ? "Stehen auf der Startseite und in der Seitenleiste oben. Den Stern setzt du an einer Verbindung." : "They come first on the start page and in the side panel. You set the star on a connection.",
+            de ? "Stehen auf Home und oben in der Seitenleiste." : "They stand on Home and at the top of the side panel.",
             id: "favorites",
             pillHtml: SetPill(de ? "Gilt sofort" : "Applies at once", "accent"));
 
@@ -337,14 +337,14 @@ public sealed partial class HtmlViews
         var sectionsCard = SettingsCard(de ? "Bereiche" : "Sections",
             OrderList("home-order-list", "homeSections", "hiddenHomeSections", "data-order-key", "data-order-visible",
                 HomeSectionItems(de, user), string.Join(",", HomeLayout.Keys), de),
-            de ? "Ziehen zum Sortieren, mit dem Schalter zeigen oder verbergen. Ein Bereich ohne Inhalt bleibt ohnehin weg." : "Drag to sort, switch to show or hide. A section with nothing in it stays away anyway.");
+            de ? "Ziehen zum Sortieren." : "Drag to sort.");
         // The chips only for someone who may connect quickly; for everyone else the list is not sent, and the stored
         // order stays as it is.
         var quickCard = user.IsAdmin || user.CanQuickConnect
             ? SettingsCard(de ? "Schnell verbinden" : "Quick connect",
                 OrderList("quick-order-list", "quickProtocols", "hiddenQuickProtocols", "data-order-key", "data-order-visible",
                     QuickOrderItems(de, prefs), string.Join(",", SessionPreferences.QuickProtocolKeys), de),
-                de ? "Welche Arten die Startseite und der Dialog „Schnell verbinden“ anbieten, und in welcher Reihenfolge." : "Which kinds the start page and the quick-connect dialog offer, and in which order.")
+                de ? "Diese Arten stehen zur Wahl." : "The kinds on offer.")
             : "";
         // With many connections a filter above the list (no name: it is not sent; Enter does not save).
         var actionBarItems = ActionBarItems(user, servers);
@@ -355,7 +355,7 @@ public sealed partial class HtmlViews
         var actionBarCard = SettingsCard(de ? "Knöpfe in der Aktionsleiste" : "Buttons in the action bar",
             filter + OrderList("action-bar-list", "actionBarServers", "hiddenActionBarServers", "data-order-key", "data-order-visible",
                 actionBarItems, null, de, de ? "Noch keine Verbindungen." : "No connections yet."),
-            de ? "Eingeschaltete Verbindungen stehen als Knopf oben in der Leiste, solange die Startseite vorn ist – ein Druck verbindet." : "Connections switched on stand as a button in the bar at the top while the start page is in front – one press connects.");
+            de ? "Verbinden mit einem Druck, oben in der Leiste von Home." : "Connect with one press, in the bar at the top of Home.");
         var defaultCard = user.IsAdmin
             ? SettingsCard(de ? "Vorgabe für neue Benutzer" : "Default for new users",
                 CheckRow("asDefault",
@@ -389,8 +389,8 @@ public sealed partial class HtmlViews
             SelectRow("set-screen-quality", "screenQuality",
                 de ? "Bildqualität beim Start" : "Picture quality at the start",
                 de
-                    ? "Für RDP, VNC und Bildschirme über den Agent. „Wie zuletzt“: jedes Gerät merkt sich die Wahl aus dem Fenster „Anzeige“ – gut, wenn Handy und PC an verschieden schnellen Leitungen hängen. Eine feste Wahl gilt für jede neue Sitzung auf jedem Gerät."
-                    : "For RDP, VNC and screens through the agent. “As last used”: each device remembers the choice from a session's “Display” dialog – good when phone and PC sit on connections of different speed. A fixed choice applies to every new session on every device.",
+                    ? "Für RDP, VNC und Bildschirme über den Agent."
+                    : "For RDP, VNC and screens through the agent.",
                 ScreenQualityOptions(de, prefs.ScreenQuality)),
             id: "screen-quality");
         var rightClick = SessionPreferences.NormalizeTouchRightClick(prefs.TouchRightClick);
@@ -412,7 +412,7 @@ public sealed partial class HtmlViews
         var touch = SettingsCard(de ? "Touch" : "Touch",
             SelectRow("set-touch-right-click", "touchRightClick",
                 de ? "Rechtsklick mit dem Finger" : "Right click with a finger",
-                de ? "Beim langen Drücken füllt sich unter dem Finger ein Kreis – ist er voll, ist es ein Rechtsklick." : "While holding, a circle fills under the finger – once it is full, it is a right click.",
+                de ? "" : "",
                 rightClickOptions)
             + SelectRow("set-long-press", "longPressMs",
                 de ? "Wartezeit bis zum Rechtsklick" : "Wait before the right click",
@@ -420,42 +420,42 @@ public sealed partial class HtmlViews
                 holdOptions)
             + SwitchRow("holdRing", prefs.HoldRing,
                 de ? "Kreis beim Rechtsklick zeigen" : "Show the right-click circle",
-                de ? "Der Kreis, der sich beim langen Drücken füllt. Aus: der Rechtsklick kommt trotzdem, nur ohne Anzeige." : "The circle that fills while holding. Off: the right click still comes, just without it."),
-            de ? "Für RDP, VNC und Bildschirme über den Agent (Matgates eigene Engine)." : "For RDP, VNC and screens through the agent (MatGate's own engine).");
+                de ? "Füllt sich beim langen Drücken." : "Fills while you hold."),
+            de ? "Für RDP, VNC und Bildschirme über den Agent." : "For RDP, VNC and screens through the agent.");
         var keyboard = SettingsCard(de ? "Tastatur" : "Keyboard",
             SwitchRow("systemCombos", prefs.SystemCombos,
                 de ? "Browser-Tasten durchreichen (Vollbild)" : "Pass browser keys through (fullscreen)",
-                de ? "Im Vollbild gehen Windows-Taste, Alt+Tab, Alt+F4, Strg+W/T usw. an die Sitzung statt an den Browser." : "In fullscreen the Windows key, Alt+Tab, Alt+F4, Ctrl+W/T etc. go to the session instead of the browser.")
+                de ? "Windows-Taste, Alt+Tab, Alt+F4, Strg+W usw. gehen an die Sitzung." : "The Windows key, Alt+Tab, Alt+F4, Ctrl+W etc. go to the session.")
             + SwitchRow("ctrlAltDelHotkey", prefs.CtrlAltDelHotkey,
                 de ? "Strg+Alt+Entf als Knopf" : "Ctrl+Alt+Del button",
-                de ? "Zusätzlich zur Bildschirmtastatur als Knopf in der Sitzungsleiste." : "Also as a button in the session bar, besides the on-screen keyboard."),
+                de ? "In der Sitzungsleiste." : "In the session bar."),
             de ? "Gilt für alle Sitzungen." : "Applies to all sessions.");
         var browserGone = SettingsCard(de ? "Wenn der Browser zugeht" : "When the browser goes away",
             SelectRow("set-keep-session", "keepSessionMinutes", de ? "Weiterlaufen lassen" : "Keep running for", "", keepOptions)
             + SwitchRow("restoreAll", prefs.RestoreAll,
                 de ? "Beim Start immer alles wiederherstellen" : "Always restore everything on start",
                 de
-                    ? $"Alle Tabs auf jedem Gerät gleich, auch nach einem Update; der zuletzt aktive Tab kommt wieder nach vorn, und die Sitzungen laufen mindestens {SessionPreferences.RestoreAllMinutes} Minuten weiter - die App am Handy schließen und wieder öffnen findet sie, wie sie waren."
-                    : $"All tabs the same on every device, also after an update; the tab last in front comes to the front again, and the sessions run on for at least {SessionPreferences.RestoreAllMinutes} minutes - closing the app on the phone and opening it again finds them as they were."),
+                    ? $"Dieselben Tabs auf jedem Gerät. Sitzungen laufen mindestens {SessionPreferences.RestoreAllMinutes} Minuten weiter."
+                    : $"The same tabs on every device. Sessions run on for at least {SessionPreferences.RestoreAllMinutes} minutes."),
             de
-                ? "Neu geladen, Netz weg, anderes Gerät: so lange laufen RDP-, VNC- und SSH-Sitzungen über Matgates eigene Engine weiter. Ein geschlossener Tab beendet seine Sitzung sofort; Guacamole-Sitzungen verbinden sich neu."
-                : "Reloaded, network lost, another device: this is how long RDP, VNC and SSH sessions through MatGate's own engine keep running. Closing a tab ends its session at once; Guacamole sessions reconnect.");
+                ? "So lange laufen RDP-, VNC- und SSH-Sitzungen weiter, wenn das Netz weg ist oder die Seite neu lädt."
+                : "How long RDP, VNC and SSH sessions keep running when the network is gone or the page reloads.");
         var bar = SettingsCard(de ? "Sitzungsleiste" : "Session bar",
             SwitchRow("statusBar", prefs.StatusBar,
                 de ? "Statusleiste unten anzeigen" : "Show the status bar at the bottom",
-                de ? "Zustand, Bildrate, Latenz und Datenrate der Sitzung, Zwischenablage und Auslastung. Aus: mehr Platz für die Sitzung – auf dem iPhone bleibt der Streifen über dem Home-Balken trotzdem frei." : "The session's state, frame rate, latency and data rate, the clipboard and the load. Off: more room for the session – on an iPhone the strip above the home bar stays clear all the same.")
+                de ? "Zustand, Bildrate, Latenz und Datenrate der Sitzung." : "The session's state, frame rate, latency and data rate.")
             + OrderList("action-order-list", "actionOrder", "hiddenActions", "data-action", "data-action-visible",
                 ActionOrderItems(de, prefs), string.Join(",", SessionPreferences.SortableActions), de),
             de
-                ? "Welche Knöpfe über einer Sitzung stehen, und in welcher Reihenfolge. Auf schmalen Schirmen kommt der Rest ins „…“-Menü; Trennen steht immer rechts."
-                : "Which buttons sit above a session, and in which order. On narrow screens the rest goes into the “…” menu; Disconnect always stays on the right.");
+                ? "Ziehen zum Sortieren. Was nicht passt, steht im Menü „…“."
+                : "Drag to sort. What does not fit goes into the “…” menu.");
         var guacamole = SettingsCard(de ? "Nur für Guacamole" : "Guacamole only",
             SwitchRow("edgePanning", prefs.EdgePanning,
                 de ? "Ausschnitt am Fensterrand verschieben" : "Pan at the window edge",
-                de ? "Bei fester Auflösung: Maus an den Rand, der Ausschnitt wandert mit." : "With a fixed resolution: move the mouse to the edge and the view follows.")
+                de ? "Nur bei fester Auflösung." : "Only with a fixed resolution.")
             + SwitchRow("dragPanning", prefs.DragPanning,
                 de ? "Mit der mittleren Maustaste verschieben" : "Pan with the middle mouse button",
-                de ? "Bei fester Auflösung den Ausschnitt mit gedrückter mittlerer Taste ziehen." : "With a fixed resolution, drag the view while holding the middle button.")
+                de ? "Nur bei fester Auflösung." : "Only with a fixed resolution.")
             + SwitchRow("stretchToWindow", prefs.StretchToWindow,
                 de ? "Bild aufs Fenster strecken" : "Stretch the picture to the window",
                 de ? "Füllt das ganze Fenster, kann leicht verzerren." : "Fills the whole window, may distort slightly.")
@@ -464,8 +464,8 @@ public sealed partial class HtmlViews
                 de ? "Eine zusätzliche Reihe mit Funktionstasten." : "An extra row of function keys.")
             + SwitchRow("pasteAsKeystrokes", prefs.PasteAsKeystrokes,
                 de ? "Einfügen als Tastatureingaben" : "Paste as keystrokes",
-                de ? "Text wird Zeichen für Zeichen getippt statt über die Zwischenablage geschickt - nötig z. B. bei SSH-Terminals." : "Text is typed character by character instead of sent over the clipboard - needed e.g. for SSH terminals."),
-            de ? "Wirkt nur in Verbindungen, die mit Guacamole geöffnet werden." : "Only works in connections opened with Guacamole.",
+                de ? "Für Terminals ohne Zwischenablage." : "For terminals without a clipboard."),
+            de ? "Für Verbindungen, die mit Guacamole öffnen." : "For connections opened with Guacamole.",
             pillHtml: SetPill("Guacamole", "neutral"));
 
         return $$"""
@@ -541,20 +541,23 @@ public sealed partial class HtmlViews
         var de = Language(ctx) == "de";
         var always = !string.IsNullOrWhiteSpace(backHref);
         var top = always
-            ? $"""<a class="set-back set-back--always" href="{A(backHref)}">{Icon("arrow-left")}<span>{E(backLabel)}</span></a>"""
+            ? ""
             : $"""<a class="set-back" href="/account" data-settings-back aria-label="{A(de ? "Zurück zu den Einstellungen" : "Back to the settings")}">{Icon("arrow-left")}<span>{E(de ? "Einstellungen" : "Settings")}</span></a>""";
         var end = always
             ? ""
             : $"""<a class="set-back set-back--end" href="/account" data-settings-back>{Icon("arrow-left")}<span>{E(de ? "Zurück zu den Einstellungen" : "Back to the settings")}</span></a>""";
-        var leadHtml = string.IsNullOrWhiteSpace(lead) ? "" : $"""<p class="set-lead">{E(lead)}</p>""";
+        var leadHtml = string.IsNullOrWhiteSpace(lead) ? "" : $"""<p class="mat-page__sub set-lead">{E(lead)}</p>""";
+        var settings = de ? "Einstellungen" : "Settings";
+        var between = always ? $"""<li><a href="{A(backHref)}">{E(backLabel)}</a></li>""" : "";
+        var crumbs = $"""<nav class="mat-crumbs{(always ? "" : " set-crumbs")}" aria-label="{A(de ? "Pfad" : "Breadcrumb")}"><ol><li><a href="/account">{E(settings)}</a></li>{between}<li aria-current="page">{E(title)}</li></ol></nav>""";
 
         return $$"""
             <section class="tab-panel set-panel{{(active ? "" : " hidden")}}" data-tab-panel="{{A(key)}}" aria-labelledby="set-title-{{A(key)}}">
-                {{top}}
-                <div class="set-head">
+                {{top}}{{crumbs}}
+                <header class="mat-page__head set-head"><div class="mat-page__title">
                     <h2 class="set-section-title" id="set-title-{{A(key)}}" tabindex="-1">{{E(title)}}</h2>
                     {{leadHtml}}
-                </div>
+                </div></header>
                 {{noticeHtml}}
                 {{bodyHtml}}
                 {{end}}
@@ -562,7 +565,8 @@ public sealed partial class HtmlViews
             """;
     }
 
-    // A card of a section: a title (with a pill beside it), a lead, the rows, and a foot for its buttons.
+    // A card of a section: a title (with a pill beside it), a lead, the rows, and a foot for its buttons. A list has a
+    // card of its own: around one the styles take this frame off, and it may go without a title.
     internal static string SettingsCard(
         string title,
         string bodyHtml,
@@ -575,12 +579,12 @@ public sealed partial class HtmlViews
         var idAttr = string.IsNullOrWhiteSpace(id) ? "" : " id=\"" + A(id) + "\"";
         var extra = string.IsNullOrWhiteSpace(attributes) ? "" : " " + attributes.Trim();
         var leadHtml = string.IsNullOrWhiteSpace(lead) ? "" : $"""<p class="set-card-lead">{E(lead)}</p>""";
-        var foot = string.IsNullOrWhiteSpace(footHtml) ? "" : $"""<div class="set-card-foot">{footHtml}</div>""";
+        var foot = string.IsNullOrWhiteSpace(footHtml) ? "" : $"""<footer class="mat-card__foot set-card-foot">{footHtml}</footer>""";
+        var head = string.IsNullOrWhiteSpace(title) ? "" : $"""<header class="mat-card__head set-card-head"><div><h3 class="mat-card__title set-card-title">{E(title)}</h3>{leadHtml}</div>{pillHtml}</header>""";
         return $$"""
-            <section class="set-card"{{idAttr}}{{extra}}>
-                <div class="set-card-head"><h3 class="set-card-title">{{E(title)}}</h3>{{pillHtml}}</div>
-                {{leadHtml}}
-                <div class="set-card-body">{{bodyHtml}}</div>
+            <section class="mat-card set-card"{{idAttr}}{{extra}}>
+                {{head}}
+                <div class="mat-card__body set-card-body">{{bodyHtml}}</div>
                 {{foot}}
             </section>
             """;
@@ -591,7 +595,7 @@ public sealed partial class HtmlViews
     internal static string SwitchRow(string name, bool on, string title, string desc)
     {
         var small = string.IsNullOrWhiteSpace(desc) ? "" : $"<small>{E(desc)}</small>";
-        return $"""<label class="set-row set-row--switch"><input type="checkbox" name="{A(name)}"{Checked(on)}><span class="set-copy"><strong>{E(title)}</strong>{small}</span><span class="set-switch" aria-hidden="true"></span></label>""";
+        return $"""<label class="mat-switch set-row set-row--switch"><input type="checkbox" name="{A(name)}"{Checked(on)}><span class="mat-switch__track" aria-hidden="true"></span><span class="set-copy"><strong>{E(title)}</strong>{small}</span></label>""";
     }
 
     // A choice out of a list: the copy on the left, the browser's own select on the right (under the copy on a
@@ -599,7 +603,7 @@ public sealed partial class HtmlViews
     internal static string SelectRow(string id, string name, string title, string desc, string optionsHtml)
     {
         var small = string.IsNullOrWhiteSpace(desc) ? "" : $"<small>{E(desc)}</small>";
-        return $"""<div class="set-row set-row--select"><label class="set-copy" for="{A(id)}"><strong>{E(title)}</strong>{small}</label><select id="{A(id)}" name="{A(name)}">{optionsHtml}</select></div>""";
+        return $"""<div class="set-row set-row--select"><label class="set-copy" for="{A(id)}"><strong>{E(title)}</strong>{small}</label><select class="mat-select" id="{A(id)}" name="{A(name)}">{optionsHtml}</select></div>""";
     }
 
     // A field with its copy; errorHtml (a notice) stands above both.
@@ -620,7 +624,7 @@ public sealed partial class HtmlViews
     internal static string CheckRow(string name, string text, string desc)
     {
         var small = string.IsNullOrWhiteSpace(desc) ? "" : $"<small>{E(desc)}</small>";
-        return $"""<label class="check set-row--check"><input type="checkbox" name="{A(name)}"><span class="set-copy"><strong>{E(text)}</strong>{small}</span></label>""";
+        return $"""<label class="mat-check set-row--check"><input type="checkbox" name="{A(name)}"><span class="set-copy"><strong>{E(text)}</strong>{small}</span></label>""";
     }
 
     // The end of a form: save, discard (only once something changed) and what is not saved yet.
@@ -628,7 +632,7 @@ public sealed partial class HtmlViews
     {
         var de = Language(ctx) == "de";
         var dirty = string.IsNullOrWhiteSpace(dirtyText) ? (de ? "Ungespeicherte Änderungen" : "Unsaved changes") : dirtyText;
-        return $"""<div class="set-savebar" data-savebar><button type="submit" class="button primary">{Icon("save")}<span>{E(T(ctx, "Save"))}</span></button><button type="button" class="button" data-settings-discard disabled>{Icon("refresh")}<span>{E(de ? "Verwerfen" : "Discard")}</span></button><span class="set-savebar-status" aria-live="polite" data-dirty-text="{A(dirty)}"></span></div>""";
+        return $"""<div class="mat-btn-row mat-btn-row--sticky set-savebar" data-savebar><button type="submit" class="mat-btn mat-btn--primary">{Icon("save")}<span>{E(T(ctx, "Save"))}</span></button><button type="button" class="mat-btn mat-btn--secondary" data-settings-discard disabled>{Icon("refresh")}<span>{E(de ? "Verwerfen" : "Discard")}</span></button><span class="set-savebar-status" aria-live="polite" data-dirty-text="{A(dirty)}"></span></div>""";
     }
 
     // A message in a section: saved (success), a hint (info), take care (warning), went wrong (error). html is put
@@ -678,7 +682,7 @@ public sealed partial class HtmlViews
         var defaultAttr = string.IsNullOrWhiteSpace(defaultOrder) ? "" : $" data-default-order=\"{A(defaultOrder)}\"";
         var reset = string.IsNullOrWhiteSpace(defaultOrder)
             ? ""
-            : $$"""<button type="button" class="button order-reset" data-order-reset title="{{A(de ? "Setzt die Liste zurück und speichert sofort." : "Resets the list and saves at once.")}}">{{Icon("refresh")}}<span>{{(de ? "Standard wiederherstellen" : "Restore default")}}</span></button>""";
+            : $$"""<button type="button" class="mat-btn mat-btn--secondary order-reset" data-order-reset title="{{A(de ? "Setzt die Liste zurück und speichert sofort." : "Resets the list and saves at once.")}}">{{Icon("refresh")}}<span>{{(de ? "Standard wiederherstellen" : "Restore default")}}</span></button>""";
         // The same two values the script's sync() writes: every key in the order shown, and the switched-off ones.
         var value = string.Join(",", items.Select(item => item.Key));
         var hidden = string.Join(",", items.Where(item => !item.Visible).Select(item => item.Key));

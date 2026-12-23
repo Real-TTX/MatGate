@@ -188,6 +188,9 @@ const shots = [];
         await waitPicture(page);
         await sleep(1500);
         await shot(page, p("manager-session"), "A session beside the server manager");
+        // With a session in front the menu column is folded away; its button brings it and the panel back.
+        await page.click("[data-shell-nav-toggle]:visible");
+        await sleep(400);
         await page.fill("#server-manager-filter", "ssh");
         await sleep(300);
         await shot(page, p("manager-search"), "Searching in the server manager");
@@ -203,7 +206,7 @@ const shots = [];
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await shot(page, p("connection-edit-end"), "Editing a connection, the end of the page");
       // The question every deletion asks.
-      await page.evaluate(() => { const del = [...document.querySelectorAll("button.danger, .button.danger")].pop(); if (del) { del.click(); } });
+      await page.evaluate(() => { const del = [...document.querySelectorAll("button.danger, .button.danger, .mat-btn--danger")].pop(); if (del) { del.click(); } });
       await sleep(500);
       await shot(page, p("confirm"), "A question before deleting");
       await page.evaluate(() => { const no = document.querySelector("#confirm-dialog:not(.hidden) [data-confirm-cancel]"); if (no) { no.click(); } });

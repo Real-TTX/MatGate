@@ -15,6 +15,7 @@ const check = (name, got, want) => {
   try {
     // The cards are the compact view's: in the normal view (the MatUi shell) the connections are rows of one card.
     const context = await b.newContext({ viewport: { width: 1500, height: 1000 } });
+    await require("./list-on-start-page")(context);
     await context.addInitScript(() => { try { localStorage.setItem("matgate.view.mode.v1", "minimal"); } catch (e) {} });
     const page = await context.newPage();
     page.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
@@ -26,8 +27,6 @@ const check = (name, got, want) => {
     await page.setViewportSize({ width: 880, height: 950 });
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(1200);
-    // With the side panel the sections of the start page step back; here they are all shown, as without it.
-    await page.evaluate(() => document.querySelectorAll("[data-home2] > .home2-section").forEach(s => s.style.setProperty("display", "block", "important")));
     // One card with everything at once, longer than a card has room for.
     await page.evaluate(() => {
       const card = document.querySelector("[data-home2-all] .connection-choice");
@@ -49,7 +48,7 @@ const check = (name, got, want) => {
       .filter(card => card.offsetParent).map(card => card.closest(".home2-section").className.replace("home2-section", "").trim() || "recent"))]);
     console.log("     sections: " + sections.join(", ") + " - " + sizes.length + " cards");
     check("all cards have one size", [...new Set(sizes)].length, 1);
-    check("in several sections", sections.length >= 3, true);
+    check("in several sections", sections.length >= 2, true);
     check("the full card keeps its Connect inside and its name on one line", await page.evaluate(() => {
       const card = document.querySelector("[data-test-full]");
       const box = card.getBoundingClientRect();

@@ -301,7 +301,7 @@ const check = (name, got, want) => {
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(800);
   check("the home page offers the three databases for quick connect", await page.evaluate(() => [...document.querySelectorAll(".home2-quick-row [data-home2-qc]")].map(chip => chip.dataset.home2Qc).filter(key => /sql|postgres/.test(key))), ["mssql", "mysql", "postgres"]);
-  await page.click(".home2-quick-row [data-home2-more]");
+  await page.click("[data-home] [data-home2-more]");
   await page.waitForSelector("[data-home2-proto-dialog][open]", { timeout: 10000 });
   check("the kind is one field, not a row of chips", await page.evaluate(() => [
     document.querySelectorAll("[data-home2-proto-dialog] [data-kind-button]").length,
