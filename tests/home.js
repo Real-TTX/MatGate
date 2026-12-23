@@ -92,13 +92,8 @@ const closeDialog = async page => { await page.click("[data-home2-proto-close]")
     await page.fill("[data-home-ask-input]", "linux-testhost");
     await page.keyboard.press("Enter");
     await until(page, () => document.querySelector(".session-tab:not([data-tab-kind='add'])"));
-    let terminal = "";
-    for (let i = 0; i < 60 && !/\S/.test(terminal); i++) {
-      const frame = page.frames().find(entry => /\/ssh\/.+\/terminal/.test(entry.url()));
-      terminal = frame ? await frame.evaluate(() => (document.querySelector(".xterm-rows") || {}).textContent || "").catch(() => "") : "";
-      await sleep(250);
-    }
-    check("Enter on a connection opens it", /\S/.test(terminal), true);
+    const connected = await until(page, () => /Connected|Verbunden/.test((document.querySelector(".session-statusbar") || {}).innerText || ""), null, 30000);
+    check("Enter on a connection opens it", !!connected, true);
     await sleep(500);
     // (The menu column is folded away while a session is in front.)
     await page.click("#desk-back");

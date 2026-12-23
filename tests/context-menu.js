@@ -27,6 +27,9 @@ const FOLDER = "Rechtsklick";
   await page.fill("input[name=\"password\"]", "test-only-pw");
   await Promise.all([page.waitForURL(u => !/login/.test(u.toString()), { timeout: 20000 }), page.click(".login-submit")]);
   await sleep(1000);
+  // (A browser that is new to MatGate starts on Home whatever it had stored; from the second page on it is the list.)
+  await page.goto(BASE + "/", { waitUntil: "networkidle" });
+  await sleep(800);
 
   // The menu that is open: its entries ("-" is a line between them), or null.
   const menu = target => target.evaluate(() => {
