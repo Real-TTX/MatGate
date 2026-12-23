@@ -40,6 +40,7 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
 .mat-page [hidden] { display: none !important; }
 .conn-grid { gap: var(--mat-space-3) var(--mat-space-4); }
 .conn-grid > .mat-check { grid-column: span 3; }
+.conn-grid + .mat-check { margin-top: var(--mat-space-3); }
 .mat-page .settings-form, .mat-page .settings-group { max-width: none; }
 
 /* ---- Switches ---- */
