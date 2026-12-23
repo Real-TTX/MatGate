@@ -1,5 +1,5 @@
-// The scrollbar of the tab strip: invisible until the mouse is over it - and without the tabs
-// jumping when it appears.
+// More tabs than the strip has room for: no scroll bar in it on any width (MatUi's mat-worktabs), the mouse wheel goes
+// through the tabs, and the plus stays in sight.
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -42,30 +42,29 @@ const check = (name, got, want) => {
     return {
       overflows: l.scrollWidth > l.clientWidth + 2,
       width: l.scrollWidth + "/" + l.clientWidth,
-      colour: s.scrollbarColor,
+      bar: s.scrollbarWidth,
       innerHeight: l.clientHeight,
     };
   });
   console.log("     strip: " + JSON.stringify(position));
   check("the strip overflows", position.overflows, true);
-  // The browser writes "transparent" back as rgba(0, 0, 0, 0) - both count.
-  const transparent = value => {
-    const parts = (value || "").trim().split(/\s+(?![^(]*\))/);
-    const isEmpty = s => s === "transparent" || s === "rgba(0, 0, 0, 0)";
-    return parts.length === 2 && isEmpty(parts[0]) && isEmpty(parts[1]);
-  };
-  check("without the mouse the bar is transparent", transparent(position.colour), true);
+  check("there is no scroll bar in it", position.bar, "none");
+  check("the tab in front, opened last, is in view", await page.evaluate(() => {
+    const strip = document.getElementById("session-tabs").getBoundingClientRect(), tab = document.querySelector("#session-tabs .session-tab.active").getBoundingClientRect();
+    return tab.left >= strip.left - 1 && tab.right <= strip.right + 1;
+  }), true);
 
   // Mouse over it
+  await page.evaluate(() => { document.getElementById("session-tabs").scrollLeft = 0; });
   await page.hover("#session-tabs");
+  await page.mouse.wheel(0, 200);
   await sleep(500);
   const onHover = await page.evaluate(() => {
     const l = document.getElementById("session-tabs");
-    const s = getComputedStyle(l);
-    return { colour: s.scrollbarColor, innerHeight: l.clientHeight };
+    return { left: l.scrollLeft, end: l.scrollWidth - l.clientWidth, innerHeight: l.clientHeight };
   });
   console.log("     with the mouse: " + JSON.stringify(onHover));
-  check("with the mouse it becomes visible", transparent(onHover.colour), false);
+  check("the wheel goes through the tabs, to the end", onHover.left > 0 && onHover.end - onHover.left <= 1, true);
   check("the tabs do not jump", onHover.innerHeight, position.innerHeight);
 
   await page.screenshot({ path: "tab-scrollbar.png", clip: { x: 0, y: 0, width: 760, height: 120 } });
