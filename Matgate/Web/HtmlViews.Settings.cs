@@ -141,7 +141,7 @@ public sealed partial class HtmlViews
                 ? (de ? "Zwei-Faktor wird eingerichtet" : "Two-factor being set up")
                 : (de ? "Zwei-Faktor aus" : "Two-factor off");
         var allSections = HomeLayout.Keys.Length;
-        var shownSections = allSections - (user.HiddenHomeSections ?? []).Where(HomeLayout.IsKnown).Distinct(StringComparer.Ordinal).Count();
+        var shownSections = allSections - HomeLayout.Hidden(user.HomeSections, user.HiddenHomeSections).Count;
         var favorites = de
             ? (favoriteCount == 1 ? "1 Favorit" : $"{favoriteCount} Favoriten")
             : (favoriteCount == 1 ? "1 favorite" : $"{favoriteCount} favorites");

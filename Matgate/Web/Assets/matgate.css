@@ -64,7 +64,7 @@
    is in the markup. In the layer of the older rules: it comes before them and weighs more, and a session at a desk
    (HtmlViews.DeskSession.cs), which weighs still more, goes on from it.
    ========================================================================== */
-.tab-plus, .home2-tools, .home2-lead, .home2-columns, .connection-choice-last { display: none; }
+.tab-plus, .home2-tools, .home2-lead, .home2-columns, .connection-choice-last, .connection-choice-where, .connection-choice-go { display: none; }
 /* A page in a tab stands on the background of the window around it. */
 html[data-embedded="1"] body { background: transparent; }
 @layer mg {
@@ -239,8 +239,8 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 }
 
 /* ==========================================================================
-   The start page of a wide screen: a list page as MatUi has them
-   Title, toolbar (search, count, filter, sort), the connections as the rows of a table, the quick connect below. The same
+   All connections, on a wide screen: a list page as MatUi has them
+   Title, toolbar (search, count, filter, sort), the connections as the rows of a table. The same
    markup as the cards of a phone: the boxes in between are display: contents, the parts of a card stand in the columns.
    ========================================================================== */
 @media (min-width: 901px) {
@@ -259,15 +259,8 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
   § .home2-section-head .badge { background: var(--mat-surface-3); color: var(--mat-text-muted); }
   § :is(.home2-section-link, .home2-manage-link) { font-size: var(--mat-fs-sm); }
 
-  /* the order as it comes: the list first, what to do below it. An order the user chose stays as it is. */
-  § .home2[data-default-order] > .home2-head { display: contents; }
-  § .home2[data-default-order] > .home2-folders-section, § .home2[data-short-list] > [data-home2-recent] { display: none; }
-  § .home2[data-default-order] > :is([data-home2-all], .home2-noresults) { order: 1; }
-  § .home2[data-default-order] .home2-head-actions { order: 2; }
-  § .home2[data-default-order] > .home2-quick-section { order: 3; }
-  § .home2[data-default-order] > .home2-places-section { order: 4; }
-  § .home2[data-default-order] > .home2-workspaces-section { order: 5; }
-  § .home2[data-default-order] > .home2-farm-section { order: 6; }
+  § .home2 > .home2-folders-section { display: none; }
+  § .home2-head-actions { margin-left: auto; }
   § .home2-head-actions .button { background: var(--mat-accent); border-color: transparent; border-radius: var(--mat-radius); color: var(--mat-on-accent); min-height: var(--mat-control-h); padding: 0 14px; }
   § .home2-head-actions .button:hover { background: var(--mat-accent-hover); }
 
@@ -282,13 +275,13 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
 
   /* ---- the table */
   § .home2-all-section > .home2-section-head { display: none; }
-  § .home2 :is([data-home2-all], [data-home2-recent], .home2-places-section) .home2-card-grid,
+  § .home2 :is([data-home2-all], .home2-places-section) .home2-card-grid,
   § .home2-columns { --row: 30px minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.1fr) 72px; }
   § .home2-columns > :first-child { grid-column: 1 / 3; }
   § .home2-all-section:not([data-home2-nothing-saved]) { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); gap: 0; overflow: hidden; }
   § .home2-columns { align-items: center; background: var(--mat-surface-2); color: var(--mat-text-muted); column-gap: 12px; display: grid; font-size: var(--mat-fs-sm); font-weight: 600; grid-template-columns: var(--row); height: 36px; padding: 0 14px; }
-  § .home2 :is([data-home2-all], [data-home2-recent], .home2-places-section) .home2-card-grid { background: var(--mat-surface); display: flex; flex-direction: column; gap: 0; margin: 0; overflow: hidden; padding: 0; }
-  § .home2 :is([data-home2-recent], .home2-places-section) .home2-card-grid { border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
+  § .home2 :is([data-home2-all], .home2-places-section) .home2-card-grid { background: var(--mat-surface); display: flex; flex-direction: column; gap: 0; margin: 0; overflow: hidden; padding: 0; }
+  § .home2 .home2-places-section .home2-card-grid { border: 1px solid var(--mat-border); border-radius: var(--mat-radius-lg); box-shadow: var(--mat-shadow-1); }
   § .home2 .home2-card-grid > .connection-choice {
     align-items: center;
     background: transparent;
@@ -306,34 +299,34 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
     padding: 6px 14px;
     transform: none;
   }
-  § .home2 :is([data-home2-recent], .home2-places-section) .connection-choice:first-child { border-top-color: transparent; }
+  § .home2 .home2-places-section .connection-choice:first-child { border-top-color: transparent; }
   § .home2 .home2-card-grid > .connection-choice:hover { background: var(--mat-surface-2); }
-  § .home2 .connection-choice::before, § .home2 :is(.connection-choice-mark, .connection-choice-more, .connection-choice-notes, .connection-choice-time) { display: none; }
-  § .home2 :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy, .connection-choice-badges) { display: contents; }
-  § .home2 .connection-choice .server-icon { background: color-mix(in srgb, var(--proto) 13%, var(--mat-surface)); border-radius: 8px; grid-area: icon; height: 30px; margin: 0; width: 30px; }
-  § .home2 .connection-choice .server-icon > .icon { height: 17px; width: 17px; }
-  § .home2 .connection-choice h3 { align-self: end; color: var(--mat-accent-text); font-size: var(--mat-fs-sm); font-weight: 600; grid-area: name; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  § .home2 .connection-choice h3:last-child { align-self: center; grid-row: 1 / 3; }
-  § .home2 .connection-choice .target { align-self: start; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-area: target; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  § .home2 .connection-choice .badge { background: var(--mat-surface-3); border: 0; border-radius: var(--mat-radius-pill); color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-weight: 650; grid-area: kind; height: 22px; justify-self: start; max-width: 100%; overflow: hidden; padding: 0 9px; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
-  § .home2 .connection-choice .badge ~ .badge { background: none; border-radius: 0; color: var(--mat-text); font-size: var(--mat-fs-sm); font-weight: 400; grid-area: folder; height: auto; padding: 0; }
-  § .home2 .connection-choice .server-folder-badge .icon { display: none; }
+  § .home2-card-grid .connection-choice::before, § .home2-card-grid :is(.connection-choice-mark, .connection-choice-more, .connection-choice-notes, .connection-choice-time) { display: none; }
+  § .home2-card-grid :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy, .connection-choice-badges) { display: contents; }
+  § .home2-card-grid .connection-choice .server-icon { background: color-mix(in srgb, var(--proto) 13%, var(--mat-surface)); border-radius: 8px; grid-area: icon; height: 30px; margin: 0; width: 30px; }
+  § .home2-card-grid .connection-choice .server-icon > .icon { height: 17px; width: 17px; }
+  § .home2-card-grid .connection-choice h3 { align-self: end; color: var(--mat-accent-text); font-size: var(--mat-fs-sm); font-weight: 600; grid-area: name; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  § .home2-card-grid .connection-choice h3:last-child { align-self: center; grid-row: 1 / 3; }
+  § .home2-card-grid .connection-choice .target { align-self: start; color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-area: target; line-height: 1.3; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  § .home2-card-grid .connection-choice .badge { background: var(--mat-surface-3); border: 0; border-radius: var(--mat-radius-pill); color: var(--mat-text-muted); font-size: var(--mat-fs-xs); font-weight: 650; grid-area: kind; height: 22px; justify-self: start; max-width: 100%; overflow: hidden; padding: 0 9px; text-overflow: ellipsis; text-transform: none; white-space: nowrap; }
+  § .home2-card-grid .connection-choice .badge ~ .badge { background: none; border-radius: 0; color: var(--mat-text); font-size: var(--mat-fs-sm); font-weight: 400; grid-area: folder; height: auto; padding: 0; }
+  § .home2-card-grid .connection-choice .server-folder-badge .icon { display: none; }
   /* whose it is stands under the folder */
-  § .home2 .connection-choice .server-folder-badge:not(:last-child) { grid-row: 1; }
-  § .home2 .connection-choice .server-folder-badge + .badge { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-row: 2; }
-  § .home2 .connection-choice-last { align-items: center; color: var(--mat-text-muted); display: flex; font-size: var(--mat-fs-sm); grid-area: last; min-width: 0; }
-  § .home2 .connection-choice-last .mat-pill, § .home2 .connection-choice[data-card-open] .connection-choice-used { display: none; }
-  § .home2 .connection-choice[data-card-open] .connection-choice-last .mat-pill { display: inline-flex; }
-  § .home2 .connection-choice-corner { align-items: center; align-self: center; display: flex; flex-direction: row-reverse; gap: 2px; grid-area: corner; justify-content: flex-start; justify-self: end; margin: 0; position: static; }
-  § .home2 .connection-choice-corner .favorite-toggle { background: transparent; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-text-muted); height: 32px; min-height: 0; width: 32px; }
-  § .home2 .connection-choice-corner .favorite-toggle:hover { background: var(--mat-surface-3); color: var(--mat-text); }
-  § .home2 .connection-choice-corner .favorite-toggle.active { color: var(--mat-warning); }
+  § .home2-card-grid .connection-choice .server-folder-badge:not(:last-child) { grid-row: 1; }
+  § .home2-card-grid .connection-choice .server-folder-badge + .badge { color: var(--mat-text-muted); font-size: var(--mat-fs-xs); grid-row: 2; }
+  § .home2-card-grid .connection-choice-last { align-items: center; color: var(--mat-text-muted); display: flex; font-size: var(--mat-fs-sm); grid-area: last; min-width: 0; }
+  § .home2-card-grid .connection-choice-last .mat-pill, § .home2-card-grid .connection-choice[data-card-open] .connection-choice-used { display: none; }
+  § .home2-card-grid .connection-choice[data-card-open] .connection-choice-last .mat-pill { display: inline-flex; }
+  § .home2-card-grid .connection-choice-corner { align-items: center; align-self: center; display: flex; flex-direction: row-reverse; gap: 2px; grid-area: corner; justify-content: flex-start; justify-self: end; margin: 0; position: static; }
+  § .home2-card-grid .connection-choice-corner .favorite-toggle { background: transparent; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-text-muted); height: 32px; min-height: 0; width: 32px; }
+  § .home2-card-grid .connection-choice-corner .favorite-toggle:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+  § .home2-card-grid .connection-choice-corner .favorite-toggle.active { color: var(--mat-warning); }
   /* the button shows for the row the mouse is on, and for the keyboard; the whole row does the same */
   § .home2 .home2-card-grid > .connection-choice .connection-choice-actions { display: flex; gap: 4px; grid-area: last; justify-self: end; margin: 0; opacity: 0; padding: 0; position: relative; transition: opacity var(--mat-dur-fast) var(--mat-ease); z-index: 1; }
   § .home2 .home2-card-grid > .connection-choice:is(:hover, :focus-within) .connection-choice-actions { opacity: 1; }
-  § .home2 .connection-choice-actions :is(button, .button) { border-radius: var(--mat-radius); box-shadow: none; font-size: var(--mat-fs-sm); min-height: 30px; padding: 0 12px; }
+  § .home2-card-grid .connection-choice-actions :is(button, .button) { border-radius: var(--mat-radius); box-shadow: none; font-size: var(--mat-fs-sm); min-height: 30px; padding: 0 12px; }
   /* dragged by its grip, in the user's own order */
-  § .home2 .connection-choice .connection-grip { background: none; height: 100%; left: 0; top: 0; width: 14px; }
+  § .home2-card-grid .connection-choice .connection-grip { background: none; height: 100%; left: 0; top: 0; width: 14px; }
   § .home2 [data-sorted] .connection-grip { display: none; }
   /* What hangs on the pointer while a row is dragged: its icon and its name. */
   § .connection-choice.connection-drag-ghost { align-items: center; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius); box-shadow: var(--mat-shadow-2); display: flex; flex-direction: row; gap: 0; justify-content: flex-start; min-height: 0; padding: 0 12px; }
@@ -341,12 +334,201 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
   § .connection-drag-ghost :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy) { display: contents; }
   § .connection-drag-ghost .server-icon { height: 24px; margin: 0 10px 0 0; width: 24px; }
   § .connection-drag-ghost h3 { font-size: var(--mat-fs-sm); margin: 0; }
+}
 
-  /* ---- the quick connect: buttons in a row */
-  § .home2-quick-row { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); overflow: visible; padding: 0; }
-  § .home2-quick-row .home2-proto-chip { align-items: center; aspect-ratio: auto; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: var(--mat-radius); box-shadow: var(--mat-shadow-1); display: inline-flex; flex: none; flex-direction: row; gap: 8px; height: var(--mat-control-h); min-height: 0; padding: 0 12px; width: auto; }
-  § .home2-quick-row .home2-proto-chip:hover { background: var(--mat-surface-2); border-color: var(--mat-border-strong); transform: none; }
-  § .home2-quick-row .home2-proto-chip-icon { height: auto; width: auto; }
-  § .home2-quick-row .home2-proto-chip-icon .icon { height: 16px; width: 16px; }
-  § .home2-quick-row .home2-proto-chip-name { font-size: var(--mat-fs-sm); font-weight: 600; }
+/* ==========================================================================
+   Home and the lists of connections (HtmlViews.Home.cs), on every width
+   The panel of the start page holds two pages: Home and all connections. A connection is the same card everywhere
+   (ConnectionChoiceCard); the grid around it decides how it looks: .conn-cards in a section with data-as="tiles", "list" or
+   "recent". The full list as a list is the table above.
+   ========================================================================== */
+.home2[data-home2-view="home"] > :not(.home, dialog),
+.home2[data-home2-view="list"] > .home { display: none !important; }
+/* The colours of the kinds, bright: here they are areas, not text. A palette of one's own brings its own. */
+:root:not([data-palette="own"]) :is(.home, .conn-cards) {
+  --proto-ftp: light-dark(#d9662b, #f0935f);
+  --proto-mssql: light-dark(#e0483e, #f5776e);
+  --proto-mysql: light-dark(#0b8a9e, #3fbdd0);
+  --proto-postgres: light-dark(#4a74d9, #7fa1f5);
+  --proto-rdp: light-dark(#2f7cf6, #5b9bff);
+  --proto-sftp: light-dark(#e8890c, #f5a53a);
+  --proto-smb: light-dark(#12a06a, #3fcb92);
+  --proto-ssh: light-dark(#7a5cf0, #a08bff);
+  --proto-vnc: light-dark(#b04be0, #cf7bf5);
+  --proto-webdav: light-dark(#0f9f9a, #45c9c3);
+  --proto-website: light-dark(#0b93c9, #3bb8ea);
+}
+.home { --home-gap: 30px; }
+.home > :first-child { margin-top: 6px; }
+.home-hello { font-size: 30px; font-weight: 720; letter-spacing: -.025em; line-height: 1.2; margin: 0 0 18px; overflow-wrap: anywhere; }
+
+/* ---- one field for what is saved and for an address */
+.home-ask { align-items: center; background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: 16px; box-shadow: var(--mat-shadow-1); display: flex; gap: 13px; height: 58px; margin: 0; padding: 0 8px 0 20px; position: relative; }
+.home-ask:focus-within { border-color: var(--mat-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-accent) 20%, transparent); }
+.home-ask-icon { color: var(--mat-accent-text); display: inline-flex; flex: none; }
+.home-ask-icon .icon { height: 21px; width: 21px; }
+.home-ask input[data-home-ask-input] { appearance: none; background: none; border: 0; border-radius: 0; box-shadow: none; color: var(--mat-text); flex: 1 1 auto; font: inherit; font-size: 16px; height: 100%; min-height: 0; min-width: 0; outline: 0; padding: 0; text-overflow: ellipsis; width: auto; }
+.home-ask input::placeholder { color: var(--mat-text-muted); opacity: 1; }
+.home-ask input::-webkit-search-cancel-button { appearance: none; }
+.home-go { align-items: center; background: var(--mat-accent); border: 0; border-radius: 11px; box-shadow: var(--mat-shadow-primary); color: var(--mat-on-accent); cursor: pointer; display: inline-flex; flex: none; font: inherit; font-size: 15px; font-weight: 620; height: 40px; justify-content: center; min-height: 0; padding: 0 18px; }
+.home-go:hover { background: var(--mat-accent-hover); }
+.home-go .icon { display: none; height: 19px; width: 19px; }
+.home-hits { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: 16px; box-shadow: var(--mat-shadow-3); left: -1px; max-height: min(420px, 60dvh); overflow-y: auto; padding: 6px; position: absolute; right: -1px; top: calc(100% + 8px); z-index: 30; }
+.home-hits[hidden] { display: none; }
+.home-hits p { color: var(--mat-text-muted); margin: 0; padding: 12px 14px; }
+.home-hit { align-items: center; border-radius: 11px; cursor: pointer; display: flex; gap: 12px; min-height: 48px; padding: 4px 10px; }
+.home-hit:is([aria-selected="true"], :hover) { background: var(--mat-accent-soft); }
+.home-hit-text, .home-live-text { display: grid; flex: 1 1 auto; min-width: 0; }
+.home-hit-text > *, .home-live-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-hit-text strong, .home-live-text strong { font-size: 14.5px; font-weight: 620; line-height: 1.35; }
+.home-hit-text small, .home-live-text small { color: var(--mat-text-muted); font-size: 12.5px; line-height: 1.4; }
+
+/* ---- the sign of a connection, in its colour */
+.home-sign, .conn-cards .server-icon {
+  align-items: center;
+  background: linear-gradient(145deg,
+    light-dark(color-mix(in oklab, var(--proto, var(--mat-accent)) 84%, #fff), color-mix(in oklab, var(--proto, var(--mat-accent)) 82%, #000)),
+    light-dark(color-mix(in oklab, var(--proto, var(--mat-accent)) 90%, #000), color-mix(in oklab, var(--proto, var(--mat-accent)) 62%, #000)));
+  border-radius: 9px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 4px 10px -5px var(--proto, var(--mat-accent));
+  color: #fff;
+  display: inline-flex;
+  flex: none;
+  height: 32px;
+  justify-content: center;
+  margin: 0;
+  position: relative;
+  width: 32px;
+}
+:is(.home-sign, .conn-cards .server-icon) > .icon { height: 17px; width: 17px; }
+
+/* ---- the kinds of a quick connection */
+.home-quick { margin-top: 12px; }
+.home .home2-quick-row { align-items: center; display: flex; flex-wrap: wrap; gap: 8px; }
+.home .home2-proto-chip { align-items: center; background: light-dark(color-mix(in srgb, var(--proto) 10%, var(--mat-surface)), color-mix(in srgb, var(--proto) 15%, var(--mat-surface))); border: 0; border-radius: var(--mat-radius-pill); box-shadow: none; color: var(--mat-text); cursor: pointer; display: inline-flex; flex: none; flex-direction: row; font: inherit; gap: 7px; height: 34px; min-height: 0; padding: 0 14px 0 11px; transform: none; transition: background var(--mat-dur-fast) var(--mat-ease); }
+.home .home2-proto-chip-icon, .home .home2-proto-chip-icon .icon { height: 16px; width: 16px; }
+.home .home2-proto-chip-name { font-size: 13px; font-weight: 600; }
+.home .home2-section-link { color: var(--mat-text-muted); font-size: 13px; font-weight: 600; margin: 0 0 0 auto; min-height: 34px; padding: 0 4px 0 10px; }
+
+/* ---- the sections and their heads */
+.home > :is(section, .home-cols):not(.home-quick, .home2-farm-section) { margin-top: var(--home-gap); }
+.home-head { align-items: center; display: flex; gap: 10px; margin-bottom: 12px; min-height: 30px; }
+.home-head h2 { font-size: 16px; font-weight: 680; letter-spacing: -.01em; margin: 0; }
+.home-all { background: none; border: 0; border-radius: var(--mat-radius); box-shadow: none; color: var(--mat-accent-text); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; margin: 0 -8px 0 auto; min-height: 30px; padding: 0 8px; }
+.home-all:hover { background: var(--mat-accent-soft); }
+.home-cols { display: grid; gap: 0 28px; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.home-cols--recent { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.home2-farm-section { margin-top: 10px; }
+.home-back { display: none; }
+.conn-as { background: var(--mat-surface-3); border-radius: 9px; display: inline-flex; flex: none; margin-left: auto; padding: 3px; }
+.conn-as button { align-items: center; background: none; border: 0; border-radius: 7px; box-shadow: none; color: var(--mat-text-muted); cursor: pointer; display: inline-flex; height: 24px; justify-content: center; min-height: 0; padding: 0; width: 32px; }
+.conn-as button .icon { height: 15px; width: 15px; }
+.conn-as button[aria-pressed="true"] { background: light-dark(var(--mat-surface), var(--mat-border-strong)); box-shadow: var(--mat-shadow-1); color: var(--mat-accent-text); }
+
+/* ---- the sessions that are open, each with its picture */
+.home-open[hidden] { display: none; }
+.home-lives { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+.home-live { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: 16px; box-shadow: var(--mat-shadow-1); color: var(--mat-text); cursor: pointer; display: flex; flex-direction: column; font: inherit; min-height: 0; min-width: 0; overflow: hidden; padding: 0; text-align: left; }
+.home-live-shot { align-items: center; align-self: stretch; aspect-ratio: 16 / 7.6; background: linear-gradient(145deg, color-mix(in oklab, var(--proto, var(--mat-accent)) 16%, var(--mat-surface-2)), color-mix(in oklab, var(--proto, var(--mat-accent)) 28%, var(--mat-surface-2))); border-bottom: 1px solid var(--mat-border); color: var(--proto, var(--mat-accent)); display: flex; justify-content: center; overflow: hidden; }
+.home-live-shot > .icon { height: 40%; opacity: .75; stroke-width: 1.4; width: auto; }
+.home-live-shot > canvas { display: block; height: 100%; object-fit: cover; object-position: top; width: 100%; }
+.home-live-foot { align-items: center; align-self: stretch; display: flex; gap: 11px; padding: 11px 14px; }
+.home-dot { background: var(--mat-success); border-radius: 50%; flex: none; height: 8px; width: 8px; }
+.home-live[data-tone="busy"] .home-dot { background: var(--mat-warning); }
+.home-live[data-tone="bad"] .home-dot { background: var(--mat-danger); }
+
+/* ---- a connection, in tiles and in lists: the parts of the card stand in one grid, its button lies over all of it */
+.conn-cards > .connection-choice { cursor: pointer; display: grid; margin: 0; min-width: 0; overflow: visible; position: relative; transform: none; }
+.conn-cards :is(.connection-choice-body, .connection-choice-title, .connection-choice-copy) { display: contents; }
+.conn-cards > .connection-choice::before,
+.conn-cards :is(.connection-choice-badges, .connection-choice-mark, .connection-choice-more, .connection-choice-notes, .connection-choice-time, .connection-choice-last, .connection-choice-settings-corner, .connection-grip, .target) { display: none; }
+.conn-cards .server-icon { align-self: start; grid-area: icon; }
+.conn-cards .server-icon-tag { border-color: transparent; color: var(--proto, var(--mat-accent)); }
+:is([data-as="list"], [data-as="recent"]) > .conn-cards :is(.server-icon, .connection-choice-corner) { align-self: center; }
+.conn-cards h3 { color: var(--mat-text); font-size: 14.5px; font-weight: 620; grid-area: name; line-height: 1.35; margin: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn-cards .connection-choice h3::after { content: none; }
+.conn-cards .connection-choice[data-card-open] h3::after { background: var(--mat-success); border-radius: 50%; content: ""; display: inline-block; height: 7px; margin: 0 0 1px 8px; width: 7px; }
+.conn-cards .connection-choice-where { color: var(--mat-text-muted); display: block; font-size: 12.5px; grid-area: where; line-height: 1.4; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conn-cards .connection-choice-corner { display: flex; grid-area: star; margin: 0; position: relative; z-index: 2; }
+.conn-cards .favorite-toggle { background: none; border: 0; border-radius: 50%; box-shadow: none; color: var(--mat-text-faint); height: 30px; min-height: 0; min-width: 0; width: 30px; }
+.conn-cards .favorite-toggle:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+.conn-cards .favorite-toggle.active { color: light-dark(#e9a50b, #f2b93b); }
+.conn-cards .favorite-toggle.active .icon { fill: currentColor; }
+.conn-cards .favorite-toggle .icon { height: 16px; width: 16px; }
+.conn-cards .connection-choice-actions { display: flex; inset: 0; margin: 0; opacity: 0; padding: 0; position: absolute; z-index: 1; }
+.conn-cards .connection-choice-actions > * { flex: 1 1 auto; min-height: 0; }
+.conn-cards > .connection-choice:has(:focus-visible) { box-shadow: var(--mat-focus-ring); }
+
+[data-as="tiles"] > .conn-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+[data-as="tiles"] > .conn-cards > .connection-choice { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: 16px; box-shadow: var(--mat-shadow-1); gap: 0; grid-template: "icon star" minmax(56px, 1fr) "name name" auto "where where" auto / minmax(0, 1fr) auto; min-height: 122px; padding: 15px 15px 13px; }
+[data-as="tiles"] > .conn-cards .server-icon { border-radius: 11px; height: 42px; width: 42px; }
+[data-as="tiles"] > .conn-cards .server-icon > .icon { height: 22px; width: 22px; }
+[data-as="tiles"] > .conn-cards .connection-choice-corner { align-self: start; margin: -6px -7px 0 0; }
+[data-as="tiles"] > .conn-cards h3:last-child { grid-row: name / where; }
+
+:is([data-as="list"], [data-as="recent"]) > .conn-cards { background: var(--mat-surface); border: 1px solid var(--mat-border); border-radius: 16px; box-shadow: var(--mat-shadow-1); display: block; overflow: hidden; padding: 5px 0; }
+:is([data-as="list"], [data-as="recent"]) > .conn-cards > .connection-choice { align-items: center; background: none; border: 0; border-radius: 0; box-shadow: none; gap: 0 11px; grid-template: "icon name last star" auto "icon where last star" auto / 32px minmax(0, 1fr) auto auto; min-height: 56px; padding: 6px 10px 6px 14px; }
+:is([data-as="list"], [data-as="recent"]) > .conn-cards > .connection-choice + .connection-choice { box-shadow: inset 0 1px 0 var(--mat-border); }
+:is([data-as="list"], [data-as="recent"]) > .conn-cards .connection-choice-last { color: var(--mat-text-muted); display: block; font-size: 12.5px; grid-area: last; white-space: nowrap; }
+.conn-cards .connection-choice-last .mat-pill, .conn-cards .connection-choice-used:not([data-used]) { display: none; }
+[data-as="recent"] > .conn-cards > .connection-choice { grid-template: "icon name last" minmax(0, 1fr) / 32px minmax(0, 1fr) auto; min-height: 49px; padding-right: 14px; }
+[data-as="recent"] :is(.connection-choice-where, .connection-choice-corner) { display: none; }
+
+@media (hover: hover) {
+  .home .home2-proto-chip:hover { background: color-mix(in srgb, var(--proto) 20%, var(--mat-surface)); }
+  .home .home2-section-link:hover { background: var(--mat-surface-3); color: var(--mat-text); }
+  .home-live, [data-as="tiles"] > .conn-cards > .connection-choice { transition: border-color var(--mat-dur) var(--mat-ease), box-shadow var(--mat-dur) var(--mat-ease), transform var(--mat-dur) var(--mat-ease); }
+  .home-live:hover, [data-as="tiles"] > .conn-cards > .connection-choice:hover { border-color: color-mix(in srgb, var(--proto, var(--mat-accent)) 55%, transparent); box-shadow: var(--mat-shadow-2); transform: translateY(-2px); }
+  [data-as="tiles"] > .conn-cards .connection-choice-go { align-items: center; background: var(--proto, var(--mat-accent)); border-radius: 50%; bottom: 13px; color: light-dark(#fff, #0d1117); display: flex; height: 28px; justify-content: center; opacity: 0; position: absolute; right: 13px; transition: opacity var(--mat-dur-fast) var(--mat-ease); width: 28px; }
+  [data-as="tiles"] > .conn-cards > .connection-choice:hover .connection-choice-go { opacity: 1; }
+  [data-as="tiles"] > .conn-cards > .connection-choice:hover .connection-choice-where { padding-right: 34px; }
+  .connection-choice-go .icon { height: 15px; width: 15px; }
+  :is([data-as="list"], [data-as="recent"]) > .conn-cards > .connection-choice:hover { background: var(--mat-surface-2); }
+  /* a star nobody gave yet shows for the card the mouse is on */
+  .conn-cards .connection-choice:not(:hover, :focus-within) .favorite-toggle:not(.active) { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .home-live:hover, [data-as="tiles"] > .conn-cards > .connection-choice:hover { transform: none; } }
+
+/* ---- the page of all connections as tiles, on a wide screen */
+@media (min-width: 901px) {
+  § .home2-all-section[data-as="tiles"]:not([data-home2-nothing-saved]) { background: none; border: 0; box-shadow: none; overflow: visible; }
+  § .home2-all-section[data-as="tiles"] > .home2-columns { display: none; }
+  .home2-tools > [data-as-switch] { display: inline-flex; margin-left: var(--mat-space-2); }
+  .connection-picker-panel:has(> * > .home2[data-home2-view]) { scrollbar-gutter: stable; }
+}
+
+/* ---- narrow: the quick connection and the open sessions are rows to swipe, everything else is one column */
+@media (max-width: 900px) {
+  .home { --home-gap: 24px; }
+  /* room for the name beside the logo, as long as the start page is in front */
+  html[data-view-mode="minimal"]:has(.connection-picker-panel:not([hidden], .hidden) .home2[data-home2-view]) body > header .brand-word { display: inline; }
+  .home-back { align-items: center; background: none; border: 0; border-radius: 50%; box-shadow: none; color: var(--mat-text-muted); display: inline-flex; flex: none; height: 44px; justify-content: center; margin: 0 -10px 0 -12px; min-height: 0; padding: 0; width: 44px; }
+  .home-back .icon { height: 22px; width: 22px; }
+  .home2-head:has(> .home-back) { align-items: center; }
+  .home :is(.home2-quick-row, .home-lives) { display: flex; flex-wrap: nowrap; margin-inline: calc(-1 * var(--home-pad)); overflow-x: auto; overscroll-behavior-x: contain; padding-inline: var(--home-pad); scroll-padding-inline: var(--home-pad); scrollbar-width: none; }
+  .home :is(.home2-quick-row, .home-lives)::-webkit-scrollbar { display: none; }
+  .home .home2-section-link { margin: 0; }
+  .home-lives { gap: 12px; margin-block: -10px; padding-block: 10px; scroll-snap-type: x proximity; }
+  .home-live { flex: 0 0 min(262px, 78vw); scroll-snap-align: start; }
+  .home-cols { gap: var(--home-gap); grid-template-columns: minmax(0, 1fr); }
+  .home-head { margin-bottom: 10px; }
+  .home-head h2 { font-size: 17px; }
+}
+@media (max-width: 720px) {
+  .home > :first-child { margin-top: 0; }
+  .home-hello { font-size: 26px; margin-bottom: 14px; }
+  .home-ask { gap: 11px; height: 54px; padding: 0 6px 0 16px; }
+  .home-go { padding: 0; width: 40px; }
+  .home-go > span { display: none; }
+  .home-go .icon { display: block; }
+  .home .home2-proto-chip { height: 40px; padding: 0 16px 0 13px; }
+  .home .home2-proto-chip-name { font-size: 14px; }
+  .home .home2-section-link { min-height: 40px; }
+  [data-as="tiles"] > .conn-cards { gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-as="tiles"] > .conn-cards > .connection-choice { min-height: 128px; }
+  .conn-cards h3 { font-size: 15px; }
+  .conn-cards :is(.connection-choice-where, .connection-choice-last), .home-live-text small { font-size: 13px; }
+  :is([data-as="list"], [data-as="recent"]) > .conn-cards > .connection-choice { min-height: 56px; }
+  .conn-as button { height: 32px; width: 40px; }
+  .home-all { min-height: 40px; }
 }

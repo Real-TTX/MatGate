@@ -59,7 +59,7 @@ const check = (name, got, want) => {
     screenQuality: "medium", edgePanning: null, functionKeys: "on",
   });
   await post("home", {
-    homeSections: "recent,search,quick,folders,connections,places,workspaces,farm", hiddenHomeSections: "farm",
+    homeSections: "recent,search,quick,open,favorites,places,workspaces,farm", hiddenHomeSections: "farm",
     quickProtocols: "ssh,rdp,vnc,sftp,smb,website,ftp,webdav,mssql,mysql,postgres", hiddenQuickProtocols: "ftp",
     actionBarServers: servers.length ? servers[0].id : "", hiddenActionBarServers: "",
   });

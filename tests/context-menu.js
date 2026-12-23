@@ -120,6 +120,7 @@ const FOLDER = "Rechtsklick";
   await page.keyboard.press("Escape");
 
   // ================================================================================== a quick-connect chip
+  await page.click(".mat-nav__item[data-nav-home]");
   await rightClick(page.locator(".home2-quick-row [data-home2-qc='ssh']"), { x: 20, y: 20 });
   check("a chip: connect with it, or arrange the chips", await menu(page), ["SSH", "-", "Change order and selection"]);
   await choose(page, "SSH");
@@ -133,6 +134,7 @@ const FOLDER = "Rechtsklick";
   check("the second leads to where the chips are arranged", await page.evaluate(() => [...document.querySelectorAll(".shell-page-panel iframe")].map(frame => new URL(frame.src).pathname + new URL(frame.src).hash)), ["/account#quick-order-list"]);
   await page.click(".session-tab[data-tab-kind='page'] .session-tab-close");
   await sleep(300);
+  await page.click(".mat-nav__item[data-nav-list]");
 
   // ================================================================================== tabs
   // Two tabs that are no sessions: the settings of two connections, opened from the cards' menus.

@@ -3,7 +3,7 @@
 //     prompt, a database with its letters (PG / My / MS) - on the start page and in the side panel
 //   - on a phone the connections are a list: one row each, no star/gear/"Connect" to be seen, a tap on the row
 //     lands on "Connect", the "..." opens the card's menu as a sheet
-//   - quick connect is chips that wrap, nothing to swipe sideways
+//   - on Home, quick connect is one row of chips to swipe
 //   - on a larger screen the cards stay as they were, without the "..."
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
@@ -16,6 +16,7 @@ const check = (name, got, want) => {
 };
 
 const login = async context => {
+  await require("./list-on-start-page")(context);
   const p = await context.newPage();
   p.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
   await p.goto(BASE + "/login", { waitUntil: "networkidle" });
@@ -34,7 +35,7 @@ const login = async context => {
     await wide.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(500);
     const signs = await wide.evaluate(() => {
-      const cardOf = name => [...document.querySelectorAll("[data-home2-card]")].find(card => (card.querySelector("h3") || {}).textContent === name);
+      const cardOf = name => [...document.querySelectorAll("[data-home2-all] [data-home2-card]")].find(card => (card.querySelector("h3") || {}).textContent === name);
       const signOf = card => card && card.querySelector(".server-icon");
       const linux = signOf(cardOf("Linux-Testhost"));
       const pg = signOf(cardOf("Test-Postgres"));
@@ -68,7 +69,7 @@ const login = async context => {
     await phone.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(500);
     const list = await phone.evaluate(() => {
-      const cards = [...document.querySelectorAll("[data-home2-card]")].filter(card => card.offsetParent);
+      const cards = [...document.querySelectorAll("[data-home2-all] [data-home2-card]")].filter(card => card.offsetParent);
       const card = cards.find(c => (c.querySelector("h3") || {}).textContent === "Linux-Testhost") || cards[0];
       const box = card.getBoundingClientRect();
       const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
@@ -88,7 +89,7 @@ const login = async context => {
     check("but a tap on the row is a tap on it", list.tapConnects, true);
     check("the row has its \"...\"", list.more, true);
     check("rows sit flat in one box", list.flat, ["0px", "none"]);
-    await phone.click("[data-home2-card] [data-card-more] >> nth=0");
+    await phone.click("[data-home2-all] [data-card-more] >> nth=0");
     await sleep(400);
     check("the \"...\" opens the card's menu as a sheet", await phone.evaluate(() => {
       const sheet = document.querySelector(".toolbar-menu-panel.menu-sheet[data-menu-dynamic]");
@@ -96,10 +97,12 @@ const login = async context => {
     }), ["Connect"]);
     await phone.click(".menu-sheet-close");
     await sleep(300);
-    check("quick connect wraps, nothing to swipe", await phone.evaluate(() => {
+    await phone.click(".home-back");
+    await sleep(300);
+    check("the arrow leads back to Home, where quick connect is one row to swipe", await phone.evaluate(() => {
       const row = document.querySelector(".home2-quick-row");
-      return [getComputedStyle(row).flexWrap, row.scrollWidth <= row.clientWidth + 1];
-    }), ["wrap", true]);
+      return [document.querySelector("[data-home2-view]").dataset.home2View, getComputedStyle(row).flexWrap, getComputedStyle(row).overflowX];
+    }), ["home", "nowrap", "auto"]);
     check("a chip has its sign beside its name", await phone.evaluate(() => getComputedStyle(document.querySelector(".home2-proto-chip")).flexDirection), "row");
     check("nothing is wider than the phone", await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1), true);
   }

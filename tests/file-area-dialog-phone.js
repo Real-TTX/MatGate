@@ -32,6 +32,7 @@ const FOLDER = "Dialogordner";
     };
     Object.defineProperty(navigator, "standalone", { value: true });
   });
+  await require("./list-on-start-page")(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
   const prompts = [];
