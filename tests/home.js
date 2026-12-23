@@ -92,10 +92,13 @@ const closeDialog = async page => { await page.click("[data-home2-proto-close]")
     await page.fill("[data-home-ask-input]", "linux-testhost");
     await page.keyboard.press("Enter");
     await until(page, () => document.querySelector(".session-tab:not([data-tab-kind='add'])"));
-    const terminal = await until(page, () => [...document.querySelectorAll("iframe")].some(frame => {
-      try { return !!frame.contentDocument.querySelector(".xterm-rows") && /\S/.test(frame.contentDocument.querySelector(".xterm-rows").textContent); } catch { return false; }
-    }), null, 30000);
-    check("Enter on a connection opens it", !!terminal, true);
+    let terminal = "";
+    for (let i = 0; i < 60 && !/\S/.test(terminal); i++) {
+      const frame = page.frames().find(entry => /\/ssh\/.+\/terminal/.test(entry.url()));
+      terminal = frame ? await frame.evaluate(() => (document.querySelector(".xterm-rows") || {}).textContent || "").catch(() => "") : "";
+      await sleep(250);
+    }
+    check("Enter on a connection opens it", /\S/.test(terminal), true);
     await sleep(500);
     // (The menu column is folded away while a session is in front.)
     await page.click("#desk-back");
@@ -133,6 +136,13 @@ const closeDialog = async page => { await page.click("[data-home2-proto-close]")
     await page.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(600);
     check("and so it stays", await looks(), ["list", "tiles"]);
+
+    // ---- the session is closed: nothing is open any more
+    await page.evaluate(() => document.querySelector(".session-tab:not(#new-connection-tab) .session-tab-close").click());
+    await until(page, () => !document.querySelector(".session-tab:not(#new-connection-tab) .session-tab-close"));
+    await page.click(".mat-nav__item[data-nav-home]");
+    await sleep(300);
+    check("closed, it is gone from Home", await page.evaluate(() => [document.querySelectorAll("[data-home-live]").length, document.querySelector("[data-home-open]").hidden]), [0, true]);
 
     // ---- a phone
     const phone = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, storageState: await context.storageState() })).newPage();

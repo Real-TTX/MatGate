@@ -515,6 +515,8 @@ html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }
   .home2-head:has(> .home-back) { align-items: center; }
   .home :is(.home2-quick-row, .home-lives) { display: flex; flex-wrap: nowrap; margin-inline: calc(-1 * var(--home-pad)); overflow-x: auto; overscroll-behavior-x: contain; padding-inline: var(--home-pad); scroll-padding-inline: var(--home-pad); scrollbar-width: none; }
   .home :is(.home2-quick-row, .home-lives)::-webkit-scrollbar { display: none; }
+  /* the kinds fade out at the edge: that there are more shows even where a gap falls right on it */
+  .home .home2-quick-row { -webkit-mask-image: linear-gradient(to left, transparent, #000 28px); mask-image: linear-gradient(to left, transparent, #000 28px); padding-right: 28px; }
   .home .home2-section-link { margin: 0; }
   .home-lives { gap: 12px; margin-block: -10px; padding-block: 10px; scroll-snap-type: x proximity; }
   .home-live { flex: 0 0 min(262px, 78vw); scroll-snap-align: start; }

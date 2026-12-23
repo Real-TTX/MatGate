@@ -12,6 +12,7 @@ const check = (name, got, want) => {
   const b = await chromium.launch({ headless: true });
   const ctx = await b.newContext({ viewport: { width: 1400, height: 950 } });
   await require("./list-on-start-page")(ctx);
+  await require("./list-on-start-page")(ctx);
   const page = await ctx.newPage();
   await page.goto(BASE + "/login", { waitUntil: "networkidle" });
   await page.fill("input[name=username]", "admin");

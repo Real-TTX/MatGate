@@ -34,6 +34,10 @@ const login = async context => {
     const wide = await login(await b.newContext({ viewport: { width: 1400, height: 950 } }));
     await wide.goto(BASE + "/", { waitUntil: "networkidle" });
     await sleep(500);
+    // (The panel fills its tree when it is opened.)
+    await wide.evaluate(() => { localStorage.setItem("matgate.serverManager.open", "true"); });
+    await wide.reload({ waitUntil: "networkidle" });
+    await sleep(500);
     const signs = await wide.evaluate(() => {
       const cardOf = name => [...document.querySelectorAll("[data-home2-all] [data-home2-card]")].find(card => (card.querySelector("h3") || {}).textContent === name);
       const signOf = card => card && card.querySelector(".server-icon");

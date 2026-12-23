@@ -38,7 +38,7 @@ const FOLDER = "Rechtsklick";
   const choose = (target, label) => target.evaluate(wanted => {
     [...document.querySelectorAll(".toolbar-menu-panel[data-menu-dynamic] .toolbar-menu-item")].find(entry => entry.textContent.trim() === wanted).click();
   }, label);
-  const card = name => page.locator("[data-home2-card]", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) }).first();
+  const card = name => page.locator("[data-home2-all] [data-home2-card]", { has: page.locator("h3", { hasText: new RegExp("^" + name + "$") }) }).first();
   const favourite = name => page.evaluate(wanted => {
     const found = [...document.querySelectorAll("[data-home2-all] [data-home2-card]")].find(entry => entry.querySelector("h3").textContent === wanted);
     return found ? found.dataset.fav : null;

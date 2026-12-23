@@ -39,7 +39,7 @@ const check = (name, got, want) => {
     const row = document.querySelector(".home2-quick-row");
     const boxes = [...row.querySelectorAll(".home2-proto-chip")].map(c => c.getBoundingClientRect());
     return [boxes.length, new Set(boxes.map(b => Math.round(b.top))).size, row.scrollWidth > row.clientWidth + 1,
-      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40 && b.height >= 40), boxes.some(b => b.left < innerWidth && b.right > innerWidth)];
+      document.documentElement.scrollWidth <= innerWidth + 1, boxes.every(b => b.width > 40 && b.height >= 40), getComputedStyle(row).maskImage !== "none"];
   }), [11, 1, true, true, true, true]);
   check("the browser chip scrolls into sight and is not covered", await page.evaluate(async () => {
     const chip = document.querySelector(".home2-quick-row [data-home2-qc='website']");
