@@ -51,7 +51,7 @@ public sealed partial class HtmlViews
         // An area of the administration or of the settings. A link that also works on its own; the script goes to the open
         // tab, or switches on the page itself.
         string Area(string area, string key, string iconKey, string label) =>
-            $"""<a class="mat-nav__item" href="/{(area == "admin" ? "admin" : "account")}?tab={A(key)}" data-nav-area="{area}" data-nav-key="{A(key)}">{Icon(iconKey)}<span>{E(label)}</span><span class="mat-nav__badge mat-nav__badge--plain" data-nav-count hidden></span></a>""";
+            $"""<a class="mat-nav__item" href="/{(area == "admin" ? "admin" : "account")}?tab={A(key)}" data-nav-area="{area}" data-nav-key="{A(key)}">{Icon(iconKey)}<span>{E(label)}</span><span class="mat-nav__badge mat-nav__badge--plain" data-nav-count hidden></span>{(area == "admin" ? "" : $"""<span class="mat-nav__badge mat-nav__badge--dot mat-nav__badge--warn" data-nav-dirty hidden><span class="mat-sr-only">{E(de ? "nicht gespeichert" : "not saved")}</span></span>""")}</a>""";
 
         var adminAreas = entries.Any(entry => entry.Key == "admin") ? AdminAreas(context, user) : [];
         var administration = string.Join("", adminAreas.GroupBy(area => area.Group).Select(group =>
@@ -295,7 +295,10 @@ public sealed partial class HtmlViews
                             document.querySelectorAll('[data-nav-area="' + menu + '"]').forEach(item => {
                                 mark(item, item.dataset.navKey === key);
                                 // Unsaved changes in an area of the settings: its dot, here as in the page's own list.
-                                item.classList.toggle('is-dirty', !!page && !!page.querySelector('.set-nav-item.is-dirty[data-tab-target="' + item.dataset.navKey + '"]'));
+                                const dirty = item.querySelector('[data-nav-dirty]');
+                                if (dirty) {
+                                    dirty.hidden = !page || !page.querySelector('.set-nav-item.is-dirty[data-tab-target="' + item.dataset.navKey + '"]');
+                                }
                                 const own = page ? page.querySelector('.adm-nav-item[data-tab-target="' + item.dataset.navKey + '"] .adm-nav-count') : null;
                                 const badge = item.querySelector('[data-nav-count]');
                                 if (badge && own) {
