@@ -20,11 +20,11 @@ namespace Matgate.Web;
 // them to one). The right area never takes room from the picture - that would change the machine's resolution each time.
 public sealed partial class HtmlViews
 {
-    // The start of the tab row: the way back to the overview, and the menu column that a session folds away.
+    // The start of the tab row: the way back to the start page, and the menu column that a session folds away.
     private static string DeskLead(HttpContext context)
     {
         var de = Language(context) == "de";
-        var back = de ? "Zur Übersicht" : "Back to the overview";
+        var back = de ? "Zurück" : "Back";
         var menu = de ? "Menü auf- oder zuklappen" : "Expand or collapse the menu";
         return $$"""
             <span class="desk-lead">

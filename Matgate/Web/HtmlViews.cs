@@ -2830,8 +2830,8 @@ public sealed partial class HtmlViews
         };
     }
 
-    // The logged-in home / "New Tab" page: a single, scrollable column of sections
-    // (header, search, quick-connect, folders, recently used, favorites, all connections).
+    // The panel of the start page: Home (HtmlViews.Home.cs) and the page of all connections, of which one is shown.
+    // A focused view has the connections of its kind only, with the quick connect above them.
     private static string ConnectionChoiceSections(
         HttpContext context,
         MatgateUser user,
@@ -2861,18 +2861,16 @@ public sealed partial class HtmlViews
 
         var quickOrder = user.Session?.QuickProtocolOrder ?? [];
         var protocolDialog = canQuick ? ProtocolDialog(de, hiddenQuick, quickOrder) : "";
-        // A focused view is about its connections: no places, shares or browser farm.
-        var hidden = viewer is null
-            ? (user.HiddenHomeSections ?? []).ToHashSet(StringComparer.Ordinal)
-            : new HashSet<string>(["places", "workspaces", "farm"], StringComparer.Ordinal);
-        var quickConnect = canQuick && !hidden.Contains("quick") ? QuickConnectSection(de, hiddenQuick, quickOrder) : "";
+        var quickConnect = canQuick ? QuickConnectSection(de, hiddenQuick, quickOrder, home: viewer is null) : "";
+        var hiddenOnHome = HomeLayout.Hidden(user.HomeSections, user.HiddenHomeSections);
 
         // "Add connection" = create a SAVED connection (needs create rights); the ad-hoc quick connect lives
-        // in its tiles and their dialog and needs the quick-connect permission. The head has a button of its
-        // own for that dialog only where the tiles are not on the page (switched off as a section, or every
-        // protocol hidden): otherwise the tiles' "More" is the way in, and a second button for the same
-        // dialog was one too many.
-        var quickButton = canQuick && quickConnect.Length == 0
+        // in the field and the kinds of Home and needs the quick-connect permission. The list has a button of its
+        // own for that dialog only where Home has neither of them (switched off as sections): a second button for
+        // the same dialog was one too many.
+        var quickButton = canQuick && (viewer is null
+                ? hiddenOnHome.Contains("search") && (quickConnect.Length == 0 || hiddenOnHome.Contains("quick"))
+                : quickConnect.Length == 0)
             ? $$"""<button type="button" class="button primary home2-new-connection" data-home2-more>{{Icon("play")}}<span>{{(de ? "Schnell verbinden" : "Quick connect")}}</span></button>"""
             : "";
         var createLabel = de ? "Verbindung anlegen" : "Add connection";
@@ -2890,13 +2888,9 @@ public sealed partial class HtmlViews
             ? $$"""<div class="home2-head-actions">{{terminalButton}}{{quickButton}}{{createButton}}</div>"""
             : "";
 
-        // Beside the side panel the page is not the list of connections any more - the panel is. What is
+        // A focused view beside the side panel is not the list of its connections any more - the panel is. What is
         // left on it is a new connection, and the line under the title says what that is for this user.
-        var lead = canQuick && canCreate
-            ? (de ? "Schnell verbinden, ohne zu speichern – oder eine Verbindung anlegen, die bleibt." : "Connect quickly without saving – or add a connection that stays.")
-            : canQuick
-                ? (de ? "Schnell verbinden, ohne etwas zu speichern." : "Connect quickly, without saving anything.")
-                : (de ? "Deine gespeicherten Verbindungen stehen links in der Seitenleiste." : "Your saved connections are in the side panel on the left.");
+        var lead = "";
         if (viewer is not null)
         {
             // A focused view: its list is on the left, and this page is where a session of its kind starts.
@@ -2914,9 +2908,10 @@ public sealed partial class HtmlViews
 
         var head = $$"""
             <section class="home2-head{{(actionCount > 1 ? " home2-head--two" : "")}}">
+                {{(viewer is null ? $"""<button type="button" class="home-back" data-nav-home title="Home" aria-label="Home">{Icon("arrow-left")}</button>""" : "")}}
                 <div class="home2-head-copy">
-                    <h1><span class="home2-title-list">{{(viewer is null ? (de ? "Verbindungen" : "Connections") : E(viewer.Name(de)))}}</span><span class="home2-title-side">{{(de ? "Neue Verbindung" : "New connection")}}</span></h1>
-                    <p class="muted home2-side-hint">{{lead}}</p>
+                    <h1><span class="home2-title-list">{{(viewer is null ? (de ? "Verbindungen" : "Connections") : E(viewer.Name(de)))}}</span>{{(viewer is null ? "" : $"""<span class="home2-title-side">{(de ? "Neue Verbindung" : "New connection")}</span>""")}}</h1>
+                    {{(lead.Length == 0 ? "" : $"""<p class="muted home2-side-hint">{lead}</p>""")}}
                     <p class="mat-page__sub home2-lead">{{(de ? "Alles, was du öffnen darfst." : "Everything you may open.")}}</p>
                 </div>
                 {{headerActions}}
@@ -2946,14 +2941,22 @@ public sealed partial class HtmlViews
         // Global empty state: no accessible connections at all, not even a place.
         if (servers.Count == 0)
         {
-            // Quick connect needs nothing saved: its tiles are there from the first visit on.
-            return $$"""
+            // Quick connect needs nothing saved: it is there from the first visit on.
+            var nothing = $"""<section class="home2-empty">{NothingSavedYet("h2")}</section>""";
+            return viewer is null
+                ? $$"""
+                <section class="home2" data-home2="1" data-home2-view="home">
+                    {{HomePage(user, [], _ => "", new Dictionary<string, string>(StringComparer.Ordinal) { ["quick"] = quickConnect }, nothing, canQuick, de)}}
+                    {{head}}
+                    {{nothing}}
+                    {{protocolDialog}}
+                </section>
+                """
+                : $$"""
                 <section class="home2" data-home2="1">
                     {{head}}
                     {{quickConnect}}
-                    <section class="home2-empty">
-                        {{NothingSavedYet("h2")}}
-                    </section>
+                    {{nothing}}
                     {{protocolDialog}}
                 </section>
                 """;
@@ -2968,6 +2971,7 @@ public sealed partial class HtmlViews
                     <span class="mat-toolbar__info" role="status" data-home2-info data-one="{{A(de ? "1 Verbindung" : "1 connection")}}" data-many="{{A(de ? "{n} Verbindungen" : "{n} connections")}}" data-part="{{A(de ? "{n} von {all}" : "{n} of {all}")}}"></span>
                     <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-home2-tool="filter" data-label-all="{{A(de ? "Alle" : "All")}}" aria-haspopup="menu">{{Icon("sliders")}}<span>Filter</span><small hidden></small></button>
                     <button type="button" class="mat-btn mat-btn--ghost mat-toolbar__btn" data-home2-tool="sort" aria-haspopup="menu" data-label-own="{{A(de ? "Eigene Reihenfolge" : "Own order")}}" data-label-name="{{A(de ? "Name" : "Name")}}" data-label-used="{{A(de ? "Zuletzt verwendet" : "Last used")}}" data-label-kind="{{A(de ? "Art" : "Kind")}}">{{Icon("sort")}}<span>{{(de ? "Sortieren" : "Sort")}}</span><small hidden></small></button>
+                    {{(viewer is null ? $"""<span data-as-switch="list">{ConnectionsAsSwitch(de)}</span>""" : "")}}
                 </span>
             </section>
             """;
@@ -2987,7 +2991,6 @@ public sealed partial class HtmlViews
             </section>
             """;
 
-        var recentSection = RecentConnectionsSection(context, user, servers, includeEditButtons, returnUrl, de);
         // A place is a folder on the gateway, not a connection to a machine. As a card among the
         // connections it read like one - with the same filled button, and sorted alphabetically
         // in between them.
@@ -3008,11 +3011,10 @@ public sealed partial class HtmlViews
         // The folder tiles filter the connections, so they count the connections: with the places and the
         // tunnels counted as well, "Unsorted" said 11 where 4 were to be found.
         var filterRow = FilterTilesSection(context, user, connections, de);
-        var placesSection = PlacesSection(context, user, areas, returnUrl, de);
         // Places but no connection: the section says so and what to do, instead of standing there empty
         // (the script used to hide it, and the page then said nothing about connections at all).
         var connectionsSection = connections.Count > 0
-            ? ConnectionsSection(context, user, connections, includeEditButtons, returnUrl, de)
+            ? ConnectionsSection(context, user, connections, includeEditButtons, returnUrl, de, viewer is null)
             : $$"""
                 <section class="home2-section home2-all-section" data-home2-all data-home2-nothing-saved>
                     <div class="home2-section-head">
@@ -3024,35 +3026,55 @@ public sealed partial class HtmlViews
                 </section>
                 """;
 
-        // Which sections, in what order: configured under Account -> Home page. What is not ticked
-        // is not even built.
-        var parts = new Dictionary<string, string>(StringComparer.Ordinal)
+        var noResults = $$"""
+            <section class="home2-noresults hidden" data-home2-noresults>
+                <p class="muted">{{(de ? "Keine Treffer." : "No matches.")}}</p>
+            </section>
+            """;
+        if (viewer is not null)
         {
-            ["search"] = searchBox,
-            ["quick"] = quickConnect,
-            ["folders"] = filterRow,
-            ["recent"] = recentSection,
-            ["connections"] = connectionsSection,
-            ["places"] = placesSection,
-            ["workspaces"] = WorkspacesSection(context, workspaces, workspaceAreas, de),
-            ["farm"] = farmHint,
-        };
-        var order = HomeLayout.Order(user.HomeSections);
-        var column = string.Join("", order
-            .Where(key => !hidden.Contains(key))
-            .Select(key => parts.GetValueOrDefault(key, "")));
-        // A wide screen shows a list page: the list first, the quick connect below it - as long as nobody chose an order of
-        // their own. What was used last stands in the list itself; a section of its own only helps with a long one.
-        var layoutAttributes = (order.SequenceEqual(HomeLayout.Keys) ? " data-default-order" : "")
-            + (connections.Count <= 8 ? " data-short-list" : "");
-
-        return $$"""
-            <section class="home2" data-home2="1"{{layoutAttributes}}>
-                {{head}}
-                {{column}}
-                <section class="home2-noresults hidden" data-home2-noresults>
-                    <p class="muted">{{(de ? "Keine Treffer." : "No matches.")}}</p>
+            // A focused view is about its connections: no places, shares or browser farm.
+            return $$"""
+                <section class="home2" data-home2="1">
+                    {{head}}
+                    {{searchBox}}
+                    {{quickConnect}}
+                    {{filterRow}}
+                    {{RecentConnectionsSection(context, user, servers, includeEditButtons, returnUrl, de)}}
+                    {{connectionsSection}}
+                    {{noResults}}
+                    {{protocolDialog}}
                 </section>
+                """;
+        }
+
+        // Which sections Home has, in what order: configured under Account -> Home page. What is not ticked is not even built.
+        var home = HomePage(
+            user,
+            InOwnOrder(user, connections),
+            server => ConnectionChoiceCard(context, user, server, includeEditButtons, returnUrl),
+            new Dictionary<string, string>(StringComparer.Ordinal)
+            {
+                ["quick"] = quickConnect,
+                ["places"] = PlacesSection(context, user, areas, returnUrl, de, home: true),
+                ["workspaces"] = WorkspacesSection(context, workspaces, workspaceAreas, de, home: true),
+                ["farm"] = farmHint,
+            },
+            $"""<section class="home2-empty">{NothingSavedYet("h2")}</section>""",
+            canQuick,
+            de);
+
+        // The page of the connections has all of them, whatever Home shows, and the places and the shares below.
+        return $$"""
+            <section class="home2" data-home2="1" data-home2-view="home">
+                {{home}}
+                {{head}}
+                {{searchBox}}
+                {{filterRow}}
+                {{connectionsSection}}
+                {{PlacesSection(context, user, areas, returnUrl, de)}}
+                {{WorkspacesSection(context, workspaces, workspaceAreas, de)}}
+                {{noResults}}
                 {{protocolDialog}}
             </section>
             """;
@@ -3084,14 +3106,15 @@ public sealed partial class HtmlViews
             ("ftp", "FTP", de ? "Dateiübertragung" : "File transfer", "ftp", "var(--proto-ftp)"),
             ("webdav", "WebDAV", de ? "Dateien über HTTP" : "Files over HTTP", "cloud", "var(--proto-webdav)"),
             // Short names: on a phone the home page's tiles are about 70 pixels wide, and a name is never cut.
-            ("mssql", "MSSQL", "Microsoft SQL Server", "database", "#d9534f"),
-            ("mysql", "MySQL", "MySQL / MariaDB", "database", "#00758f"),
-            ("postgres", "Postgres", "PostgreSQL", "database", "#336791"),
+            ("mssql", "MSSQL", "Microsoft SQL Server", "database", "var(--proto-mssql, #d9534f)"),
+            ("mysql", "MySQL", "MySQL / MariaDB", "database", "var(--proto-mysql, #00758f)"),
+            ("postgres", "Postgres", "PostgreSQL", "database", "var(--proto-postgres, #336791)"),
         };
     }
 
-    // The protocol tiles + a "More" tile that opens the full protocol dialog.
-    private static string QuickConnectSection(bool de, IReadOnlyCollection<string>? hiddenQuick, IReadOnlyList<string>? order)
+    // The kinds of a quick connection. On Home a row of pills under its field, which has the dialog for all of them behind its
+    // button; in a focused view a section of its own, with a "More" tile that opens the dialog.
+    private static string QuickConnectSection(bool de, IReadOnlyCollection<string>? hiddenQuick, IReadOnlyList<string>? order, bool home)
     {
         var protocols = QuickProtocols(de, hiddenQuick, order);
         if (protocols.Length == 0)
@@ -3119,11 +3142,24 @@ public sealed partial class HtmlViews
         // The order and the selection are changed in the settings. A right click on a tile leads there too,
         // but an iPhone has no long press for it: this link is its only way.
         var customise = de ? "Reihenfolge und Auswahl in den Einstellungen" : "Order and selection in the settings";
+        var customiseLink = $"""<a class="home2-section-link" href="/account?tab=home#quick-order-list" data-shell-open-tab="1" data-shell-title="{A(de ? "Einstellungen" : "Settings")}" title="{A(customise)}">{Icon("sliders")}<span>{(de ? "Anpassen" : "Customise")}</span></a>""";
+        if (home)
+        {
+            return $$"""
+                <section class="home2-quick-section home-quick" aria-label="{{A(de ? "Schnell verbinden" : "Quick connect")}}">
+                    <div class="home2-quick-row">
+                        {{chips}}
+                        {{customiseLink}}
+                    </div>
+                </section>
+                """;
+        }
+
         return $$"""
             <section class="home2-section home2-quick-section">
                 <div class="home2-section-head">
                     <h2>{{Icon("play")}}<span>{{(de ? "Schnell verbinden" : "Quick connect")}}</span></h2>
-                    <a class="home2-section-link" href="/account?tab=home#quick-order-list" data-shell-open-tab="1" data-shell-title="{{A(de ? "Einstellungen" : "Settings")}}" title="{{A(customise)}}">{{Icon("sliders")}}<span>{{(de ? "Anpassen" : "Customise")}}</span></a>
+                    {{customiseLink}}
                 </div>
                 <div class="home2-quick-row" style="--qc-n: {{tiles}}; --qc-cols: {{columns}}">
                     {{chips}}
@@ -3362,7 +3398,8 @@ public sealed partial class HtmlViews
         MatgateUser user,
         IReadOnlyList<ServerEndpoint> areas,
         string returnUrl,
-        bool de)
+        bool de,
+        bool home = false)
     {
         if (areas.Count == 0)
         {
@@ -3370,6 +3407,11 @@ public sealed partial class HtmlViews
         }
 
         var cards = string.Join("", areas.Select(area => ConnectionChoiceCard(context, user, area, false, returnUrl)));
+        if (home)
+        {
+            return HomeSectionOf("home-places", de ? "Ablagen" : "Places", "", "tiles", cards);
+        }
+
         return $$"""
             <section class="home2-section home2-places-section" data-home2-places>
                 <div class="home2-section-head">
@@ -3389,7 +3431,8 @@ public sealed partial class HtmlViews
         HttpContext context,
         IReadOnlyList<WorkspaceDefinition> workspaces,
         IReadOnlyList<ServerEndpoint> areas,
-        bool de)
+        bool de,
+        bool home = false)
     {
         var visible = workspaces.Where(workspace => workspace.IsEnabled).OrderBy(workspace => workspace.Name).ToList();
         if (visible.Count == 0)
@@ -3414,6 +3457,10 @@ public sealed partial class HtmlViews
             var settingsButton = $$"""<button type="button" class="button favorite-toggle connection-choice-settings-corner" data-workspace-settings="{{workspace.Id}}" title="{{A(de ? "Einstellungen und Link" : "Settings and link")}}" aria-label="{{A(de ? "Einstellungen und Link" : "Settings and link")}}">{{Icon("settings")}}</button>""";
             return WorkspaceCard(workspace, openButton, settingsButton, de);
         }));
+        if (home)
+        {
+            return HomeSectionOf("home-workspaces", de ? "Freigaben" : "Shares", "", "tiles", cards, " data-home2-workspaces");
+        }
 
         return $$"""
             <section class="home2-section home2-workspaces-section" data-home2-workspaces>
@@ -3438,6 +3485,7 @@ public sealed partial class HtmlViews
                     <div class="server-title connection-choice-title">
                         <span class="server-icon" title="SHARE">{{Icon("globe")}}</span>
                         <div class="connection-choice-copy">
+                            <span class="connection-choice-where">{{E(string.IsNullOrWhiteSpace(workspace.Description) ? (de ? "Freigabe" : "Share") : workspace.Description)}}</span>
                             <div class="connection-choice-badges">
                                 <span class="badge">{{(de ? "Freigabe" : "Share")}}</span>
                                 {{(workspace.IsPrivate ? $"""<span class="badge">{E(de ? "privat" : "private")}</span>""" : "")}}
@@ -3454,30 +3502,37 @@ public sealed partial class HtmlViews
             """;
     }
 
-    private static string ConnectionsSection(
-        HttpContext context,
-        MatgateUser user,
-        IReadOnlyList<ServerEndpoint> servers,
-        bool includeEditButtons,
-        string returnUrl,
-        bool de)
+    // Favourites first, then by folder; within a folder the user's own order (dragged), then by name.
+    private static List<ServerEndpoint> InOwnOrder(MatgateUser user, IReadOnlyList<ServerEndpoint> servers)
     {
         var favoriteIds = user.FavoriteServerIds?.ToHashSet() ?? new HashSet<Guid>();
-        // Within a folder the user's own order (dragged), then by name.
         var position = (user.ConnectionOrder ?? []).Select((id, index) => (id, index)).GroupBy(entry => entry.id).ToDictionary(group => group.Key, group => group.First().index);
-        var ordered = servers
+        return servers
             .OrderByDescending(server => favoriteIds.Contains(server.Id))
             .ThenBy(server => string.IsNullOrWhiteSpace(server.FolderName) ? 1 : 0)
             .ThenBy(server => (server.FolderName ?? "").Trim().ToLowerInvariant())
             .ThenBy(server => position.TryGetValue(server.Id, out var index) ? index : int.MaxValue)
             .ThenBy(server => server.Name)
             .ToList();
+    }
+
+    private static string ConnectionsSection(
+        HttpContext context,
+        MatgateUser user,
+        IReadOnlyList<ServerEndpoint> servers,
+        bool includeEditButtons,
+        string returnUrl,
+        bool de,
+        bool asTiles)
+    {
+        var ordered = InOwnOrder(user, servers);
         var cards = string.Join("", ordered.Select(server => ConnectionChoiceCard(context, user, server, includeEditButtons, returnUrl)));
         return $$"""
-            <section class="home2-section home2-all-section" data-home2-all>
+            <section class="home2-section home2-all-section" data-home2-all{{(asTiles ? " data-as-of=\"list\"" : "")}}>
                 <div class="home2-section-head">
                     <h2>{{Icon("monitor")}}<span>{{(de ? "Verbindungen" : "Connections")}}</span></h2>
                     <span class="badge">{{ordered.Count}}</span>
+                    {{(asTiles ? ConnectionsAsSwitch(de) : "")}}
                 </div>
                 <div class="home2-columns" aria-hidden="true"><span>{{(de ? "Verbindung" : "Connection")}}</span><span>{{(de ? "Art" : "Kind")}}</span><span>{{(de ? "Ordner" : "Folder")}}</span><span>{{(de ? "Zuletzt" : "Last used")}}</span></div>
                 <div class="home2-card-grid">
@@ -3509,9 +3564,17 @@ public sealed partial class HtmlViews
             ServerProtocol.Smb => "smb",
             ServerProtocol.Website => "website",
             ServerProtocol.WebDav => "webdav",
-            ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres => "sftp",
+            ServerProtocol.MsSql => "mssql",
+            ServerProtocol.MySql => "mysql",
+            ServerProtocol.Postgres => "postgres",
             _ => "local"
         };
+
+        // The themes have no colour for the databases yet; Home brings its own (matgate.css).
+        if (token is "mssql" or "mysql" or "postgres")
+        {
+            return $"var(--proto-{token}, var(--proto-sftp))";
+        }
 
         return $"var(--proto-{token})";
     }
@@ -3928,7 +3991,7 @@ public sealed partial class HtmlViews
         var used = isArea ? null : user.RecentConnections?.FirstOrDefault(entry => entry.ServerId == server.Id);
         var last = isArea
             ? ""
-            : $"""<span class="connection-choice-last"><span class="connection-choice-used">{E(used is null ? "–" : RelativeTime(used.UsedAt, de))}</span><span class="mat-pill mat-pill--ok">{E(de ? "Verbunden" : "Connected")}</span></span>""";
+            : $"""<span class="connection-choice-last"><span class="connection-choice-used"{(used is null ? "" : $" data-used=\"{used.UsedAt.ToUnixTimeSeconds()}\"")}>{E(used is null ? "–" : RelativeTime(used.UsedAt, de))}</span><span class="mat-pill mat-pill--ok">{E(de ? "Verbunden" : "Connected")}</span></span>""";
         var actions = new List<string>
         {
             $"""<button type="button" class="{(isArea ? "" : "primary ")}workspace-open-button connection-choice-open" data-server-id="{server.Id}">{Icon(isArea ? "folder" : "play")}{T(context, isArea || server.Protocol == ServerProtocol.Website ? "Open" : "Connect")}</button>"""
@@ -3956,7 +4019,7 @@ public sealed partial class HtmlViews
                                 {{(server.OwnerUserId is null || isArea ? "" : ServerScopeBadge(context, server, currentUser: user))}}
                             </div>
                             <h3>{{E(server.Name)}}</h3>
-                            {{(isArea ? "" : $"""<p class="target">{E(ServerTargetValue(server))}</p>""")}}
+                            {{(isArea ? "" : $"""<p class="target">{E(ServerTargetValue(server))}</p><span class="connection-choice-where">{E(ConnectionWhere(server))}</span>""")}}
                             {{extraHtml}}
                             {{last}}
                         </div>
@@ -3968,6 +4031,7 @@ public sealed partial class HtmlViews
                 <div class="connection-choice-actions">
                     {{string.Join("", actions)}}
                 </div>
+                <span class="connection-choice-go" aria-hidden="true">{{Icon("arrow-right")}}</span>
             </article>
             """;
     }
@@ -4649,11 +4713,11 @@ public sealed partial class HtmlViews
                 {{DeskLead(context)}}
                 <!-- No button of its own for the side panel: it is chosen in the view menu ("Normal with side panel"). -->
                 <div id="session-tabs" class="session-tabs shell-page-tabs mat-worktabs" role="tablist">
-                    <div id="new-connection-tab" class="session-tab session-tab--add mat-worktab mat-worktab--fixed" role="tab" data-tab-kind="add" aria-label="{{A(T(context, "New connection"))}}">
+                    <div id="new-connection-tab" class="session-tab session-tab--add mat-worktab mat-worktab--fixed" role="tab" data-tab-kind="add" aria-label="Home">
                         <button type="button" class="session-tab-main mat-worktab__main">
                             <span class="session-tab-title session-tab-plus">{{Icon("plus")}}</span>
                             <!-- In the header bar of a wide screen the start page is the first tab, by its name. -->
-                            <span class="session-tab-title session-tab-home">{{Icon("home")}}<span>{{(Language(context) == "de" ? "Übersicht" : "Overview")}}</span></span>
+                            <span class="session-tab-title session-tab-home">{{Icon("home")}}<span>Home</span></span>
                         </button>
                     </div>
                 </div>
@@ -5816,11 +5880,17 @@ public sealed partial class HtmlViews
                         home2ShowAll();
                     }
                 });
-                // Which connections have a session open: in the list of the start page, and their number in the menu.
+                // "Quick connect" in the menu, for whoever may not add connections.
+                document.addEventListener('matgate:quick-connect', () => {
+                    if (home2QuickConnect) {
+                        home2QuickConnect();
+                    }
+                });
+                // Which connections have a session open: in the lists of the start page; and how many there are, in the menu.
                 function markOpenConnections() {
                     const cards = Array.from(document.querySelectorAll('[data-home2-card][data-card-server]:not([data-card-server=""])'));
                     cards.forEach(card => card.toggleAttribute('data-card-open', sessionsOfServer(card.dataset.cardServer).length > 0));
-                    const badge = document.querySelector('[data-nav-home] [data-nav-count]');
+                    const badge = document.querySelector('[data-nav-list] [data-nav-count]');
                     if (badge) {
                         const count = new Set(cards.map(card => card.dataset.cardServer)).size;
                         badge.textContent = String(count);
@@ -5841,6 +5911,7 @@ public sealed partial class HtmlViews
                 function viewerTerminalOpen() {
                     return !!viewerTerminal && Array.from(shellTabs.values()).some(tab => String(tab.url || '').indexOf('/ssh/' + viewerTerminal.id + '/') === 0);
                 }
+                {{HomeScript()}}
                 // Where the sideways rows of the start page were left. The page is built anew after every
                 // favourite, edit or change of the settings - a row that jumped back to its start each time
                 // would be a row nobody scrolls twice.
@@ -5925,8 +5996,9 @@ public sealed partial class HtmlViews
                     }
 
                     const searchInput = root.querySelector('[data-home2-search]');
-                    const cards = Array.from(root.querySelectorAll('[data-home2-card]'));
-                    const quickSection = root.querySelector('.home2-quick-section');
+                    // Home has cards of its own beside the list: the search and the filter are the list's.
+                    const cards = Array.from(root.querySelectorAll('[data-home2-card]')).filter(card => !card.closest('[data-home]'));
+                    const quickSection = root.querySelector(':scope > .home2-quick-section');
                     const allSection = root.querySelector('[data-home2-all]');
                     const noResults = root.querySelector('[data-home2-noresults]');
                     const filterTiles = Array.from(root.querySelectorAll('[data-home2-filter]'));
@@ -6123,6 +6195,8 @@ public sealed partial class HtmlViews
                         });
                     });
 
+                    // The quick connect for the field of Home: a kind and an address, or nothing for the dialog as it comes.
+                    let homeConnect = null;
                     const protoDialog = root.querySelector('[data-home2-proto-dialog]');
                     if (protoDialog) {
                         const qcForm = protoDialog.querySelector('[data-home2-qc-form]');
@@ -6229,8 +6303,18 @@ public sealed partial class HtmlViews
                                 .catch(() => { /* no farm: no choice */ });
                         }
 
-                        const openDialog = proto => {
+                        // What the field of Home filled in goes with the next opening; what was typed here stays.
+                        let filledIn = false;
+                        const openDialog = (proto, address = null) => {
                             setQcProtocol(proto || qcDefaultProto);
+                            if (address || filledIn) {
+                                qcForm.elements.host.value = (address && address.host) || '';
+                                qcForm.elements.username.value = (address && address.user) || '';
+                            }
+                            if (address && address.port) {
+                                qcPortInput.value = address.port;
+                            }
+                            filledIn = !!address;
                             if (qcError) {
                                 qcError.hidden = true;
                                 qcError.classList.add('hidden');
@@ -6245,7 +6329,7 @@ public sealed partial class HtmlViews
                             // focusing brings the keyboard up before anything is read, and the phone shoves and
                             // zooms the page to make room for it.
                             if (qcHostInput && !(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)) {
-                                qcHostInput.focus();
+                                (address && address.host ? qcForm.elements[address.user ? 'password' : 'username'] : qcHostInput).focus();
                             }
                         };
                         home2QuickConnect = openDialog;
@@ -6287,27 +6371,36 @@ public sealed partial class HtmlViews
                             return data.server.id;
                         };
 
-                        Array.from(root.querySelectorAll('[data-home2-more]')).forEach(button => {
+                        // A kind, and an address where one was typed.
+                        homeConnect = async (kind, address = null) => {
+                            if (kind !== 'website') {
+                                openDialog(kind, address);
+                                return;
+                            }
+
+                            // The browser needs no dialog: its tab has an address bar, and that is where
+                            // an address is typed. (With a sign-in: the dialog, where the kind can be chosen.)
+                            const body = new FormData();
+                            body.append('protocol', 'website');
+                            if (address) {
+                                body.append('host', address.host);
+                            }
+                            try {
+                                openServer(await startQuick(body));
+                            }
+                            catch (error) {
+                                openDialog('website', address);
+                                showQcError(error);
+                            }
+                        };
+                        // (The button of Home's field is one of these, too, and belongs to its form.)
+                        Array.from(root.querySelectorAll('[data-home2-more]:not([type="submit"])')).forEach(button => {
                             button.addEventListener('click', () => openDialog(qcDefaultProto));
                         });
                         Array.from(root.querySelectorAll('[data-home2-qc]')).forEach(button => {
-                            button.addEventListener('click', async () => {
-                                if (button.dataset.home2Qc !== 'website') {
-                                    openDialog(button.dataset.home2Qc);
-                                    return;
-                                }
-
-                                // The browser needs no dialog: its tab has an address bar, and that is where
-                                // an address is typed. (With a start address or a sign-in: the dialog, under "More".)
-                                const body = new FormData();
-                                body.append('protocol', 'website');
-                                try {
-                                    openServer(await startQuick(body));
-                                }
-                                catch (error) {
-                                    openDialog('website');
-                                    showQcError(error);
-                                }
+                            button.addEventListener('click', () => {
+                                const typed = button.closest('[data-home]') ? homeTyped() : '';
+                                homeConnect(button.dataset.home2Qc, typed ? readAddress(typed) : null);
                             });
                         });
 
@@ -6357,7 +6450,8 @@ public sealed partial class HtmlViews
                     if (!home2KeydownWired) {
                         home2KeydownWired = true;
                         document.addEventListener('keydown', event => {
-                            const si = document.querySelector('[data-home2-search]');
+                            // The field of Home, or the search of the list - whichever is there.
+                            const si = Array.from(document.querySelectorAll('[data-home-ask-input], [data-home2-search]')).find(field => field.offsetParent !== null) || null;
                             if ((event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K')) {
                                 if (si && si.offsetParent !== null) {
                                     event.preventDefault();
@@ -6384,6 +6478,7 @@ public sealed partial class HtmlViews
                     }
 
                     apply();
+                    wireHome(root, homeConnect);
                 }
 
                 function shellEmbeddedUrl(url) {
@@ -6471,6 +6566,7 @@ public sealed partial class HtmlViews
                         pen.fillRect(0, 0, box.width, box.height);
                         pen.textBaseline = 'middle';
                         const range = doc.createRange();
+                        let textEnd = 0;
                         const paint = (node, style) => {
                             const text = node.textContent || '';
                             if (!text.trim() && style.backgroundColor === 'rgba(0, 0, 0, 0)') {
@@ -6485,6 +6581,7 @@ public sealed partial class HtmlViews
                                 pen.fillRect(x, y, r.width, r.height);
                             }
                             if (text.trim()) {
+                                textEnd = Math.max(textEnd, y + r.height);
                                 pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
                                 pen.fillStyle = style.color;
                                 // Spread over the width the page gave it, so a font of another width stays in its cells.
@@ -6509,6 +6606,8 @@ public sealed partial class HtmlViews
                             pen.fillStyle = 'rgba(127, 214, 168, .85)';
                             pen.fillRect(c.left - box.left, c.top - box.top, Math.max(2, c.width), c.height);
                         }
+                        // Where its text ends, for a picture of the last lines (Home).
+                        canvas.dataset.textEnd = Math.round(textEnd * scale);
                         return canvas;
                     };
                     const searchPanel = panel => {
@@ -6794,6 +6893,7 @@ public sealed partial class HtmlViews
                 }
 
                 function activateShellTab(tabId) {
+                    keepTabShot();
                     activeShellTabId = tabId;
                     activeTabId = null;
                     if (!restoringTabs) {
@@ -7231,6 +7331,8 @@ public sealed partial class HtmlViews
                             return;
                         }
 
+                        // The tab is called Home; the menu goes on to the list from here.
+                        setStartView('home');
                         activateNewConnectionTab();
                     });
 
@@ -7557,7 +7659,9 @@ public sealed partial class HtmlViews
                             return;
                         }
 
-                        const tab = target.closest('.session-tab');
+                        // An open session on Home has the menu of its tab.
+                        const live = target.closest('[data-home-live]');
+                        const tab = target.closest('.session-tab') || (live && openSessionTabs().find(entry => entry.dataset.tabId === live.dataset.homeLive)) || null;
                         const managed = target.closest('[data-manager-server]');
                         const card = target.closest('[data-home2-card]') || (managed ? cardOfServer(managed.dataset.managerServer) : null);
                         const chip = target.closest('.home2-proto-chip[data-home2-qc]');
@@ -9731,6 +9835,7 @@ public sealed partial class HtmlViews
                 function updateTabActions() {
                     renderServerManager();
                     markOpenConnections();
+                    renderHomeOpen();
                     if (typeof window.MatgateNavSync === 'function') {
                         window.MatgateNavSync();
                     }
@@ -11293,6 +11398,7 @@ public sealed partial class HtmlViews
                 }
 
                 function activateNewConnectionTab() {
+                    keepTabShot();
                     activeTabId = null;
                     markFront(newConnectionTab, true);
                     newConnectionPanel.classList.remove('hidden');
@@ -11740,6 +11846,7 @@ public sealed partial class HtmlViews
                         return;
                     }
 
+                    keepTabShot();
                     activeTabId = tabId;
                     activeShellTabId = '';
                     setWorkspaceVisible(true);
@@ -14048,7 +14155,7 @@ public sealed partial class HtmlViews
                     }
                     if (!tab) {
                         return {
-                            title: ui('newConnection'), target: '', state: ui('ready'), tone: 'idle', chips: gatewayChip ? [gatewayChip] : [], message: '',
+                            title: document.documentElement.hasAttribute('data-viewer') ? ui('newConnection') : 'Home', target: '', state: ui('ready'), tone: 'idle', chips: gatewayChip ? [gatewayChip] : [], message: '',
                             rows: [[uiText.stState || 'State', ui('ready')], gatewayRow],
                         };
                     }
@@ -20484,19 +20591,18 @@ public sealed partial class HtmlViews
                         .side-panel-entry { display: none !important; }
                     }
                     .view-choice-panel .toolbar-menu-item.active { color: var(--accent); font-weight: 700; }
-                    /* In the compact view, beside the panel, the start page is no list any more: the panel is. (In the MatUi
-                       shell the page stays the list - the panel is the menu column's tree.) What stays is a new
-                       connection - the head, quick connect, the farm's line. With the panel put away the
-                       page is the list again, as it is on a narrow screen. */
+                    /* A focused view beside the panel is no list any more: the panel is. What stays is a new connection -
+                       the head and quick connect. With the panel put away the page is the list again, as on a narrow
+                       screen. (The start page of all of MatGate stays Home and the list beside the panel.) */
                     .home2-title-side, .home2-side-hint { display: none; }
                     @media (min-width: 901px) {
                         .server-manager-head { display: none; }
                         .server-manager-search { margin-top: 10px; }
-                        html[data-server-manager][data-view-mode="minimal"] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-farm-section):not(.home2-empty):not(dialog) { display: none !important; }
-                        html[data-server-manager][data-view-mode="minimal"] .home2-title-list { display: none; }
-                        html[data-server-manager][data-view-mode="minimal"] .home2-title-side { display: inline; }
-                        html[data-server-manager][data-view-mode="minimal"] .home2-side-hint { display: block; margin: 6px 0 0; }
-                        html[data-server-manager][data-view-mode="minimal"] .home2 { margin-inline: auto; max-width: 860px; }
+                        html[data-viewer][data-server-manager][data-view-mode="minimal"] .home2 > :not(.home2-head):not(.home2-quick-section):not(.home2-empty):not(dialog) { display: none !important; }
+                        html[data-viewer][data-server-manager][data-view-mode="minimal"] .home2-title-list { display: none; }
+                        html[data-viewer][data-server-manager][data-view-mode="minimal"] .home2-title-side { display: inline; }
+                        html[data-viewer][data-server-manager][data-view-mode="minimal"] .home2-side-hint { display: block; margin: 6px 0 0; }
+                        html[data-viewer][data-server-manager][data-view-mode="minimal"] .home2 { margin-inline: auto; max-width: 860px; }
                     }
                     /* A narrow screen has no room beside the page: there the panel is a sheet over it, with
                        rows a thumb can hit and a way back of its own. */
@@ -27951,7 +28057,7 @@ public sealed partial class HtmlViews
             </head>
             <body data-shell-layout="{{(shellLayout ? "1" : "0")}}">
                 <header>
-                    <a class="brand" href="/sessions" title="{{A(T(context, "New connection"))}}" aria-label="{{A(T(context, "New connection"))}}">{{Logo()}}</a>
+                    <a class="brand" href="/sessions" title="Home" aria-label="Home">{{Logo()}}</a>
                     {{headerSeparator}}
                     {{phoneBar}}
                     {{mobileTabMenu}}
@@ -30638,14 +30744,14 @@ public sealed partial class HtmlViews
         {
             ["search"] = (de ? "Suche" : "Search", "search"),
             ["quick"] = (de ? "Schnell verbinden" : "Quick connect", "play"),
-            ["folders"] = (de ? "Ordner" : "Folders", "folder"),
+            ["open"] = (de ? "Offene Sitzungen" : "Open sessions", "monitor"),
+            ["favorites"] = (de ? "Favoriten" : "Favorites", "star"),
             ["recent"] = (de ? "Zuletzt verwendet" : "Recently used", "clock"),
-            ["connections"] = (de ? "Alle Verbindungen" : "All connections", "server"),
             ["places"] = (de ? "Ablagen" : "Places", "archive"),
             ["workspaces"] = (de ? "Freigaben" : "Shares", "briefcase"),
             ["farm"] = (de ? "Browser-Farm" : "Browser farm", "globe"),
         };
-        var hidden = (user.HiddenHomeSections ?? []).ToHashSet(StringComparer.Ordinal);
+        var hidden = HomeLayout.Hidden(user.HomeSections, user.HiddenHomeSections);
 
         return [.. HomeLayout.Order(user.HomeSections).Select(key =>
         {

@@ -45,7 +45,7 @@ const NAME = "DissolvedShare";
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1400);
   const section = await page.evaluate(() => {
-    const s = document.querySelector("[data-home2-workspaces]");
+    const s = document.querySelector("[data-home2] > [data-home2-workspaces]");
     if (!s) return null;
     return {
       heading: (s.querySelector("h2") || {}).textContent.trim(),
@@ -60,7 +60,7 @@ const NAME = "DissolvedShare";
   await page.screenshot({ path: "dissolved-home.png", clip: { x: 0, y: 0, width: 1400, height: 520 } });
 
   // --- The gear opens the dialog, and the log is inside it
-  await page.locator("[data-home2-workspaces] button[data-workspace-settings]").first().click();
+  await page.locator("[data-home2] > [data-home2-workspaces] button[data-workspace-settings]").first().click();
   await sleep(2000);
   const dialog = await page.evaluate(() => {
     const d = document.getElementById("workspace-settings-dialog");

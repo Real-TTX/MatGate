@@ -28,6 +28,10 @@ const GROUPS = [
       "username-case.js", "offline-page.js"],
   },
   {
+    name: "Group 4b - Home: the field, the sessions that are open, a list or tiles",
+    scripts: ["home.js"],
+  },
+  {
     name: "Group 5 - second factor, sharing, closing tabs, agent",
     scripts: ["totp.js", "place-settings-dialog.js", "sharing.js", "workspace-dissolved.js", "tab-middle-click.js",
       "agent.js"],

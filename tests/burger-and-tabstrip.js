@@ -29,7 +29,6 @@ const barHeight = page => page.evaluate(() => {
 
   // ---------- Desktop: strip height and burger
   const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } });
-  await require("./list-on-start-page")(ctx);
   const page = await ctx.newPage();
   page.on("pageerror", e => { console.log("JS ERROR: " + e.message); failures.push("JS error"); });
   await signIn(page);
@@ -41,8 +40,8 @@ const barHeight = page => page.evaluate(() => {
   console.log("     without tabs: " + JSON.stringify(empty));
 
   // Open a connection
-  const c = page.locator("a:visible,button:visible").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
-  if (await c.count()) { await c.click(); await sleep(4500); }
+  await page.fill("[data-home-ask-input]", "Linux-Testhost"); await page.keyboard.press("Enter");
+  await sleep(4500);
   // In front a session has its cards (desk-session.js); the strip is the start page's, with the tab in it.
   await page.click("#desk-back");
   await sleep(600);

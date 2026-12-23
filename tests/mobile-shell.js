@@ -62,8 +62,8 @@ const button = page => page.evaluate(() => {
   const newSession = async () => {
     const add = page.locator("[data-tab-kind=\"add\"]").first();
     if (await add.count()) { await add.evaluate(el => (el.querySelector(".session-tab-main") || el).click()); await sleep(1000); }
-    const c = page.locator("a,button").filter({ hasText: /^\s*(Connect|Verbinden)\s*$/ }).first();
-    if (await c.count()) { await c.tap(); await sleep(3800); }
+    await page.fill("[data-home-ask-input]", "Linux-Testhost"); await page.keyboard.press("Enter");
+    await sleep(3800);
   };
   await newSession(); await newSession();
   const k2 = await button(page);

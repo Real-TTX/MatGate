@@ -58,14 +58,15 @@ public sealed partial class HtmlViews
             $"""<p class="mat-nav__group" role="presentation">{E(group.Key)}</p>""" + string.Join("", group.Select(area => Area("admin", area.Key, area.IconKey, area.Label)))));
         var settings = string.Join("", SettingsSections(context, user, 0).Select(section => Area("settings", section.Key, section.IconKey, section.Label)));
         var settingsLabel = de ? "Einstellungen" : "Settings";
-        var all = de ? "Alle Verbindungen" : "All connections";
+        var all = de ? "Verbindungen" : "Connections";
 
         return $$"""
             <div class="shell-nav-row"{{(shellPage ? " data-shell-page" : "")}}>
                 <div class="shell-nav-links">
                     <nav class="mat-nav__list shell-tabs" data-nav-menu="main" aria-label="{{A(de ? "Verbindungen" : "Connections")}}"{{Hidden("main")}}>
                         {{NavMainAction(user, de, shellPage)}}
-                        <a class="mat-nav__item" href="/" data-nav-home title="{{A(all)}}">{{Icon("server")}}<span>{{E(all)}}</span><span class="mat-nav__badge mat-nav__badge--plain" data-nav-count hidden></span></a>
+                        <a class="mat-nav__item" href="/" data-nav-home title="Home">{{Icon("home")}}<span>Home</span></a>
+                        <a class="mat-nav__item" href="/#connections" data-nav-list title="{{A(all)}}">{{Icon("server")}}<span>{{E(all)}}</span><span class="mat-nav__badge mat-nav__badge--plain" data-nav-count hidden></span></a>
                         {{Items("files", "credentials", "tools")}}
                     </nav>
                     {{(administration.Length == 0 ? "" : $"""<nav class="mat-nav__list" data-nav-menu="admin" aria-label="Administration"{Hidden("admin")}>{administration}</nav>""")}}
@@ -283,12 +284,16 @@ public sealed partial class HtmlViews
                         }
 
                         if (menu === 'main') {
-                            const home = document.querySelector('[data-nav-home]');
                             const atHome = shell && (!tab || tab.dataset.tabKind === 'add');
-                            if (home) {
-                                mark(home, atHome);
+                            // The start page is two pages: Home and the list of the connections (HtmlViews.Home.cs).
+                            const start = document.querySelector('[data-home2-view]');
+                            const listed = !!start && start.dataset.home2View === 'list';
+                            const [home, list] = ['home', 'list'].map(name => document.querySelector('.mat-nav__item[data-nav-' + name + ']'));
+                            if (home && list) {
+                                mark(home, atHome && !listed);
+                                mark(list, atHome && listed);
                             }
-                            document.querySelectorAll('[data-nav-menu="main"] .mat-nav__item:not([data-nav-home]):not(.mat-nav__item--primary)').forEach(item => mark(item, !atHome && isFront(item, tab)));
+                            document.querySelectorAll('[data-nav-menu="main"] .mat-nav__item:not([data-nav-home], [data-nav-list]):not(.mat-nav__item--primary)').forEach(item => mark(item, !atHome && isFront(item, tab)));
                         }
                         else {
                             const key = keyOfPage(page);
@@ -326,10 +331,11 @@ public sealed partial class HtmlViews
                     wide.addEventListener('change', sync);
 
                     // ---- Choosing
-                    const goHome = () => {
+                    const goHome = view => {
                         const add = document.querySelector('#new-connection-tab .session-tab-main');
                         if (add) {
                             add.click();
+                            document.dispatchEvent(new CustomEvent('matgate:home-view', { detail: view }));
                         }
                         return !!add;
                     };
@@ -339,9 +345,10 @@ public sealed partial class HtmlViews
                             return;
                         }
 
-                        const home = target.closest('[data-nav-home], [data-nav-switch="main"]');
+                        // (The logo leads home as well - by its link where there are no tabs, and in a focused view.)
+                        const home = target.closest('[data-nav-home], [data-nav-switch="main"], [data-nav-list]' + (shell && !root.hasAttribute('data-viewer') ? ', body > header .brand' : ''));
                         if (home) {
-                            if (goHome()) {
+                            if (goHome(home.hasAttribute('data-nav-list') ? 'list' : 'home')) {
                                 event.preventDefault();
                                 document.dispatchEvent(new CustomEvent('matgate:home-all'));
                             }
@@ -349,11 +356,8 @@ public sealed partial class HtmlViews
                         }
 
                         if (target.closest('[data-nav-quick]')) {
-                            goHome();
-                            const more = document.querySelector('[data-home2-more]');
-                            if (more) {
-                                more.click();
-                            }
+                            goHome('home');
+                            document.dispatchEvent(new CustomEvent('matgate:quick-connect'));
                             return;
                         }
 
