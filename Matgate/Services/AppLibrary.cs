@@ -296,7 +296,7 @@ public static class AppLibrary
             Protocol = protocol,
             Port = DefaultPort(protocol),
             KeyboardLayout = ServerEndpoint.DefaultKeyboardLayout,
-            IgnoreCertificate = true,
+            IgnoreCertificate = protocol is not (ServerProtocol.Website or ServerProtocol.WebDav), // their certificates are checked unless the app says otherwise
             IsEnabled = true,
             OwnerUserId = change.Shared == true ? null : user.Id,
             CreatedAt = now,
@@ -347,7 +347,7 @@ public static class AppLibrary
             }
         }
 
-        if (server.Protocol is ServerProtocol.Sftp or ServerProtocol.Ftp or ServerProtocol.Smb && change.RootPath is not null)
+        if (server.Protocol is ServerProtocol.Sftp or ServerProtocol.Ftp or ServerProtocol.Smb or ServerProtocol.WebDav && change.RootPath is not null)
         {
             server.FileRootPath = change.RootPath.Trim();
         }

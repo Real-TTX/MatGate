@@ -137,4 +137,23 @@ public sealed partial class DeskEndpointTests
         Assert.Contains("data-desk-quick-design", quickPage);
         Assert.Contains(DeskQueues.Group(group.Id), quickPage);
     }
+
+    [Theory]
+    [InlineData(404, true, "Diese Freigabe gibt es nicht mehr", false)]
+    [InlineData(404, false, "Diese Adresse gibt es hier nicht", true)]
+    [InlineData(429, false, "Bitte warte fünf Minuten", true)]
+    public void A_bare_status_is_a_page_for_a_person(int status, bool share, string sentence, bool leadsOn)
+    {
+        var context = new Microsoft.AspNetCore.Http.DefaultHttpContext { RequestServices = _app.Services };
+        context.Request.Headers.AcceptLanguage = "de";
+        context.Request.Headers.Cookie = "Matgate.Language=de";
+        var page = System.Net.WebUtility.HtmlDecode(HtmlViews.StatusPage(context, status, share));
+        if (HtmlViews.Language(context) == "de")
+        {
+            Assert.Contains(sentence, page);
+        }
+
+        Assert.Contains("mat-auth__card", page);
+        Assert.Equal(leadsOn, page.Contains("mat-btn--block"));
+    }
 }

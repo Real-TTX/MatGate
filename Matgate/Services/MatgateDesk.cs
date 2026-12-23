@@ -10,7 +10,7 @@ public static class AppClients
 {
     public static readonly IReadOnlyDictionary<string, string> Allowed = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["thixgate"] = "ThixGate",
+        ["thixgate"] = "MatGate", // the id of MatGate Desktop from before its name; installed apps sign in with it
         ["thixdesk"] = "MatDesk",
         ["matgate-ios"] = "MatGate",
     };

@@ -219,6 +219,10 @@ html:is([data-desk="1"], #desk#desk) .session-tab.is-active { background: var(--
 /* ---- The menu column: what MatUi's own rules leave open */
 .shell-nav-links .mat-nav__list { align-items: stretch; flex-wrap: nowrap; width: auto; }
 .shell-nav-links .mat-nav__group:first-child { padding-top: var(--mat-space-2); }
+/* A main button in the menu that is a <button>: MatUi's reset of buttons there takes its colour away (0.19.0). */
+button.mat-nav__item--primary { background: var(--mat-accent); }
+button.mat-nav__item--primary:hover { background: var(--mat-accent-hover); }
+button.mat-nav__item--primary:active { background: var(--mat-accent-active); }
 .mat-nav__item > span:not([class]) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Beside a session the column is folded away (HtmlViews.DeskSession.cs); said here for the foot, which MatUi lays out. */
 html[data-desk="1"]:not([data-nav="open"]) .shell-nav-foot { display: none; }

@@ -184,14 +184,14 @@ public sealed partial class HtmlViews
             de ? "Gerät suchen..." : "Search devices...",
             headers,
             rows,
-            de ? "Noch kein Gerät. ThixGate oder MatGate erscheint hier, sobald du es zulässt." : "No device yet. ThixGate or MatGate shows up here once you allow it.",
+            de ? "Noch kein Gerät. MatGate erscheint hier, sobald du es zulässt." : "No device yet. MatGate shows up here once you allow it.",
             5);
         return SettingsCard(
             de ? "Geräte" : "Devices",
             table,
             de
-                ? "Apps wie ThixGate und MatGate, die du zugelassen hast. Sie sehen deine Verbindungen (ohne Passwörter) und verbinden sich über Matgate."
-                : "Apps like ThixGate and MatGate you allowed. They see your connections (without passwords) and connect through Matgate.",
+                ? "Apps, die du zugelassen hast. Sie sehen deine Verbindungen, aber keine Passwörter."
+                : "Apps you allowed. They see your connections, but no passwords.",
             id: "set-devices",
             attributes: "data-app-devices");
     }
