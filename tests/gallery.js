@@ -188,6 +188,9 @@ const shots = [];
         await waitPicture(page);
         await sleep(1500);
         await shot(page, p("manager-session"), "A session beside the server manager");
+        // With a session in front the menu column is folded away; its button brings it and the panel back.
+        await page.click("[data-shell-nav-toggle]:visible");
+        await sleep(400);
         await page.fill("#server-manager-filter", "ssh");
         await sleep(300);
         await shot(page, p("manager-search"), "Searching in the server manager");
