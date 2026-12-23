@@ -30216,6 +30216,8 @@ public sealed partial class HtmlViews
         return $"""<div class="mat-btn-row{(sticky ? " mat-btn-row--sticky" : " mat-btn-row--plain")}">{positiveHtml}{neutralHtml}{spacer}{destructiveHtml}</div>""";
     }
 
+    // The language of a page: the user's own, else the one asked for (?lang=) or chosen before (the cookie), else
+    // the browser's. Only the pages before the sign-in and the public ones get as far as the browser.
     public static string Language(HttpContext context)
     {
         var claimLanguage = context.User.FindFirstValue("lang");
@@ -30229,7 +30231,26 @@ public sealed partial class HtmlViews
             ? context.Request.Cookies[LanguageCookieName]
             : requested;
 
-        return NormalizeLanguageCode(selected);
+        return string.IsNullOrWhiteSpace(selected) ? BrowserLanguage(context) : NormalizeLanguageCode(selected);
+    }
+
+    // The first language of Accept-Language, by its weights, that MatGate speaks; English when there is none.
+    // Kept with the request: a page asks for its language with every text.
+    private static string BrowserLanguage(HttpContext context)
+    {
+        const string key = "Matgate.BrowserLanguage";
+        if (context.Items[key] is string known)
+        {
+            return known;
+        }
+
+        var language = context.Request.GetTypedHeaders().AcceptLanguage
+            .Where(entry => entry.Quality is not 0)
+            .OrderByDescending(entry => entry.Quality ?? 1)
+            .Select(entry => entry.Value.ToString().Split('-', 2)[0].ToLowerInvariant())
+            .FirstOrDefault(entry => entry is "de" or "en") ?? "en";
+        context.Items[key] = language;
+        return language;
     }
 
     public static string LanguageCookie => LanguageCookieName;

@@ -25,7 +25,7 @@ const GROUPS = [
   {
     name: "Group 4 - appearance, home page, names",
     scripts: ["colours.js", "colours-follow-theme.js", "colour-picker.js", "home-page.js",
-      "username-case.js", "offline-page.js"],
+      "username-case.js", "offline-page.js", "sign-in-language.js"],
   },
   {
     name: "Group 4b - Home: the field, the sessions that are open, a list or tiles",
