@@ -56,11 +56,11 @@ const PW = "test-only-pw-1234";
     return {
       groups: form ? Array.from(form.querySelectorAll("legend")).map(l => l.textContent.trim()) : [],
       buttonInForm: !!button,
-      orphanButtons: Array.from(document.querySelectorAll("body > .actions, .stack > .actions")).length,
+      orphanButtons: Array.from(document.querySelectorAll("body > .mat-btn-row, main > .mat-btn-row")).length,
     };
   });
   console.log("     Aufbau: " + JSON.stringify(layout));
-  check("three labelled groups", layout.groups.length, 3);
+  check("two labelled groups below the profile", layout.groups.length, 2);
   check("save sits inside the form", layout.buttonInForm, true);
   await page.screenshot({ path: "user-1-neu.png", fullPage: true });
 

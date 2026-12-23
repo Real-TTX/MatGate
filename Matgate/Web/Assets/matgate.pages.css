@@ -1,0 +1,191 @@
+/* ==========================================================================
+   The pages of MatGate on MatUi
+   What the frame of a page adds to MatUi's own rules: HtmlViews.Page.cs writes the markup. In no layer, like matgate.css.
+   ========================================================================== */
+
+/* ---- The frame ----
+   mat-page brings its own width and padding, so the older frame around it steps back. */
+main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; padding: 0; width: 100%; }
+.mat-page > :is(section, form, header, nav, p, div) { margin-block: 0; }
+.mat-page > .mat-crumbs { flex: none; margin-bottom: calc(var(--mat-space-3) * -1); }
+.mat-page__title h1 { font-size: var(--mat-fs-2xl, 1.6rem); line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
+.mat-page__sub { margin-bottom: 0; }
+
+/* ---- Cards ---- */
+.mat-card__body > :first-child { margin-top: 0; }
+.mat-card__body > :last-child { margin-bottom: 0; }
+.mat-card__head > h2.mat-card__title { margin: 0; }
+.mat-card__head > :last-child:not(:first-child) { margin-left: auto; }
+.mat-card__body h3 { font-size: 1rem; }
+
+/* ---- Forms ----
+   A fieldset is a group of ticks here: without the browser's frame. */
+.mat-form__grid > :is(.mat-table-wrap, fieldset, .conn-wide, .mat-btn-row), .mat-form__grid > .settings-group { grid-column: 1 / -1; }
+.mat-card fieldset.settings-group { border: 0; display: grid; gap: 0; margin: var(--mat-space-3) 0 0; min-width: 0; padding: 0; }
+.mat-card fieldset.settings-group > legend { font-weight: 650; margin-bottom: var(--mat-space-1); padding: 0; }
+.mat-field > small.muted, .mat-field > .mat-hint { font-size: var(--mat-fs-sm); font-weight: 400; }
+.mat-label small { font-weight: 400; }
+
+/* A form of its own in the row of buttons (deleting) stands where its button would stand. */
+.mat-btn-row > form { display: contents; }
+.mat-btn-row > form > .mat-btn { order: 1; }
+.mat-btn-row > form > .mat-btn--danger { order: 3; }
+
+/* ---- Lists ---- */
+.mat-table .server-name-cell { align-items: center; display: inline-flex; gap: 8px; min-width: 0; }
+.mat-table td.muted[colspan] { padding-block: var(--mat-space-5); text-align: center; }
+
+/* ---- The form of a connection ----
+   Six columns, so that the address and its port share a row (4 : 2). */
+.mat-page [hidden] { display: none !important; }
+.conn-grid { gap: var(--mat-space-3) var(--mat-space-4); }
+.conn-grid > .mat-check { grid-column: span 3; }
+.conn-grid + .mat-check { margin-top: var(--mat-space-3); }
+.mat-page .settings-form, .mat-page .settings-group { max-width: none; }
+
+/* ---- Switches ---- */
+.mat-switch__copy { display: grid; min-width: 0; }
+.mat-switch__copy > strong { font-weight: 600; }
+.mat-switch__copy > small { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); }
+.set-row--switch.mat-switch { display: grid; gap: 4px 20px; min-height: 52px; }
+.set-row--switch > .mat-switch__track { grid-column: 2; grid-row: 1; justify-self: end; }
+
+/* ==========================================================================
+   The administration
+   ========================================================================== */
+.adm-page { max-width: none; }
+.adm-page > .mat-form__grid, .adm-fields { margin-top: var(--mat-space-4); }
+
+/* ---- The areas on a narrow window: one row above the page, which fades out where it goes on ---- */
+@media (max-width: 960px) {
+  .adm-title { display: none; }
+  .adm-aside { margin: 0; padding-top: var(--mat-space-3); }
+  .adm-layout .adm-nav.tab-strip { padding: 2px var(--mat-content-pad); scroll-padding-inline: var(--mat-content-pad);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--mat-content-pad), #000 calc(100% - 32px), transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 var(--mat-content-pad), #000 calc(100% - 32px), transparent); }
+  .adm-layout .adm-nav-item.tab-button { background: var(--mat-surface); border-color: transparent; box-shadow: var(--mat-shadow-1); min-height: 44px; }
+  .adm-layout .adm-nav-item.tab-button.active { box-shadow: none; }
+  .adm-page > .mat-crumbs { display: none; }
+  .adm-page { padding-top: var(--mat-space-4); }
+}
+@media (min-width: 961px) { html:not([data-menu-outside]) .adm-layout { padding-left: var(--mat-content-pad); } }
+
+/* ---- The list on the left, what is chosen on the right ---- */
+.admtree-search { flex: 1 1 100%; }
+.mat-toolbar > .admconn-views { flex: 0 0 auto; }
+.admdetail-section > .mat-card__title, .bf-section > h3 { border-bottom: 1px solid var(--mat-border); align-items: center; display: flex; font-size: 1rem; font-weight: 650; gap: 8px; margin: 0; padding: 10px var(--mat-card-pad, var(--mat-space-4)); }
+.admdetail-section:not(.admdetail-access) { gap: 0; }
+.admdetail-section:not(.admdetail-access) > :not(.mat-card__title) { margin: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)) 0; }
+.admdetail-section:not(.admdetail-access) > :last-child { margin-bottom: var(--mat-space-4); }
+.admdetail-section > .mat-card__title .icon, .bf-section > h3 .icon, .acc-card-head h3 .icon { color: var(--mat-accent-text); height: 18px; width: 18px; }
+.admdetail-back { display: none; justify-self: start; }
+.acc-card { padding: 0 var(--mat-card-pad, var(--mat-space-4)) var(--mat-space-4); }
+.acc-card-head { border-bottom: 1px solid var(--mat-border); margin-inline: calc(var(--mat-card-pad, var(--mat-space-4)) * -1); padding: 10px var(--mat-card-pad, var(--mat-space-4)); }
+.admdetail-hint { margin: 0; }
+
+/* The figures: tiles on a wide window, one line of text on a phone - "6 users · 2 admins · 1 locked" (0.48.0). */
+@media (max-width: 860px) {
+  .admdetail-back { display: inline-flex; }
+  .admdetail-stats { background: none; border: 0; display: flex; flex-wrap: wrap; gap: 4px 0; padding: 0; }
+  .admdetail-stats > .mat-stat { align-items: baseline; background: none; border: 0; box-shadow: none; display: inline-flex; flex-direction: row-reverse; gap: 5px; overflow: visible; padding: 0; }
+  .admdetail-stats > .mat-stat + .mat-stat::after { color: var(--mat-text-muted); content: "·"; margin: 0 3px 0 8px; }
+  .admdetail-stats > .mat-stat > .mat-stat__value { font-size: var(--mat-fs-sm); }
+  .admdetail-stats > .mat-stat > .mat-stat__label { color: var(--mat-text-muted); font-size: var(--mat-fs-sm); font-weight: 400; letter-spacing: 0; text-transform: none; }
+}
+
+/* ---- A service that is on or off: the browser farm, MatIdentity, Entra. Off, only its head shows. ---- */
+.bf-panel, .sso-panel, .sso-form { display: grid; gap: var(--mat-space-4); }
+.sso-panel > p, .sso-form > p { margin: 0; }
+.bf-card, .sso-card { overflow: hidden; }
+.bf-card-head, .sso-card-head { align-items: flex-start; display: flex; gap: var(--mat-space-3); padding: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)); }
+.bf-card-head > div, .sso-card-head > div { flex: 1 1 auto; min-width: 0; }
+.bf-card-head h3, .sso-card-head h3 { font-size: 1rem; font-weight: 650; margin: 0; }
+.bf-card-head p, .sso-card-head p { font-size: var(--mat-fs-sm); margin: 0; }
+.bf-switch, .sso-switch { min-height: 0; min-width: 0; padding-top: 2px; }
+.bf-card-body, .sso-card-body { border-top: 1px solid var(--mat-border); display: grid; gap: var(--mat-space-3); padding: var(--mat-space-4) var(--mat-card-pad, var(--mat-space-4)); }
+.bf-card:not(.is-on) .bf-card-body, .sso-card:not(.is-on) .sso-card-body { display: none; }
+.bf-card-foot { border-top: 1px solid var(--mat-border); padding: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)); }
+.sso-card--plain, .sso-groups { padding: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)); }
+.sso-card--plain .mat-check > span { display: grid; gap: 2px; }
+.bf-state, .sso-state { background: var(--mat-surface-3); border-radius: var(--mat-radius-pill); color: var(--mat-text-muted); flex: none; font-size: var(--mat-fs-xs); font-weight: 600; padding: 3px 10px; white-space: nowrap; }
+.bf-state.is-ok, .sso-card.is-on .sso-state { background: var(--mat-accent-soft-strong); color: var(--mat-accent-text); }
+.bf-state.is-bad { background: var(--mat-danger-bg); color: var(--mat-danger-text); }
+.bf-fields, .sso-fields { display: grid; gap: var(--mat-space-3) var(--mat-space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.bf-check, .sso-check { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; }
+.bf-check .ok, .sso-check .ok { color: var(--mat-success-text); font-weight: 600; }
+.bf-check .bad, .sso-check .bad { color: var(--mat-danger-text); }
+.bf-note, .bf-warning { border-radius: var(--mat-radius); margin: 0; padding: 10px 14px; }
+.bf-note { background: var(--mat-info-bg); color: var(--mat-info-text); }
+.bf-warning { background: var(--mat-warning-bg); color: var(--mat-warning-text); }
+.sso-groups > h3 { font-size: 1rem; font-weight: 650; margin: 0; }
+.sso-groups { display: grid; gap: var(--mat-space-2); }
+.sso-groups > p { margin: 0; }
+
+/* ---- Sections below each other. With a list in it, a section is only a title: the list has its own frame. ---- */
+.bf-section > :not(h3) { margin: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)) 0; }
+.bf-section > :last-child { margin-bottom: var(--mat-space-4); }
+.bf-section:has(> .mat-list) { background: none; border: 0; border-radius: 0; box-shadow: none; }
+.bf-section:has(> .mat-list) > * { margin-inline: 0; }
+.bf-section:has(> .mat-list) > h3 { border: 0; font-size: 1.1rem; padding: 0; }
+.bf-section:has(> .mat-list) > p { margin-top: 2px; }
+.adm-layout .adm-nav-item.tab-button.active, .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--mat-accent-soft-strong); }
+
+/* ---- Groups of ticks ---- */
+.mat-card .settings-group > label { max-width: none; }
+.mat-card :is(.settings-group > legend + .settings-hint) { margin: 0 0 var(--mat-space-1); }
+.mat-card .settings-group > legend { color: var(--mat-text); font-size: var(--mat-fs-sm); }
+.mat-card input[type="hidden"]:first-child + fieldset.settings-group, .mat-card fieldset.settings-group:first-child { margin-top: 0; }
+
+/* ==========================================================================
+   The settings
+   ========================================================================== */
+.set-layout[data-settings] { max-width: 780px; }
+html:not([data-menu-outside]) .set-layout[data-settings] { max-width: 1060px; }
+.set-panel { gap: var(--mat-space-4); }
+.set-crumbs { margin-bottom: calc(var(--mat-space-3) * -1); }
+.set-head { margin: 0; }
+.set-section-title { font-size: var(--mat-fs-2xl, 1.6rem); }
+.set-lead { font-size: inherit; margin: 0; }
+.mat-card.set-card { border: 0; border-radius: var(--mat-radius-card, var(--mat-radius-lg)); padding: 0; }
+.set-card-head { align-items: flex-start; flex-wrap: nowrap; }
+.set-card-lead { font-size: var(--mat-fs-sm); margin: 0; }
+.set-card-body { margin: 0; padding-block: var(--mat-space-3); }
+.set-card-foot { margin: 0; }
+.set-card-body > .set-row:first-child, .set-card-body > :first-child > .set-row:first-child { padding-top: 4px; }
+.set-card-body > .set-row:last-child { padding-bottom: 4px; }
+/* A card with nothing between its head and its button. */
+.set-card-body:not(:has(*)) { display: none; }
+/* A list has a card of its own: the frame around it steps back. */
+.mat-card.set-card:has(> .set-card-body > .mat-list) { background: none; box-shadow: none; }
+.set-card:has(> .set-card-body > .mat-list) > .set-card-head { border: 0; padding: 0 0 var(--mat-space-2); }
+.set-card:has(> .set-card-body > .mat-list) > .set-card-body { padding: 0; }
+.set-savebar { margin: 0 -12px; padding-inline: 12px; }
+.set-savebar-status { font-size: var(--mat-fs-sm); order: 4; }
+@media (pointer: coarse) { .set-savebar.is-typing { position: static; } }
+@media (max-width: 720px) {
+  .set-crumbs { display: none; }
+  .set-savebar-status { flex: 1 0 100%; margin: 0; order: -1; }
+  /* The key bar's own short line says it all: no second copy of it below. */
+  [data-key-bar] .mat-table tbody td:is(:nth-child(2), :nth-child(3), :nth-child(4)) { display: none; }
+}
+
+/* ==========================================================================
+   Single pages
+   ========================================================================== */
+/* A row or a part that a script or the filter hides stays hidden, also where MatUi draws rows as cards. */
+:is(.mat-page, .set-panel) :is([hidden], .hidden), .mat-table tr.hidden { display: none !important; }
+.credential-choice { display: flex; gap: var(--mat-space-2); }
+.credential-choice > .mat-select { flex: 1 1 auto; min-width: 0; }
+.credential-choice > .mat-btn { flex: none; }
+.data-table-search:has(> [data-folder-search]) { margin-bottom: var(--mat-space-2); }
+.mat-card__body > .mat-form__grid + .mat-switch, .mat-card__body > .quick-protocol-grid + .mat-form__grid { margin-top: var(--mat-space-3); }
+.about-card { padding: var(--mat-space-5); }
+.tool-actions { justify-content: flex-start; margin: 0; }
+.workspace-expired-panel { display: grid; gap: var(--mat-space-3); }
+.workspace-expired-head { font-size: 1.05rem; margin: 0; }
+.ws-create-form { display: grid; gap: var(--mat-space-4); margin: 0; }
+/* The rights of a user: ticks beside each other where there is room. */
+@media (min-width: 861px) {
+  .mat-card form.settings-form fieldset.settings-group { column-gap: var(--mat-space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mat-card form.settings-form fieldset.settings-group > :is(.settings-hint, .mat-form__grid) { grid-column: 1 / -1; }
+}
