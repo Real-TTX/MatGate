@@ -141,7 +141,7 @@ const RENAMED = "Test-Ordner neu";
   await page.waitForSelector("#folder-form");
   check("a folder's page: its name and its connections", await page.evaluate(names => [
     document.querySelector("[name='name']").value,
-    names.map(n => [...document.querySelectorAll(".conn-check-list .check")].find(c => c.textContent.includes(n)).querySelector("input").checked)],
+    names.map(n => [...document.querySelectorAll(".conn-check-list > label")].find(c => c.textContent.includes(n)).querySelector("input").checked)],
   [NAMES[0], NAMES[1]]), [FOLDER, [true, true]]);
   await page.fill("[name='name']", RENAMED);
   await page.click("#folder-form [data-icon-option='cloud']");
@@ -166,7 +166,7 @@ const RENAMED = "Test-Ordner neu";
   // --- The folder page moves connections: unticked ones leave.
   await page.goto(BASE + "/admin/folders/edit?name=" + encodeURIComponent(RENAMED), { waitUntil: "networkidle" });
   await page.waitForSelector("#folder-form");
-  await page.evaluate(n => { [...document.querySelectorAll(".conn-check-list .check")].find(c => c.textContent.includes(n)).querySelector("input").checked = false; }, NAMES[0]);
+  await page.evaluate(n => { [...document.querySelectorAll(".conn-check-list > label")].find(c => c.textContent.includes(n)).querySelector("input").checked = false; }, NAMES[0]);
   await Promise.all([page.waitForURL(u => /tab=connections/.test(u.toString())), page.click("button[form='folder-form']")]);
   all = await folders();
   folder = all.find(f => f.name === RENAMED);
@@ -181,7 +181,7 @@ const RENAMED = "Test-Ordner neu";
   // With a connection that lies elsewhere: it moves.
   await page.goto(BASE + "/admin/folders/edit?name=Leer", { waitUntil: "networkidle" });
   await page.waitForSelector("#folder-form");
-  await page.evaluate(n => { [...document.querySelectorAll(".conn-check-list .check")].find(c => c.textContent.includes(n)).querySelector("input").checked = true; }, NAMES[2]);
+  await page.evaluate(n => { [...document.querySelectorAll(".conn-check-list > label")].find(c => c.textContent.includes(n)).querySelector("input").checked = true; }, NAMES[2]);
   await Promise.all([page.waitForURL(u => /tab=connections/.test(u.toString())), page.click("button[form='folder-form']")]);
   all = await folders();
   check("a connection ticked in a new folder moves there", [all.find(f => f.name === "Leer").inside, all.find(f => f.name === RENAMED).count], [NAMES[2], 1]);
@@ -234,7 +234,7 @@ const RENAMED = "Test-Ordner neu";
   await frame.waitForSelector("#server-edit-form");
   check("the gear opens the connection in a tab of its own", await tabCount(), 1);
   await frame.fill("[name='name']", NAMES[1] + " x");
-  await frame.click(".conn-actions a.button");
+  await frame.click(".mat-btn-row--sticky a.mat-btn");
   for (let i = 0; i < 40 && (await tabCount()) > 0; i++) { await sleep(250); }
   check("\"Back\" closes that tab and changes nothing", [await tabCount(), await card(NAMES[1]), await card(NAMES[1] + " x")], [0, true, false]);
 

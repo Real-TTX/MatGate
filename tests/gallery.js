@@ -203,7 +203,7 @@ const shots = [];
       await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await shot(page, p("connection-edit-end"), "Editing a connection, the end of the page");
       // The question every deletion asks.
-      await page.evaluate(() => { const del = [...document.querySelectorAll("button.danger, .button.danger")].pop(); if (del) { del.click(); } });
+      await page.evaluate(() => { const del = [...document.querySelectorAll("button.danger, .button.danger, .mat-btn--danger")].pop(); if (del) { del.click(); } });
       await sleep(500);
       await shot(page, p("confirm"), "A question before deleting");
       await page.evaluate(() => { const no = document.querySelector("#confirm-dialog:not(.hidden) [data-confirm-cancel]"); if (no) { no.click(); } });

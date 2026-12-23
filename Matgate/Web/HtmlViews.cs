@@ -1115,7 +1115,7 @@ public sealed partial class HtmlViews
                     if (search) {
                         search.addEventListener('input', () => {
                             const term = search.value.trim().toLowerCase();
-                            form.querySelectorAll('.conn-check-list .check').forEach((row) => {
+                            form.querySelectorAll('.conn-check-list > label').forEach((row) => {
                                 row.hidden = !!term && !(row.getAttribute('data-search') || '').includes(term);
                             });
                         });
