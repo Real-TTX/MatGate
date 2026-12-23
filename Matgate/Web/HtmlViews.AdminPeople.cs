@@ -32,10 +32,10 @@ public sealed partial class HtmlViews
         $"""<span class="admp-avatar{(size.Length == 0 ? "" : " admp-avatar--" + size)}{(user.IsAdmin ? " is-admin" : "")}" aria-hidden="true">{E(Initials(PersonName(user)))}</span>""";
 
     private static string PeopleSide(string searchLabel, string top, string newButton, string listLabel, string items, bool de) => $$"""
-        <div class="admtree-side">
+        <div class="mat-card admtree-side">
             <div class="admtree-tools">
                 {{top}}
-                <label class="admtree-search">{{Icon("search")}}<input type="search" data-admp-filter placeholder="{{A(searchLabel)}}" autocomplete="off" spellcheck="false"></label>
+                <label class="mat-input-icon admtree-search">{{Icon("search")}}<input class="mat-input" type="search" data-admp-filter placeholder="{{A(searchLabel)}}" autocomplete="off" spellcheck="false"></label>
                 {{newButton}}
             </div>
             <div class="admtree" role="navigation" aria-label="{{A(listLabel)}}">
@@ -70,10 +70,7 @@ public sealed partial class HtmlViews
         if (asList)
         {
             return $$"""
-                <section class="panel admconn-list" data-admin-users-list>
-                    <div class="admconn-list-bar">{{viewSwitch}}</div>
-                    {{listHtml}}
-                </section>
+                <div class="admconn-list" data-admin-users-list>{{WithViewSwitch(listHtml, viewSwitch)}}</div>
                 {{AdminTreeStyles}}
                 """;
         }
@@ -109,30 +106,26 @@ public sealed partial class HtmlViews
         var side = PeopleSide(
             de ? "Benutzer suchen ..." : "Search users ...",
             viewSwitch,
-            $$"""<a class="button primary admtree-new" href="/admin/users/new">{{Icon("plus")}}<span>{{(de ? "Neuer Benutzer" : "New user")}}</span></a>""",
+            $$"""<a class="mat-btn mat-btn--primary admtree-new" href="/admin/users/new">{{Icon("plus")}}<span>{{(de ? "Neuer Benutzer" : "New user")}}</span></a>""",
             de ? "Benutzer" : "Users",
             items,
             de);
 
         string detail;
-        var back = $$"""<a class="button admdetail-back" href="{{A(AdminUsersUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Benutzer" : "All users")}}</a>""";
+        var back = $$"""<a class="mat-btn mat-btn--secondary admdetail-back" href="{{A(AdminUsersUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Benutzer" : "All users")}}</a>""";
         if (chosen is null)
         {
             detail = $$"""
-                <div class="admdetail-head">
-                    <span class="admdetail-icon">{{Icon("users")}}</span>
-                    <div><p class="eyebrow">{{(de ? "Benutzer" : "Users")}}</p><h2>{{(de ? "Alle Benutzer" : "All users")}}</h2></div>
-                </div>
-                <div class="admdetail-stats" data-admp-stats>
-                    <div><strong>{{users.Count}}</strong><span>{{(de ? "Benutzer" : "users")}}</span></div>
-                    <div><strong>{{users.Count(user => user.IsAdmin)}}</strong><span>{{(de ? "Administratoren" : "administrators")}}</span></div>
-                    <div><strong>{{users.Count(user => !user.IsEnabled)}}</strong><span>{{(de ? "gesperrt" : "locked")}}</span></div>
-                    <div><strong>{{users.Count(user => user.TotpEnabled)}}</strong><span>{{(de ? "mit Zwei-Faktor" : "with two-factor")}}</span></div>
-                    <div><strong>{{users.Count(user => user.ExternalLogins.Count > 0)}}</strong><span>{{(de ? "mit SSO" : "with SSO")}}</span></div>
+                <div class="mat-stats admdetail-stats" data-admp-stats>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "Benutzer" : "users")}}</span><strong class="mat-stat__value">{{users.Count}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "Administratoren" : "administrators")}}</span><strong class="mat-stat__value">{{users.Count(user => user.IsAdmin)}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "gesperrt" : "locked")}}</span><strong class="mat-stat__value">{{users.Count(user => !user.IsEnabled)}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "mit Zwei-Faktor" : "with two-factor")}}</span><strong class="mat-stat__value">{{users.Count(user => user.TotpEnabled)}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "mit SSO" : "with SSO")}}</span><strong class="mat-stat__value">{{users.Count(user => user.ExternalLogins.Count > 0)}}</strong></div>
                 </div>
                 <p class="muted admdetail-hint">{{(de
-                    ? "Links einen Benutzer wählen: dort steht, wie er sich anmeldet, in welchen Gruppen er ist und was er alles benutzen darf - mit dem Grund dafür. Rechte gibt man am besten Gruppen, auf Ordner oder Verbindungen (Verbindungen → Zugriff)."
-                    : "Pick a user on the left: it shows how they sign in, which groups they are in and everything they may use - with the reason why. Rights are best given to groups, on folders or connections (Connections → Access).")}}</p>
+                    ? "Links einen Benutzer wählen."
+                    : "Pick a user on the left.")}}</p>
                 """;
         }
         else
@@ -231,7 +224,7 @@ public sealed partial class HtmlViews
             <li class="acc-entry" data-admp-group-row="{{A(group.Name)}}">
                 <span class="acc-avatar acc-avatar--group" aria-hidden="true">{{Icon("users")}}</span>
                 <span class="acc-who"><a href="{{A(AdminGroupsUrl(group.Id))}}"><strong>{{E(group.Name)}}</strong></a><small>{{E(GroupNote(group, de))}}</small></span>
-                {{MemberForm(group, "remove", $"""<button type="submit" class="icon-button acc-remove" title="{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}" aria-label="{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}" data-admp-leave>{Icon("x")}</button>""")}}
+                {{MemberForm(group, "remove", $"""<button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm acc-remove" title="{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}" aria-label="{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}" data-admp-leave>{Icon("x")}</button>""")}}
             </li>
             """));
         var addGroup = others.Count == 0
@@ -239,8 +232,8 @@ public sealed partial class HtmlViews
             : $$"""
                 <form method="post" action="/admin/groups/members" class="acc-add" data-admp-join>
                     {{Csrf(context)}}{{ReturnField(self)}}<input type="hidden" name="user" value="{{user.Id}}"><input type="hidden" name="op" value="add">
-                    <select name="group" required aria-label="{{A(de ? "Gruppe" : "Group")}}"><option value="">{{(de ? "In eine Gruppe aufnehmen ..." : "Add to a group ...")}}</option>{{string.Join("", others.Select(group => $"""<option value="{group.Id}">{E(group.Name)}</option>"""))}}</select>
-                    <button type="submit" class="primary">{{Icon("plus")}}{{(de ? "Aufnehmen" : "Add")}}</button>
+                    <select class="mat-select" name="group" required aria-label="{{A(de ? "Gruppe" : "Group")}}"><option value="">{{(de ? "In eine Gruppe aufnehmen ..." : "Add to a group ...")}}</option>{{string.Join("", others.Select(group => $"""<option value="{group.Id}">{E(group.Name)}</option>"""))}}</select>
+                    <button type="submit" class="mat-btn mat-btn--primary">{{Icon("plus")}}{{(de ? "Aufnehmen" : "Add")}}</button>
                 </form>
                 """;
         var groupsCard = user.IsAdmin
@@ -306,19 +299,19 @@ public sealed partial class HtmlViews
                 ? $"Darf {usable} von {shared.Count} gemeinsamen Verbindungen benutzen{(user.CanManageServers ? " (alle bearbeiten: Recht „Server verwalten“)" : "")}{(own > 0 ? $", dazu {own} eigene" : "")}."
                 : $"May use {usable} of {shared.Count} shared connections{(user.CanManageServers ? " (edit all of them: right \"Manage servers\")" : "")}{(own > 0 ? $", plus {own} of their own" : "")}.";
         var accessCard = $$"""
-            <section class="admdetail-section" data-admp-access>
-                <h3>{{Icon("shield")}}{{(de ? "Was darf " + PersonName(user) + "?" : "What may " + PersonName(user) + " do?")}}</h3>
+            <section class="mat-card admdetail-section" data-admp-access>
+                <h3 class="mat-card__title">{{Icon("shield")}}{{(de ? "Was darf " + PersonName(user) + "?" : "What may " + PersonName(user) + " do?")}}</h3>
                 <p class="admp-summary" data-admp-summary>{{E(summary)}}</p>
                 {{(user.IsAdmin ? "" : $"""<ul class="acc-list">{(reachHtml.Length == 0 ? $"""<li class="acc-empty muted">{E(de ? "Nirgends freigegeben - weder direkt noch über eine Gruppe." : "Given nowhere - neither directly nor through a group.")}</li>""" : reachHtml)}</ul>""")}}
                 <p class="muted admp-note">{{(de
-                    ? "Freigaben gibt und nimmt man am Ordner oder an der Verbindung (Verbindungen → Zugriff) - oder einer Gruppe. Einzelne direkte Rechte und Regeln für Dateien stehen unter „Bearbeiten“."
-                    : "Entries are given and taken on the folder or the connection (Connections → Access) - or to a group. Single direct rights and file rules are under \"Edit\".")}}</p>
+                    ? "Freigaben ändert man am Ordner, an der Verbindung oder in der Gruppe."
+                    : "Entries are changed on the folder, the connection or the group.")}}</p>
             </section>
             """;
 
         var delete = currentUser.Id == user.Id
             ? ""
-            : $$"""<form method="post" action="/admin/users/{{user.Id}}/delete" data-confirm="{{A(de ? $"Benutzer „{user.UserName}“ wirklich löschen?" : $"Delete the user \"{user.UserName}\"?")}}">{{Csrf(context)}}<button type="submit" class="danger" data-admp-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>""";
+            : $$"""<form method="post" action="/admin/users/{{user.Id}}/delete" data-confirm="{{A(de ? $"Benutzer „{user.UserName}“ wirklich löschen?" : $"Delete the user \"{user.UserName}\"?")}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--danger" data-admp-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>""";
         return $$"""
             <div class="admdetail-head admp-head">
                 {{PersonAvatar(user, "large")}}
@@ -328,14 +321,14 @@ public sealed partial class HtmlViews
                     <div class="admp-badges">{{string.Join("", badges)}}</div>
                 </div>
             </div>
-            <div class="admdetail-actions">
-                <a class="button primary" href="/admin/users/{{user.Id}}" data-admp-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
-                <a class="button" href="/admin/users/{{user.Id}}#password">{{Icon("key")}}{{(de ? "Passwort setzen" : "Set password")}}</a>
-                <span class="spacer"></span>
+            <div class="mat-btn-row mat-btn-row--plain admdetail-actions">
+                <a class="mat-btn mat-btn--primary" href="/admin/users/{{user.Id}}" data-admp-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
+                <a class="mat-btn mat-btn--secondary" href="/admin/users/{{user.Id}}#password">{{Icon("key")}}{{(de ? "Passwort setzen" : "Set password")}}</a>
+                <span class="mat-btn-row__spacer"></span>
                 {{delete}}
             </div>
-            <section class="admdetail-section"><h3>{{Icon("list")}}{{(de ? "Übersicht" : "Overview")}}</h3><dl class="admdetail-facts">{{string.Join("", facts.Select(fact => $"<div><dt>{E(fact.Label)}</dt><dd>{E(fact.Value)}</dd></div>"))}}</dl></section>
-            <section class="admdetail-section" data-admp-user-groups><h3>{{Icon("users")}}{{(de ? $"Gruppen · {mine.Count}" : $"Groups · {mine.Count}")}}</h3>{{groupsCard}}</section>
+            <section class="mat-card admdetail-section"><h3 class="mat-card__title">{{Icon("list")}}{{(de ? "Übersicht" : "Overview")}}</h3><dl class="admdetail-facts">{{string.Join("", facts.Select(fact => $"<div><dt>{E(fact.Label)}</dt><dd>{E(fact.Value)}</dd></div>"))}}</dl></section>
+            <section class="mat-card admdetail-section" data-admp-user-groups><h3 class="mat-card__title">{{Icon("users")}}{{(de ? $"Gruppen · {mine.Count}" : $"Groups · {mine.Count}")}}</h3>{{groupsCard}}</section>
             {{accessCard}}
             """;
     }
@@ -375,7 +368,7 @@ public sealed partial class HtmlViews
         var side = PeopleSide(
             de ? "Gruppen suchen ..." : "Search groups ...",
             "",
-            $$"""<a class="button primary admtree-new" href="/admin/groups/new">{{Icon("plus")}}<span>{{(de ? "Neue Gruppe" : "New group")}}</span></a>""",
+            $$"""<a class="mat-btn mat-btn--primary admtree-new" href="/admin/groups/new">{{Icon("plus")}}<span>{{(de ? "Neue Gruppe" : "New group")}}</span></a>""",
             de ? "Gruppen" : "Groups",
             items.Length == 0 ? $"""<p class="muted admp-empty-list">{E(de ? "Noch keine Gruppe." : "No group yet.")}</p>""" : items,
             de);
@@ -385,24 +378,20 @@ public sealed partial class HtmlViews
         {
             var memberCount = groups.SelectMany(group => group.MemberIds).Distinct().Count();
             detail = $$"""
-                <div class="admdetail-head">
-                    <span class="admdetail-icon">{{Icon("users")}}</span>
-                    <div><p class="eyebrow">{{(de ? "Gruppen" : "Groups")}}</p><h2>{{(de ? "Alle Gruppen" : "All groups")}}</h2></div>
-                </div>
-                <div class="admdetail-stats" data-admp-stats>
-                    <div><strong>{{groups.Count}}</strong><span>{{(de ? "Gruppen" : "groups")}}</span></div>
-                    <div><strong>{{memberCount}}</strong><span>{{(de ? "Benutzer in Gruppen" : "users in groups")}}</span></div>
-                    <div><strong>{{groups.Count(group => group.ExternalGroups.Count > 0)}}</strong><span>{{(de ? "mit SSO-Zuordnung" : "mapped to SSO")}}</span></div>
-                    <div><strong>{{grants.Count(grant => grant.PrincipalKind == AccessPrincipalKind.Group)}}</strong><span>{{(de ? "Freigaben" : "entries")}}</span></div>
+                <div class="mat-stats admdetail-stats" data-admp-stats>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "Gruppen" : "groups")}}</span><strong class="mat-stat__value">{{groups.Count}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "Mitglieder" : "members")}}</span><strong class="mat-stat__value">{{memberCount}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "mit SSO" : "with SSO")}}</span><strong class="mat-stat__value">{{groups.Count(group => group.ExternalGroups.Count > 0)}}</strong></div>
+                    <div class="mat-stat"><span class="mat-stat__label">{{(de ? "Freigaben" : "entries")}}</span><strong class="mat-stat__value">{{grants.Count(grant => grant.PrincipalKind == AccessPrincipalKind.Group)}}</strong></div>
                 </div>
                 <p class="muted admdetail-hint">{{(de
-                    ? "Gruppen geben ihren Mitgliedern Rechte - auf alle Verbindungen, auf ganze Ordner (mit allem darin, auch später) oder auf einzelne Verbindungen, jeweils mit einer Stufe von „Nur lesen“ bis „Verwalten“. Es zählt das Höchste. Links eine Gruppe wählen, um Mitglieder und Rechte direkt zu ändern."
-                    : "Groups give their members rights - on all connections, on whole folders (with everything in them, also later) or on single connections, each with a level from \"Read only\" to \"Manage\". The highest counts. Pick a group on the left to change members and rights right there.")}}</p>
+                    ? "Links eine Gruppe wählen."
+                    : "Pick a group on the left.")}}</p>
                 """;
         }
         else
         {
-            detail = $$"""<a class="button admdetail-back" href="{{A(AdminGroupsUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Gruppen" : "All groups")}}</a>"""
+            detail = $$"""<a class="mat-btn mat-btn--secondary admdetail-back" href="{{A(AdminGroupsUrl())}}">{{Icon("arrow-left")}}{{(de ? "Alle Gruppen" : "All groups")}}</a>"""
                 + GroupDetailPane(context, chosen, users, grants, servers, folders, de);
         }
 
@@ -436,7 +425,7 @@ public sealed partial class HtmlViews
             <li class="acc-entry" data-admp-member="{{A(user.UserName)}}">
                 {{PersonAvatar(user)}}
                 <span class="acc-who"><a href="{{A(AdminUsersUrl(user.Id))}}"><strong>{{E(PersonName(user))}}</strong></a><small>{{E(user.UserName)}}{{(user.ExternalLogins.Count > 0 ? " · SSO" : "")}}</small></span>
-                <form method="post" action="/admin/groups/members">{{Csrf(context)}}{{ReturnField(self)}}<input type="hidden" name="group" value="{{group.Id}}"><input type="hidden" name="user" value="{{user.Id}}"><input type="hidden" name="op" value="remove"><button type="submit" class="icon-button acc-remove" title="{{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}}" aria-label="{{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}}" data-admp-remove-member>{{Icon("x")}}</button></form>
+                <form method="post" action="/admin/groups/members">{{Csrf(context)}}{{ReturnField(self)}}<input type="hidden" name="group" value="{{group.Id}}"><input type="hidden" name="user" value="{{user.Id}}"><input type="hidden" name="op" value="remove"><button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm acc-remove" title="{{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}}" aria-label="{{A(de ? "Aus der Gruppe nehmen" : "Remove from the group")}}" data-admp-remove-member>{{Icon("x")}}</button></form>
             </li>
             """));
         var addMember = candidates.Count == 0
@@ -444,8 +433,8 @@ public sealed partial class HtmlViews
             : $$"""
                 <form method="post" action="/admin/groups/members" class="acc-add" data-admp-add-member>
                     {{Csrf(context)}}{{ReturnField(self)}}<input type="hidden" name="group" value="{{group.Id}}"><input type="hidden" name="op" value="add">
-                    <select name="user" required aria-label="{{A(de ? "Benutzer" : "User")}}"><option value="">{{(de ? "Mitglied hinzufügen ..." : "Add a member ...")}}</option>{{string.Join("", candidates.Select(user => $"""<option value="{user.Id}">{E(PersonName(user))} ({E(user.UserName)})</option>"""))}}</select>
-                    <button type="submit" class="primary">{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
+                    <select class="mat-select" name="user" required aria-label="{{A(de ? "Benutzer" : "User")}}"><option value="">{{(de ? "Mitglied hinzufügen ..." : "Add a member ...")}}</option>{{string.Join("", candidates.Select(user => $"""<option value="{user.Id}">{E(PersonName(user))} ({E(user.UserName)})</option>"""))}}</select>
+                    <button type="submit" class="mat-btn mat-btn--primary">{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
                 </form>
                 """;
         var ssoNames = SsoGroupNames(context);
@@ -487,7 +476,7 @@ public sealed partial class HtmlViews
                 <form method="post" action="/admin/groups/{{group.Id}}/grant" class="admp-grant-form" data-admp-autosave>
                     {{Csrf(context)}}{{ReturnField(self)}}<input type="hidden" name="target" value="{{A(entry.Info.Key)}}">
                     {{AccessLevelSelect("level", entry.Grant.Level, de, withNone: false, " data-admp-level")}}
-                    <button type="submit" class="icon-button acc-remove" name="level" value="None" title="{{A(de ? "Entfernen" : "Remove")}}" aria-label="{{A(de ? "Entfernen" : "Remove")}}" data-admp-remove-grant>{{Icon("x")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm acc-remove" name="level" value="None" title="{{A(de ? "Entfernen" : "Remove")}}" aria-label="{{A(de ? "Entfernen" : "Remove")}}" data-admp-remove-grant>{{Icon("x")}}</button>
                 </form>
             </li>
             """));
@@ -513,27 +502,27 @@ public sealed partial class HtmlViews
                     {{(string.IsNullOrWhiteSpace(group.Description) ? "" : $"""<p class="muted admp-description">{E(group.Description)}</p>""")}}
                 </div>
             </div>
-            <div class="admdetail-actions">
-                <a class="button primary" href="/admin/groups/{{group.Id}}" data-admp-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
-                <span class="spacer"></span>
-                <form method="post" action="/admin/groups/{{group.Id}}/delete" data-confirm="{{A(de ? $"Gruppe „{group.Name}“ löschen? Ihre Mitglieder verlieren, was sie nur über diese Gruppe hatten." : $"Delete the group \"{group.Name}\"? Its members lose what they had only through it.")}}">{{Csrf(context)}}<button type="submit" class="danger" data-admp-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>
+            <div class="mat-btn-row mat-btn-row--plain admdetail-actions">
+                <a class="mat-btn mat-btn--primary" href="/admin/groups/{{group.Id}}" data-admp-edit>{{Icon("edit")}}{{(de ? "Bearbeiten" : "Edit")}}</a>
+                <span class="mat-btn-row__spacer"></span>
+                <form method="post" action="/admin/groups/{{group.Id}}/delete" data-confirm="{{A(de ? $"Gruppe „{group.Name}“ löschen? Ihre Mitglieder verlieren, was sie nur über diese Gruppe hatten." : $"Delete the group \"{group.Name}\"? Its members lose what they had only through it.")}}">{{Csrf(context)}}<button type="submit" class="mat-btn mat-btn--danger" data-admp-delete>{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button></form>
             </div>
-            <section class="admdetail-section" data-admp-members>
-                <h3>{{Icon("user")}}{{(de ? $"Mitglieder · {members.Count}" : $"Members · {members.Count}")}}</h3>
+            <section class="mat-card admdetail-section" data-admp-members>
+                <h3 class="mat-card__title">{{Icon("user")}}{{(de ? $"Mitglieder · {members.Count}" : $"Members · {members.Count}")}}</h3>
                 {{external}}
                 <ul class="acc-list">{{(memberRows.Length == 0 ? $"""<li class="acc-empty muted">{E(de ? "Noch keine Mitglieder." : "No members yet.")}</li>""" : memberRows)}}</ul>
                 {{addMember}}
                 <p class="muted admp-note">{{(de ? "Administratoren dürfen ohnehin alles und werden deshalb nicht angeboten." : "Administrators may do everything anyway and are therefore not offered.")}}</p>
             </section>
-            <section class="admdetail-section" data-admp-grants>
-                <h3>{{Icon("shield")}}{{(de ? $"Darf · {described.Count}" : $"May · {described.Count}")}}</h3>
+            <section class="mat-card admdetail-section" data-admp-grants>
+                <h3 class="mat-card__title">{{Icon("shield")}}{{(de ? $"Darf · {described.Count}" : $"May · {described.Count}")}}</h3>
                 <p class="muted admp-note">{{(de ? "Ein Ordner gilt mit allem darin, auch was später hineinkommt. Eine geänderte Stufe ist sofort gespeichert." : "A folder holds with everything in it, also what is filed there later. A changed level is saved at once.")}}</p>
                 <ul class="acc-list">{{(grantRows.Length == 0 ? $"""<li class="acc-empty muted">{E(de ? "Diese Gruppe darf noch nichts." : "This group may do nothing yet.")}</li>""" : grantRows)}}</ul>
                 <form method="post" action="/admin/groups/{{group.Id}}/grant" class="acc-add" data-admp-add-grant>
                     {{Csrf(context)}}{{ReturnField(self)}}
-                    <select name="target" required aria-label="{{A(de ? "Worauf" : "On what")}}"><option value="">{{(de ? "Recht geben auf ..." : "Give a right on ...")}}</option>{{targetOptions}}</select>
+                    <select class="mat-select" name="target" required aria-label="{{A(de ? "Worauf" : "On what")}}"><option value="">{{(de ? "Recht geben auf ..." : "Give a right on ...")}}</option>{{targetOptions}}</select>
                     {{AccessLevelSelect("level", AccessLevel.Connect, de, withNone: false)}}
-                    <button type="submit" class="primary">{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--primary">{{Icon("plus")}}{{(de ? "Hinzufügen" : "Add")}}</button>
                 </form>
                 <div class="acc-legend">{{legend}}</div>
             </section>

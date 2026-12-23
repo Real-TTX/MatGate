@@ -5,12 +5,13 @@ using System.Text.RegularExpressions;
 namespace Matgate.Web;
 
 // The one style sheet every page links: the toolkit MatUi (Assets/matui, copied unchanged) and MatGate's own additions
-// (Assets/matgate.css). The older rules of the page frame stand between the two halves of MatUi, by layers:
+// (Assets/matgate.css, matgate.pages.css). The older rules of the page frame stand between the two halves of MatUi, by layers:
 //
 //   matui-base   tokens, the accents of the apps, the base (reset, type, focus)
 //   mg           MatGate's rules written before it used MatUi - every <style> of the pages says @layer mg
 //   matui        the components of MatUi: whatever carries a mat- class looks like MatUi, whatever an older rule says
-//   (no layer)   matgate.css, last: what only MatGate has (tabs in the header bar, the desk), in MatUi's tokens
+//   (no layer)   matgate.css and matgate.pages.css, last: what only MatGate has (tabs in the header bar, the desk; the
+//                frame of a page), in MatUi's tokens
 //
 // So a page moves to MatUi by its markup alone, and a rule of the frame that nothing uses any more can go.
 internal static partial class MatUiStyles
@@ -38,7 +39,7 @@ internal static partial class MatUiStyles
         var css = new StringBuilder("@layer matui-base, mg, matui;\n");
         css.Append("@layer matui-base {\n").AppendJoin('\n', Base.Select(part => Read($"matui/matui.{part}.css"))).Append("\n}\n");
         css.Append("@layer matui {\n").AppendJoin('\n', Components.Select(part => Read($"matui/matui.{part}.css"))).Append("\n}\n");
-        css.Append(Read("matgate.css"));
+        css.Append(Read("matgate.css")).Append('\n').Append(Read("matgate.pages.css"));
         return css.ToString();
     }
 

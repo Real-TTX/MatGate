@@ -56,74 +56,70 @@ public sealed partial class HtmlViews
         var delete = isNew
             ? ""
             : $$"""
-                <span class="spacer"></span>
+                <span class="mat-btn-row__spacer"></span>
                 <form method="post" action="/admin/groups/{{group!.Id}}/delete" data-confirm="{{A(de ? $"Gruppe „{group.Name}“ löschen? Ihre Mitglieder verlieren, was sie nur über diese Gruppe hatten." : $"Delete the group \"{group.Name}\"? Its members lose what they had only through it.")}}">
                     {{Csrf(context)}}
-                    <button type="submit" class="danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
                 </form>
                 """;
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" aria-hidden="true">{{Icon("users")}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Gruppe" : "Group")}}</p>
-                        <h1>{{(isNew ? (de ? "Neue Gruppe" : "New group") : E(group!.Name))}}</h1>
-                    </div>
-                </section>
+            <div class="mat-page mat-page--narrow">
+                {{PageHead(de, [new("Administration", "/admin"), new(de ? "Gruppen" : "Groups", AdminGroupsUrl())], isNew ? (de ? "Neue Gruppe" : "New group") : group!.Name)}}
                 {{(error is null ? "" : $"""<p class="error-box" role="alert">{E(error)}</p>""")}}
-                <form id="group-form" method="post" action="{{(isNew ? "/admin/groups" : $"/admin/groups/{group!.Id}")}}" class="stack">
+                <form id="group-form" method="post" action="{{(isNew ? "/admin/groups" : $"/admin/groups/{group!.Id}")}}" class="mat-form">
                     {{Csrf(context)}}
-                    <section class="panel">
+                    <section class="mat-card"><div class="mat-card__body">
                         <div class="conn-grid">
-                            <label>{{T(context, "Name")}}<input name="name" required maxlength="80" value="{{A(group?.Name)}}" placeholder="{{A(de ? "z. B. Technik" : "e.g. Engineering")}}"></label>
-                            <label>{{(de ? "Beschreibung" : "Description")}} <small class="muted">(optional)</small><input name="description" maxlength="200" value="{{A(group?.Description)}}"></label>
+                            <label class="mat-field"><span class="mat-label">{{T(context, "Name")}}</span><input class="mat-input" name="name" required maxlength="80" value="{{A(group?.Name)}}" placeholder="{{A(de ? "z. B. Technik" : "e.g. Engineering")}}"></label>
+                            <label class="mat-field"><span class="mat-label">{{(de ? "Beschreibung" : "Description")}} <small class="muted">(optional)</small></span><input class="mat-input" name="description" maxlength="200" value="{{A(group?.Description)}}"></label>
                         </div>
-                    </section>
-                    <section class="panel">
-                        <h2>{{(de ? "Mitglieder" : "Members")}}</h2>
+                    </div></section>
+                    <section class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Mitglieder" : "Members")}}</h2></div>
+                        <div class="mat-card__body">
                         <p class="muted">{{(de ? "Administratoren dürfen ohnehin alles und stehen deshalb nicht in der Liste." : "Administrators may do everything anyway and are therefore not listed.")}}</p>
                         <div class="group-checks">{{(members.Length == 0 ? empty : members)}}</div>
-                    </section>
+                    </div></section>
                     {{ExternalGroupsPanel(context, group)}}
-                    <section class="panel">
-                        <h2>{{(de ? "Alle Verbindungen" : "All connections")}}</h2>
+                    <section class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Alle Verbindungen" : "All connections")}}</h2></div>
+                        <div class="mat-card__body">
                         <p class="muted">{{(de ? "Jede gemeinsame Verbindung, auch künftige - außer in Ordnern, die nicht erben." : "Every shared connection, also future ones - except in folders that do not inherit.")}}</p>
                         {{LevelRow(de ? "Alle Verbindungen" : "All connections", "", AccessLevelSelect("level_all", LevelOn(AccessTargetKind.All, Guid.Empty), de, withNone: true), " data-group-all")}}
-                    </section>
-                    <section class="panel">
-                        <h2>{{(de ? "Ordner" : "Folders")}}</h2>
+                    </div></section>
+                    <section class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Ordner" : "Folders")}}</h2></div>
+                        <div class="mat-card__body">
                         <p class="muted">{{(de ? "Alles, was in einem dieser Ordner oder darunter liegt - auch was später hinzukommt." : "Everything filed in one of these folders or below - also what is added later.")}}</p>
                         <div class="group-levels">{{(folderRows.Length == 0 ? empty : folderRows)}}</div>
-                    </section>
-                    <section class="panel">
-                        <h2>{{(de ? "Einzelne Verbindungen" : "Single connections")}}</h2>
+                    </div></section>
+                    <section class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">{{(de ? "Einzelne Verbindungen" : "Single connections")}}</h2></div>
+                        <div class="mat-card__body">
                         <div class="group-levels">{{(serverRows.Length == 0 ? empty : serverRows)}}</div>
-                    </section>
-                    <ul class="access-legend muted panel">{{string.Join("", GrantableLevels.Select(level => $"<li><strong>{E(AccessLevelLabel(level, de))}</strong> - {E(AccessLevelHint(level, de))}</li>"))}}</ul>
+                    </div></section>
+                    <ul class="mat-card access-legend muted">{{string.Join("", GrantableLevels.Select(level => $"<li><strong>{E(AccessLevelLabel(level, de))}</strong> - {E(AccessLevelHint(level, de))}</li>"))}}</ul>
                 </form>
-                <section class="panel conn-actions">
-                    <div class="form-actions">
-                        <button type="submit" form="group-form" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button>
-                        <a class="button" href="{{A(isNew ? AdminGroupsUrl() : AdminGroupsUrl(group!.Id))}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                        {{delete}}
-                    </div>
-                </section>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" form="group-form" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="{{A(isNew ? AdminGroupsUrl() : AdminGroupsUrl(group!.Id))}}">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                    {{delete}}
+                </div>
             </div>
             {{AccessStyles}}
             <style>
                 @layer mg {
-                .group-checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); margin-top: 8px; }
+                .group-checks { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); margin-top: 8px; }
                 .group-check { align-items: flex-start; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; display: flex; gap: 10px; padding: 8px 10px; }
                 .group-check:has(input:checked) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--accent); }
                 .group-check span { display: grid; min-width: 0; }
                 .group-check strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
                 .group-check small { font-size: 12px; }
-                .group-levels { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); margin-top: 8px; }
+                .group-levels { display: grid; gap: 6px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); margin-top: 8px; }
                 .group-level { align-items: center; border: 1px solid var(--line); border-radius: 10px; display: flex; gap: 10px; justify-content: space-between; padding: 8px 10px; }
                 .group-level:has(select option[value="none"]:not(:checked)) { background: color-mix(in srgb, var(--accent) 10%, var(--surface)); border-color: var(--accent); }
                 .group-level span { display: grid; flex: 1 1 auto; min-width: 0; }
-                .group-level select { flex: 0 0 150px; min-width: 0; width: 150px; }
+                .group-level select { flex: 0 0 140px; min-width: 0; width: 140px; }
                 .group-level strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
                 .group-level small { font-size: 12px; }
                 }

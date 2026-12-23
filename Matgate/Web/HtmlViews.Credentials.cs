@@ -19,15 +19,15 @@ public sealed partial class HtmlViews
             .ThenBy(credential => credential.Name, StringComparer.OrdinalIgnoreCase)
             .Select(credential => $"""<option value="{credential.Id}"{(credential.Id == chosen ? " selected" : "")}>{E(credential.Name)}{E(string.IsNullOrWhiteSpace(credential.UserName) ? "" : " (" + credential.UserName + ")")}{(credential.IsShared ? E(de ? " - geteilt" : " - shared") : "")}</option>"""));
         return $$"""
-            <label class="conn-wide" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres">{{(de ? "Zugangsdaten" : "Credentials")}}
+            <div class="mat-field conn-wide" data-protocols="rdp,vnc,ssh,sftp,ftp,smb,webdav,website,mssql,mysql,postgres"><label class="mat-label" for="credential-choice">{{(de ? "Zugangsdaten" : "Credentials")}}</label>
                 <span class="credential-choice">
-                    <select name="credentialId" data-credential-select>
+                    <select class="mat-select" id="credential-choice" name="credentialId" data-credential-select>
                         <option value="">{{(de ? "Eigene Angaben (hier darunter)" : "Own login (below)")}}</option>
                         {{options}}
                     </select>
-                    <a class="button" href="/credentials" data-shell-open-tab="1" data-shell-title="{{A(de ? "Zugangsdaten" : "Credentials")}}">{{Icon("key")}}<span>{{(de ? "Verwalten" : "Manage")}}</span></a>
+                    <a class="mat-btn mat-btn--secondary" href="/credentials" data-shell-open-tab="1" data-shell-title="{{A(de ? "Zugangsdaten" : "Credentials")}}">{{Icon("key")}}<span>{{(de ? "Verwalten" : "Manage")}}</span></a>
                 </span>
-            </label>
+            </div>
             <script>
                 (() => {
                     // With stored credentials chosen, the connection's own login fields are not asked for.
@@ -60,10 +60,10 @@ public sealed partial class HtmlViews
             ? $"""<label class="checkbox-row"><input type="checkbox" name="clearPrivateKey" value="true"> {(de ? "Gespeicherten Schlüssel entfernen" : "Remove the stored key")}</label>"""
             : "";
         return $$"""
-            <label class="conn-wide private-key-field"{{attributes}}>{{(de ? "SSH-Schlüssel" : "SSH key")}} <small class="muted">({{(de ? "optional - das Passwort ist dann seine Passphrase" : "optional - the password is then its passphrase")}})</small>
-                <textarea name="privateKey" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="{{A(placeholder)}}"></textarea>
+            <label class="mat-field conn-wide private-key-field"{{attributes}}><span class="mat-label">{{(de ? "SSH-Schlüssel" : "SSH key")}} <small class="muted">({{(de ? "optional - das Passwort ist dann seine Passphrase" : "optional - the password is then its passphrase")}})</small></span>
+                <textarea class="mat-textarea" name="privateKey" rows="4" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="{{A(placeholder)}}"></textarea>
                 <span class="private-key-actions">
-                    <button type="button" class="button" data-private-key-file>{{Icon("upload")}}<span>{{(de ? "Aus Datei" : "From file")}}</span></button>
+                    <button type="button" class="mat-btn mat-btn--secondary" data-private-key-file>{{Icon("upload")}}<span>{{(de ? "Aus Datei" : "From file")}}</span></button>
                     {{remove}}
                 </span>
                 <input type="file" hidden data-private-key-input>
@@ -106,50 +106,34 @@ public sealed partial class HtmlViews
                     <tr data-credential-row data-search="{{A((credential.Name + " " + credential.UserName + " " + credential.Domain).ToLowerInvariant())}}">
                         <td><strong>{{E(credential.Name)}}</strong>{{(string.IsNullOrWhiteSpace(credential.Notes) ? "" : $"""<br><small class="muted">{E(credential.Notes)}</small>""")}}</td>
                         <td>{{E(string.IsNullOrWhiteSpace(credential.Domain) ? credential.UserName : credential.Domain + "\\" + credential.UserName)}}</td>
-                        <td><span class="badge">{{(credential.IsShared ? (de ? "Geteilt" : "Shared") : (de ? "Persönlich" : "Personal"))}}</span></td>
+                        <td><span class="mat-pill mat-pill--plain">{{(credential.IsShared ? (de ? "Geteilt" : "Shared") : (de ? "Persönlich" : "Personal"))}}</span></td>
                         <td>{{used}}</td>
-                        <td class="table-actions">{{(editable ? $"""<a class="button toolbar-button toolbar-icon-button" href="/credentials/{credential.Id}" title="{A(de ? "Bearbeiten" : "Edit")}" aria-label="{A(de ? "Bearbeiten" : "Edit")}">{Icon("edit")}</a>""" : "")}}</td>
+                        <td class="mat-table__cell-actions">{{(editable ? $"""<a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/credentials/{credential.Id}" title="{A(de ? "Bearbeiten" : "Edit")}" aria-label="{A(de ? "Bearbeiten" : "Edit")}">{Icon("edit")}</a>""" : "")}}</td>
                     </tr>
                     """;
             }));
+        var headers = $"""<th>{T(context, "Name")}</th><th>{(de ? "Benutzer" : "User")}</th><th>{(de ? "Art" : "Kind")}</th><th>{(de ? "Verbindungen" : "Connections")}</th><th class="mat-table__cell-actions">{T(context, "Actions")}</th>""";
         var empty = credentials.Count == 0
             ? $"""<tr><td colspan="5" class="muted">{E(de ? "Noch keine Zugangsdaten. Mit „Neu“ anlegen und dann in den Verbindungen auswählen." : "No credentials yet. Make some with \"New\", then choose them in the connections.")}</td></tr>"""
             : "";
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" aria-hidden="true">{{Icon("key")}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Verbindungen" : "Connections")}}</p>
-                        <h1>{{(de ? "Zugangsdaten" : "Credentials")}}</h1>
-                        <p class="muted">{{(de
-                            ? "Einmal gespeichert, von beliebig vielen Verbindungen benutzt: ein neues Passwort hier gilt für alle." + (canShare ? " Geteilte stehen allen zur Verfügung." : "")
-                            : "Stored once, used by as many connections as you like: a new password here is the new one for all of them." + (canShare ? " Shared ones are there for everyone." : ""))}}</p>
+            <div class="mat-page">
+                {{PageHead(de, [new(de ? "Verbindungen" : "Connections")], de ? "Zugangsdaten" : "Credentials", de ? "Ein Passwort hier gilt für jede Verbindung, die es benutzt." : "A password here holds for every connection that uses it.")}}
+                <section class="mat-list">
+                    <div class="mat-toolbar">
+                        <label class="mat-input-icon mat-toolbar__search">{{Icon("search")}}<input class="mat-input" type="search" data-credential-filter placeholder="{{A(de ? "Suchen ..." : "Search ...")}}" autocomplete="off"></label>
                     </div>
-                </section>
-                <section class="panel">
-                    <div class="credential-toolbar">
-                        <label class="credential-search">{{Icon("search")}}<input type="search" data-credential-filter placeholder="{{A(de ? "Suchen ..." : "Search ...")}}" autocomplete="off"></label>
-                    </div>
-                    <div class="table-wrap">
-                        <table>
-                            <thead><tr><th>{{T(context, "Name")}}</th><th>{{(de ? "Benutzer" : "User")}}</th><th>{{(de ? "Art" : "Kind")}}</th><th>{{(de ? "Verbindungen" : "Connections")}}</th><th class="table-actions">{{T(context, "Actions")}}</th></tr></thead>
-                            <tbody>{{rows}}{{empty}}</tbody>
+                    <div class="mat-table-wrap">
+                        <table class="mat-table">
+                            <thead><tr>{{headers}}</tr></thead>
+                            <tbody>{{LabelCells(headers, rows)}}{{empty}}</tbody>
                         </table>
                     </div>
-                    <div class="form-actions">
-                        <a class="button primary" href="/credentials/new">{{Icon("plus")}}{{(de ? "Neu" : "New")}}</a>
+                    <div class="mat-actions">
+                        <a class="mat-btn mat-btn--primary" href="/credentials/new">{{Icon("plus")}}{{(de ? "Neu" : "New")}}</a>
                     </div>
                 </section>
             </div>
-            <style>
-                @layer mg {
-                .credential-toolbar { display: flex; gap: 8px; margin-bottom: 10px; }
-                .credential-search { align-items: center; display: flex; flex: 1 1 auto; max-width: 360px; position: relative; }
-                .credential-search > .icon { color: var(--muted); height: 15px; left: 10px; pointer-events: none; position: absolute; width: 15px; }
-                .credential-search input:not([type="checkbox"]):not([type="radio"]) { padding-left: 32px; width: 100%; }
-                }
-            </style>
             <script>
                 (() => {
                     const field = document.querySelector('[data-credential-filter]');
@@ -172,8 +156,8 @@ public sealed partial class HtmlViews
         var shared = credential?.IsShared ?? false;
         var scope = canShare
             ? $$"""
-                <label>{{(de ? "Sichtbar für" : "Visible to")}}
-                    <select name="scope">
+                <label class="mat-field"><span class="mat-label">{{(de ? "Sichtbar für" : "Visible to")}}</span>
+                    <select class="mat-select" name="scope">
                         <option value="personal"{{(shared ? "" : " selected")}}>{{(de ? "Nur mich" : "Only me")}}</option>
                         <option value="shared"{{(shared ? " selected" : "")}}>{{(de ? "Alle (geteilt)" : "Everyone (shared)")}}</option>
                     </select>
@@ -183,44 +167,35 @@ public sealed partial class HtmlViews
         var delete = isNew
             ? ""
             : $$"""
-                <span class="spacer"></span>
+                <span class="mat-btn-row__spacer"></span>
                 <form method="post" action="/credentials/{{credential!.Id}}/delete" data-confirm="{{A(de
                     ? $"Zugangsdaten „{credential.Name}“ löschen?" + (usedBy > 0 ? $" {usedBy} Verbindung(en) haben dann keine Anmeldung mehr und fragen beim Verbinden danach." : "")
                     : $"Delete the credentials \"{credential.Name}\"?" + (usedBy > 0 ? $" {usedBy} connection(s) then have no login and ask for one when connecting." : ""))}}">
                     {{Csrf(context)}}
-                    <button type="submit" class="danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
+                    <button type="submit" class="mat-btn mat-btn--danger">{{Icon("trash")}}{{(de ? "Löschen" : "Delete")}}</button>
                 </form>
                 """;
         var body = $$"""
-            <div class="conn-page">
-                <section class="page-head conn-head">
-                    <span class="conn-head-icon" aria-hidden="true">{{Icon("key")}}</span>
-                    <div>
-                        <p class="eyebrow">{{(de ? "Zugangsdaten" : "Credentials")}}</p>
-                        <h1>{{(isNew ? (de ? "Neue Zugangsdaten" : "New credentials") : E(credential!.Name))}}</h1>
-                        {{(isNew ? "" : $"""<p class="muted">{E(de ? $"Benutzt von {usedBy} Verbindung(en)" : $"Used by {usedBy} connection(s)")}</p>""")}}
-                    </div>
-                </section>
+            <div class="mat-page mat-page--narrow">
+                {{PageHead(de, [new(de ? "Zugangsdaten" : "Credentials", "/credentials")], isNew ? (de ? "Neue Zugangsdaten" : "New credentials") : credential!.Name, isNew ? "" : E(usedBy == 0 ? (de ? "Noch von keiner Verbindung benutzt" : "Not used by any connection yet") : usedBy == 1 ? (de ? "Von einer Verbindung benutzt" : "Used by one connection") : de ? $"Von {usedBy} Verbindungen benutzt" : $"Used by {usedBy} connections"))}}
                 {{(error is null ? "" : $"""<p class="error-box" role="alert">{E(error)}</p>""")}}
-                <form id="credential-form" method="post" action="{{(isNew ? "/credentials" : $"/credentials/{credential!.Id}")}}" class="panel stack">
+                <form id="credential-form" method="post" action="{{(isNew ? "/credentials" : $"/credentials/{credential!.Id}")}}" class="mat-card"><div class="mat-card__body">
                     {{Csrf(context)}}
                     <div class="conn-grid">
-                        <label>{{T(context, "Name")}}<input name="name" required maxlength="120" value="{{A(credential?.Name)}}" placeholder="{{A(de ? "z. B. Domänen-Admin" : "e.g. domain admin")}}"></label>
+                        <label class="mat-field"><span class="mat-label">{{T(context, "Name")}}</span><input class="mat-input" name="name" required maxlength="120" value="{{A(credential?.Name)}}" placeholder="{{A(de ? "z. B. Domänen-Admin" : "e.g. domain admin")}}"></label>
                         {{scope}}
-                        <label>{{(de ? "Benutzer" : "User")}}<input name="userName" value="{{A(credential?.UserName)}}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
-                        <label>{{(de ? "Passwort" : "Password")}}<input name="password" type="password" autocomplete="new-password" placeholder="{{A(isNew ? "" : (de ? "leer lassen: bleibt wie es ist" : "leave empty: stays as it is"))}}"></label>
-                        <label>{{(de ? "Domäne" : "Domain")}} <small class="muted">(optional)</small><input name="domain" value="{{A(credential?.Domain)}}" autocapitalize="off" spellcheck="false"></label>
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Benutzer" : "User")}}</span><input class="mat-input" name="userName" value="{{A(credential?.UserName)}}" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Passwort" : "Password")}}</span><input class="mat-input" name="password" type="password" autocomplete="new-password" placeholder="{{A(isNew ? "" : (de ? "leer lassen: bleibt wie es ist" : "leave empty: stays as it is"))}}"></label>
+                        <label class="mat-field"><span class="mat-label">{{(de ? "Domäne" : "Domain")}} <small class="muted">(optional)</small></span><input class="mat-input" name="domain" value="{{A(credential?.Domain)}}" autocapitalize="off" spellcheck="false"></label>
                         {{PrivateKeyField(de, !string.IsNullOrEmpty(credential?.PrivateKey))}}
-                        <label class="conn-wide">{{(de ? "Notiz" : "Note")}} <small class="muted">(optional)</small><input name="notes" maxlength="300" value="{{A(credential?.Notes)}}"></label>
+                        <label class="mat-field conn-wide"><span class="mat-label">{{(de ? "Notiz" : "Note")}} <small class="muted">(optional)</small></span><input class="mat-input" name="notes" maxlength="300" value="{{A(credential?.Notes)}}"></label>
                     </div>
-                </form>
-                <section class="panel conn-actions">
-                    <div class="form-actions">
-                        <button type="submit" form="credential-form" class="primary">{{Icon("save")}}{{T(context, "Save")}}</button>
-                        <a class="button" href="/credentials">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
-                        {{delete}}
-                    </div>
-                </section>
+                </div></form>
+                <div class="mat-btn-row mat-btn-row--sticky">
+                    <button type="submit" form="credential-form" class="mat-btn mat-btn--primary">{{Icon("save")}}{{T(context, "Save")}}</button>
+                    <a class="mat-btn mat-btn--secondary" href="/credentials">{{Icon("arrow-left")}}{{T(context, "Back")}}</a>
+                    {{delete}}
+                </div>
             </div>
             """;
 
