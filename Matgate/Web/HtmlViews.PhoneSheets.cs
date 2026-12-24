@@ -201,7 +201,9 @@ public sealed partial class HtmlViews
                         .server-manager-item:is(:last-child, :has(+ .server-manager-folder)) { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
                         .server-manager-item + .server-manager-item::before { background: var(--line); content: ''; height: 1px; left: 64px; position: absolute; right: 0; top: 0; }
                         .server-manager-item > .server-manager-item-icon {
-                            background: linear-gradient(145deg, color-mix(in srgb, var(--proto, var(--accent)) 86%, #fff), var(--proto, var(--accent)));
+                            /* the same surface as the sign on a card (HtmlViews.cs) */
+                            --kind: var(--proto, var(--accent));
+                            background: linear-gradient(145deg, light-dark(color-mix(in oklab, var(--kind) 84%, #fff), color-mix(in oklab, var(--kind) 82%, #000)), light-dark(color-mix(in oklab, var(--kind) 90%, #000), color-mix(in oklab, var(--kind) 62%, #000)));
                             border-radius: 9px;
                             color: #fff;
                             height: 36px;
