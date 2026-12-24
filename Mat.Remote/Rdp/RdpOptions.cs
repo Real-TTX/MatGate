@@ -43,6 +43,9 @@ public sealed class RdpOptions
     // 0x40 no blinking cursor, 0x80 smoothed fonts, 0x100 desktop composition.
     public uint PerformanceFlags { get; init; } = 0x180;
 
+    // Where licences from terminal servers are kept (and the id this computer has for their licence servers).
+    public RdpLicenseStore LicenseStore { get; init; } = RdpLicenseStore.Default;
+
     // Two or more: the desktop spans these monitors (Client Monitor Data, MS-RDPBCGR 2.2.1.3.6), at most 16; the
     // desktop is then the rectangle around them. Fewer: one monitor of Width by Height.
     public IReadOnlyList<RdpMonitor> Monitors { get; init; } = [];

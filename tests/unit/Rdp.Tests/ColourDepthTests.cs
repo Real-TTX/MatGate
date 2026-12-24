@@ -5,7 +5,8 @@ namespace Matgate.Display.Rdp.Tests;
 
 // What the client tells a server about colours and looks. Full colour - every session until "fast" came - has to
 // stay what it was to the byte: the three messages below were taken from the client as it was before (commit
-// 20f88c9) with the same options. The fastest response asks for 16 bits a pixel and a desktop without what only
+// 20f88c9) with the same options - but for the cluster block, which has said since that the client follows a
+// redirection to another server of a farm. The fastest response asks for 16 bits a pixel and a desktop without what only
 // costs pictures, and confirms the depth the server settled on.
 public sealed class ColourDepthTests
 {
@@ -16,7 +17,7 @@ public sealed class ColourDepthTests
         "000000000000000004000000000000000C00000000000000000000000000000000000000000000000000000000000000" +
         "00000000000000000000000000000000000000000000000000000000000000000000000001CA01000000000018000F00" +
         "6F0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" +
-        "00000000000000000000000000000000000006000000000004C00C00000000000000000002C00C000000000000000000" +
+        "00000000000000000000000000000000000006000000000004C00C000D0000000000000002C00C000000000000000000" +
         "03C0380004000000636C697072647200000020C0647264796E766300000000C0726470736E640000000000C072647064" +
         "72000000000000C0";
 

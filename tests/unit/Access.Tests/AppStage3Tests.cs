@@ -176,6 +176,10 @@ public sealed class AppStage3Tests
 
         var share = AppLibrary.Create(new AppLibrary.ConnectionChange("Ablage", "smb", "nas", null, "anna", "LAB", null, null, null, null, false, RootPath: "daten/projekte"), creator, now);
         Assert.Equal((ServerProtocol.Smb, 445, "LAB", "daten/projekte"), (share.Protocol, share.Port, share.Domain, share.FileRootPath));
+        // WebDAV keeps its start folder too, and its certificate is checked unless the app says otherwise (a remote desktop: the other way round)
+        var dav = AppLibrary.Create(new AppLibrary.ConnectionChange("Wolke", "webdav", "dav.lab", null, "anna", null, null, null, null, null, false, RootPath: "/remote.php/dav"), creator, now);
+        Assert.Equal((ServerProtocol.WebDav, "/remote.php/dav", false), (dav.Protocol, dav.FileRootPath, dav.IgnoreCertificate));
+        Assert.True(AppLibrary.Create(new AppLibrary.ConnectionChange("PC", "rdp", "pc.lab", null, "anna", null, null, null, null, null, false), creator, now).IgnoreCertificate);
 
         var database = AppLibrary.Create(new AppLibrary.ConnectionChange("DB", "mssql", "sql", 0, "sa", null, null, null, null, false, false, Database: "erp"), creator, now);
         Assert.Equal((ServerProtocol.MsSql, 1433, "erp", false), (database.Protocol, database.Port, database.DatabaseName, database.IgnoreCertificate));

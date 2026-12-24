@@ -81,6 +81,50 @@ public class DisplayControlTests
         Assert.Empty(wire.Log);
     }
 
+    [Fact]
+    public void A_layout_of_two_monitors_goes_out_with_the_primary_at_the_origin()
+    {
+        var (display, sent, _) = Opened();
+        DisplayControlChannel.Monitor[] monitors = [new(0, 0, 1920, 1080, false), new(1920, -200, 2560, 1440, true)];
+        Assert.False(display.SetLayout(monitors)); // not ready
+        display.Receive(Hex.Bytes(WindowsCapabilities));
+
+        Assert.True(display.SetLayout(monitors));
+
+        // 96 bytes, two entries: the left one at -1920, 200 of the primary one.
+        Hex.Same("""
+            02 00 00 00 60 00 00 00 28 00 00 00 02 00 00 00
+            00 00 00 00 80 F8 FF FF C8 00 00 00 80 07 00 00
+            38 04 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            64 00 00 00 64 00 00 00
+            01 00 00 00 00 00 00 00 00 00 00 00 00 0A 00 00
+            A0 05 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+            64 00 00 00 64 00 00 00
+            """, Assert.Single(sent));
+    }
+
+    [Fact]
+    public void A_layout_no_server_takes_is_not_sent()
+    {
+        var (display, sent, _) = Opened();
+        display.Receive(Hex.Bytes(WindowsCapabilities));
+        DisplayControlChannel.Monitor main = new(0, 0, 1920, 1080, true);
+
+        Assert.True(display.Takes([main, new(1920, 1080, 1920, 1080, false)]));   // touching at a corner is enough
+        Assert.False(display.SetLayout([main]));                                   // one monitor is SetSize's
+        Assert.False(display.SetLayout([main, new(3840, 0, 1920, 1080, false)]));  // a gap: 1 and 3 of three in a row
+        Assert.False(display.SetLayout([main, new(1000, 0, 1920, 1080, false)]));  // one over the other
+        Assert.False(display.SetLayout([main, new(1920, 0, 1367, 768, false)]));   // an odd width
+        Assert.False(display.SetLayout([main, new(1920, 0, 1920, 100, false)]));   // too low
+
+        // More monitors, or more area, than this server takes.
+        display.Receive(Capabilities(2, 1920, 1080));
+        Assert.True(display.Takes([main, new(1920, 0, 1920, 1080, false)]));
+        Assert.False(display.SetLayout([main, new(1920, 0, 1920, 1200, false)]));
+        Assert.False(display.SetLayout([main, new(1920, 0, 640, 480, false), new(-640, 0, 640, 480, false)]));
+        Assert.Empty(sent);
+    }
+
     [Theory]
     [InlineData(1920, 1080, 1920, 1080)]
     [InlineData(1921, 1080, 1920, 1080)]       // the width has to be even

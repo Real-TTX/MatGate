@@ -10,6 +10,18 @@ namespace Matgate.Display;
 // One monitor of the viewer's computer, in its pixels; Left and Top place it among the others (any origin).
 public sealed record ScreenMonitor(int Left, int Top, int Width, int Height, bool Primary);
 
+// A desktop whose monitors can be changed while the session runs.
+public interface IScreenMonitors
+{
+    // The monitors the desktop has, from its top left corner, in the order they were given; empty: one monitor.
+    IReadOnlyList<ScreenMonitor> Monitors { get; }
+
+    // Gives the desktop these monitors of the viewer's computer (two or more), or one monitor of the size the viewer asks
+    // for (none, or one). True once the server followed. False: this server does not do that while the session runs (or
+    // not these monitors) - the desktop stays as it was, and a new connection is the way to them.
+    Task<bool> SetMonitorsAsync(IReadOnlyList<ScreenMonitor> monitors, CancellationToken cancellationToken);
+}
+
 // A folder of the viewer's computer, shown on the remote desktop as a drive with this name.
 public sealed record ScreenDrive(string Name, string Path);
 

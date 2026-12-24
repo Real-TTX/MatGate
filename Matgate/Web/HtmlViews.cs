@@ -1975,7 +1975,7 @@ public sealed partial class HtmlViews
                     <small class="muted">{{T(context, "Leave password empty to keep it unchanged.")}}</small>
                 </label>
                 {{(createMode ? publicAccessField : "")}}
-                {{(createMode ? "" : $"""<label class=\"check\"><input type=\"checkbox\" name=\"clearPassword\"> {T(context, "Clear password")}</label>""")}}
+                {{(createMode ? "" : $"""<label class="check"><input type="checkbox" name="clearPassword"> {T(context, "Clear password")}</label>""")}}
                 <label class="check"><input type="checkbox" name="allowUploads"{{Checked(allowUploads)}}> {{T(context, "Allow uploads")}}</label>
                 <label class="check"><input type="checkbox" name="isEnabled"{{Checked(isEnabled)}}> {{T(context, "Enabled")}}</label>
             </div>
@@ -1993,15 +1993,22 @@ public sealed partial class HtmlViews
     {
         var de = Language(context) == "de";
         return $$"""
-            <form method="post" action="/api/files/{{area.Id}}/share" class="settings-form" data-share-create-form>
+            <section class="share-settings-page share-settings-page--fit">
+                <header class="share-settings-head">
+                    <button type="button" class="icon-button share-settings-back" data-workspace-dialog-close title="{{A(T(context, "Back"))}}" aria-label="{{A(T(context, "Back"))}}">{{Icon("arrow-left")}}</button>
+                    <span class="share-settings-title">
+                        <strong>{{E(area.Name)}}</strong>
+                        <small>{{(de ? "Freigeben" : "Share")}}</small>
+                    </span>
+                </header>
+            <form method="post" action="/api/files/{{area.Id}}/share" class="settings-form share-settings-body" data-share-create-form>
                 <fieldset class="settings-group">
-                    <legend>{{(de ? "Freigeben" : "Share")}}</legend>
                     <p class="muted settings-hint">{{(de
-                        ? $"Aus „{E(area.Name)}“ wird ein Link, den auch jemand ohne Konto öffnen kann. Die Dateien bleiben, wo sie sind - es entsteht keine Kopie."
-                        : $"“{E(area.Name)}” becomes a link that someone without an account can open too. The files stay where they are - no copy is made.")}}</p>
+                        ? "Der Link öffnet diesen Ordner auch ohne Konto."
+                        : "The link opens this folder without an account too.")}}</p>
                     {{(passwordRequired ? $"""<p class="notice">{E(de
-                        ? "Diese Ablage gehört nicht dir allein - dort liegt auch, was andere abgelegt haben. Deshalb ist ein Passwort Pflicht."
-                        : "This place is not yours alone - what others put there lies in it too. A password is therefore required.")}</p>""" : "")}}
+                        ? "Hier liegen auch Dateien von anderen, deshalb braucht der Link ein Passwort."
+                        : "Files of others are in here too, so the link needs a password.")}</p>""" : "")}}
                     <div class="form-grid">
                         <label>{{T(context, "Name")}}
                             <input name="name" value="{{A(area.Name)}}" required maxlength="120">
@@ -2013,13 +2020,14 @@ public sealed partial class HtmlViews
                             <input name="password" type="password" autocomplete="new-password" minlength="8"{{(passwordRequired ? " required" : "")}} placeholder="{{A(passwordRequired ? (de ? "mindestens 8 Zeichen" : "at least 8 characters") : (de ? "optional" : "optional"))}}">
                         </label>
                     </div>
-                    {{(area.IsReadOnly ? $"""<p class="muted settings-hint">{E(de ? "Diese Ablage ist nur lesbar - über den Link kann niemand hochladen." : "This place is read-only - nobody can upload through the link.")}</p>""" : $$"""<label class="check"><input type="checkbox" name="allowUploads" checked> <span>{{(de ? "Hochladen über den Link erlauben" : "Allow uploads through the link")}}</span></label>""")}}
+                    {{(area.IsReadOnly ? $"""<p class="muted settings-hint">{E(de ? "Dieser Ordner ist nur lesbar, über den Link kann niemand hochladen." : "This folder is read-only, nobody can upload through the link.")}</p>""" : $$"""<label class="check"><input type="checkbox" name="allowUploads" checked> <span>{{(de ? "Hochladen über den Link erlauben" : "Allow uploads through the link")}}</span></label>""")}}
                 </fieldset>
                 <div class="actions">
                     <button type="submit" class="primary">{{Icon("globe")}}{{(de ? "Freigeben" : "Share")}}</button>
                     <button type="button" class="button" data-workspace-dialog-close>{{T(context, "Close")}}</button>
                 </div>
             </form>
+            </section>
             """;
     }
 
@@ -22106,6 +22114,18 @@ public sealed partial class HtmlViews
                         height: 100%;
                         overflow: hidden;
                     }
+                    /* A short form (sharing a folder): the sheet is as high as its content and no wider than a form.
+                       On a phone it fills the screen like every other sheet. */
+                    @media (min-width: 721px) {
+                        .workspace-settings-dialog:has(> .share-settings-page--fit) {
+                            height: fit-content;
+                            width: min(560px, calc(100vw - 32px));
+                        }
+                        .share-settings-page--fit {
+                            height: auto;
+                            max-height: calc(100vh - 32px);
+                        }
+                    }
                     /* justify-content explicitly: the general header rule spreads its children
                        apart, which put the title at the far right, half a sheet away from the
                        button it belongs to. */
@@ -29735,7 +29755,7 @@ public sealed partial class HtmlViews
                                 ? "Diese Installation hat keine eigenen Adressen für Websites (MATGATE_WEBSITE_HOST): nativ geöffnete Seiten laufen unter Matgates Adresse und werden dafür umgeschrieben. Oberflächen, die ihre eigene Adresse auswerten (UniFi und andere), gehen so nicht - dafür gibt es die eigenen Adressen oder „via … VNC“."
                                 : "This installation has no addresses of their own for websites (MATGATE_WEBSITE_HOST): natively opened pages run under MatGate's address and are rewritten for it. Applications that read their own address (UniFi and others) do not work that way - that is what the addresses of their own, or \"via … VNC\", are for."))}}</p>
                         <label class="mat-check conn-wide"><input type="checkbox" name="websiteFarmToolbar"{{Checked(server?.WebsiteFarmToolbar ?? false)}}><span>{{(de ? "Browser-Bedienleiste zeigen (sonst Kiosk-Vollbild) – nur VNC-Modi" : "Show browser toolbar (otherwise kiosk fullscreen) – VNC modes only")}}</span></label>
-                        <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}><span>{{T(context, "Ignore certificate")}}</span></label>
+                        <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? false)}}><span>{{T(context, "Ignore certificate")}}</span></label>
                     </div>
                     <div class="conn-grid" data-protocols="agent">
                         <label class="mat-check conn-wide"><input type="checkbox" name="ignoreCertificate"{{Checked(server?.IgnoreCertificate ?? true)}}><span>{{(de ? "Zertifikat ignorieren (selbst signiertes Zertifikat des Agents)" : "Ignore certificate (the agent's self-signed certificate)")}}</span></label>
@@ -29756,7 +29776,7 @@ public sealed partial class HtmlViews
                         </label>
                         <label class="mat-check"><input type="checkbox" name="dbTrustCertificate" value="true"{{(server?.IgnoreCertificate == true && ServerEndpoint.IsDatabaseProtocol(server.Protocol) ? " checked" : "")}}><span>{{(de ? "Zertifikat nicht prüfen (eigenes Zertifikat des Servers)" : "Do not check the certificate (the server's own)")}}</span></label>
                     </div>
-                    <div class="conn-grid" data-protocols="sftp,ftp,smb">
+                    <div class="conn-grid" data-protocols="sftp,ftp,smb,webdav">
                         <label class="mat-field conn-wide"><span class="mat-label">{{T(context, "File start path / SMB share")}}</span>
                             <input class="mat-input" name="fileRootPath" value="{{A(server?.FileRootPath)}}" placeholder="{{A(de ? "/home/user oder Freigabe/Ordner" : "/home/user or share/folder")}}" autocapitalize="off" spellcheck="false">
                         </label>

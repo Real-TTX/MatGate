@@ -1,3 +1,4 @@
+using Matgate.Display.Rdp;
 using Matgate.Platform;
 using Matgate.Services;
 using Matgate.Web;
@@ -64,6 +65,10 @@ var dataDirectory = Path.GetFullPath(string.IsNullOrWhiteSpace(configuredDataDir
     : configuredDataDirectory);
 var keyDirectory = Path.Combine(dataDirectory, "keys");
 Directory.CreateDirectory(keyDirectory);
+
+// To terminal servers that hand out licences per device, this MatGate is one device: its id and licences have to
+// outlast the container, or every new one would use up another licence.
+RdpLicenseStore.Default = new RdpLicenseStore(Path.Combine(dataDirectory, "rdp-licenses"));
 
 builder.WebHost.ConfigureKestrel(options =>
 {
@@ -323,6 +328,22 @@ if (requireHttps)
 app.UseWebSockets();
 // A website under a host name of its own is answered here, whole: it never meets MatGate's own routes.
 app.UseWebsiteSites();
+// A person who opens an address in the browser gets a page instead of an empty one (404, too many sign-ins). Only for pages: the APIs, the
+// websites shown through MatGate and everything a script asks for keep the bare status.
+app.UseStatusCodePages(async status =>
+{
+    var http = status.HttpContext;
+    var code = http.Response.StatusCode;
+    if (code is not (StatusCodes.Status404NotFound or StatusCodes.Status429TooManyRequests)
+        || !http.Request.Headers.Accept.ToString().Contains("text/html", StringComparison.OrdinalIgnoreCase)
+        || new[] { "/api", "/app/api", "/website", "/internal" }.Any(path => http.Request.Path.StartsWithSegments(path, StringComparison.OrdinalIgnoreCase)))
+    {
+        return;
+    }
+
+    http.Response.ContentType = "text/html; charset=utf-8";
+    await http.Response.WriteAsync(HtmlViews.StatusPage(http, code, http.Request.Path.StartsWithSegments("/workspace", StringComparison.OrdinalIgnoreCase)));
+});
 app.UseRateLimiter();
 
 // First-run setup gate: while NO user exists at all, every page routes to the setup wizard,

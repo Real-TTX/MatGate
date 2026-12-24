@@ -25,12 +25,12 @@ public sealed partial class RdpClient
     private IPAddress _localAddress = IPAddress.Any;
 
     // True when the options carry what a sign-in before the session needs.
-    private bool HasCredentials => _options.UserName.Trim().Length > 0 && _options.Password.Length > 0;
+    private bool HasCredentials => _userName.Length > 0 && _password.Length > 0;
 
-    private (string Domain, string User) Account()
+    private static (string Domain, string User) Account(RdpOptions options)
     {
-        var user = _options.UserName.Trim();
-        var domain = _options.Domain.Trim();
+        var user = options.UserName.Trim();
+        var domain = options.Domain.Trim();
         if (domain.Length == 0)
         {
             // "DOMAIN\user" in the name field; "user@domain" stays whole - that is a name of its own kind.
@@ -47,13 +47,7 @@ public sealed partial class RdpClient
 
     private async Task OpenTransportAsync(CancellationToken cancellationToken)
     {
-        var tcp = new TcpClient { NoDelay = true };
-        _tcp = tcp;
-        using (var connecting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken))
-        {
-            connecting.CancelAfter(_options.ConnectTimeout);
-            await tcp.ConnectAsync(_options.Host, _options.Port, connecting.Token);
-        }
+        var tcp = await DialAsync(cancellationToken);
 
         if (tcp.Client.LocalEndPoint is IPEndPoint local)
         {
@@ -77,7 +71,7 @@ public sealed partial class RdpClient
         await ssl.AuthenticateAsClientAsync(
             new SslClientAuthenticationOptions
             {
-                TargetHost = _options.Host,
+                TargetHost = _serverName ?? _host,
                 CertificateRevocationCheckMode = System.Security.Cryptography.X509Certificates.X509RevocationMode.NoCheck,
             },
             cancellationToken);
@@ -88,6 +82,34 @@ public sealed partial class RdpClient
         }
     }
 
+    // The server of the connection - or, after a redirection, the first of the other server's addresses that answers.
+    private async Task<TcpClient> DialAsync(CancellationToken cancellationToken)
+    {
+        for (var i = 0; ; i++)
+        {
+            var last = i >= _targets.Count - 1;
+            if (_targets.Count > 0)
+            {
+                _host = _targets[i];
+            }
+
+            var tcp = new TcpClient { NoDelay = true };
+            _tcp = tcp;
+            try
+            {
+                using var connecting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                connecting.CancelAfter(last ? _options.ConnectTimeout : _options.ConnectTimeout / 3);
+                await tcp.ConnectAsync(_host, _options.Port, connecting.Token);
+                return tcp;
+            }
+            catch (Exception exception) when (!last && !cancellationToken.IsCancellationRequested && exception is SocketException or OperationCanceledException)
+            {
+                _log?.Invoke($"the other server does not answer at {_host}: {exception.Message}");
+                tcp.Dispose();
+            }
+        }
+    }
+
     // The X.224 connection request with what Matgate can do, and the server's choice.
     private async Task NegotiateAsync(NetworkStream network, CancellationToken cancellationToken)
     {
@@ -95,16 +117,27 @@ public sealed partial class RdpClient
         // the server shows its own sign-in screen - unless it insists (see the failure code below).
         var wanted = HasCredentials ? ProtocolSsl | ProtocolHybrid | ProtocolHybridEx : ProtocolSsl;
 
-        // Load balancers in front of terminal servers route by this line; servers themselves ignore it.
-        var (_, user) = Account();
-        var cookie = Array.Empty<byte>();
-        var name = new string(user.Where(c => c is > ' ' and < (char)127).Take(9).ToArray());
-        if (name.Length > 0)
+        // Load balancers in front of terminal servers route by this line; servers themselves ignore it. A server that
+        // passed the session on said itself what has to stand there.
+        var cookie = _routingToken ?? [];
+        var name = new string(_userName.Where(c => c is > ' ' and < (char)127).Take(9).ToArray());
+        if (cookie.Length == 0 && name.Length > 0)
         {
             cookie = Encoding.ASCII.GetBytes("Cookie: mstshash=" + name + "\r\n");
         }
 
+        if (cookie.Length > 0 && !cookie.AsSpan().EndsWith("\r\n"u8))
+        {
+            cookie = [.. cookie, .. "\r\n"u8];
+        }
+
         var total = 4 + 7 + cookie.Length + 8;
+        if (total - 5 > 254)
+        {
+            // The length is a single byte.
+            throw new RdpException("The connection broker's routing token is too long for a connection request.");
+        }
+
         var request = new WireWriter(total);
         request.U8(0x03).U8(0).U16Be(total);
         request.U8(total - 5).U8(0xE0).U16(0).U16(0).U8(0);
@@ -167,12 +200,11 @@ public sealed partial class RdpClient
     private async Task SignInBeforeSessionAsync(SslStream ssl, CancellationToken cancellationToken)
     {
         var certificate = ssl.RemoteCertificate ?? throw new RdpException("The RDP server showed no certificate.");
-        var (domain, user) = Account();
         // Servers that only know the scheme from before 2018 are refused, as a current Windows client refuses
         // them: with it, whoever sits between Matgate and the server could have Matgate seal data of his choosing
         // (CVE-2018-0886) - and could claim the old scheme to get there.
         using var signIn = new CredSspClient(
-            user, domain, _options.Password, _options.Host, certificate.GetPublicKey(),
+            _userName, _domain, _password, _serverName ?? _host, certificate.GetPublicKey(),
             new CredSspClientOptions { MinimumServerVersion = 5 });
         try
         {
@@ -341,7 +373,8 @@ public sealed partial class RdpClient
         var (width, height) = monitors.Count > 1
             ? (monitors.Max(monitor => monitor.Right) - monitors.Min(monitor => monitor.Left) + 1,
                monitors.Max(monitor => monitor.Bottom) - monitors.Min(monitor => monitor.Top) + 1)
-            : (_options.Width, _options.Height);
+            // After a redirection in the middle of a session: the size the desktop had last.
+            : (Width > 0 ? Width : _options.Width, Height > 0 ? Height : _options.Height);
 
         // Core data.
         data.U16(0xC001).U16(216);
@@ -363,8 +396,10 @@ public sealed partial class RdpClient
         data.U8(6).U8(0);
         data.U32(_selectedProtocol);
 
-        // Cluster data: no redirection to another server of a farm (Matgate cannot follow one yet).
-        data.U16(0xC004).U16(12).U32(0).U32(0);
+        // Cluster data: this client follows a redirection to another server of the farm - version 4, the last one before
+        // the RDSTLS sign-in, which it does not have - and, once redirected, which session there it wants. Session 0 is
+        // the console of old servers: a broker that names it means "a new one".
+        data.U16(0xC004).U16(12).U32(_redirectedSession != 0 ? 0x0Fu : 0x0Du).U32(_redirectedSession);
 
         // Security data: nothing of RDP's own encryption - TLS secures the connection.
         data.U16(0xC002).U16(12).U32(0).U32(0);
@@ -506,12 +541,12 @@ public sealed partial class RdpClient
     // tests, which read the bytes.)
     internal byte[] ClientInfo()
     {
-        var (domain, user) = Account();
-        var password = _options.Password;
+        // At a server the farm sent us to, what the farm gave us for it takes the place of the password.
+        var password = _redirectedPassword ?? Encoding.Unicode.GetBytes(_password);
         const uint Mouse = 0x1, DisableCtrlAltDel = 0x2, AutoLogon = 0x8, Unicode = 0x10, MaximizeShell = 0x20, LogonNotify = 0x40;
         const uint EnableWindowsKey = 0x100, LogonErrors = 0x10000, MouseHasWheel = 0x20000, NoAudioPlayback = 0x80000;
         var flags = Mouse | DisableCtrlAltDel | Unicode | MaximizeShell | LogonNotify | EnableWindowsKey | LogonErrors | MouseHasWheel;
-        if (user.Length > 0 && password.Length > 0)
+        if (_userName.Length > 0 && password.Length > 0)
         {
             flags |= AutoLogon;
         }
@@ -525,8 +560,8 @@ public sealed partial class RdpClient
         // The security header that says "this is the Client Info message".
         info.U16(0x0040).U16(0);
         info.U32(0).U32(flags);
-        info.U16(domain.Length * 2).U16(user.Length * 2).U16(password.Length * 2).U16(0).U16(0);
-        info.Utf16(domain, true).Utf16(user, true).Utf16(password, true).Utf16("", true).Utf16("", true);
+        info.U16(_domain.Length * 2).U16(_userName.Length * 2).U16(password.Length).U16(0).U16(0);
+        info.Utf16(_domain, true).Utf16(_userName, true).Bytes(password).U16(0).Utf16("", true).Utf16("", true);
 
         // The extended part: where the client is, its time zone, and what the desktop may spend on looks.
         var address = _localAddress.ToString();

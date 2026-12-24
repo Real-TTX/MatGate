@@ -106,6 +106,29 @@ public sealed partial class HtmlViews
         </div>
         """, "login-main");
 
+    /// <summary>A page for a person where the answer would be a bare status: an unknown address, a share that is gone, too many tries.</summary>
+    public static string StatusPage(HttpContext context, int status, bool share)
+    {
+        var de = Language(context) == "de";
+        var (heading, line, href, label) = status switch
+        {
+            StatusCodes.Status429TooManyRequests => (
+                de ? "Zu viele Versuche" : "Too many tries",
+                de ? "Bitte warte fünf Minuten und versuche es noch einmal." : "Please wait five minutes and try again.",
+                "/login", de ? "Zur Anmeldung" : "To the sign-in"),
+            _ when share => (
+                de ? "Freigabe nicht gefunden" : "Share not found",
+                de ? "Diese Freigabe gibt es nicht mehr. Bitte frage nach einem neuen Link." : "This share no longer exists. Please ask for a new link.",
+                "", ""),
+            _ => (
+                de ? "Seite nicht gefunden" : "Page not found",
+                de ? "Diese Adresse gibt es hier nicht." : "There is nothing at this address.",
+                "/", de ? "Zur Startseite" : "To the start page"),
+        };
+        return SignInPage(context, heading, heading, line,
+            href.Length == 0 ? "" : $"""<a class="mat-btn mat-btn--primary mat-btn--block" href="{href}">{E(label)}</a>""");
+    }
+
     private static string SignInField(string id, string name, string label, string type, string attributes) => $"""
         <div class="mat-field"><label class="mat-label" for="{id}">{E(label)}</label><input class="mat-input" id="{id}" name="{name}" type="{type}" {attributes}></div>
         """;
