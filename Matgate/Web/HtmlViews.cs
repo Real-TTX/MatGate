@@ -6702,6 +6702,11 @@ public sealed partial class HtmlViews
                     if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
                         && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
                         button.setAttribute('data-tab-session', '1');
+                        // The colour of its connection's kind, for its card among the open sessions.
+                        const opened = findServer((String(resolvedTab.url).match(/[0-9a-fA-F-]{36}/) || [''])[0]);
+                        if (opened && opened.protoColor) {
+                            button.style.setProperty('--proto', opened.protoColor);
+                        }
                     }
                     button.setAttribute('data-tab-url', String(resolvedTab.url || ''));
 
