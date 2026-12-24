@@ -967,7 +967,10 @@ public sealed partial class HtmlViews
                     ['desk-files', 'desk-keys'].forEach(id => document.body.appendChild(document.getElementById(id)));
                     const switcher = document.getElementById('desk-switch');
                     let switcherWasOpen = false;
-                    switcher?.addEventListener('pointerdown', () => { switcherWasOpen = !!document.querySelector('.toolbar-menu-panel[data-menu-dynamic]:not([hidden])'); }, true);
+                    // Asked at the window, before the press itself closes the menu.
+                    window.addEventListener('pointerdown', event => {
+                        switcherWasOpen = !!switcher && event.target instanceof Node && switcher.contains(event.target) && switcher.getAttribute('aria-expanded') === 'true';
+                    }, true);
                     switcher?.addEventListener('click', () => {
                         if (switcherWasOpen) {
                             switcherWasOpen = false;
@@ -977,16 +980,36 @@ public sealed partial class HtmlViews
                         openDeskSwitch(switcher);
                     });
                     // The capsule shows its tools under the pointer (the stylesheet); a finger has none: a tap on it opens it, one beside it
-                    // closes it again.
+                    // closes it again. The capsule grows under that finger, so the tap that opens it presses nothing in it.
                     const capsule = document.querySelector('.shell-page-row');
-                    capsule?.addEventListener('click', event => {
-                        if (event.target instanceof Element && !event.target.closest('button') && document.documentElement.dataset.deskFold === '1') {
-                            capsule.toggleAttribute('data-open');
+                    const closeCapsule = () => capsule.removeAttribute('data-open');
+                    let tapOpens = false;
+                    capsule?.addEventListener('pointerdown', event => {
+                        tapOpens = event.pointerType === 'touch' && document.documentElement.dataset.deskFold === '1'
+                            && !document.documentElement.dataset.deskPanel && !capsule.hasAttribute('data-open') && !capsule.querySelector('[aria-expanded="true"]');
+                        if (!tapOpens) {
+                            return;
                         }
-                    });
+                        event.preventDefault();
+                        event.stopPropagation();
+                        capsule.setAttribute('data-open', '');
+                        try {
+                            document.querySelector('.shell-page-panel:not(.hidden) iframe')?.contentWindow.addEventListener('pointerdown', closeCapsule, { once: true, capture: true });
+                        }
+                        catch {
+                            // A page of another address: a tap beside the capsule in MatGate's own page closes it.
+                        }
+                    }, true);
+                    capsule?.addEventListener('click', event => {
+                        if (tapOpens) {
+                            tapOpens = false;
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }, true);
                     document.addEventListener('pointerdown', event => {
                         if (capsule && event.target instanceof Element && !event.target.closest('.shell-page-row, .tab-action-overflow-panel, .toolbar-menu-panel, .desk-panel')) {
-                            capsule.removeAttribute('data-open');
+                            closeCapsule();
                         }
                     }, true);
                     document.querySelectorAll('[data-desk-close]').forEach(button => button.addEventListener('click', () => {
@@ -1171,8 +1194,7 @@ public sealed partial class HtmlViews
                     /* ---- the max view: the picture has the whole window, a capsule lies on it. It says which session this is and how it
                        is doing; with the pointer on it, or a finger's tap, it has the tools as well. Full screen is the same, only that
                        the capsule is away until the pointer is at the top edge. */
-                    §:is([data-desk-fold="1"], .session-immersive) :is(body::before, .brand, .shell-nav-links, .shell-nav-end, .server-manager, .popped-windows, .status-system),
-                    §.session-immersive :is(.session-tabs, .tab-plus) { display: none; }
+                    §:is([data-desk-fold="1"], .session-immersive) :is(body::before, .brand, .shell-nav-links, .shell-nav-end, .server-manager, .popped-windows, .status-system) { display: none; }
                     §:is([data-desk-fold="1"], .session-immersive) body::before { display: none; }
                     §:is([data-desk-fold="1"], .session-immersive) .shell-page-panels { margin-left: 0; }
                     §:is([data-desk-fold="1"], .session-immersive) { --desk-below-top: calc(62px + env(safe-area-inset-top)); --desk-button: 34px; }

@@ -254,6 +254,24 @@ const check = (name, got, want) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await sleep(500);
 
+    // --- A finger on the capsule: there is no pointer to rest on it, so the first tap opens it and presses nothing.
+    const tablet = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() });
+    const touch = await tablet.newPage();
+    await touch.goto(BASE + "/?open=" + ssh.id, { waitUntil: "networkidle" });
+    await touch.waitForSelector(".desk-row [data-action='fold']", { timeout: 20000 });
+    await sleep(1500);
+    await touch.tap(".desk-row [data-action='fold']");
+    await sleep(500);
+    const seenOf = () => touch.evaluate(() => [document.querySelector(".desk-tools").getClientRects().length > 0, document.documentElement.dataset.deskPanel || "", document.querySelectorAll(".toolbar-menu-panel[data-menu-dynamic]:not([hidden])").length]);
+    const name = await touch.locator("#desk-switch").boundingBox();
+    await touch.touchscreen.tap(name.x + name.width / 2, name.y + name.height / 2);
+    await sleep(500);
+    check("a tap on the capsule opens it and presses nothing in it", await seenOf(), [true, "", 0]);
+    await touch.touchscreen.tap(600, 600);
+    await sleep(400);
+    check("a tap into the picture closes it", await seenOf(), [false, "", 0]);
+    await tablet.close();
+
     for (let i = 0; i < 2; i++) { await act("disconnect").catch(() => {}); await sleep(900); }
     await page.evaluate(async name => {
       const list = new DOMParser().parseFromString(await (await fetch("/admin?tab=servers", { credentials: "same-origin" })).text(), "text/html");

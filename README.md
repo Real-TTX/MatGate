@@ -344,7 +344,11 @@ frames; with the pointer on it, it has the tools and leads to the other sessions
 <table>
 <tr>
 <td width="50%"><img src="docs/images/session-clipboard.png" alt="The clipboard area beside a remote desktop" /><br/><sub>The <b>clipboard</b> of a session: what is on it, what was copied before</sub></td>
-<td width="50%"><img src="docs/images/session-display.png" alt="The display area beside a remote desktop" /><br/><sub>The <b>display</b>: size, scale, quality, and where the bars stand</sub></td>
+<td width="50%"><img src="docs/images/session-display.png" alt="The display area beside a remote desktop" /><br/><sub>The <b>display</b>: size, scale, quality, and where the bar stands</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/session-plus.png" alt="The field behind the plus, over a remote desktop" /><br/><sub>The <b>+</b>: the next connection, over the one in front</sub></td>
+<td width="50%"><img src="docs/images/session-max.png" alt="A remote desktop in the max view" /><br/><sub>The <b>max view</b>: the picture, and a capsule on it</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/ssh.png" alt="An SSH terminal in the browser" /><br/><sub><b>SSH</b> in MatGate's own terminal</sub></td>

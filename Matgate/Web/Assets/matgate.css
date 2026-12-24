@@ -220,15 +220,15 @@ html[data-embedded="1"] body { background: transparent; }
 .session-tabs { --mat-topbar-h: 40px; }
 § .session-tabs { --mat-control-h: var(--mg-bar-item); --mat-topbar-h: var(--mg-bar-item); flex: 0 1 auto; min-width: 0; padding: 0; }
 @media (pointer: coarse) { .session-tabs { --mat-topbar-h: 48px; } }
-html:is([data-desk-fold="1"], #desk#desk) :is(.session-tabs, .tab-plus),
-html.session-immersive:not([data-desk="1"]) .session-tabs { display: none; }
+html:is([data-desk-fold="1"], .session-immersive, #desk#desk) :is(.session-tabs, .tab-plus) { display: none; }
 /* In the dark the surface of the front tab is hardly lighter than the bar. */
 § .session-tab.active { background: light-dark(var(--mat-surface), var(--mat-surface-3)); }
 .session-tab.file-drop-tab { box-shadow: inset 0 0 0 2px var(--mat-accent); }
 
 /* ---- The parts of the bar: what MatUi's own rules (made for a menu at the left) leave open */
 .shell-nav-links .mat-nav__list { align-items: center; flex-direction: row; flex-wrap: nowrap; gap: 2px; margin: 0; padding: 0; width: auto; }
-.shell-nav-links .mat-nav__item { --mat-nav-item-gap: 8px; border-radius: 9px; color: var(--mat-text-muted); flex: none; min-height: var(--mg-bar-item); padding: 0 11px; white-space: nowrap; }
+/* One weight, in front or not: a bolder word would push what stands behind it. */
+.shell-nav-links .mat-nav__item { --mat-nav-item-gap: 8px; border-radius: 9px; color: var(--mat-text-muted); flex: none; font-weight: 560; min-height: var(--mg-bar-item); padding: 0 11px; white-space: nowrap; }
 .shell-nav-links .mat-nav__item.is-active { color: var(--mat-accent-text); }
 .shell-nav-links .mat-nav__item > .icon { height: 18px; width: 18px; }
 .shell-nav-links .mat-nav__item > span { overflow: hidden; transition: max-width .16s var(--mat-ease); max-width: 160px; }

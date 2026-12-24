@@ -4879,7 +4879,7 @@ public sealed partial class HtmlViews
                 const actionBarServers = {{actionBarServers}};
                 // The built-in order of the session bar's actions, for whoever has not sorted them.
                 const defaultActionOrder = {{JsonSerializer.Serialize(SessionPreferences.SortableActions)}};
-                const sessionPrefs = Object.assign({ edgePanning: true, dragPanning: true, stretchToWindow: false, systemCombos: true, functionKeys: false, ctrlAltDelHotkey: true, pasteAsKeystrokes: false, actionOrder: [], hiddenActions: [] }, {{sessionPrefs}});
+                const sessionPrefs = Object.assign({ edgePanning: true, dragPanning: true, stretchToWindow: false, systemCombos: true, functionKeys: false, ctrlAltDelHotkey: true, pasteAsKeystrokes: false, actionOrder: [], hiddenActions: [] }, {{sessionPrefs}}, { actionOrder: {{JsonSerializer.Serialize(SessionPreferences.OwnActionOrder(user.Session?.ActionOrder))}} });
                 // The user's key bar (Account -> Key bar), as Guacamole sessions take it: keysyms.
                 const keyBarButtons = {{keyBar}};
                 const initialOpenServerId = {{initialOpenServerId}};
