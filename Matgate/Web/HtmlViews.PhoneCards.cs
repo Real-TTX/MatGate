@@ -181,7 +181,8 @@ public sealed partial class HtmlViews
                         .clip-panel--card [data-clip-history] { gap: 0; }
                         .clip-panel--card [data-clip-history] h3 { font-size: 15px; font-weight: 600; margin: 4px 0; }
                         .clip-panel--card [data-clip-history] .card-row > .icon { color: var(--accent); height: 18px; width: 18px; }
-                        .clip-panel--card [data-clip-history] .card-row[data-clip-from="pc"] > .icon { color: var(--warning, #d9822b); }
+                        .clip-panel--card [data-clip-history] .card-row[data-clip-from="pc"] > .icon,
+                        .clip-panel--card [data-clip-history] a.card-row > .icon { color: var(--warning, #d9822b); }
                         .clip-panel--card [data-clip-history] h3:not(:first-child) { margin-top: 14px; }
                         .clip-panel--card .card-thumb { border-radius: 8px; flex: 0 0 auto; height: 44px; margin: 4px 0; max-width: 96px; object-fit: cover; }
                         .clip-panel--card a.card-row { text-decoration: none; }

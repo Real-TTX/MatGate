@@ -222,6 +222,29 @@ const CONNECTIONS = [
   await page.touchscreen.tap(20, 120);
   await sleep(300);
   check("a touch on the picture closes it", await closed(), true);
+
+  // --- What was copied on the computer and is no text: a picture onto this device's clipboard, files one by one.
+  const lies = () => page.evaluate(async () => (await navigator.clipboard.read())[0].types.join());
+  await frame(screenPage).evaluate(async () => {
+    const sheet = document.createElement("canvas");
+    sheet.width = 64;
+    sheet.height = 32;
+    sheet.getContext("2d").fillRect(0, 0, 64, 32);
+    const blob = await new Promise(done => sheet.toBlob(done));
+    const at = Date.now() + 1000;
+    window.MatgateScreen.remotePicture = () => ({ blob, at });
+  });
+  await clip();
+  check("a picture copied there has its line", await page.locator("#clip-panel [data-clip-remote-picture] img").count(), 1);
+  await press("fetch");
+  check("onto the phone: the picture", [await lies(), await closed()], ["image/png", true]);
+  await frame(screenPage).evaluate(() => { window.MatgateScreen.remoteFiles = () => [{ name: "Report.pdf", size: 2048, url: "/health" }, { name: "Photos", folder: true, url: "" }]; });
+  await clip();
+  check("files copied there: each its line, none by the button", await page.evaluate(() => [[...document.querySelectorAll("#clip-panel [data-clip-remote-file]")].map(row => [row.tagName, row.dataset.clipRemoteFile, row.download || ""]), document.querySelector("#clip-panel [data-clip-action='fetch']").disabled]),
+    [[["A", "Report.pdf", "Report.pdf"], ["SPAN", "Photos", ""]], true]);
+  await page.touchscreen.tap(20, 60);
+  await sleep(300);
+  await frame(screenPage).evaluate(() => { window.MatgateScreen.remotePicture = () => null; window.MatgateScreen.remoteFiles = () => []; });
   if (await page.evaluate(() => document.documentElement.dataset.bar === "open")) { await fold(); }
   await sleep(300);
 
