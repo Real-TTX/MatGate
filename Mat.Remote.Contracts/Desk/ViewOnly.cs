@@ -5,7 +5,8 @@ namespace Mat.Remote.Contracts.Desk;
 // What "view" means for a screen session (docs/thixdesk-plan.md, step 10): picture and sound reach the viewer, and nothing the viewer sends reaches the machine - no mouse, no keys,
 // no Ctrl+Alt+Del, no clipboard, no files, no window brought to the front, no controller or microphone, and no change of the machine's resolution. One list for every place that holds
 // a session to it: the desk host (DeskGate) and the agent's screen of an installed device (ScreenPlugin). The server's relay (DeskRelay) drops the same input through ScreenOps and takes the
-// resolution out with Tame.
+// resolution out with Tame. A text for the person at a phone (desk.text, step 17 C) is no input: it is shown there and touches nothing of the machine, so it is not in this list - the relay passes
+// it on its own way (DeskTextPass), and only to a host that says it takes texts, which no PC does.
 public static class ViewOnly
 {
     // server -> agent of an installed device: { session, viewOnly } - the mode changed (the viewer was given control, or lost it again). A desk host (DeskHandshake) knows its mode itself.

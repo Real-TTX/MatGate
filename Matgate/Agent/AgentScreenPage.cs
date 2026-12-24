@@ -28,6 +28,24 @@ public static class AgentScreenPage
             /* Step 11 B: "Offer permanent access" - only in a running QuickDesk session, only where the server says it can. */
             button.desk-permanent { border-color: #9333ea; color: #d2b0f7; flex: 0 0 auto; }
             button.desk-permanent[disabled] { cursor: default; opacity: .7; }
+            /* Step 17 C: text to and from the person at a phone - a panel over the picture's lower right corner, only where the host and the server say they take texts. */
+            button.desk-text { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 6px; }
+            .text-panel { background: #18211d; border: 1px solid #33413a; border-radius: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 12px 32px rgba(0,0,0,.5); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 68px); max-width: calc(100% - 32px); padding: 12px 14px 14px; position: fixed; right: 16px; width: 380px; z-index: 7; }
+            .text-head { align-items: center; display: flex; gap: 8px; justify-content: space-between; }
+            .text-head strong { font-size: 15px; }
+            .text-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+            .text-list:empty { display: none; }
+            .text-item { background: #0f1412; border: 1px solid #263029; border-radius: 8px; flex: 0 0 auto; padding: 8px 10px; }
+            .text-item.mine { background: transparent; margin-left: 32px; }
+            .text-item small { color: #8fa39a; display: block; }
+            .text-item small.bad { color: #f0a92b; }
+            .text-item p { margin: 2px 0 6px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
+            .text-panel textarea { background: #0f1412; border: 1px solid #33413a; border-radius: 8px; box-sizing: border-box; color: #d8e0dc; font: 14px/1.4 system-ui, sans-serif; min-height: 64px; padding: 8px 10px; resize: vertical; width: 100%; }
+            .text-foot { align-items: center; display: flex; gap: 10px; }
+            .text-foot button { background: #9333ea; border-color: #9333ea; color: #fff; font-weight: 600; }
+            .text-foot button[disabled] { cursor: default; opacity: .5; }
+            .text-foot span { color: #f0a92b; }
+            @media (pointer: coarse) { .text-panel button { min-height: 44px; min-width: 44px; } .text-panel textarea { font-size: 16px; } }
             /* Step 11 B: while the customer is asked about permanent access the host drops all input of the viewer - said on the picture, and the pointer shows it. */
             .desk-paused { background: rgba(147, 51, 234, .88); border-radius: 999px; color: #fff; font-weight: 600; left: 50%; max-width: calc(100% - 32px); padding: 6px 16px; pointer-events: none; position: absolute; text-align: center; top: 12px; transform: translateX(-50%); z-index: 5; }
             /* In full screen the bar comes down over the top edge: the note moves below it, and (z-index 5 against the bar's 6) never covers it. */
@@ -164,6 +182,7 @@ public static class AgentScreenPage
             <span id="desk-mode" class="desk-mode hidden" role="status" data-mode=""></span>
             <button id="desk-request" type="button" class="desk-request hidden"></button>
             <button id="desk-permanent" type="button" class="desk-permanent hidden"></button>
+            <button id="desk-text" type="button" class="desk-text hidden" aria-expanded="false" aria-controls="text-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 2 1.6-4.4A8 8 0 0 1 3 12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 10h8M8 14h5"/></svg><span></span></button>
             <button id="usb" type="button" class="usb-chip hidden"></button>
             <span id="status" class="status"></span>
             <span id="stats" class="stats wide"></span>
@@ -208,6 +227,12 @@ public static class AgentScreenPage
                 <label class="windows-only"><input id="windows-only" type="checkbox"><span><span id="windows-only-text"></span><small id="windows-only-hint"></small></span></label>
                 <div id="windows-list" class="windows-list"></div>
             </div>
+        </div>
+        <div id="text-panel" class="text-panel hidden" role="dialog" aria-labelledby="text-title">
+            <div class="text-head"><strong id="text-title"></strong><button id="text-close" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <div id="text-list" class="text-list" role="log"></div>
+            <textarea id="text-input" rows="3"></textarea>
+            <div class="text-foot"><button id="text-send" type="button"></button><span id="text-hint" role="status"></span></div>
         </div>
         <textarea id="sink" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" aria-hidden="true"></textarea>
         <script>
@@ -362,7 +387,7 @@ public static class AgentScreenPage
             let deskMode = '';
             let deskAsking = false;
             let deskMessageTimer = 0;
-            const viewSends = new Set(['screen.ack', 'screen.key', 'screen.config', 'screen.audio', 'screen.windows', 'desk.requestControl', 'desk.offerPermanent']);
+            const viewSends = new Set(['screen.ack', 'screen.key', 'screen.config', 'screen.audio', 'screen.windows', 'desk.requestControl', 'desk.offerPermanent', 'desk.text', 'desk.textState']);
             // While the customer is asked about permanent access (desk.permanent asked, granted or registered) the host drops all input of the viewer, whatever the mode is (step 11 B,
             // DeskPermanentHost.InputPaused): nothing is sent for nothing, and the page says so. The mode itself stays as it is - once the offer is over the viewer is in it again.
             let inputPaused = false;
@@ -1185,6 +1210,7 @@ public static class AgentScreenPage
                     stopSound(false);
                     // The host detaches every USB device when its session goes (step 14 B).
                     usbGone();
+                    textGone();
                     if (ended) {
                         return;
                     }
@@ -1360,6 +1386,12 @@ public static class AgentScreenPage
                         break;
                     case 'desk.permanent':
                         onPermanent(data);
+                        break;
+                    case 'desk.text':
+                        onText(data);
+                        break;
+                    case 'desk.textState':
+                        onTextState(data);
                         break;
                     case 'screen.auth':
                         askCredentials(data);
@@ -1627,6 +1659,8 @@ public static class AgentScreenPage
                         window.__screen.deskFeatures = data;
                         usbFeature = { usb: !!data.usb, reason: typeof data.usbReason === 'string' ? data.usbReason : '' };
                         paintUsb();
+                        textAllowed = data.text === true;
+                        paintText();
                         break;
                 }
             };
@@ -2291,7 +2325,7 @@ public static class AgentScreenPage
                 unlockSound();
                 writePendingClipboard();
                 // The bar's own controls keep their keys (choosing a monitor with the arrow keys).
-                if (event.target instanceof HTMLSelectElement || (event.target instanceof Element && event.target.closest('#auth, #windows'))) {
+                if (event.target instanceof HTMLSelectElement || (event.target instanceof Element && event.target.closest('#auth, #windows, #text-panel, #desk-text'))) {
                     return;
                 }
                 if (event.isComposing || event.key === 'Process' || event.keyCode === 229 || typesText(event)) {
@@ -4286,6 +4320,176 @@ public static class AgentScreenPage
                     paintUsb();
                 }
             };
+
+            // ---- step 17 C: text to and from the person at a phone ------------------------------------------------------
+            // docs/thixdesk-plan.md, DeskText: a message, not a clipboard - what arrives is copied with a click of the person here, and there with a tap of the person there. The host page
+            // (MatDesk's handshake) says "text": true in desk.hello; the button shows once the host says that it takes texts (screen.desk.features).
+            const TEXT_LIMIT = 10000;
+            const TEXT_ANSWER = 10000;
+            let textAllowed = false;
+            // Oldest first: { id, mine, text, state: "sending" | "received" | "failed", reason, timer, row }.
+            const textItems = [];
+            const textPanel = $('text-panel');
+            const textInput = $('text-input');
+            const textOpen = () => !textPanel.classList.contains('hidden');
+            // DeskTexts.Clean: line ends are "\n"; no control characters (but the tab), no half characters, no invisible marks that turn the direction of writing.
+            const cleanText = value => String(value ?? '').replace(/\r\n?/g, '\n')
+                .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g, '')
+                .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '');
+            const textReasons = {
+                unsupported: () => say('textUnsupported', 'Die App dort kennt das noch nicht. Bitte aktualisieren.', 'The app over there does not know this yet. Please update it.'),
+                not_accepted: () => say('textNotAccepted', 'Die Sitzung ist noch nicht zugelassen.', 'The session is not accepted yet.'),
+                empty: () => say('textEmpty', 'Der Text ist leer.', 'The text is empty.'),
+                too_long: () => say('textTooLong', 'Der Text ist zu lang.', 'The text is too long.'),
+                too_many: () => say('textTooMany', 'Zu viele Texte auf einmal. Bitte einen Moment warten.', 'Too many texts at once. Please wait a moment.'),
+            };
+            const textStateWords = item => !item.mine ? say('textFrom', 'Vom anderen Gerät', 'From the other device')
+                : item.state === 'received' ? say('textArrived', 'Angekommen', 'Arrived')
+                : item.state === 'sending' ? say('textSending', 'Wird gesendet …', 'Sending …')
+                : (textReasons[item.reason] || (() => say('textLost', 'Nicht angekommen.', 'Did not arrive.')))();
+            const textButton = (label, onClick) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = label;
+                button.addEventListener('click', () => onClick(button));
+                return button;
+            };
+            // Without the clipboard of the browser (no permission, no secure page) the text is selected: Ctrl+C takes it.
+            const copyText = async (value, button, shownText) => {
+                try {
+                    await navigator.clipboard.writeText(value);
+                    button.textContent = say('textCopied', 'Kopiert', 'Copied');
+                    window.setTimeout(() => { button.textContent = say('textCopy', 'Kopieren', 'Copy'); }, 2000);
+                } catch {
+                    window.getSelection().selectAllChildren(shownText);
+                    $('text-hint').textContent = say('textSelected', 'Markiert – mit Strg+C kopieren.', 'Selected – copy it with Ctrl+C.');
+                }
+            };
+            // Each text has one row, made anew only when its state changes: what somebody has just selected in another one stays selected.
+            const drawText = item => {
+                item.row = item.row || document.createElement('div');
+                item.row.className = 'text-item' + (item.mine ? ' mine' : '');
+                const words = document.createElement('small');
+                words.textContent = textStateWords(item);
+                words.classList.toggle('bad', item.state === 'failed');
+                const body = document.createElement('p');
+                body.textContent = item.text;
+                item.row.replaceChildren(words, body);
+                if (!item.mine) {
+                    item.row.append(textButton(say('textCopy', 'Kopieren', 'Copy'), button => copyText(item.text, button, body)));
+                }
+                else if (item.state === 'failed') {
+                    item.row.append(textButton(say('textAgain', 'Erneut senden', 'Send again'), () => sendText(item)));
+                }
+            };
+            const paintTextFoot = () => {
+                const value = cleanText(textInput.value);
+                $('text-send').disabled = !textAllowed || !value.trim() || value.length > TEXT_LIMIT;
+                $('text-hint').textContent = value.length > TEXT_LIMIT
+                    ? say('textOver', '{n} Zeichen zu viel', '{n} characters too many').replace('{n}', String(value.length - TEXT_LIMIT)) : '';
+            };
+            const paintText = () => {
+                const button = $('desk-text');
+                // What arrived stays there to be copied when the session is over; without any the button goes with it.
+                button.classList.toggle('hidden', !textAllowed && !textItems.length);
+                button.setAttribute('aria-expanded', String(textOpen()));
+                paintTextFoot();
+                window.__screen.texts = textItems.map(({ id, mine, text: value, state, reason }) => ({ id, mine, text: value, state, reason: reason || '' }));
+            };
+            const showText = open => {
+                textPanel.classList.toggle('hidden', !open);
+                paintText();
+            };
+            const addText = item => {
+                drawText(item);
+                textItems.push(item);
+                // The last fifty are enough to find one again.
+                textItems.splice(0, textItems.length - 50).forEach(old => old.row.remove());
+                const list = $('text-list');
+                list.append(item.row);
+                list.scrollTop = list.scrollHeight;
+            };
+            const endText = (item, state, reason) => {
+                window.clearTimeout(item.timer);
+                Object.assign(item, { state, reason });
+                drawText(item);
+                paintText();
+            };
+            // A text that is sent again keeps its id: the other side shows it once.
+            const sendText = item => {
+                window.clearTimeout(item.timer);
+                Object.assign(item, { state: 'sending', reason: '' });
+                item.timer = window.setTimeout(() => endText(item, 'failed', ''), TEXT_ANSWER);
+                send('desk.text', { session, id: item.id, text: item.text });
+                drawText(item);
+                paintText();
+            };
+            const newTextId = () => Array.from(window.crypto.getRandomValues(new Uint8Array(12)), byte => byte.toString(16).padStart(2, '0')).join('');
+            const sendTyped = () => {
+                const value = cleanText(textInput.value);
+                if (!textAllowed || !value.trim() || value.length > TEXT_LIMIT) {
+                    return;
+                }
+                const item = { id: newTextId(), mine: true, text: value, state: 'sending' };
+                addText(item);
+                textInput.value = '';
+                sendText(item);
+                textInput.focus();
+            };
+            const onText = data => {
+                const value = cleanText(data.text);
+                if (typeof data.id !== 'string' || !value.trim() || value.length > TEXT_LIMIT) {
+                    return;
+                }
+                send('desk.textState', { session, id: data.id, state: 'received' });
+                if (textItems.some(item => !item.mine && item.id === data.id)) {
+                    return;
+                }
+                // It opens by itself, but takes no focus: whoever types somewhere goes on there.
+                showText(true);
+                addText({ id: data.id, mine: false, text: value, state: 'received' });
+                paintText();
+            };
+            const onTextState = data => {
+                const item = textItems.find(candidate => candidate.mine && candidate.id === data.id);
+                if (item && item.state !== 'received') {
+                    endText(item, data.state === 'received' ? 'received' : 'failed', data.state === 'received' ? '' : String(data.reason || ''));
+                }
+            };
+            // The connection is gone: nothing goes out until the host says again that it takes texts, and what waited did not arrive.
+            const textGone = () => {
+                textAllowed = false;
+                textItems.filter(item => item.mine && item.state === 'sending').forEach(item => endText(item, 'failed', ''));
+                paintText();
+            };
+            $('desk-text').querySelector('span').textContent = say('textButton', 'Text senden', 'Send text');
+            $('text-title').textContent = say('textTitle', 'Text senden und empfangen', 'Send and receive text');
+            $('text-close').title = say('textClose', 'Schließen', 'Close');
+            $('text-close').setAttribute('aria-label', say('textClose', 'Schließen', 'Close'));
+            $('text-send').textContent = say('textSend', 'Senden', 'Send');
+            textInput.placeholder = say('textPlaceholder', 'Text für das andere Gerät', 'Text for the other device');
+            textInput.setAttribute('aria-label', textInput.placeholder);
+            textInput.addEventListener('input', paintTextFoot);
+            textInput.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.isComposing) {
+                    event.preventDefault();
+                    sendTyped();
+                }
+            });
+            textPanel.addEventListener('keydown', event => {
+                if (event.key === 'Escape') {
+                    showText(false);
+                    $('desk-text').focus();
+                }
+            });
+            $('text-send').addEventListener('click', sendTyped);
+            $('text-close').addEventListener('click', () => showText(false));
+            $('desk-text').addEventListener('click', () => {
+                showText(!textOpen());
+                if (textOpen()) {
+                    textInput.focus();
+                }
+            });
             // A question about a USB device is open at the PC (asked, or the driver is being installed after the yes).
             function usbQuestionOpen() {
                 return [...usbDevices.values()].some(device => device.state === 'asked' || device.state === 'installing');
