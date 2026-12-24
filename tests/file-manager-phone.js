@@ -134,14 +134,14 @@ const FOLDER = "Telefon";
     const items = Array.from(panel.querySelectorAll(".toolbar-menu-item"));
     const first = items[0] ? items[0].getBoundingClientRect() : null;
     const hit = first ? document.elementFromPoint(Math.round(first.left + first.width / 2), Math.round(first.top + first.height / 2)) : null;
-    const header = document.querySelector("body > header");
     return {
-      box: Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height),
+      // From below, as high as it needs to be, over the page.
+      fromBelow: Math.round(r.left) === 0 && Math.round(r.right) === innerWidth && Math.round(r.bottom) === innerHeight && r.top > innerHeight / 3,
+      dimmed: getComputedStyle(document.querySelector(".sheet-dim")).display === "block",
       title: head ? (head.querySelector("strong") || {}).textContent : null,
       closeButton: !!(head && head.querySelector(".menu-sheet-close")),
       items: items.map(el => ({ text: (el.textContent || "").trim(), icon: !!el.querySelector("svg"), disabled: el.disabled })),
       firstItemHittable: !!(hit && panel.contains(hit)),
-      appBarHidden: header ? getComputedStyle(header).display === "none" : true,
     };
   });
   await page.locator(".file-create-menu > .toolbar-menu-trigger").tap();
@@ -149,12 +149,11 @@ const FOLDER = "Telefon";
   const create = await sheet();
   console.log("     create sheet: " + JSON.stringify(create));
   check("the create menu opens on a tap", create !== null, true);
-  check("and covers the whole screen", create && create.box, "0,0 " + PHONE.width + "x" + PHONE.height);
+  check("it comes from below, the page stays in sight behind it", create && [create.fromBelow, create.dimmed], [true, true]);
   check("it says what it is and brings its own way back", create && create.title && create.closeButton, true);
   check("it offers a folder and a file", create && create.items.length, 2);
   check("every entry has an icon", create && create.items.every(item => item.icon), true);
   check("the first entry can be hit", create && create.firstItemHittable, true);
-  check("the app bar steps aside", create && create.appBarHidden, true);
   await page.screenshot({ path: "phone-files-menu-create.png" });
   await page.locator(".menu-sheet .menu-sheet-close").tap();
   await sleep(400);
@@ -174,9 +173,9 @@ const FOLDER = "Telefon";
   const asking = await page.evaluate(() => {
     const dialog = document.getElementById("name-dialog");
     const r = dialog.getBoundingClientRect();
-    return Math.round(r.width) + "x" + Math.round(r.height);
+    return [Math.round(r.width), Math.round(r.bottom), r.top > innerHeight / 3];
   });
-  check("and the question fills the screen", asking, PHONE.width + "x" + PHONE.height);
+  check("and the question comes from below", asking, [PHONE.width, PHONE.height, true]);
   await page.locator("#name-dialog [data-name-close]").tap();
   await sleep(500);
   check("closing the question leaves the list as it was", await page.locator(".file-table tbody tr").count() >= 4, true);

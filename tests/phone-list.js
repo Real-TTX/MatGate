@@ -97,11 +97,11 @@ const login = async context => {
     check("rows sit flat in one box", list.flat, ["0px", "none"]);
     await phone.click("[data-home2-all] [data-card-more] >> nth=0");
     await sleep(400);
-    check("the \"...\" opens the card's menu as a sheet", await phone.evaluate(() => {
-      const sheet = document.querySelector(".toolbar-menu-panel.menu-sheet[data-menu-dynamic]");
-      return sheet && !sheet.hidden ? [...sheet.children].filter(entry => !entry.classList.contains("menu-sheet-head")).map(entry => entry.textContent.trim()).slice(0, 1) : null;
+    check("the \"...\" opens the card's menu at it", await phone.evaluate(() => {
+      const small = document.querySelector(".toolbar-menu-panel.menu-pop[data-menu-dynamic]");
+      return small && !small.hidden ? [...small.children].map(entry => entry.textContent.trim()).slice(0, 1) : null;
     }), ["Connect"]);
-    await phone.click(".menu-sheet-close");
+    await phone.touchscreen.tap(20, 20);
     await sleep(300);
     await phone.click(".home-back");
     await sleep(300);

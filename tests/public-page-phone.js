@@ -96,14 +96,14 @@ const PHONE = { width: 390, height: 844 };
     if (!p) { return null; }
     const r = p.getBoundingClientRect();
     return {
-      box: Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height),
+      box: [Math.round(r.left), Math.round(r.right), Math.round(r.bottom), r.top > 60],
       forms: p.querySelectorAll("form").length,
       fieldFont: getComputedStyle(p.querySelector("input[name='name']")).fontSize,
       title: (p.querySelector(".menu-sheet-head strong") || {}).textContent,
     };
   });
   console.log("     sheet: " + JSON.stringify(sheet));
-  check("the create menu is a sheet over the whole screen", sheet && sheet.box, "0,0 " + PHONE.width + "x" + PHONE.height);
+  check("the create menu is a sheet from below", sheet && sheet.box, [0, PHONE.width, PHONE.height, true]);
   check("with a form for a folder and one for a file", sheet && sheet.forms, 2);
   check("its fields are 16 pixels, so the phone does not zoom in on them", sheet && sheet.fieldFont, "16px");
   await v.screenshot({ path: "phone-public-menu.png" });

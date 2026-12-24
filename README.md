@@ -201,6 +201,10 @@ volumes:
   Light and dark.
 - **The open sessions are one tap away, always**: the number in the bar shows them as cards with a live preview. Tap one to go
   there, close it, or start a new connection.
+- **Dialogs come from below**, no longer over the whole screen: a question, the clipboard, the sign-in. Pull one down or tap
+  beside it to close it. Hold a connection or a file for a small menu right there; the display settings are a card beside the picture.
+- **Installed as an app**, the row of the clock and the Dynamic Island has the colour of what is below it: the page, the bar, or
+  black over a picture.
 - **Touchpad or direct touch**, pinch to zoom, two fingers to scroll.
 - **Right click you can see**: hold a finger still and a ring fills up. When it is full, it is a right
   click. Choose hold, two-finger tap or both, how long to hold (short, medium, long) and whether the ring shows at all, under *Settings → Sessions → Touch*.
@@ -687,8 +691,8 @@ connection, on a **folder** or on **all connections**.
   the prompt for SSH, a cylinder with PG / My / MS for a database, and for an agent the system it last said it
   runs on (Windows, Linux, macOS). Windows, Linux and Apple can also be chosen as a connection's own icon.
 - **On a phone** Home has the same parts: the kinds of a quick connection and the open sessions are rows to swipe. All
-  connections are a list there: one row each, a tap connects, "⋮" holds the rest (favourite, settings, access, copy the
-  address).
+  connections are a list there: one row each with its coloured sign, a tap connects, holding it shows the rest (favourite,
+  settings, access, copy the address).
 - **Read only on a database** runs one reading statement at a time inside a read-only transaction that is
   rolled back. A database login that cannot write is still the safest answer.
 - Roles on the user: `Admin` (everything), `Manage servers` (edits every shared connection, makes shared

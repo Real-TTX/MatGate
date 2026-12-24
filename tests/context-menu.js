@@ -33,7 +33,7 @@ const FOLDER = "Rechtsklick";
 
   // The menu that is open: its entries ("-" is a line between them), or null.
   const menu = target => target.evaluate(() => {
-    const panel = document.querySelector(".context-menu-home .toolbar-menu-panel, .toolbar-menu-panel.menu-sheet[data-menu-dynamic]");
+    const panel = document.querySelector(".context-menu-home .toolbar-menu-panel, .toolbar-menu-panel.menu-pop[data-menu-dynamic]");
     return panel && !panel.hidden
       ? [...panel.children].filter(entry => !entry.classList.contains("menu-sheet-head")).map(entry => entry.classList.contains("toolbar-menu-separator") ? "-" : entry.textContent.trim() + (entry.disabled ? " (off)" : ""))
       : null;
@@ -69,7 +69,7 @@ const FOLDER = "Rechtsklick";
   const box = await card("Linux-Testhost").boundingBox();
   await rightClick(card("Linux-Testhost"));
   check("a right click on a card opens its menu: what the card's buttons do, and two things more", await menu(page),
-    ["Connect", "Open in a new browser tab", "-", "Add to favorites", "Settings", "Access ...", "-", "Copy address"]);
+    ["Connect", "Open in a new browser tab", "-", "Add to favorites", "Edit", "Access ...", "-", "Copy address"]);
   check("at the pointer, and on one line each", await page.evaluate(([x, y]) => {
     const panel = document.querySelector(".context-menu-home .toolbar-menu-panel");
     const rect = panel.getBoundingClientRect();
@@ -145,11 +145,11 @@ const FOLDER = "Rechtsklick";
     await page.click(".mat-nav__item[data-nav-list]");
     await sleep(300);
     await rightClick(card(name));
-    await choose(page, "Settings");
+    await choose(page, "Edit");
     await sleep(1200);
   }
   const pageTabs = () => page.evaluate(() => [...document.querySelectorAll(".session-tab[data-tab-kind='page'] .session-tab-title")].map(title => title.textContent.trim()));
-  check("\"Settings\" from the menu opens the connection's page as a tab", await pageTabs(), ["Edit connection", "Edit connection"]);
+  check("\"Edit\" in the menu opens the connection's page as a tab", await pageTabs(), ["Edit connection", "Edit connection"]);
   const tab = index => page.locator(".session-tab[data-tab-kind='page']").nth(index);
   const second = await tab(1).getAttribute("data-tab-id");
   await rightClick(tab(1), { x: 30, y: 12 });
@@ -226,13 +226,20 @@ const FOLDER = "Rechtsklick";
     target.querySelector("h3").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left + 40, clientY: rect.top + 30 }));
   });
   await sleep(300);
-  check("on a phone the same menu is a sheet with the card's name on it", [
+  check("on a phone the same menu opens at the finger, no sheet: on the screen, with rows for a thumb", [
     await menu(small),
-    await small.evaluate(() => { const head = document.querySelector(".toolbar-menu-panel.menu-sheet .menu-sheet-head strong"); return head ? head.textContent : null; }),
-  ], [["Connect", "Open in a new browser tab", "-", "Add to favorites", "Settings", "Access ...", "-", "Copy address"], "Linux-Testhost"]);
-  await small.click(".menu-sheet-close");
-  await sleep(200);
-  check("closed by its cross", await menu(small), null);
+    await small.evaluate(() => {
+      const panel = document.querySelector(".menu-pop");
+      const box = panel.getBoundingClientRect();
+      return [box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight, box.width < innerWidth * .85,
+        [...panel.querySelectorAll(".toolbar-menu-item")].every(entry => entry.getBoundingClientRect().height >= 44), document.querySelectorAll(".menu-sheet").length];
+    }),
+  ], [["Connect", "Open in a new browser tab", "-", "Add to favorites", "Edit", "Access ...", "-", "Copy address"], [true, true, true, 0]]);
+  // Beside it is the way out - and that tap does nothing to what lies there.
+  const beside = await small.evaluate(() => { const box = document.querySelector(".menu-pop").getBoundingClientRect(); return box.top > 60 ? [innerWidth / 2, box.top - 30] : [innerWidth / 2, box.bottom + 30]; });
+  await small.touchscreen.tap(beside[0], beside[1]);
+  await sleep(300);
+  check("closed by a tap beside it", [await menu(small), await small.evaluate(() => document.querySelectorAll(".session-tab:not([data-tab-kind='add'])").length)], [null, 0]);
   await phone.close();
 
   check("no dialog of the browser was involved", dialogs, []);

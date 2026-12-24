@@ -2710,6 +2710,8 @@ public sealed partial class HtmlViews
         // "matgate" | "guacamole" | "": what opens a remote desktop or terminal here.
         engine = server.EffectiveEngine(Matgate.Services.DisplayBridge.Available, Matgate.Services.GuacamoleLauncher.Available),
         target = ServerTargetValue(server),
+        // "RDP · workstation.lan", as on Home.
+        where = ConnectionWhere(server),
         // "native" | "chromiumvnc" | "firefoxvnc" - farm modes open a VNC session instead of a proxy tab.
         renderMode = server.Protocol == ServerProtocol.Website
             ? server.WebsiteRenderMode.ToString().ToLowerInvariant()
@@ -3956,8 +3958,9 @@ public sealed partial class HtmlViews
         // the top-right corner just LEFT of the favourite star, in the exact same size/look (same
         // favorite-toggle class). data-shell-open-tab makes it open inside the shell as its own tab
         // instead of a full-page navigation away from the home screen.
+        var editWord = Language(context) == "de" ? "Bearbeiten" : "Edit";
         var settingsCorner = canEdit
-            ? $$"""<a class="button favorite-toggle connection-choice-settings-corner" href="/admin/servers/{{server.Id}}?return=home" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(T(context, "Settings"))}}" title="{{A(T(context, "Settings"))}}" aria-label="{{A(T(context, "Settings"))}}">{{Icon("settings")}}</a>"""
+            ? $$"""<a class="button favorite-toggle connection-choice-settings-corner" href="/admin/servers/{{server.Id}}?return=home" data-shell-open-tab="1" data-shell-title="{{A(server.Name)}}" data-shell-description="{{A(editWord)}}" title="{{A(editWord)}}" aria-label="{{A(editWord)}}">{{Icon("edit")}}</a>"""
             : "";
 
         return $$"""
@@ -4414,7 +4417,7 @@ public sealed partial class HtmlViews
             managerTitle = Language(context) == "de" ? "Verbindungen" : "Connections",
             managerToggle = Language(context) == "de" ? "Seitenleiste ein-/ausblenden" : "Show/hide the side panel",
             managerFavorites = Language(context) == "de" ? "Favoriten" : "Favorites",
-            managerRecent = Language(context) == "de" ? "Zuletzt verwendet" : "Recently used",
+            managerRecent = Language(context) == "de" ? "Zuletzt" : "Recent",
             managerPlaces = Language(context) == "de" ? "Ablagen" : "Places",
             managerShares = Language(context) == "de" ? "Freigaben" : "Shares",
             managerShare = Language(context) == "de" ? "Freigabe" : "Share",
@@ -4440,7 +4443,7 @@ public sealed partial class HtmlViews
             managerOpen = Language(context) == "de" ? "Sitzung offen" : "Session open",
             managerConnect = Language(context) == "de" ? "Verbinden" : "Connect",
             managerNewSession = Language(context) == "de" ? "Weitere Sitzung öffnen" : "Open another session",
-            sizeHeading = Language(context) == "de" ? "Größe" : "Size",
+            sizeHeading = Language(context) == "de" ? "Auflösung" : "Resolution",
             optionsHeading = Language(context) == "de" ? "Optionen" : "Options",
             settingsTitle = T(context, "Settings"),
             offLabel = Language(context) == "de" ? "Aus" : "Off",
@@ -4526,6 +4529,7 @@ public sealed partial class HtmlViews
             clipOnlyText = Language(context) == "de" ? "In der Zwischenablage ist nur Text - den fügt Strg+V ein." : "The clipboard holds text only - Ctrl+V pastes that.",
             clipEmpty = Language(context) == "de" ? "Die Zwischenablage ist leer." : "The clipboard is empty.",
             clipDenied = Language(context) == "de" ? "Der Browser lässt MatGate die Zwischenablage nicht lesen. Erlaube es über das Schloss neben der Adresse - oder füge mit Strg+V ein." : "The browser does not let MatGate read the clipboard. Allow it with the lock next to the address - or paste with Ctrl+V.",
+            clipDeniedTouch = Language(context) == "de" ? "Halte das Feld gedrückt und tippe auf „Einfügen“." : "Hold the field and tap “Paste”.",
             clipPasted = Language(context) == "de" ? "Eingefügt" : "Pasted",
             clipLabel = Language(context) == "de" ? "Bild" : "Picture",
             clipOpen = Language(context) == "de" ? "Zwischenablage" : "Clipboard",
@@ -4715,7 +4719,9 @@ public sealed partial class HtmlViews
                      is made with a right click (or a finger held) on the panel. Only the sheet on a narrow
                      screen has one - its way back. -->
                 <div class="server-manager-head">
+                    <strong class="server-manager-title">{{(Language(context) == "de" ? "Verbindungen" : "Connections")}}</strong>
                     <span class="server-manager-head-actions">
+                        {{(user.IsAdmin || user.CanManageServers || user.CanCreateServers ? $"""<button type="button" class="tab-action-button icon-only server-manager-close" data-manager-new title="{A(T(context, "New connection"))}" aria-label="{A(T(context, "New connection"))}">{Icon("plus")}</button>""" : "")}}
                         <button type="button" class="tab-action-button icon-only server-manager-close" data-server-manager-close title="{{A(T(context, "Close"))}}" aria-label="{{A(T(context, "Close"))}}">{{Icon("x")}}</button>
                     </span>
                 </div>
@@ -5345,6 +5351,7 @@ public sealed partial class HtmlViews
                     const height = Math.max(0, visualHeight - overlaidKeyboardHeight());
                     document.documentElement.style.setProperty('--matgate-viewport-height', `${Math.round(height)}px`);
                     document.documentElement.style.setProperty('--matgate-viewport-top', `${Math.round(vv ? vv.offsetTop : 0)}px`);
+                    document.documentElement.style.setProperty('--matgate-viewport-bottom', `${Math.max(0, Math.round(window.innerHeight - (vv ? vv.offsetTop : 0) - height))}px`);
                     // iOS standalone-PWA bug: opening the keyboard pans the whole app upward and often
                     // NEVER pans it back after dismissal - the app then sits shifted up with a dead black
                     // strip at the physical bottom. Once the keyboard is closed, force the pan back.
@@ -7440,8 +7447,8 @@ public sealed partial class HtmlViews
                             if (server.folder) {
                                 items.push({ label: uiText.managerMoveOut || 'Take out of the folder', iconHtml: fileIcon('folder'), onSelect: () => side.move(serverId, '') });
                             }
-                            // Who may use it: its access page (for a shared connection; the page says when one may not).
-                            if (server.shared !== false) {
+                            // Who may use it: its access page (for a shared connection; the page says when one may not). The card has it already.
+                            if (server.shared !== false && !(card && card.dataset.cardAccess === '1')) {
                                 items.push({ label: uiText.managerAccess || 'Access ...', iconHtml: fileIcon('shield'), onSelect: () => openShellTab('/admin/access?server=' + encodeURIComponent(serverId), (uiText.managerAccessTitle || 'Access') + ': ' + server.name, fileIcon('shield'), '') });
                             }
                         }
@@ -9097,6 +9104,7 @@ public sealed partial class HtmlViews
                             page: '',
                             name: server.name || '',
                             note: server.target && server.target !== '-' ? server.target : '',
+                            where: server.where || '',
                             iconHtml: (server.iconHtml || '') + (server.signTag ? '<span class="server-icon-tag">' + escapeHtml(server.signTag) + '</span>' : ''),
                             color: server.protoColor || 'var(--accent)',
                             tip: [server.name, server.protocol, server.target].filter(Boolean).join(' · '),
@@ -9265,7 +9273,7 @@ public sealed partial class HtmlViews
 
                             row.style.setProperty('--proto', entry.color);
                             row.title = entry.tip;
-                            row.innerHTML = `<span class="server-manager-item-icon" aria-hidden="true">${entry.iconHtml}</span><span class="server-manager-item-text"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.note)}</small></span>${entry.open ? `<span class="server-manager-dot" title="${escapeHtml(uiText.managerOpen || 'Session open')}">${entry.open > 1 ? entry.open : ''}</span>` : ''}${sortable ? `<span class="connection-grip server-manager-grip" aria-hidden="true">${dragGrip()}</span>` : ''}`;
+                            row.innerHTML = `<span class="server-manager-item-icon" aria-hidden="true">${entry.iconHtml}</span><span class="server-manager-item-text"><strong>${escapeHtml(entry.name)}</strong><small>${escapeHtml(entry.where && serverManagerNarrow.matches ? entry.where : entry.note)}</small></span>${entry.open ? `<span class="server-manager-dot" title="${escapeHtml(uiText.managerOpen || 'Session open')}">${entry.open > 1 ? entry.open : ''}</span>` : ''}${sortable ? `<span class="connection-grip server-manager-grip" aria-hidden="true">${dragGrip()}</span>` : ''}`;
                             nodes.push(row);
                         });
                     });
@@ -9377,6 +9385,23 @@ public sealed partial class HtmlViews
                         serverManagerStore.write('closed', serverManagerStore.read('closed', []).filter(name => opened.indexOf(name) < 0));
                         await refreshConnectionsPanel();
                     };
+                    // The plus of a phone's bar with nothing open: the form, or - for who may not save one - Home's own field.
+                    window.MatgateNewConnection = () => {
+                        const field = document.querySelector('[data-home-ask-input]');
+                        if (serverManager.dataset.canEdit === '1') {
+                            newConnectionIn('');
+                            return true;
+                        }
+                        if (field && field.getClientRects().length) {
+                            field.focus();
+                            return true;
+                        }
+                        return false;
+                    };
+                    serverManager.querySelectorAll('[data-manager-new]').forEach(button => button.addEventListener('click', () => {
+                        setServerManagerOpen(false);
+                        newConnectionIn('');
+                    }));
                     // A new connection, with its folder already chosen: a folder exists while a connection lies in it.
                     const newConnectionIn = folder => openShellTab(
                         '/admin/servers/new?return=home' + (folder ? '&folder=' + encodeURIComponent(folder) : '') + (viewer ? '&protocol=' + encodeURIComponent(viewer.protocol) : ''),
@@ -14008,7 +14033,7 @@ public sealed partial class HtmlViews
                         clipPanel.shownClip = clipMark(found);
                     }
                     catch {
-                        what.textContent = uiText.clipDenied || 'The browser does not let MatGate read the clipboard.';
+                        what.textContent = (phoneBar() ? uiText.clipDeniedTouch : uiText.clipDenied) || 'The browser does not let MatGate read the clipboard.';
                     }
                     const pasted = name => (uiText.clipPasted || 'Pasted') + ': ' + name;
                     // Files copied on the machine: downloaded only when asked for, one by one.
@@ -19856,9 +19881,9 @@ public sealed partial class HtmlViews
             </template>
             """;
         // Phones, compact view: the tab strip is hidden and this header button lists the open tabs
-        // instead (tap = switch, x = close, + = new tab). Hidden everywhere else via CSS. "Open tabs", not
-        // "Connections": that is the side panel's entry in the main menu, a different list.
-        var openTabsLabel = Language(context) == "de" ? "Offene Tabs" : "Open tabs";
+        // instead (tap = switch, x = close, + = new tab). Hidden everywhere else via CSS. The same word as
+        // on Home and in the app.
+        var openTabsLabel = Language(context) == "de" ? "Offen" : "Open";
         var mobileTabMenu = user is null || !string.Equals(mainClass, "session-main", StringComparison.OrdinalIgnoreCase)
             ? ""
             : $$"""
@@ -27268,11 +27293,11 @@ public sealed partial class HtmlViews
                         /* The square takes what the width gives it, but never more than half the
                            height: below it there are still a slider, a field and the buttons. */
                         .colour-area { height: min(calc(100vw - 32px), 48vh); }
-                        /* The app bar steps aside while such a sheet is open. It sits in a stacking
-                           context of its own next to the shell, so no z-index on the sheet can get
-                           above it - and it was covering the sheet's own heading. */
-                        body:has(.credential-dialog:not(.hidden)) > header,
-                        body:has(.menu-sheet:not([hidden])) > header { display: none; }
+                        /* The app bar steps aside while something takes the whole screen (the file manager's
+                           dialog, the main menu). It sits in a stacking context of its own next to the shell, so no
+                           z-index in there can get above it - and it was covering that one's own heading. */
+                        body:has(.file-area-dialog:not(.hidden)) > header,
+                        body:has(> .shell-burger-panel.menu-sheet:not([hidden])) > header { display: none; }
                         /* A menu on a phone is a sheet over the whole screen, with a head of its own: tapping
                            beside it is no way out once it covers everything. While it is open it sits under
                            <body> (see the layout script). */
@@ -28095,6 +28120,7 @@ public sealed partial class HtmlViews
                         .adm-nav-tile { border-radius: 999px; height: 28px; width: 28px; }
                     }
                     {{PhoneBarStyles()}}
+                    {{PhoneSheetStyles()}}
                     {{DeskSessionStyles()}}
                     }
                 </style>
@@ -28190,6 +28216,7 @@ public sealed partial class HtmlViews
                                 closeSheet(x.closest('.credential-dialog'));
                             }
                         });
+                        {{PhoneSheetScript()}}
                         // Escape is the other way out people reach for. The sheets that are asked for from inside
                         // another one (a question, a name, a colour) and the ones for files deal with it themselves.
                         document.addEventListener('keydown', event => {
@@ -28267,7 +28294,7 @@ public sealed partial class HtmlViews
                                 releaseModal(panel, modal);
                             }
                             panel.querySelectorAll(':scope > .menu-sheet-head').forEach((head) => head.remove());
-                            panel.classList.remove('menu-sheet', 'file-display--readonly');
+                            panel.classList.remove('menu-sheet', 'menu-pop', 'file-display--readonly');
                             panel.style.left = '';
                             panel.style.right = '';
                             panel.hidden = true;
@@ -28291,7 +28318,7 @@ public sealed partial class HtmlViews
                             }
                         };
 
-                        const showToolbarMenu = (trigger, panel, home, title) => {
+                        const showToolbarMenu = (trigger, panel, home, title, at) => {
                             closeToolbarMenu();
                             panel.hidden = false;
                             home.classList.add('is-open');
@@ -28303,7 +28330,11 @@ public sealed partial class HtmlViews
                             }
 
                             let modal = null;
-                            if (menuSheetMode()) {
+                            if (at) {
+                                (trigger.closest('dialog[open]') || document.body).appendChild(panel);
+                                popMenu(panel, at);
+                            }
+                            else if (menuSheetMode()) {
                                 // A panel with a head of its own (the logo and its own way back) gets none made for it.
                                 const ownHead = panel.hasAttribute('data-menu-own-head');
                                 if (!ownHead) {
@@ -28412,7 +28443,7 @@ public sealed partial class HtmlViews
                         // Tab out of a dropdown closes it - once the focus has gone somewhere else that can hold it (a
                         // press on the panel's own background moves it nowhere). A sheet keeps the focus itself.
                         document.addEventListener('focusout', (event) => {
-                            if (!activeMenu || activeMenu.context || activeMenu.panel.classList.contains('menu-sheet')) {
+                            if (!activeMenu || activeMenu.context || activeMenu.panel.matches('.menu-sheet, .menu-pop')) {
                                 return;
                             }
 
@@ -28592,10 +28623,13 @@ public sealed partial class HtmlViews
                             }
 
                             home.appendChild(panel);
-                            showToolbarMenu(trigger, panel, home, options.title);
+                            // On a phone: at the finger, or below the button it came from. The kinds are too many for that.
+                            const box = trigger.getBoundingClientRect();
+                            const pop = phoneSheets.matches && !options.panelClass ? options.at || { x: box.right, y: box.bottom + 4 } : null;
+                            showToolbarMenu(trigger, panel, home, options.title, pop);
                             if (options.at && activeMenu) {
                                 activeMenu.context = true;
-                                if (!menuSheetMode() && panel.getBoundingClientRect().bottom > window.innerHeight - 8) {
+                                if (!pop && !menuSheetMode() && panel.getBoundingClientRect().bottom > window.innerHeight - 8) {
                                     // Near the lower edge it opens upwards.
                                     panel.style.top = 'auto';
                                     panel.style.bottom = '2px';
@@ -29362,6 +29396,9 @@ public sealed partial class HtmlViews
                                     return tabPreviews.get(id) || '';
                                 }
                             };
+                            // A terminal behind another tab has no size and draws nothing: its picture is taken when it
+                            // leaves the front (keepTabShot).
+                            window.MatgateKeepPreview = capturePreview;
                             const rebuildTabList = () => {
                                 if (!tabPanel) {
                                     return;
@@ -29536,6 +29573,10 @@ public sealed partial class HtmlViews
                                     // With no connection open the list would be a sheet with a single
                                     // entry. Then the button is a plus and does just that.
                                     if (mobileTabMenu.getAttribute('data-empty') === 'true') {
+                                        // Home is what is in front then: the plus is a new connection.
+                                        if (typeof window.MatgateNewConnection === 'function' && window.MatgateNewConnection()) {
+                                            return;
+                                        }
                                         const add = addTabButton();
                                         if (add) {
                                             (add.querySelector('.session-tab-main') || add).click();

@@ -276,6 +276,7 @@ public sealed partial class HtmlViews
                     const id = activeTabId || activeShellTabId;
                     if (id && openSessionTabs().some(button => button.dataset.tabId === id)) {
                         homeShot(id);
+                        window.MatgateKeepPreview?.(id);
                     }
                 }
                 function serverOfTab(button) {
