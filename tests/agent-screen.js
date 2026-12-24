@@ -11,6 +11,7 @@ const { spawn, execFileSync } = require("child_process");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
+const { choose, more } = require("./screen-cards");
 const BASE = "http://127.0.0.1:18091";
 const NAME = "Test-Bildschirm";
 const TOKEN = "test-screen-token-" + Date.now();
@@ -218,7 +219,7 @@ let agent;
   // --- Two monitors: a choice, and switching shows the other one. The primary one says so.
   check("two monitors: the choice is offered", await view.evaluate(() => [...document.querySelectorAll("#monitor option")].map(o => o.textContent.replace(/ · .*/, ""))), ["1: 1280×720", "2: 800×600"]);
   check("the primary one is named", await view.evaluate(() => / · (Hauptbildschirm|main)$/.test(document.querySelector("#monitor option").textContent)), true);
-  await view.selectOption("#monitor", "1");
+  await choose(view, "monitor", "1");
   for (let i = 0; i < 20 && (await picture()).width !== 800; i++) { await sleep(300); }
   check("choosing the second shows the second", (await picture()).width + "x" + (await picture()).height, "800x600");
 
@@ -322,11 +323,11 @@ let agent;
   // Back again: files copied on the machine are offered for download (a browser cannot put files on a clipboard).
   await sleep(800);
   // Nothing opens and nothing comes down by itself: a button in the bar has them.
-  check("files copied on the machine open no window by themselves", await view.evaluate(() => document.getElementById("toast").classList.contains("hidden")), true);
-  check("a button in the bar says how many there are", await view.evaluate(() => { const b = document.getElementById("clip-files"); return [b.classList.contains("hidden"), b.textContent]; }), [false, "2"]);
+  check("files copied on the machine open no window by themselves", await view.locator("#clip-card").isVisible(), false);
+  check("the clipboard button says how many there are", await view.locator("#clip-button .badge").textContent(), "2");
   check("the shell can list them too", await view.evaluate(() => window.MatgateScreen.remoteFiles().map(f => f.name)), ["Bericht.txt", "Gross.bin"]);
-  await view.click("#clip-files");
-  const offered = await view.evaluate(() => [...document.querySelectorAll("#toast [data-download]")].map(a => ({ name: a.getAttribute("download"), href: a.getAttribute("href") })));
+  await view.click("#clip-button");
+  const offered = await view.evaluate(() => [...document.querySelectorAll("#clip-remote [data-download]")].map(a => ({ name: a.getAttribute("download"), href: a.getAttribute("href") })));
   check("files copied on the machine are offered for download", offered.map(o => o.name), ["Bericht.txt", "Gross.bin"]);
   if (offered.length === 2) {
     const sizes = await view.evaluate(async list => Promise.all(list.map(async o => {
@@ -370,7 +371,7 @@ let agent;
   check("the monitor's modes are offered", await view.evaluate(() => [...document.querySelectorAll("#resolution option")].map(o => o.value)),
     ["native", "auto", "1920x1080", "1600x900", "1280x1024", "1280x720", "1024x768", "800x600"]);
   await debug();
-  await view.selectOption("#resolution", "auto");
+  await choose(view, "resolution", "auto");
   await resolutionPicture([1280, 720], "adapt the PC's resolution: 1400x864 takes 1280x720 on the second monitor");
   check("the monitor really changed", (await debug()).filter(l => /^display/.test(l)), ["display TEST2 1280x720"]);
   // Right after the PC's resolution changed, a change of the picture area is taken for its consequence, not for the person's: the window is resized a moment later.
@@ -381,14 +382,14 @@ let agent;
   await sleep(3200);
   await view.setViewportSize({ width: 1400, height: 900 });
   await resolutionPicture([1280, 720], "and grows with the window");
-  await view.selectOption("#resolution", "1600x900");
+  await choose(view, "resolution", "1600x900");
   await resolutionPicture([1600, 900], "a mode of one's own");
   check("the choice is kept for this machine", await view.evaluate(id => localStorage.getItem("matgate.screen.resolution.v2." + id), server.id), "1600x900");
   await debug();
-  await view.selectOption("#resolution", "native");
+  await choose(view, "resolution", "native");
   await resolutionPicture([800, 600], "as on the machine: its own mode");
   check("put back", (await debug()).filter(l => /^display/.test(l)), ["display TEST2 restored"]);
-  await view.selectOption("#resolution", "auto");
+  await choose(view, "resolution", "auto");
   await resolutionPicture([1280, 720], "fit to window once more");
 
   // --- Full screen: the picture takes the whole screen, the bar waits above it.
@@ -407,7 +408,7 @@ let agent;
 
   // --- Ctrl+Alt+Del: from the bar (and from a phone's key bar).
   await debug();
-  await view.click("#cad");
+  await more(view, "cad");
   await sleep(500);
   check("Ctrl+Alt+Del reaches the machine", (await debug()).filter(l => l === "sas"), ["sas"]);
 

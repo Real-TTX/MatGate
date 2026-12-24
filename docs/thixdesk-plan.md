@@ -127,6 +127,12 @@ Namen und Bedeutung stehen in `Mat.Remote.Contracts/Desk/ScreenFrames.cs`. `Desk
 - Jede Bewegung trägt die Bildgröße, für die sie gerechnet wurde – mitgespeichert beim Rechnen, nicht die beim Senden einen Frame später.
 - Monitorwahl ab zwei Monitoren, Knopf „Nächster Bildschirm“ und Strg+Alt+Umschalt+→/←.
 
+**Aussehen des Betrachters (0.101.0; Vorgabe auch für die Desktop-App):** eine Leiste oben, darunter nur das Bild.
+- Links: Zeichen, Name mit Punkt (grün = steuern, gelb = nur ansehen, grau = getrennt), Plakette des Modus, „Steuerung anfordern“. Rechts: Zahlen (Bilder/s, Latenz), dann Symbole mit ihren Wörtern als Tipp: nächster Bildschirm, Zwischenablage, Anzeige, Text senden, Tastatur, Ton, Mehr | Vollbild, Einklappen, Verlassen (rot).
+- „Zwischenablage“, „Anzeige“ und „Mehr“ öffnen eine Karte, am Telefon ein Blatt von unten. „Mehr“ trägt, was selten gebraucht wird (Strg+Alt+Entf, dauerhaften Zugriff anbieten), und fehlt, wenn nichts darin steht.
+- Hell und dunkel nach dem System. In Matgates Rahmen (`iframe`) bleibt die Leiste die des Rahmens; das hier gilt für die Seite allein: MatDesks Betrachter und das eigene Fenster.
+- Die Tests bedienen die Karten über `tests/screen-cards.js` (Matgate und MatDesk benutzen dieselbe Datei).
+
 ---
 
 ## QuickDesk mit Adresse im Dateinamen

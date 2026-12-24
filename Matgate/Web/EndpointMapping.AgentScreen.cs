@@ -270,6 +270,10 @@ public static partial class EndpointMapping
         return AgentScreenPage.Html
             .Replace("__TOUCHGUARD__", TouchGuard.Script)
             .Replace("__LANG__", de ? "de" : "en")
+            .Replace("__THEME__", HtmlViews.Theme(context, user))
+            // The way back and the sign at the left are for a program with a page of sessions around this one (MatDesk's viewer); here it is a tab or a window of its own.
+            .Replace("__BACK__", string.Empty)
+            .Replace("__LOGO__", string.Empty)
             .Replace("__TITLE__", System.Net.WebUtility.HtmlEncode(title))
             .Replace("__SERVER__", serverId.ToString())
             .Replace("__KIND__", kind)
@@ -452,7 +456,7 @@ public static partial class EndpointMapping
                 noCad = de ? "Strg+Alt+Entf geht nur, wenn der Agent als Systemdienst läuft." : "Ctrl+Alt+Del only works when the agent runs as a system service.",
                 switching = de ? "Der Rechner wechselt die Sitzung (Anmeldung oder Abmeldung) - gleich geht es weiter ..." : "The machine is switching sessions (sign-in or sign-out) - one moment ...",
                 showBar = de ? "Leiste einblenden" : "Show the bar",
-                fps = de ? "B/s" : "fps",
+                fps = "fps",
                 statsTitle = de
                     ? "{fps} Bilder/s (höchstens {limit}), Hin und zurück {rtt} ms, {kbps} kbit/s, auf dem Rechner {agent} ms je Bild, Encoder: {encoder}"
                     : "{fps} fps (at most {limit}), round trip {rtt} ms, {kbps} kbit/s, {agent} ms per picture on the machine, encoder: {encoder}",

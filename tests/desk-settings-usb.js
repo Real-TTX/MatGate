@@ -8,6 +8,7 @@
 // Needs no Matgate and no agent: the page is taken from Matgate/Agent/AgentScreenPage.cs, served by Playwright under a made-up loopback address, its socket played by the test.
 //   node tests/desk-settings-usb.js
 const { chromium } = require("playwright-core");
+const { choose, more, offersMore } = require("./screen-cards");
 const fs = require("fs");
 const os = require("os");
 const path = require("path");
@@ -123,7 +124,7 @@ const TWO = [
   // ---- without settings: nothing changes (Matgate's own page) ----------------------------------------------------------------
   {
     const s = await open();
-    check("plain: no remember button", await s.page.locator("#remember").isVisible(), false);
+    check("plain: no remember button", await offersMore(s.page, "remember"), false);
     check("plain: no USB chip", await s.page.locator("#usb").isVisible(), false);
     check("plain: no full screen hint", await s.page.locator("#fs-hint").isVisible(), false);
     check("plain: native, no monitor, quality auto", [s.query().get("resolution"), s.query().has("monitor"), s.query().get("quality")], ["native", false, "auto"]);
@@ -166,30 +167,30 @@ const TWO = [
       },
     });
     check("early: monitor/resolution/quality in screen.open", [s.query().get("monitor"), s.query().get("resolution"), s.query().get("quality")], ["1", "auto", "low"]);
-    check("early: the remember button shows", await s.page.locator("#remember").isVisible(), true);
+    check("early: the remember button shows", await offersMore(s.page, "remember"), true);
     check("early: its title (English fallback)", await s.page.locator("#remember").getAttribute("title"), "Remember for this computer");
-    await s.page.click("#remember");
+    await more(s.page, "remember");
     await sleep(200);
     check("early: the callback gets the values in use", await s.page.evaluate(() => window.__remembered), [{ monitor: 1, resolution: "auto", quality: "low", sound: true }]);
     check("early: said in the status line", (await s.page.locator("#status").textContent()).trim(), "Settings remembered for this computer.");
     // The person changes things in the session; remembered again: what is in use now.
-    await s.page.selectOption("#monitor", "0");
-    await s.page.selectOption("#quality", "medium");
-    await s.page.selectOption("#resolution", "native");
+    await choose(s.page, "monitor", "0");
+    await choose(s.page, "quality", "medium");
+    await choose(s.page, "resolution", "native");
     await s.page.click("#sound");
     await sleep(150);
     // (Whether the click switched sound on or off depends on whether an earlier click unlocked it: what the page plays now is what it wants.)
     const playing = await s.page.evaluate(() => window.MatgateScreen.state().sound);
-    await s.page.click("#remember");
+    await more(s.page, "remember");
     await sleep(200);
     check("early: remembered after changes", await s.page.evaluate(() => window.__remembered[1]), { monitor: 0, resolution: "native", quality: "balanced", sound: playing });
     // A callback that says no.
     await s.page.evaluate(() => { window.__screen.onRememberSettings = () => Promise.reject(new Error("no")); });
-    await s.page.click("#remember");
+    await more(s.page, "remember");
     await sleep(200);
     check("early: a failed remember is said", (await s.page.locator("#status").textContent()).trim(), "The settings could not be remembered.");
     await s.page.evaluate(() => { window.__screen.onRememberSettings = null; });
-    check("early: callback taken away: the button goes", await s.page.locator("#remember").isVisible(), false);
+    check("early: callback taken away: the button goes", await offersMore(s.page, "remember"), false);
     await s.context.close();
   }
 
