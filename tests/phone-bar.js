@@ -211,9 +211,8 @@ const CONNECTIONS = [
   // The picture in front again, the bar over it: the number is there as well, and can be touched.
   await page.locator(".mobile-tab-menu-panel .mobile-tab-item-main").first().tap();
   await sleep(700);
-  await fold();
-  await sleep(400);
-  check("two sessions, over the picture: nothing over another", [await page.evaluate(() => [document.documentElement.dataset.session, document.documentElement.dataset.barAt]), await overlaps()], [["screen", "over"], []]);
+  if (await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await fold(); await sleep(400); }
+  check("two sessions, over the picture: nothing over another", [await page.evaluate(() => [document.documentElement.dataset.session, document.documentElement.dataset.barAt, document.documentElement.dataset.bar]), await overlaps()], [["screen", "over", "open"], []]);
   await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(500);
   check("the open tabs from there", await page.evaluate(() => document.querySelectorAll(".mobile-tab-menu-panel .mobile-tab-card").length), 2);
