@@ -231,9 +231,12 @@ const onDesktop = (command, display) => {
   await term.keyboard.press("Enter");
   check("SSH: composed words and Backspace arrive as typed", await sshFile("/tmp/ti-t.txt"), "Hallo Welt");
   // A key without text goes to the terminal as the key it is: the arrow brings the last command back.
+  // The file is there a moment before the shell asks for the next command.
+  await sleep(500);
   await term.keyboard.press("ArrowUp");
+  await sleep(200);
   await term.keyboard.press("Enter");
-  await sleep(800);
+  for (let i = 0; i < 20 && !/\n/.test(onSsh("cat /tmp/ti-t.txt")); i++) { await sleep(250); }
   check("SSH: an arrow key is still the terminal's", onSsh("cat /tmp/ti-t.txt"), "Hallo Welt\nHallo Welt");
   // The key bar: Ctrl+C lets go of a running command.
   await insert(term, "sleep 300");
