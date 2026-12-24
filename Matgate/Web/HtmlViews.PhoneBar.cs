@@ -349,6 +349,8 @@ public sealed partial class HtmlViews
                         width: env(safe-area-inset-left);
                     }
                     html[data-phone="1"][data-session][data-bar-side="1"][data-bar="open"] header .phone-bar-fold { left: calc((env(safe-area-inset-left) - 44px) / 2); margin: 0; position: absolute; top: 14px; }
+                    /* The number of what is open stays where it is on the folded strip. */
+                    html[data-phone="1"][data-session][data-bar-side="1"][data-bar="open"] header .mobile-tab-menu { left: calc((env(safe-area-inset-left) - 44px) / 2); margin: 0; position: absolute; top: 58px; }
                     html[data-phone="1"][data-session][data-bar-side="1"][data-bar="open"] header #connection-tab-actions#connection-tab-actions > :is([data-action="keyboard"], [data-action="paste"]) { bottom: 14px; left: calc((env(safe-area-inset-left) - 44px) / 2); position: fixed; right: auto; top: auto; }
                     html[data-phone="1"][data-session][data-bar-side="1"][data-bar="open"] header #connection-tab-actions#connection-tab-actions > [data-action="keyboard"] { bottom: 58px; }
                     /* The device's keyboard covers the lower half: all three go above the island, as in the app. */

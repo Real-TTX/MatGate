@@ -125,6 +125,19 @@ const FOLDER = "Telefon";
   check("no button is blank", faceless, []);
   await page.screenshot({ path: "phone-files-manager.png" });
 
+  // The menu of a row: a small one at its "...", on the screen, with rows for a thumb.
+  const pop = () => page.evaluate(() => {
+    const panel = document.querySelector(".menu-pop:not([hidden])");
+    if (!panel) { return null; }
+    const r = panel.getBoundingClientRect();
+    const items = Array.from(panel.querySelectorAll(".toolbar-menu-item"));
+    return {
+      small: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight && r.width < innerWidth * .85,
+      thumb: items.every(el => el.getBoundingClientRect().height >= 44),
+      items: items.map(el => ({ text: (el.textContent || "").trim(), icon: !!el.querySelector("svg"), disabled: el.disabled })),
+    };
+  });
+
   // --- The menus are sheets, and they open with a tap.
   const sheet = () => page.evaluate(() => {
     const panel = document.querySelector(".menu-sheet");
@@ -134,14 +147,14 @@ const FOLDER = "Telefon";
     const items = Array.from(panel.querySelectorAll(".toolbar-menu-item"));
     const first = items[0] ? items[0].getBoundingClientRect() : null;
     const hit = first ? document.elementFromPoint(Math.round(first.left + first.width / 2), Math.round(first.top + first.height / 2)) : null;
-    const header = document.querySelector("body > header");
     return {
-      box: Math.round(r.left) + "," + Math.round(r.top) + " " + Math.round(r.width) + "x" + Math.round(r.height),
+      // From below, as high as it needs to be, over the page.
+      fromBelow: Math.round(r.left) === 0 && Math.round(r.right) === innerWidth && Math.round(r.bottom) === innerHeight && r.top > innerHeight / 3,
+      dimmed: getComputedStyle(document.querySelector(".sheet-dim")).display === "block",
       title: head ? (head.querySelector("strong") || {}).textContent : null,
       closeButton: !!(head && head.querySelector(".menu-sheet-close")),
       items: items.map(el => ({ text: (el.textContent || "").trim(), icon: !!el.querySelector("svg"), disabled: el.disabled })),
       firstItemHittable: !!(hit && panel.contains(hit)),
-      appBarHidden: header ? getComputedStyle(header).display === "none" : true,
     };
   });
   await page.locator(".file-create-menu > .toolbar-menu-trigger").tap();
@@ -149,12 +162,11 @@ const FOLDER = "Telefon";
   const create = await sheet();
   console.log("     create sheet: " + JSON.stringify(create));
   check("the create menu opens on a tap", create !== null, true);
-  check("and covers the whole screen", create && create.box, "0,0 " + PHONE.width + "x" + PHONE.height);
+  check("it comes from below, the page stays in sight behind it", create && [create.fromBelow, create.dimmed], [true, true]);
   check("it says what it is and brings its own way back", create && create.title && create.closeButton, true);
   check("it offers a folder and a file", create && create.items.length, 2);
   check("every entry has an icon", create && create.items.every(item => item.icon), true);
   check("the first entry can be hit", create && create.firstItemHittable, true);
-  check("the app bar steps aside", create && create.appBarHidden, true);
   await page.screenshot({ path: "phone-files-menu-create.png" });
   await page.locator(".menu-sheet .menu-sheet-close").tap();
   await sleep(400);
@@ -171,12 +183,13 @@ const FOLDER = "Telefon";
   await page.locator(".menu-sheet .toolbar-menu-item").first().tap();
   await page.waitForSelector("#name-dialog:not(.hidden)", { timeout: 8000 });
   check("choosing 'folder' asks for its name", await sheet(), null);
+  await sleep(500);
   const asking = await page.evaluate(() => {
     const dialog = document.getElementById("name-dialog");
     const r = dialog.getBoundingClientRect();
-    return Math.round(r.width) + "x" + Math.round(r.height);
+    return [Math.round(r.width), Math.round(r.bottom), r.top > innerHeight / 3];
   });
-  check("and the question fills the screen", asking, PHONE.width + "x" + PHONE.height);
+  check("and the question comes from below", asking, [PHONE.width, PHONE.height, true]);
   await page.locator("#name-dialog [data-name-close]").tap();
   await sleep(500);
   check("closing the question leaves the list as it was", await page.locator(".file-table tbody tr").count() >= 4, true);
@@ -245,18 +258,17 @@ const FOLDER = "Telefon";
     const row = page.locator(".file-table tbody tr").filter({ hasText: fileName }).first();
     await row.locator(".file-row-more").tap();
     await sleep(400);
-    return sheet();
+    return pop();
   };
   const more = await rowMenu("eins.txt");
-  console.log("     row sheet: " + JSON.stringify(more));
-  check("the row's sheet carries the file's name", more && more.title, "eins.txt");
-  check("it covers the screen", more && more.box, "0,0 " + PHONE.width + "x" + PHONE.height);
+  console.log("     row menu: " + JSON.stringify(more));
+  check("the row's menu is a small one on the screen, with rows for a thumb", more && [more.small, more.thumb], [true, true]);
   check("it offers view, rename, download and delete", more && more.items.length, 4);
   check("each with an icon", more && more.items.every(item => item.icon), true);
   await page.screenshot({ path: "phone-files-menu-row.png" });
 
-  // Rename through the sheet: the name dialog arrives with the current name, and the list follows.
-  const renameItem = page.locator(".menu-sheet .toolbar-menu-item").nth(1);
+  // Rename through the menu: the name dialog arrives with the current name, and the list follows.
+  const renameItem = page.locator(".menu-pop .toolbar-menu-item").nth(1);
   await renameItem.tap();
   await page.waitForSelector("#name-dialog:not(.hidden)", { timeout: 8000 });
   const offered = await page.evaluate(() => document.getElementById("name-dialog-input").value);
@@ -267,11 +279,12 @@ const FOLDER = "Telefon";
   const afterRename = await page.evaluate(() => (document.querySelector(".file-table tbody") || {}).innerText || "");
   check("the list shows the new name and not the old one", afterRename.includes("uno.txt") && !afterRename.includes("eins.txt"), true);
 
-  // Delete through the sheet: asks, and on yes the file is gone.
+  // Delete through the menu: asks, and on yes the file is gone.
   const second = await rowMenu("zwei.txt");
-  check("every row has its own sheet", second && second.title, "zwei.txt");
-  await page.locator(".menu-sheet .toolbar-menu-item.danger").tap();
+  check("every row has its own menu", second && second.items.length, 4);
+  await page.locator(".menu-pop .toolbar-menu-item.danger").tap();
   await page.waitForSelector("#confirm-dialog:not(.hidden)", { timeout: 8000 });
+  check("and the question is about that file", await page.evaluate(() => document.getElementById("confirm-dialog").innerText.includes("zwei.txt")), true);
   await page.locator("#confirm-dialog [data-confirm-ok]").tap();
   await page.waitForFunction(() => !/zwei.txt/.test((document.querySelector(".file-table tbody") || {}).innerText || ""), null, { timeout: 15000 });
   check("confirmed, the file is gone", true, true);

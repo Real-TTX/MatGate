@@ -132,6 +132,8 @@ const DIALOGS = [
   }, [id, scope]);
   const cssVar = name => page.evaluate(n => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
   const rectOf = id => page.evaluate(i => { const r = document.getElementById(i).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, id);
+  // Left, right, lower edge, and whether its top is on the visible part of the screen.
+  const sidesOf = async (id, visibleFrom = 0) => { const [left, top, right, bottom] = await rectOf(id); return [left, right, bottom, top >= visibleFrom]; };
 
   // The session has to be up before its buttons are.
   for (let waited = 0; waited < 25000 && !(await hasAction(LABEL.osk)); waited += 500) { await sleep(500); }
@@ -148,7 +150,9 @@ const DIALOGS = [
     check(d.name + ": is shown", await shown(d.id), true);
     check(d.name + ": the keyboard went down with it, and its button is not lit", await oskState(), { open: false, lit: false });
     const info = await dialogInfo(d.id, d.scope);
-    check(d.name + ": fills the whole screen", info.rect, [0, 0, PHONE.width, PHONE.height]);
+    // A sheet from below; the file manager's has the whole screen.
+    check(d.name + ": as wide as the screen, down to its end", [info.rect[0], info.rect[2], info.rect[3]], [0, PHONE.width, PHONE.height]);
+    check(d.name + ": its height", d.id === "file-area-dialog" ? info.rect[1] === 0 : info.rect[1] > 12, true);
     check(d.name + ": has buttons to test", info.buttons > 0, true);
     check(d.name + ": none of its buttons is covered", info.covered, []);
     check(d.name + ": nothing of the keyboard shows at its bottom", info.keyboardAtTheBottom, false);
@@ -209,7 +213,7 @@ const DIALOGS = [
   await page.evaluate(() => window.__visual(508, 0));
   await sleep(300);
   check("iOS keyboard: the height for dialogs is what it leaves", await cssVar("--matgate-viewport-height"), "508px");
-  check("iOS keyboard: the clipboard panel ends where the keyboard begins", await rectOf("clip-panel"), [0, 0, PHONE.width, 508]);
+  check("iOS keyboard: the clipboard panel ends where the keyboard begins", await sidesOf("clip-panel"), [0, PHONE.width, 508, true]);
   const ends = await page.evaluate(() => [...document.querySelectorAll("#clip-panel button")].map(x => Math.round(x.getBoundingClientRect().bottom)));
   check("iOS keyboard: every button of it is above the keyboard", ends.length > 0 && ends.every(y => y <= 508), true);
   const field = await page.evaluate(() => Math.round(document.querySelector("#clip-panel [data-clip-text]").getBoundingClientRect().height));
@@ -217,19 +221,19 @@ const DIALOGS = [
   await page.evaluate(() => window.__visual(508, 120));
   await sleep(300);
   check("iOS keyboard, page panned up by 120: the dialog follows the visible part",
-    [await cssVar("--matgate-viewport-top"), await rectOf("clip-panel")], ["120px", [0, 120, PHONE.width, 628]]);
+    [await cssVar("--matgate-viewport-top"), await sidesOf("clip-panel", 120)], ["120px", [0, PHONE.width, 628, true]]);
   await page.evaluate(() => window.__visual(null, 0));
   await sleep(300);
-  check("iOS keyboard gone: the dialog fills the screen again", await rectOf("clip-panel"), [0, 0, PHONE.width, PHONE.height]);
+  check("iOS keyboard gone: the dialog stands at the lower edge again", await sidesOf("clip-panel"), [0, PHONE.width, PHONE.height, true]);
 
   // --- 5. Android: the keyboard overlays the page, the visual viewport stays as it is.
   await page.evaluate(() => window.__keyboard(300));
   await sleep(300);
   check("Android keyboard: the height for dialogs is what it leaves", await cssVar("--matgate-viewport-height"), "544px");
-  check("Android keyboard: the clipboard panel ends where the keyboard begins", await rectOf("clip-panel"), [0, 0, PHONE.width, 544]);
+  check("Android keyboard: the clipboard panel ends where the keyboard begins", await sidesOf("clip-panel"), [0, PHONE.width, 544, true]);
   await page.evaluate(() => window.__keyboard(0));
   await sleep(300);
-  check("Android keyboard gone: the dialog fills the screen again", await rectOf("clip-panel"), [0, 0, PHONE.width, PHONE.height]);
+  check("Android keyboard gone: the dialog stands at the lower edge again", await sidesOf("clip-panel"), [0, PHONE.width, PHONE.height, true]);
   await closeDialog("clip-panel");
   await sleep(500);
 
