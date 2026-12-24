@@ -10820,7 +10820,7 @@ public sealed partial class HtmlViews
                     const target = key === 'upload' ? clipTarget() : null;
                     if (session && (['popOut', 'rightClick', 'autoResize'].indexOf(key) >= 0
                         || (key === 'sound' && activeAgentScreen())
-                        || (key === 'upload' && target && target.pasteFiles)
+                        || (key === 'upload' && activeAgentScreen() && target && target.pasteFiles)
                         || (key === 'fullscreen' && session === 'screen'))) {
                         return false;
                     }

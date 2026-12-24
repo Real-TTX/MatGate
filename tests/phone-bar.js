@@ -94,6 +94,18 @@ const CONNECTIONS = [
   check("unfolded: back, the same three, then the actions as in the app, disconnect last", [open.slice(0, 4), ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"].filter(name => open.includes(name)), open.slice(4, 6), open[open.length - 1]],
     [["back", "keyboard", "paste", "fold"], ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"], ["osk", "clipboard"], "disconnect"]);
   check("not in the bar: the menu, a single session's tabs, and what has its place elsewhere", ["menu", "logo", "tabs", "sound", "rightClick", "popOut", "upload", "fullscreen", "barPlace"].filter(name => open.includes(name)), []);
+  // Nothing of the first line under another: the name, the number of the open tabs, the keyboard, paste, the arrow.
+  const overlaps = () => page.evaluate(() => {
+    const parts = [...document.querySelectorAll("body > header button, body > header > .session-statusbar")].filter(e => e.offsetWidth && !e.closest(".session-statusbar button, .toolbar-menu-panel, .status-metrics-panel") && !(e.tagName === "BUTTON" && e.closest(".session-statusbar")));
+    const name = e => e.dataset.action || e.id || e.className.split(" ").pop();
+    const found = [];
+    parts.forEach((a, i) => parts.slice(i + 1).forEach(b => {
+      const r = a.getBoundingClientRect(), q = b.getBoundingClientRect();
+      if (r.right > q.left + 1 && q.right > r.left + 1 && r.bottom > q.top + 1 && q.bottom > r.top + 1) { found.push(name(a) + " / " + name(b)); }
+    }));
+    return found;
+  });
+  check("no part of the unfolded bar lies over another", await overlaps(), []);
   check("the end is red, in light and dark", await page.evaluate(() => /217, 45, 74/.test(getComputedStyle(document.querySelector("#connection-tab-actions > [data-action='disconnect']")).backgroundImage)), true);
   check("every action is in reach, nothing in a second menu", await page.evaluate(() => { const head = document.querySelector("body > header").getBoundingClientRect(); return { more: document.querySelectorAll(".tab-action-more-trigger").length, outside: [...document.querySelectorAll("#connection-tab-actions > *")].filter(el => { const r = el.getBoundingClientRect(); return r.left < head.left || r.right > head.right || r.bottom > head.bottom; }).length }; }), { more: 0, outside: 0 });
   check("with the session's name", await page.evaluate(() => document.getElementById("status-title").textContent), "Test-RDP");
@@ -191,10 +203,20 @@ const CONNECTIONS = [
   await action("textSmaller");
   await sleep(300);
   check("larger and smaller letters, the bar stays", [larger, await letters(), await page.evaluate(() => document.documentElement.dataset.bar)], [size + 1, size, "open"]);
+  check("two sessions, beside the picture: nothing over another", await overlaps(), []);
   check("two sessions: the number of the open tabs is in the bar", [(await bar()).includes("tabs"), await page.evaluate(() => document.querySelector("[data-mobile-tab-count]").textContent)], [true, "2"]);
   await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(500);
   check("the open tabs from the unfolded bar", await page.evaluate(() => document.querySelectorAll(".mobile-tab-menu-panel .mobile-tab-card").length), 2);
+  // The picture in front again, the bar over it: the number is there as well, and can be touched.
+  await page.locator(".mobile-tab-menu-panel .mobile-tab-item-main").first().tap();
+  await sleep(700);
+  await fold();
+  await sleep(400);
+  check("two sessions, over the picture: nothing over another", [await page.evaluate(() => [document.documentElement.dataset.session, document.documentElement.dataset.barAt]), await overlaps()], [["screen", "over"], []]);
+  await page.locator(".mobile-tab-menu-trigger").tap();
+  await sleep(500);
+  check("the open tabs from there", await page.evaluate(() => document.querySelectorAll(".mobile-tab-menu-panel .mobile-tab-card").length), 2);
   await page.keyboard.press("Escape");
 
   // --- Disconnecting leads back to the start page and its bar.

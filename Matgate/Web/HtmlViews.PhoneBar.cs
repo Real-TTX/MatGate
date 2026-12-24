@@ -62,7 +62,7 @@ public sealed partial class HtmlViews
         var close = de ? "Leiste einklappen" : "Fold the bar";
         var back = de ? "Zu den Verbindungen" : "To the connections";
         return $$"""
-            <button type="button" class="phone-bar-back" data-nav-home aria-label="{{A(back)}}" title="{{A(back)}}">{{Icon("chevron-left")}}</button>
+            <button type="button" class="phone-bar-back" aria-label="{{A(back)}}" title="{{A(back)}}">{{Icon("chevron-left")}}</button>
             <button id="phone-bar-fold" type="button" class="phone-bar-fold" aria-expanded="false" aria-label="{{A(open)}}" title="{{A(open)}}" data-label-open="{{A(open)}}" data-label-close="{{A(close)}}">{{Icon("chevron-down")}}</button>
             {{MenuItems(context, entries.Where(entry => entry.Key == place), "phone-bar-place", requestPath)}}
             """;
@@ -297,16 +297,16 @@ public sealed partial class HtmlViews
                     /* The keyboard and paste keep their place at the end of the first line. */
                     html[data-phone="1"][data-session][data-bar="open"] header #connection-tab-actions#connection-tab-actions > :is([data-action="keyboard"], [data-action="paste"]) { flex: none; position: absolute; right: 52px; top: 6px; width: 44px; }
                     html[data-phone="1"][data-session][data-bar="open"] header #connection-tab-actions#connection-tab-actions > [data-action="keyboard"] { right: 96px; }
-                    html[data-phone="1"][data-session][data-bar="open"][data-bar-at="over"] header .phone-bar-fold { margin-left: 88px; order: 5; }
+                    html[data-phone="1"][data-session][data-bar="open"][data-bar-at="over"] header .phone-bar-fold { order: 5; }
+                    /* Their room, over the picture and beside it: nothing of the first line reaches under them. */
+                    html[data-phone="1"][data-session][data-bar="open"]:not([data-bar-side]) header:not(:has(.mobile-tab-menu[data-many])) > .session-statusbar,
+                    html[data-phone="1"][data-session][data-bar="open"]:not([data-bar-side]) header .mobile-tab-menu[data-many] { margin-right: 88px; }
                     html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"] body > header {
                         border-radius: 0 0 24px 24px;
                         max-width: none;
                         padding: var(--bar-top) calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));
                         width: auto;
                     }
-                    /* Room for the two that keep their place at the end of the line. */
-                    html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"]:not([data-bar-side]) header:not(:has(.mobile-tab-menu[data-many])) > .session-statusbar,
-                    html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"]:not([data-bar-side]) header .mobile-tab-menu[data-many] { margin-right: 88px; }
                     html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"] header #connection-tab-actions#connection-tab-actions > [data-action="paste"] { right: calc(8px + env(safe-area-inset-right)); top: var(--bar-top); }
                     html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"] header #connection-tab-actions#connection-tab-actions > [data-action="keyboard"] { right: calc(52px + env(safe-area-inset-right)); top: var(--bar-top); }
 
