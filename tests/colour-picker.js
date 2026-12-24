@@ -3,7 +3,7 @@
 // pointer leaves the square, that the keyboard can do everything the mouse can, that a wrong entry
 // cannot leave a colour on the page that the box does not show, that "cancel" really undoes it all
 // (including the "own colour" switch the first change turns on), that Enter does not send the whole
-// settings form - and that on a phone the sheet fills the screen.
+// settings form - and that on a phone the sheet comes from below and is as wide as the screen.
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -223,14 +223,14 @@ async function dragSquare(page, toX, toY) {
     const title = sheet.querySelector("[data-colour-title]").getBoundingClientRect();
     const top = document.elementFromPoint(Math.round(title.left + title.width / 2), Math.round(title.top + title.height / 2));
     return {
-      full: Math.round(box.width) >= window.innerWidth - 1 && Math.round(box.height) >= window.innerHeight - 1,
+      fromBelow: Math.round(box.width) >= window.innerWidth - 1 && Math.round(box.bottom) === window.innerHeight && box.top >= 10,
       areaWidth: Math.round(area.width), areaHeight: Math.round(area.height), screen: window.innerWidth,
       doneAtThumb: done.top > window.innerHeight * 0.7,
       titleOnTop: !!(top && top.closest("#colour-dialog")),
     };
   });
   console.log("     phone: " + JSON.stringify(onPhone));
-  check("on a phone the sheet fills the screen", onPhone.full, true);
+  check("on a phone the sheet comes from below, as wide as the screen", onPhone.fromBelow, true);
   check("the square takes the width the screen gives it", onPhone.areaWidth >= onPhone.screen - 40, true);
   check("and is big enough to hit with a finger", onPhone.areaHeight >= 250, true);
   check("the way out is at the bottom, where the thumb is", onPhone.doneAtThumb, true);
