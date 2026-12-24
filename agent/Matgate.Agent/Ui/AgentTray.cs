@@ -34,9 +34,9 @@ internal sealed class AgentTray
     private string _detail = "";
     private DateTime _waitUntil = DateTime.UtcNow + StartGrace;
 
-    // The program file as it was when the icon started: an update puts a new one there, and the icon then starts again from it -
+    // The program file as it was when this process started: an update puts a new one there, and the icon then starts again from it -
     // otherwise it would show the old version until the next sign-in.
-    private static readonly (DateTime, long) StartedFrom = Stamp();
+    private readonly (DateTime, long) _startedFrom;
 
     // A tray never runs as SYSTEM (Run refuses: the screen helper starts it with the person's own token, and an older tray of SYSTEM that restarts after an update ends at once). Should
     // one get this far all the same, it opens nothing - no Explorer, no setup - on the person's desktop.
@@ -58,9 +58,10 @@ internal sealed class AgentTray
         _lifetime.Shutdown();
     }
 
-    private AgentTray(AgentApp app, IClassicDesktopStyleApplicationLifetime lifetime)
+    private AgentTray(AgentApp app, IClassicDesktopStyleApplicationLifetime lifetime, (DateTime, long) startedFrom)
     {
         _lifetime = lifetime;
+        _startedFrom = startedFrom;
         _menu = new MatTrayMenu(AgentInstall.DisplayName, AgentVersion.Number, quit: Quit)
         {
             // "MatGate Agent öffnen": the agent has no page of its own and does not know the address of the MatGate that connects
@@ -127,10 +128,15 @@ internal sealed class AgentTray
             return 0;
         }
 
+        // Looked at before the wait: a Mac whose display sleeps for days may get an update meanwhile.
+        var startedFrom = Stamp();
+        // While the display of a Mac sleeps no window can start, and the icon would be missing until the next sign-in. Only the icon waits (one per person, it has claimed its place
+        // above), never the agent itself.
+        MatDisplay.WaitUntilOn(args);
         var restart = false;
         var code = AgentApp.Run((app, lifetime) =>
         {
-            var tray = new AgentTray(app, lifetime);
+            var tray = new AgentTray(app, lifetime, startedFrom);
             single.SecondStart += (_, started) =>
             {
                 // The helper only asks whether a tray runs: no window for that.
@@ -148,6 +154,12 @@ internal sealed class AgentTray
         if (restart)
         {
             single.Dispose();
+#if AGENT_UNIX
+            if (UnixInstaller.RestartTrayJob())
+            {
+                return code;
+            }
+#endif
             Process.Start(new ProcessStartInfo(Environment.ProcessPath!, "tray") { UseShellExecute = false });
         }
 
@@ -155,6 +167,11 @@ internal sealed class AgentTray
     }
 
     private event Action? RestartRequested;
+
+    // Whether the icon starts again from the program file: an update has replaced it (default: the file could not be read), and a window can start now. While the display of a Mac sleeps the
+    // icon that runs stays as it is; it asks again every four seconds, so the new one comes when somebody is back.
+    internal static bool StartsAgain((DateTime, long) startedFrom, (DateTime, long) now) =>
+        startedFrom != default && now != default && now != startedFrom && MatDisplay.IsOn;
 
     private static (DateTime, long) Stamp()
     {
@@ -190,7 +207,7 @@ internal sealed class AgentTray
         {
             // Seen running: from now on silence means stopped, not starting.
             _waitUntil = DateTime.MinValue;
-            if (StartedFrom != default && Stamp() is var now && now != default && now != StartedFrom)
+            if (StartsAgain(_startedFrom, Stamp()))
             {
                 RestartRequested?.Invoke();
                 return;
