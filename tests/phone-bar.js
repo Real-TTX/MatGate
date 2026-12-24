@@ -84,16 +84,16 @@ const CONNECTIONS = [
   const screenPage = /\/display\/.+\/screen/;
   check("the remote desktop opens", await until(async () => frame(screenPage) && await frame(screenPage).evaluate(() => !!(window.MatgateScreen && window.__screen && window.__screen.width !== 0 && document.querySelector("canvas").width > 0))), true);
   await sleep(1500);
-  check("folded: unfold, keyboard, paste", await bar(), ["fold", "keyboard", "paste"]);
+  check("folded: unfold, the open sessions, keyboard, paste", await bar(), ["fold", "tabs", "keyboard", "paste"]);
   check("over the picture, which has the whole screen", await picture(), { top: 0, height: 844 });
   check("half transparent", await page.evaluate(() => { const m = getComputedStyle(document.querySelector("body > header"), "::before").backgroundColor.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] > 0.2 && m[3] < 0.8; }), true);
 
   await fold();
   await sleep(300);
   const open = await bar();
-  check("unfolded: back, the same three, then the actions as in the app, disconnect last", [open.slice(0, 4), ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"].filter(name => open.includes(name)), open.slice(4, 6), open[open.length - 1]],
-    [["back", "keyboard", "paste", "fold"], ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"], ["osk", "clipboard"], "disconnect"]);
-  check("not in the bar: the menu, a single session's tabs, and what has its place elsewhere", ["menu", "logo", "tabs", "sound", "rightClick", "popOut", "upload", "fullscreen", "barPlace"].filter(name => open.includes(name)), []);
+  check("unfolded: back, the same four, then the actions as in the app, disconnect last", [open.slice(0, 5), ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"].filter(name => open.includes(name)), open.slice(5, 7), open[open.length - 1]],
+    [["back", "tabs", "keyboard", "paste", "fold"], ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"], ["osk", "clipboard"], "disconnect"]);
+  check("not in the bar: the menu and what has its place elsewhere", ["menu", "logo", "sound", "rightClick", "popOut", "upload", "fullscreen", "barPlace"].filter(name => open.includes(name)), []);
   // Nothing of the first line under another: the name, the number of the open tabs, the keyboard, paste, the arrow.
   const overlaps = () => page.evaluate(() => {
     const parts = [...document.querySelectorAll("body > header button, body > header > .session-statusbar")].filter(e => e.offsetWidth && !e.closest(".session-statusbar button, .toolbar-menu-panel, .status-metrics-panel") && !(e.tagName === "BUTTON" && e.closest(".session-statusbar")));
@@ -111,7 +111,13 @@ const CONNECTIONS = [
   check("with the session's name", await page.evaluate(() => document.getElementById("status-title").textContent), "Test-RDP");
   await page.touchscreen.tap(200, 700);
   await sleep(300);
-  check("a touch on the picture folds it", await bar(), ["fold", "keyboard", "paste"]);
+  check("a touch on the picture folds it", await bar(), ["fold", "tabs", "keyboard", "paste"]);
+  // The open sessions from the folded bar, with one alone as well.
+  await page.locator(".mobile-tab-menu-trigger").tap();
+  await sleep(500);
+  check("one touch: the open sessions with their pictures", await page.evaluate(() => ({ cards: document.querySelectorAll(".mobile-tab-menu-panel .mobile-tab-card").length, sign: /gradient/.test(getComputedStyle(document.querySelector(".mobile-tab-card .mobile-tab-item-icon")).backgroundImage), number: document.querySelector("[data-mobile-tab-count]").textContent })), { cards: 1, sign: true, number: "1" });
+  await page.keyboard.press("Escape");
+  await sleep(300);
 
   // --- Paste: one tap, what is on the clipboard goes to the machine.
   await page.evaluate(() => navigator.clipboard.writeText("one tap"));
@@ -153,14 +159,14 @@ const CONNECTIONS = [
   check("the choice closes the dialog", await page.evaluate(() => document.getElementById("resolution-dialog").classList.contains("hidden")), true);
   if (await page.evaluate(() => document.documentElement.dataset.bar === "open")) { await fold(); }
   await sleep(500);
-  check("beside the picture: the same three", await bar(), ["fold", "keyboard", "paste"]);
+  check("beside the picture: the same four", await bar(), ["fold", "tabs", "keyboard", "paste"]);
   const beside = await picture();
   check("the picture starts below the line", beside, { top: 44, height: 800 });
   await fold();
   await sleep(500);
   check("unfolding does not touch the picture", await picture(), beside);
   check("it is remembered", await page.evaluate(() => localStorage.getItem("matgate.phone.bar")), "beside");
-  check("unfolded beside it: the same card", (await bar()).slice(0, 4), ["fold", "back", "keyboard", "paste"]);
+  check("unfolded beside it: the same card", (await bar()).slice(0, 5), ["fold", "back", "tabs", "keyboard", "paste"]);
   await display();
   await page.locator("#resolution-dialog [data-phone-bar='over']").tap();
   await sleep(300);
@@ -170,7 +176,7 @@ const CONNECTIONS = [
   // --- Held across it is the same bar, not the desktop's layout.
   await page.setViewportSize({ width: 844, height: 390 });
   await sleep(700);
-  check("held across: the same bar over the whole picture", [await bar(), await picture()], [["fold", "keyboard", "paste"], { top: 0, height: 390 }]);
+  check("held across: the same bar over the whole picture", [await bar(), await picture()], [["fold", "tabs", "keyboard", "paste"], { top: 0, height: 390 }]);
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(500);
 
@@ -186,7 +192,7 @@ const CONNECTIONS = [
   const terminalPage = /\/ssh\/.+\/terminal/;
   check("the terminal opens", await until(async () => frame(terminalPage) && await frame(terminalPage).evaluate(() => !!window.MatgateTerminal && window.MatgateTerminal.state().rows > 5)), true);
   await sleep(1500);
-  check("a terminal's bar stands beside it", [await bar(), (await picture()).top], [["fold", "keyboard", "paste"], 44]);
+  check("a terminal's bar stands beside it", [await bar(), (await picture()).top], [["fold", "tabs", "keyboard", "paste"], 44]);
   const keys = () => frame(terminalPage).evaluate(() => document.getElementById("keys").getBoundingClientRect().height > 0);
   check("no keys at the bottom unasked", await keys(), false);
   await fold();

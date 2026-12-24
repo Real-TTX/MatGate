@@ -38,8 +38,7 @@ const connecting = async (page) => {
   const p1 = await ctx1.newPage();
   p1.on("pageerror", e => { console.log("JS ERROR compact: " + e.message); failures.push("JS error compact"); });
   await signIn(p1);
-  // (Two sessions: the bar of a single one has no number of open tabs.)
-  await connecting(p1); await connecting(p1);
+  await connecting(p1);
   check("no second menu for the actions", await p1.locator(".tab-action-more-trigger").count(), 0);
   await unfold(p1);
   await p1.locator(".mobile-tab-menu-trigger").tap(); await sleep(600);
