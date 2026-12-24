@@ -194,9 +194,10 @@ volumes:
 
 ### 📱 On phones and tablets
 
-- **One bar at the top of a phone**, nothing at the bottom. With a session open it is the session's bar: three half
-  transparent buttons - unfold, keyboard, paste - and unfolded every action. It lies over the picture or takes a line
-  beside it, as you choose, and folds again when you do not use it.
+- **One bar at the top of a phone**, nothing at the bottom - the same as in the MatGate app for iPhone. With a session
+  open it is the session's bar: three half transparent buttons - unfold, keyboard, paste - and unfolded the way back, the
+  session with its numbers, the open sessions and every action. It lies over the picture or takes a line beside it, as you
+  choose in the display dialog (the sound is there as well), and folds again when you do not use it. Light and dark.
 - **Touchpad or direct touch**, pinch to zoom, two fingers to scroll.
 - **Right click you can see**: hold a finger still and a ring fills up. When it is full, it is a right
   click. Choose hold, two-finger tap or both, how long to hold (short, medium, long) and whether the ring shows at all, under *Settings → Sessions → Touch*.
@@ -374,7 +375,7 @@ frames; with the pointer on it, it has the tools and leads to the other sessions
 <tr>
 <td width="20%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
 <td width="20%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone, its bar folded to three buttons" /></td>
-<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: tabs, menu and every action" /></td>
+<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: the way back, the session with its numbers and every action" /></td>
 <td width="20%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
 <td width="20%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
 </tr>

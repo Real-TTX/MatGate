@@ -451,6 +451,7 @@ public static class AgentScreenPage
                     }
                 }, 400);
             };
+            let toldZoomed = false; // the shell's "whole picture" is there only while there is something to undo
             const layout = () => {
                 const width = canvas.width;
                 const height = canvas.height;
@@ -471,6 +472,10 @@ public static class AgentScreenPage
                 frameBox.style.transform = `translate(${left}px, ${top}px) scale(${zoom})`;
                 placePointer();
                 viewChanged();
+                if (toldZoomed !== zoom > 1.01) {
+                    toldZoomed = zoom > 1.01;
+                    notifyShell();
+                }
             };
             new ResizeObserver(layout).observe(stage);
 
@@ -3894,6 +3899,7 @@ public static class AgentScreenPage
                     windowOnly,
                     windows: windowList,
                     pointerMode,
+                    zoomed: zoom > 1.01,
                     kind,
                     texts: {
                         monitor: text.monitor,
@@ -3964,6 +3970,13 @@ public static class AgentScreenPage
                 toggleSound: () => soundButton.click(),
                 toggleMic: () => micButton.click(),
                 rightClick: () => clickAtCursor(2),
+                // After zooming in with two fingers: the picture as a whole again.
+                wholePicture: () => {
+                    zoom = 1;
+                    panX = 0;
+                    panY = 0;
+                    layout();
+                },
                 toggleKeyboard: () => keyboardButton.click(),
                 toggleKeyBar: () => {
                     keyBar.classList.toggle('open');

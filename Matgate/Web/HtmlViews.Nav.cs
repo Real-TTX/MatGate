@@ -164,7 +164,7 @@ public sealed partial class HtmlViews
                         }
 
                         // (The logo leads home as well - by its link where there are no tabs, and in a focused view.)
-                        const home = target.closest('[data-nav-home], [data-nav-list]' + (shell && !root.hasAttribute('data-viewer') ? ', body > header .brand' : ''));
+                        const home = target.closest('[data-nav-home], .phone-bar-back, [data-nav-list]' + (shell && !root.hasAttribute('data-viewer') ? ', body > header .brand' : ''));
                         if (home) {
                             if (goHome(home.hasAttribute('data-nav-list') ? 'list' : 'home')) {
                                 event.preventDefault();

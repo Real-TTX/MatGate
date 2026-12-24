@@ -257,9 +257,14 @@ const shots = [];
         await page.click("#phone-bar-fold");
         await sleep(400);
         await shot(page, p("rdp-bar"), "An RDP session, its bar unfolded");
+        // (From the start page: with a single session its bar does not have them.)
+        await page.click(".phone-bar-back");
+        await sleep(600);
         await page.click(".mobile-tab-menu-trigger");
         await sleep(400);
         await shot(page, p("rdp-connections"), "The open connections");
+        await page.locator(".mobile-tab-card .mobile-tab-item-main").first().tap();
+        await sleep(700);
         await page.evaluate(() => { const close = document.querySelector(".mobile-tab-sheet-close"); if (close) { close.click(); } });
         await sleep(400);
       }

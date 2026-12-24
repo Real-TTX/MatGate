@@ -86,25 +86,21 @@ const remoteFiles = () => onDesktop("timeout 3 xclip -o -selection clipboard -t 
     }
     return screenFrame(id);
   };
-  // On the phone most actions are in the unfolded bar.
+  // On the phone files go in through the clipboard panel of the unfolded bar.
   const openMore = async () => {
-    const shown = await page.evaluate(() => { const b = document.querySelector("[data-action='upload']"); return !!b && b.getBoundingClientRect().height > 0; });
-    const more = page.locator("#phone-bar-fold");
-    if (!shown && await more.isVisible()) {
-      await more.tap();
-      await sleep(400);
-    }
+    if (await page.evaluate(() => !document.getElementById("clip-panel").classList.contains("hidden"))) { return; }
+    if (await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await page.locator("#phone-bar-fold").tap(); await sleep(400); }
+    await page.locator("#connection-tab-actions > [data-action='clipboard']").tap();
+    await sleep(900);
   };
   const uploadButton = async () => {
     await openMore();
-    const there = await page.evaluate(() => { const b = document.querySelector("[data-action='upload']"); return !!b && b.getBoundingClientRect().height > 0; });
-    await page.evaluate(() => document.querySelectorAll(".tab-action-overflow-panel").forEach(p => { p.style.display = "none"; }));
-    return there;
+    return page.evaluate(() => { const b = document.querySelector("#clip-panel [data-clip-action='pick']"); return !!b && b.getBoundingClientRect().height > 0; });
   };
   // A tap on the button opens the device's picker (here: Playwright's chooser) - and picks these files.
   const sendFiles = async files => {
     await openMore();
-    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }), page.locator("[data-action='upload']").tap()]);
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5000 }), page.locator("#clip-panel [data-clip-action='pick']").tap()]);
     await chooser.setFiles(files);
   };
 
