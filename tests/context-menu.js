@@ -214,7 +214,8 @@ const FOLDER = "Rechtsklick";
   }, [where.id, where.token, FOLDER]);
 
   // ================================================================================== a phone: a sheet
-  const phone = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: await context.storageState() });
+  // Signed in, but with nothing open: the tabs of the other window lie in its storage.
+  const phone = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true, storageState: { cookies: (await context.storageState()).cookies, origins: [] } });
   const small = await phone.newPage();
   small.on("pageerror", e => { console.log("JS ERROR (phone): " + e.message); failures.push("JS error"); });
   await small.goto(BASE + "/", { waitUntil: "networkidle" });
