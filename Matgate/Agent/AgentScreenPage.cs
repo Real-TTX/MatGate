@@ -4709,6 +4709,7 @@ public static class AgentScreenPage
                             open.paint();
                         }
                         paintBadge();
+                        paintMoreButton();
                     }, 60);
                 }
             };
@@ -4943,7 +4944,7 @@ public static class AgentScreenPage
                     const button = $(line.dataset.press);
                     line.classList.toggle('hidden', button.classList.contains('hidden'));
                     line.classList.toggle('on', button.classList.contains('on'));
-                    line.innerHTML = button.querySelector('svg').outerHTML + '<span></span>';
+                    line.innerHTML = (button.querySelector('svg')?.outerHTML || '') + '<span></span>';
                     // Without the keys a title names: a finger has none.
                     line.lastChild.textContent = button.title.replace(/ \([^)]*\+[^)]*\)$/, '');
                 });
@@ -4956,6 +4957,14 @@ public static class AgentScreenPage
                 paintMore();
             }));
             ['cad', 'desk-permanent'].forEach(id => $(id).addEventListener('click', () => showCard(null)));
+            // Nothing to offer there (a phone that is only watched, without a list of computers): no button either.
+            const paintMoreButton = () => {
+                paintMore();
+                const box = $('more-card');
+                const offered = [...box.querySelectorAll('.line')].some(line => !line.classList.contains('hidden')
+                    && !(line.id === 'cad' && deskMode === 'view') && (!line.classList.contains('narrow') || innerWidth <= 720));
+                $('more-button').classList.toggle('hidden', !offered && box.classList.contains('hidden'));
+            };
 
             // ---- where the bar stands: above the picture, or as a capsule on it ---------------------------------------------------------
             const foldButton = $('fold');
