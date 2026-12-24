@@ -375,7 +375,7 @@ frames; with the pointer on it, it has the tools and leads to the other sessions
 <tr>
 <td width="20%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
 <td width="20%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone, its bar folded to three buttons" /></td>
-<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: tabs, menu and every action" /></td>
+<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: the way back, the session with its numbers and every action" /></td>
 <td width="20%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
 <td width="20%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
 </tr>

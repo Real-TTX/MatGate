@@ -243,7 +243,7 @@ public sealed partial class HtmlViews
                     html[data-phone="1"] header .session-statusbar .status-metrics :is(.status-chip, .status-state) { background: none; border: 0; color: inherit; display: inline; font-size: 12px; font-variant-numeric: tabular-nums; font-weight: 400; line-height: 16px; padding: 0; }
                     html[data-phone="1"]:not([data-bar="open"]) header .session-statusbar .status-metrics .status-chip { font-size: 13px; font-weight: 500; }
                     html[data-phone="1"] header .session-statusbar .status-metrics:has(.status-chip) .status-state { display: none; }
-                    html[data-phone="1"] header .session-statusbar .status-chip + .status-chip::before { content: ' \00b7 '; white-space: pre; }
+                    html[data-phone="1"] header .session-statusbar .status-chip + .status-chip::before { content: ' \00b7  '; white-space: pre; }
                     html[data-phone="1"] header .session-statusbar .status-dot { box-shadow: none; }
                     html[data-phone="1"] header .session-statusbar .status-dot[data-tone="ok"] { background: #30c85e; }
                     html[data-phone="1"] header .session-statusbar .status-metrics:has(.status-chip[data-tone="warn"]) .status-dot[data-tone="ok"] { background: #f0a020; }
