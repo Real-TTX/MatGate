@@ -153,8 +153,6 @@ const button = page => page.evaluate(() => {
   await sleep(400);
   check("escape closes it", await sheet(page), "closed");
 
-  // (A session's bar has the number of the open tabs from two on.)
-  await newSession();
   await open();
   const closeX = page.locator(".mobile-tab-sheet-close");
   if (await closeX.count()) { await closeX.tap(); await sleep(400); }

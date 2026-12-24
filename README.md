@@ -195,9 +195,12 @@ volumes:
 ### 📱 On phones and tablets
 
 - **One bar at the top of a phone**, nothing at the bottom - the same as in the MatGate app for iPhone. With a session
-  open it is the session's bar: three half transparent buttons - unfold, keyboard, paste - and unfolded the way back, the
-  session with its numbers, the open sessions and every action. It lies over the picture or takes a line beside it, as you
-  choose in the display dialog (the sound is there as well), and folds again when you do not use it. Light and dark.
+  open it is the session's bar: four half transparent buttons - unfold, the number of the open sessions, keyboard, paste -
+  and unfolded the way back, the session with its numbers and every action. It lies over the picture or takes a line
+  beside it, as you choose in the display dialog (the sound is there as well), and folds again when you do not use it.
+  Light and dark.
+- **The open sessions are one tap away, always**: the number in the bar shows them as cards with a live preview. Tap one to go
+  there, close it, or start a new connection.
 - **Touchpad or direct touch**, pinch to zoom, two fingers to scroll.
 - **Right click you can see**: hold a finger still and a ring fills up. When it is full, it is a right
   click. Choose hold, two-finger tap or both, how long to hold (short, medium, long) and whether the ring shows at all, under *Settings → Sessions → Touch*.
@@ -373,16 +376,18 @@ frames; with the pointer on it, it has the tools and leads to the other sessions
 
 <table>
 <tr>
-<td width="20%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
-<td width="20%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone, its bar folded to three buttons" /></td>
-<td width="20%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: the way back, the session with its numbers and every action" /></td>
-<td width="20%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
-<td width="20%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
+<td width="16%"><img src="docs/images/mobile-home.png" alt="Start page on a phone" /></td>
+<td width="16%"><img src="docs/images/mobile-session.png" alt="A remote desktop on a phone, its bar folded to four small buttons" /></td>
+<td width="16%"><img src="docs/images/mobile-session-bar.png" alt="The same bar unfolded: the way back, the session with its numbers and every action" /></td>
+<td width="16%"><img src="docs/images/mobile-tabs.png" alt="The open sessions as cards with a preview" /></td>
+<td width="16%"><img src="docs/images/mobile-side-panel.png" alt="The side panel as a sheet" /></td>
+<td width="16%"><img src="docs/images/mobile-settings.png" alt="Settings on a phone" /></td>
 </tr>
 <tr>
 <td align="center"><sub>Start page</sub></td>
 <td align="center"><sub>Remote desktop</sub></td>
 <td align="center"><sub>Its bar unfolded</sub></td>
+<td align="center"><sub>Open sessions</sub></td>
 <td align="center"><sub>Side panel</sub></td>
 <td align="center"><sub>Settings</sub></td>
 </tr>
