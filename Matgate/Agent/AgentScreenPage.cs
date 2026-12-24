@@ -2979,6 +2979,15 @@ public static class AgentScreenPage
             // whether this page has lost the focus since.
             let remoteClip = null;
             let remoteFiles = null;
+            // The picture copied over there last ({ blob, at }), for the shell's clipboard on a phone: Safari puts one onto this
+            // device's clipboard only from a tap on a button, not from a touch on the picture.
+            let remotePicture = null;
+            const keepPicture = blob => {
+                remotePicture = { blob, at: Date.now() };
+                pendingClipboard = { kind: 'image', blob };
+                writePendingClipboard();
+                notifyShell();
+            };
             const sameText = (a, b) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
             // Whether Ctrl+V is to paste what the machine has already. Text: as long as this device's
             // clipboard still holds that text (anything else there was copied here since), or while it has
@@ -3075,16 +3084,14 @@ public static class AgentScreenPage
                         sheet.getContext('2d').drawImage(image, 0, 0);
                         sheet.toBlob(blob => {
                             if (blob) {
-                                pendingClipboard = { kind: 'image', blob };
-                                writePendingClipboard();
+                                keepPicture(blob);
                             }
                         }, 'image/png');
                     }).catch(() => {
                     });
                 }
                 else if (data.kind === 'image') {
-                    pendingClipboard = { kind: 'image', blob: new Blob([payload], { type: 'image/png' }) };
-                    writePendingClipboard();
+                    keepPicture(new Blob([payload], { type: 'image/png' }));
                 }
                 // Files: nothing comes down by itself - the bar's button (in the shell its clipboard button)
                 // lists them for download.
@@ -4036,6 +4043,7 @@ public static class AgentScreenPage
                     folder: !!file.folder,
                     url: file.folder ? '' : `${base}/screen-clip?` + new URLSearchParams({ session, token: remoteFiles.token, index: String(index) }),
                 })) : [],
+                remotePicture: () => remotePicture,
                 // A picture as a picture (pasted into a document, not as a file): RDP takes it as a bitmap.
                 canPasteImage: () => clipImage !== 'none',
                 pasteImage: (file, paste = true) => {

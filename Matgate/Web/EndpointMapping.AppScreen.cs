@@ -76,6 +76,7 @@ public static partial class EndpointMapping
         var screen = bridge.Open(target, tiles: true);
         screen.UserId = user.Id;
         screen.OnEvent = app.Post;
+        bridge.Live[session] = screen;
         try
         {
             // The app's messages go on while the connection is being made: MatGate may ask for a login first.
@@ -90,6 +91,8 @@ public static partial class EndpointMapping
             var opened = await opening;
             opened["watchOnly"] = watchOnly;
             opened["picture"] = ScreenSession.TileFormat;
+            // Files copied over there can be fetched (AppScreenClipAsync), with "session" and what "screen.clip" named.
+            opened["clipFetch"] = !watchOnly;
             app.Post(new AgentFrame { Kind = "evt", Op = "screen.ready", Data = opened });
             await RecordRecentConnectionAsync(store, user.Id, id, CancellationToken.None);
             await Task.WhenAny(forwarding, screen.Completion);
@@ -104,9 +107,34 @@ public static partial class EndpointMapping
         finally
         {
             screen.OnEvent = null;
+            bridge.Live.TryRemove(new KeyValuePair<string, ScreenSession>(session, screen));
             await screen.DisposeAsync();
             log.LogInformation("App screen closed: {User} to {Server} after {Seconds:0}s.", user.UserName, stored.Name, (DateTimeOffset.UtcNow - started).TotalSeconds);
         }
+    }
+
+    // A file copied on the remote desktop, for the app that shows the session: "session" of screen.ready, "token" and the
+    // index of screen.clip. Only the user of that session, and nobody who may only watch.
+    private static async Task AppScreenClipAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices, DisplayBridge bridge)
+    {
+        var (user, device) = await AppUserAsync(context, store, devices);
+        if (user is null || device is null)
+        {
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+            return;
+        }
+
+        var stored = await store.FindServerByIdAsync(id, context.RequestAborted);
+        var query = context.Request.Query;
+        if (stored is null || !AppLibrary.CanWatch(user, stored) || IsReadOnlyFor(user, stored)
+            || !int.TryParse(query["index"], out var index)
+            || !bridge.Live.TryGetValue(query["session"].ToString(), out var screen) || screen.UserId != user.Id)
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        await SendClipFileAsync(context, screen, query["token"].ToString(), index);
     }
 
     // ---- writing back ----------------------------------------------------------------------------------------

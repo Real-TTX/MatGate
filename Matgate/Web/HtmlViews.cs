@@ -13789,6 +13789,7 @@ public sealed partial class HtmlViews
                         typeKeys: screen && typeof api.typeText === 'function' ? text => api.typeText(text) : null,
                         clips: screen && typeof api.clipHistory === 'function' ? () => api.clipHistory() : null,
                         remoteFiles: screen && typeof api.remoteFiles === 'function' ? () => api.remoteFiles() : null,
+                        remotePicture: screen && typeof api.remotePicture === 'function' ? () => api.remotePicture() : null,
                         focus: () => api.focus && api.focus(),
                     };
                 }

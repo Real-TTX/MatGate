@@ -23,6 +23,7 @@ public static partial class EndpointMapping
         app.MapGet("/app/api/relay/{id:guid}/latency", AppRelayLatencyAsync);
         // Stage 3 (EndpointMapping.AppScreen.cs): a session on MatGate, and writing connections back.
         app.Map("/app/api/screen/{id:guid}", AppScreenAsync);
+        app.MapGet("/app/api/screen/{id:guid}/clip", AppScreenClipAsync);
         // An SSH connection as a terminal on MatGate (EndpointMapping.AppSsh.cs).
         app.Map("/app/api/ssh/{id:guid}/terminal", AppSshTerminalAsync);
         app.MapPost("/app/api/connections", AppCreateConnectionAsync);

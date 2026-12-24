@@ -42,6 +42,7 @@ public sealed partial class HtmlViews
             placed = de ? "In der Zwischenablage des PCs" : "On the computer’s clipboard",
             remote = de ? "Am PC kopiert" : "Copied on the computer",
             drop = de ? "Bild entfernen" : "Remove the picture",
+            picture = de ? "Bild" : "Picture",
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     }
 
@@ -181,6 +182,9 @@ public sealed partial class HtmlViews
                         .clip-panel--card [data-clip-history] h3 { font-size: 15px; font-weight: 600; margin: 4px 0; }
                         .clip-panel--card [data-clip-history] .card-row > .icon { color: var(--accent); height: 18px; width: 18px; }
                         .clip-panel--card [data-clip-history] .card-row[data-clip-from="pc"] > .icon { color: var(--warning, #d9822b); }
+                        .clip-panel--card [data-clip-history] h3:not(:first-child) { margin-top: 14px; }
+                        .clip-panel--card .card-thumb { border-radius: 8px; flex: 0 0 auto; height: 44px; margin: 4px 0; max-width: 96px; object-fit: cover; }
+                        .clip-panel--card a.card-row { text-decoration: none; }
                         .clip-panel--card [data-clip-history] .card-row > time { color: var(--muted); flex: 0 0 auto; font-size: 13px; font-variant-numeric: tabular-nums; }
                     }
         """;
@@ -474,22 +478,56 @@ public sealed partial class HtmlViews
                     set('text', has);
                     set('keys', !cardPicture && !!field.value);
                     set('file', has);
-                    set('fetch', clips.some(item => item.from === 'pc'));
+                    const files = target.remoteFiles ? target.remoteFiles() : [];
+                    const picture = target.remotePicture ? target.remotePicture() : null;
+                    set('fetch', !!newestOfComputer(target));
                     const box = clipPanel.querySelector('[data-clip-history]');
-                    const mark = 'card:' + clips.map(item => item.id).join(',');
+                    const mark = 'card:' + clips.map(item => item.id).join(',') + ':' + (picture ? picture.at : '') + ':' + files.map(file => file.url || file.name).join();
                     if (box.dataset.shown === mark) {
                         return;
                     }
                     box.dataset.shown = mark;
-                    box.hidden = !clips.length;
-                    const title = document.createElement('h3');
-                    title.textContent = cardText.recent;
-                    box.replaceChildren(title, ...clips.map(item => {
+                    box.querySelectorAll('.card-thumb').forEach(old => URL.revokeObjectURL(old.src));
+                    box.hidden = !clips.length && !files.length && !picture;
+                    const title = text => {
+                        const head = document.createElement('h3');
+                        head.textContent = text;
+                        return head;
+                    };
+                    const when = at => {
+                        const time = document.createElement('time');
+                        time.textContent = new Date(at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                        return time;
+                    };
+                    // What was copied on the computer and is no text: the picture onto this device's clipboard, a file as a download.
+                    const there = files.map(file => {
+                        const row = cardLine(file.url ? 'a' : 'span', file.url ? 'got' : 'pick', file.name);
+                        row.dataset.clipRemoteFile = file.name;
+                        if (file.url) {
+                            row.href = file.url;
+                            row.download = file.name.split('/').pop();
+                            const size = document.createElement('time');
+                            size.textContent = clipSize(file.size);
+                            row.append(size);
+                        }
+                        return row;
+                    });
+                    if (picture) {
+                        const row = cardLine('button', '', cardText.picture);
+                        row.dataset.clipRemotePicture = '';
+                        const thumb = document.createElement('img');
+                        thumb.className = 'card-thumb';
+                        thumb.alt = '';
+                        thumb.src = URL.createObjectURL(picture.blob);
+                        row.prepend(thumb);
+                        row.append(when(picture.at));
+                        row.addEventListener('click', () => fetchPicture(picture.blob));
+                        there.push(row);
+                    }
+                    box.replaceChildren(...(there.length ? [title(cardText.remote), ...there] : []), ...(clips.length ? [title(cardText.recent)] : []), ...clips.map(item => {
                         const row = cardLine('button', item.from === 'pc' ? 'got' : 'sent', item.text.trim().replace(/\s*\n\s*/g, ' ⏎ ').slice(0, 160));
                         row.dataset.clipFrom = item.from;
-                        const time = document.createElement('time');
-                        time.textContent = new Date(item.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-                        row.append(time);
+                        row.append(when(item.at));
                         row.addEventListener('click', () => {
                             if (item.from === 'pc') {
                                 fetchClip(item.text);
@@ -501,6 +539,56 @@ public sealed partial class HtmlViews
                         });
                         return row;
                     }));
+                }
+                // What "onto the phone" brings: what was copied over there last. Files are there only while they are the last.
+                const isPicture = file => !!file.url && /\.(png|jpe?g|gif|bmp|webp|heic)$/i.test(file.name);
+                function newestOfComputer(target) {
+                    const files = target.remoteFiles ? target.remoteFiles() : [];
+                    if (files.length) {
+                        return files.length === 1 && files[0].url ? { file: files[0] } : null;
+                    }
+                    const text = (target.clips ? target.clips() : []).find(item => item.from === 'pc');
+                    const picture = target.remotePicture ? target.remotePicture() : null;
+                    return picture && (!text || picture.at >= text.at) ? { picture } : text ? { text } : null;
+                }
+                // A picture onto this device's clipboard, which takes PNG only. A picture that has to come first is handed over as a
+                // promise: Safari allows it only within the tap.
+                async function fetchPicture(blob) {
+                    try {
+                        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    }
+                    catch {
+                        return false;
+                    }
+                    closeClipPanel();
+                    showClipNote(cardText.copied);
+                    return true;
+                }
+                async function pictureOf(file) {
+                    const answer = await fetch(file.url);
+                    if (!answer.ok) {
+                        throw new Error('gone');
+                    }
+                    // It comes as plain bytes, and is decoded only when it says that it is a picture.
+                    const type = 'image/' + file.name.split('.').pop().toLowerCase().replace('jpg', 'jpeg');
+                    const image = await createImageBitmap(new Blob([await answer.arrayBuffer()], { type }));
+                    const sheet = document.createElement('canvas');
+                    sheet.width = image.width;
+                    sheet.height = image.height;
+                    sheet.getContext('2d').drawImage(image, 0, 0);
+                    return await new Promise((done, failed) => sheet.toBlob(blob => blob ? done(blob) : failed(new Error('png')), 'image/png'));
+                }
+                async function fetchNewest(target) {
+                    const newest = newestOfComputer(target);
+                    if (newest?.text) {
+                        await fetchClip(newest.text.text);
+                    }
+                    else if (newest?.picture) {
+                        await fetchPicture(newest.picture.blob);
+                    }
+                    else if (newest?.file && !(isPicture(newest.file) && await fetchPicture(pictureOf(newest.file)))) {
+                        clipPanel.querySelector('[data-clip-remote-file]')?.click();
+                    }
                 }
                 async function fetchClip(text) {
                     if (await window.MatgateCopyText?.(text)) {
@@ -563,10 +651,7 @@ public sealed partial class HtmlViews
                     lines.push(tiles(true,
                         button('text', 'toComputer', asked ? cardText.toComputer : cardText.insert, send),
                         ...(target.clips ? [button('fetch', 'toPhone', cardDevice(), t => {
-                            const last = t.clips().find(item => item.from === 'pc');
-                            if (last) {
-                                fetchClip(last.text);
-                            }
+                            fetchNewest(t);
                             return false;
                         })] : [])));
                     if (asked) {
@@ -607,10 +692,6 @@ public sealed partial class HtmlViews
                             t.focus();
                         }
                     };
-                    const remote = remoteFileList(target, cardText.remote);
-                    if (remote) {
-                        find('preview').append(remote);
-                    }
                     find('history').dataset.shown = '';
                     clipPanel.classList.remove('hidden');
                     clipPanel.setAttribute('aria-modal', 'true');
