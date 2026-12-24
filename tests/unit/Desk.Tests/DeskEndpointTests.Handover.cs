@@ -45,18 +45,19 @@ public sealed partial class DeskEndpointTests
     }
 
     // A phone (viewonly) with Anna's invitation, Anna watching, the session accepted and the screen open.
-    private async Task<(QuickResponse Quick, Peer App, Peer Viewer, string Session)> PhoneSessionAsync(string session, bool handover)
+    private async Task<(QuickResponse Quick, Peer App, Peer Viewer, string Session)> PhoneSessionAsync(string session, bool handover, bool text = false, bool viewerText = false)
     {
         var invite = (await (await _http.SendAsync(Request(HttpMethod.Post, DeskApi.InvitesPath, Token(_anna), new InviteRequest(null)))).Content.ReadFromJsonAsync<InviteResponse>(DeskApi.Json))!;
         var registration = await _http.SendAsync(Request(HttpMethod.Post, DeskApi.QuickPath, null, new QuickRequest("Annas iPhone", DeskApi.OsIos, "0.1.0", invite.Code, Device: DeskDevices.Phone)));
         var quick = (await registration.Content.ReadFromJsonAsync<QuickResponse>(DeskApi.Json))!;
-        var app = await PhoneHostAsync(quick.AttachToken, handover);
+        var app = await PhoneHostAsync(quick.AttachToken, handover, text);
         await Rig.Until(() => _app.Services.GetRequiredService<DeskRegistry>().Find(quick.DeskId) is { IsConnected: true });
 
         var (viewerSocket, _) = await ConnectAsync(DeskApi.ScreenPath(quick.DeskId) + $"?session={session}&picture=h264&mode=view", Token(_anna));
         var viewer = new Peer(viewerSocket!);
-        await viewer.SendAsync(DeskOps.Hello);
-        await app.ExpectAsync(DeskOps.Hello);
+        await viewer.SendAsync(DeskOps.Hello, viewerText ? new JsonObject { ["text"] = true } : null);
+        var hello = await app.ExpectAsync(DeskOps.Hello);
+        Assert.Equal(text && viewerText, hello.Data!.ContainsKey("text"));
         await app.SendAsync(DeskOps.Accepted, new JsonObject { ["session"] = session, ["mode"] = DeskModes.View });
         await NextOpAsync(viewer, DeskOps.Accepted);
         var open = await app.ExpectAsync("screen.open");
@@ -65,7 +66,7 @@ public sealed partial class DeskEndpointTests
         return (quick, app, viewer, session);
     }
 
-    private async Task<Peer> PhoneHostAsync(string token, bool handover)
+    private async Task<Peer> PhoneHostAsync(string token, bool handover, bool text = false)
     {
         var (socket, _) = await ConnectAsync(DeskApi.AttachPath, token);
         var host = new Peer(socket!);
@@ -73,6 +74,11 @@ public sealed partial class DeskEndpointTests
         if (handover)
         {
             features.Add(DeskApi.HostFeatureHandover);
+        }
+
+        if (text)
+        {
+            features.Add(DeskApi.HostFeatureText);
         }
 
         await host.SendAsync("hello", new JsonObject
