@@ -7,8 +7,8 @@ module.exports = target => target.addInitScript(() => {
     if (window.sessionStorage.getItem("matgate.home.view") === null) {
       window.sessionStorage.setItem("matgate.home.view", "list");
     }
-    if (window.localStorage.getItem("matgate.serverManager.open") === null) {
-      window.localStorage.setItem("matgate.serverManager.open", "false");
+    if (window.localStorage.getItem("matgate.serverManager.beside") === null) {
+      window.localStorage.setItem("matgate.serverManager.beside", "false");
     }
   }
   catch { /* no storage: then Home and the panel are there */ }

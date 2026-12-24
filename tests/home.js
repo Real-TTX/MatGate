@@ -95,8 +95,7 @@ const closeDialog = async page => { await page.click("[data-home2-proto-close]")
     const connected = await until(page, () => /Connected|Verbunden/.test((document.querySelector(".session-statusbar") || {}).innerText || ""), null, 30000);
     check("Enter on a connection opens it", !!connected, true);
     await sleep(500);
-    // (The menu column is folded away while a session is in front.)
-    await page.click("#desk-back");
+    await page.click("[data-nav-home]");
     await sleep(400);
     check("Home shows it, with its picture and since when", await page.evaluate(() => {
       const card = document.querySelector("[data-home-live]");
@@ -108,7 +107,6 @@ const closeDialog = async page => { await page.click("[data-home2-proto-close]")
     check("a click on the picture leads back into it", await page.evaluate(() => [document.querySelector(".session-tab.active, .session-tab[aria-selected='true']")?.textContent.includes("Linux-Testhost"), !!document.querySelector("[data-home]").offsetParent]), [true, false]);
 
     // ---- all connections, and back
-    await page.click("#desk-back");
     await page.click(".mat-nav__item[data-nav-list]");
     await sleep(300);
     check("\"Connections\" in the menu shows all of them", await viewOf(page), ["list", false, true]);

@@ -172,7 +172,7 @@ const only = process.argv[2] || "";
       for (let i = 0; i < 40 && !(await picture(tabFrame)).content; i++) { await sleep(300); }
       check("RDP: the picture arrives there", (await frames(tabFrame)) >= 1 && (await picture(tabFrame)).content, true);
       for (let i = 0; i < 20 && !(await page.evaluate(() => !!document.querySelector("#connection-tab-actions [data-action='resolution']"))); i++) { await sleep(300); }
-      const actions = await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions [data-action]")].map(x => x.dataset.action));
+      const actions = await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) [data-action]")].map(x => x.dataset.action));
       check("RDP: the session toolbar steers it (no agent overview, but sound)", [["fullscreen", "resolution", "sound", "clipboard", "disconnect"].every(a => actions.includes(a)), actions.includes("agent-overview")], [true, false]);
       await page.evaluate(() => document.querySelector("#connection-tab-actions [data-action='disconnect']").click());
       await sleep(1500);
@@ -429,7 +429,7 @@ const only = process.argv[2] || "";
     await page.goto(BASE + "/?open=" + ssh.id, { waitUntil: "networkidle" });
     await sleep(2500);
     check("SSH: opening it shows the terminal in a tab, without Guacamole", [page.frames().some(f => /\/ssh\/.+\/terminal/.test(f.url())), page.frames().some(f => /guacamole/.test(f.url()))], [true, false]);
-    const actions = await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions [data-action]")].map(x => x.dataset.action));
+    const actions = await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) [data-action]")].map(x => x.dataset.action));
     check("SSH: with fullscreen, paste, send files and disconnect in the toolbar", ["fullscreen", "clipboard", "upload", "disconnect"].every(a => actions.includes(a)) ? true : actions, true);
   }
 

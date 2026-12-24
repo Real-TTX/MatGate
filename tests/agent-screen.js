@@ -98,7 +98,7 @@ let agent;
       // In the shell the page has no bar of its own: Matgate's session toolbar steers it, as for RDP.
       check("inside the shell the page shows no bar of its own", await tabFrame.evaluate(() => getComputedStyle(document.querySelector(".bar")).display), "none");
       for (let i = 0; i < 20 && !(await page.evaluate(() => !!document.querySelector("#connection-tab-actions [data-action='resolution']"))); i++) { await sleep(300); }
-      const actions = await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions [data-action]")].map(b => b.dataset.action));
+      const actions = await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) [data-action]")].map(b => b.dataset.action));
       await page.screenshot({ path: path.join(work, "screen-shell.png") });
       check("the session toolbar carries the screen's actions", ["agent-overview", "fullscreen", "resolution", "sound", "clipboard", "disconnect"].every(a => actions.includes(a)) ? true : actions, true);
       await page.evaluate(() => { const b = document.querySelector("#connection-tab-actions [data-action='resolution']"); b ? b.click() : document.querySelector("[data-action='more'], .tab-action-overflow-trigger")?.click(); });

@@ -103,7 +103,7 @@ const MARKER = "__create-place__";
   await page.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1200);
   // The tab from above comes back in front; the start page is where the cards are.
-  await page.click("#new-connection-tab");
+  await page.click("[data-nav-list]");
   await sleep(600);
   // The SSH test host of the stack: a connection that has a file area (the first card on the page may be one
   // without, such as a website or a database).
@@ -111,8 +111,8 @@ const MARKER = "__create-place__";
   const connect = card.locator("a,button").filter({ hasText: /^ *(Connect|Verbinden) *$/ }).first();
   if (await connect.count()) { await connect.click(); await sleep(5000); }
   // The action is icon-only - its label lives in the title, not in the text.
-  const filesButton = page.locator('#connection-tab-actions [title*="Files for this" i], #connection-tab-actions [title*="Dateien dieser" i]').first();
-  if (await filesButton.count()) { await filesButton.click(); await sleep(2500); }
+  const filesButton = page.locator(':is(#connection-tab-actions, .tab-action-overflow-panel) :is([title*="Files for this" i], [title*="Dateien dieser" i])').first();
+  if (await filesButton.count()) { await filesButton.evaluate(button => button.click()); await sleep(2500); }
 
   const dialogSelect = page.locator("#file-area-dialog-select");
   if (await dialogSelect.count()) {

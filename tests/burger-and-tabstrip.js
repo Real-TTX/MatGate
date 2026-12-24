@@ -42,8 +42,7 @@ const barHeight = page => page.evaluate(() => {
   // Open a connection
   await page.fill("[data-home-ask-input]", "Linux-Testhost"); await page.keyboard.press("Enter");
   await sleep(4500);
-  // In front a session has its cards (desk-session.js); the strip is the start page's, with the tab in it.
-  await page.click("#desk-back");
+  await page.click("[data-nav-home]");
   await sleep(600);
   const full = await barHeight(page);
   console.log("     with a tab:   " + JSON.stringify(full));

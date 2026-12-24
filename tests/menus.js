@@ -41,11 +41,11 @@ const signIn = async (page) => {
   check("Files sits in the navigation bar", entry !== null, true);
   check("the entry points at a place", /^\/connect\//.test((entry || {}).target || ""), true);
 
-  // The menu column has no icon for the view: the choice is an entry of the account menu.
+  // The bar has no icon for the view: the choice stands in the account menu.
   check("desktop normal: no icon for the view", await visible(page, "#view-mode-toggle"), false);
   await page.click(".account-menu [data-menu-toggle]");
   await sleep(300);
-  check("desktop normal: the view is an entry of the account menu", await visible(page, ".account-menu-panel [data-view-mode-toggle]"), true);
+  check("desktop normal: the view is chosen in the account menu", await visible(page, ".account-menu-panel [data-view-set='minimal']"), true);
   await page.keyboard.press("Escape");
   check("desktop normal: burger off", await visible(page, ".shell-burger"), false);
 
@@ -65,16 +65,23 @@ const signIn = async (page) => {
   check("without a page change", afterwards.url, "/");
   await page.screenshot({ path: "menu-1-desktop.png", clip: { x: 0, y: 0, width: 1400, height: 130 } });
 
-  // ================= Desktop, compact view: icon AND entry would be the same thing twice
-  await page.evaluate(() => { window.MatgateChooseView(document.documentElement.dataset.viewMode === 'minimal' ? 'normal' : 'minimal'); });
+  // ================= Desktop, compact view: the same bar, lower - and still no icon for the view, nor the burger
+  await page.evaluate(() => window.MatgateChooseView("minimal"));
   await sleep(1200);
-  const mode = await page.evaluate(() => document.documentElement.dataset.viewMode);
-  check("kompakte Ansicht an", mode, "minimal");
-  check("desktop compact: icon still there", await visible(page, "#view-mode-toggle"), true);
-  check("desktop compact: menu entry NOT duplicated", await visible(page, "[data-view-mode-toggle]"), false);
+  check("compact view on, in the same frame", await page.evaluate(() => [document.documentElement.hasAttribute("data-compact"), document.documentElement.dataset.viewMode || "normal"]), [true, "normal"]);
+  check("desktop compact: no icon for the view", await visible(page, "#view-mode-toggle"), false);
+  check("desktop compact: burger off", await visible(page, ".shell-burger"), false);
+  check("desktop compact: Files still in the bar", await visible(page, ".shell-tabs a[data-server-id]"), true);
   await page.screenshot({ path: "menu-2-desktop-compact.png", clip: { x: 0, y: 0, width: 1400, height: 130 } });
-  await page.evaluate(() => { window.MatgateChooseView(document.documentElement.dataset.viewMode === 'minimal' ? 'normal' : 'minimal'); });
+  await page.evaluate(() => window.MatgateChooseView("normal"));
   await sleep(800);
+  // ================= A window too narrow for the bar: the icon is there, so the entry in the burger is not
+  await page.setViewportSize({ width: 860, height: 900 });
+  await page.evaluate(() => window.MatgateChooseView("minimal"));
+  await sleep(600);
+  check("narrow and compact: one row, with the icon for the view", [await page.evaluate(() => document.documentElement.dataset.viewMode), await visible(page, "#view-mode-toggle")], ["minimal", true]);
+  check("narrow and compact: menu entry NOT duplicated", await visible(page, "[data-view-mode-toggle]"), false);
+  await page.evaluate(() => window.MatgateChooseView("normal"));
   await ctx.close();
 
   // ================= Phone: one bar and one view, so neither the icon nor the entry (phone-bar.js)
