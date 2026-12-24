@@ -304,6 +304,22 @@ public sealed class SessionPreferences
 
     public static bool IsKnownAction(string key) => SortableActions.Contains(key);
 
+    // The built-in order before the keyboards came first, with what was added since at its end - as the settings page
+    // lists and saves it for whoever saved it then.
+    private static readonly string[] EarlierActions =
+    [
+        "fullscreen", "popOut", "reattach", "pointer", "rightClick", "keyboard", "osk",
+        "resolution", "autoResize", "zoomOut", "zoomIn", "copyUrl", "clipboard", "cad", "upload", "fileArea",
+    ];
+
+    // The order the user made themselves. The settings page sends the whole list with every save, sorted or not: a list that
+    // still stands in a built-in order is none of their own, and empty here - the toolbar then arranges itself.
+    public static List<string> OwnActionOrder(IEnumerable<string>? order)
+    {
+        var given = (order ?? []).Where(IsKnownAction).Distinct(StringComparer.Ordinal).ToList();
+        return new[] { SortableActions, EarlierActions }.Any(built => built.Where(given.Contains).SequenceEqual(given)) ? [] : given;
+    }
+
     // --- Sessions that outlive the browser ---
     // How many minutes a session of MatGate's own engine (RDP, VNC, SSH) keeps running after its browser
     // went away - a reload, a phone that lost its network, another device. The open tabs are kept on the

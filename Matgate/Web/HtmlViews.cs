@@ -4650,14 +4650,13 @@ public sealed partial class HtmlViews
                         <div class="viewer-menu-who"><strong>{{E(user.DisplayName.Length > 0 ? user.DisplayName : user.UserName)}}</strong><small>{{E(user.UserName)}}</small></div>
                         {{ThemeSwitch(context, user, withText: true)}}
                         <a class="viewer-menu-item" href="/" target="_blank" rel="noopener" data-viewer-full>{{Icon("external-link")}}<span>{{E(viewerDe ? "Ganzes MatGate" : "All of MatGate")}}</span></a>
-                        {{HeaderLogout(context, inMenu: false)}}
+                        {{HeaderLogout(context)}}
                     </div>
                 </details>
                 """;
         var body = $$"""
             <div id="matgate-shell" class="matgate-shell">
             <div class="shell-page-row">
-                {{DeskLead(context)}}
                 <!-- No button of its own for the side panel: it is chosen in the view menu ("Normal with side panel"). -->
                 <div id="session-tabs" class="session-tabs shell-page-tabs mat-worktabs" role="tablist">
                     <div id="new-connection-tab" class="session-tab session-tab--add mat-worktab mat-worktab--fixed" role="tab" data-tab-kind="add" aria-label="Home">
@@ -4668,12 +4667,14 @@ public sealed partial class HtmlViews
                         </button>
                     </div>
                 </div>
-                <button id="tab-plus" type="button" class="mat-btn mat-btn--ghost mat-btn--icon tab-plus" aria-haspopup="menu" aria-label="{{A(T(context, "New connection"))}}" title="{{A(T(context, "New connection"))}}">{{Icon("plus")}}</button>
+                <button id="tab-plus" type="button" class="mat-btn mat-btn--ghost mat-btn--icon tab-plus" aria-haspopup="dialog" aria-expanded="false" aria-label="{{A(T(context, "New connection"))}}" title="{{A(T(context, "New connection"))}}">{{Icon("plus")}}</button>
             <!-- The sessions that are out in windows of their own: a click brings one to the front, its arrow fetches it back. -->
             <div id="popped-windows" class="popped-windows" hidden aria-label="{{A(Language(context) == "de" ? "Sitzungen in eigenen Fenstern" : "Sessions in windows of their own")}}"></div>
+            {{DeskSwitch(context)}}
             <div id="connection-tab-actions" class="tab-actions" aria-label="{{A(T(context, "Actions for the active tab"))}}"></div>
             {{viewerMenu}}
             </div>
+            {{(viewer is null ? BarAsk(context, user) : "")}}
             <button id="immersive-handle" type="button" class="immersive-handle" data-hint="{{A(Language(context) == "de" ? "Leiste zurückholen: oben antippen - oder mit drei Fingern ins Bild tippen" : "Bring the bar back: tap the top edge - or tap the picture with three fingers")}}" aria-label="{{A(Language(context) == "de" ? "Steuerung ein-/ausblenden" : "Show/hide controls")}}" title="{{A(Language(context) == "de" ? "Steuerung ein-/ausblenden" : "Show/hide controls")}}">{{Icon("chevron-down")}}</button>
             <div class="shell-body">
             <!-- The side panel: what there is to open - the favourites, what was used last, the connections by
@@ -4878,7 +4879,7 @@ public sealed partial class HtmlViews
                 const actionBarServers = {{actionBarServers}};
                 // The built-in order of the session bar's actions, for whoever has not sorted them.
                 const defaultActionOrder = {{JsonSerializer.Serialize(SessionPreferences.SortableActions)}};
-                const sessionPrefs = Object.assign({ edgePanning: true, dragPanning: true, stretchToWindow: false, systemCombos: true, functionKeys: false, ctrlAltDelHotkey: true, pasteAsKeystrokes: false, actionOrder: [], hiddenActions: [] }, {{sessionPrefs}});
+                const sessionPrefs = Object.assign({ edgePanning: true, dragPanning: true, stretchToWindow: false, systemCombos: true, functionKeys: false, ctrlAltDelHotkey: true, pasteAsKeystrokes: false, actionOrder: [], hiddenActions: [] }, {{sessionPrefs}}, { actionOrder: {{JsonSerializer.Serialize(SessionPreferences.OwnActionOrder(user.Session?.ActionOrder))}} });
                 // The user's key bar (Account -> Key bar), as Guacamole sessions take it: keysyms.
                 const keyBarButtons = {{keyBar}};
                 const initialOpenServerId = {{initialOpenServerId}};
@@ -5827,22 +5828,10 @@ public sealed partial class HtmlViews
                         home2ShowAll();
                     }
                 });
-                // "Quick connect" in the menu, for whoever may not add connections.
-                document.addEventListener('matgate:quick-connect', () => {
-                    if (home2QuickConnect) {
-                        home2QuickConnect();
-                    }
-                });
-                // Which connections have a session open: in the lists of the start page; and how many there are, in the menu.
+                // Which connections have a session open, in the lists of the start page.
                 function markOpenConnections() {
                     const cards = Array.from(document.querySelectorAll('[data-home2-card][data-card-server]:not([data-card-server=""])'));
                     cards.forEach(card => card.toggleAttribute('data-card-open', sessionsOfServer(card.dataset.cardServer).length > 0));
-                    const badge = document.querySelector('[data-nav-list] [data-nav-count]');
-                    if (badge) {
-                        const count = new Set(cards.map(card => card.dataset.cardServer)).size;
-                        badge.textContent = String(count);
-                        badge.hidden = !count;
-                    }
                 }
                 // The Terminal of a view (/view/terminal): a shell on this machine, in a tab like any SSH session. Without the right to
                 // connect quickly it says so instead of nothing happening.
@@ -6266,6 +6255,13 @@ public sealed partial class HtmlViews
                                 qcError.hidden = true;
                                 qcError.classList.add('hidden');
                             }
+                            // Asked for from the bar while a session is in front: the start page it belongs to is away, and a dialog in
+                            // there would not show. It stands on the page itself then, until it closes.
+                            if (newConnectionPanel.classList.contains('hidden')) {
+                                const place = protoDialog.parentElement;
+                                document.body.appendChild(protoDialog);
+                                protoDialog.addEventListener('close', () => place.appendChild(protoDialog), { once: true });
+                            }
                             if (typeof protoDialog.showModal === 'function') {
                                 protoDialog.showModal();
                             }
@@ -6409,9 +6405,15 @@ public sealed partial class HtmlViews
                                 // Beside the side panel the page has no search of its own: the panel's is the
                                 // one meant. Only while the start page is in front - in a session the keys
                                 // are the session's, and anywhere else the key stays the browser's.
+                                // In front of a page in a tab it is the field of the bar.
                                 const filter = document.getElementById('server-manager-filter');
                                 const home = document.getElementById('new-connection-panel');
-                                if (filter && filter.offsetParent !== null && home && home.offsetParent !== null && !home.classList.contains('hidden')) {
+                                const search = document.querySelector('[data-nav-search]');
+                                if (search && search.offsetParent !== null && !openSessionTabs().some(tab => tab.classList.contains('active'))) {
+                                    event.preventDefault();
+                                    openBarAsk(search);
+                                }
+                                else if (filter && filter.offsetParent !== null && home && home.offsetParent !== null && !home.classList.contains('hidden')) {
                                     event.preventDefault();
                                     filter.focus();
                                     filter.select();
@@ -6672,13 +6674,6 @@ public sealed partial class HtmlViews
                     if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
                         && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
                         button.setAttribute('data-tab-session', '1');
-                    }
-                    // The administration and the settings have a menu of their own in the column (HtmlViews.Nav.cs).
-                    if (/^\/admin(\?|$)/i.test(String(resolvedTab.url || ''))) {
-                        button.setAttribute('data-tab-menu', 'admin');
-                    }
-                    else if (/^\/account(\/|\?|#|$)/i.test(String(resolvedTab.url || ''))) {
-                        button.setAttribute('data-tab-menu', 'settings');
                     }
                     button.setAttribute('data-tab-url', String(resolvedTab.url || ''));
 
@@ -7283,47 +7278,19 @@ public sealed partial class HtmlViews
                         activateNewConnectionTab();
                     });
 
-                    // The + beside the tabs of a wide screen: a connection that stays, or a quick one by its kind. Without a
-                    // choice to make it is the way to the start page.
-                    const plus = document.getElementById('tab-plus');
-                    let plusWasOpen = false;
+                    // The + beside the tabs of a wide screen, and the search at the end of the bar: one field over whatever is in
+                    // front (HtmlViews.Home.cs). A second press closes it - pressing beside it has done so already by then.
+                    let barAskWasOpen = null;
                     window.addEventListener('pointerdown', event => {
-                        plusWasOpen = !!plus && plus.contains(event.target) && !!document.querySelector('.tab-plus-menu');
+                        barAskWasOpen = event.target instanceof Element ? event.target.closest('#tab-plus[aria-expanded="true"], [data-nav-search][aria-expanded="true"]') : null;
                     }, true);
-                    plus?.addEventListener('click', () => {
-                        if (plusWasOpen) {
-                            plusWasOpen = false;
-                            window.MatgateCloseMenus();
-                            return;
+                    document.querySelectorAll('#tab-plus, [data-nav-search]').forEach(button => button.addEventListener('click', () => {
+                        const close = barAskWasOpen === button;
+                        barAskWasOpen = null;
+                        if (!close) {
+                            openBarAsk(button);
                         }
-
-                        const create = document.querySelector('.shell-nav-links .mat-nav__item--primary[href]');
-                        const kinds = Array.from(document.querySelectorAll('#new-connection-panel [data-home2-qc-proto]'));
-                        if (!create && !kinds.length) {
-                            activateNewConnectionTab();
-                            return;
-                        }
-
-                        const items = [];
-                        if (create) {
-                            items.push({ label: create.textContent.trim(), iconHtml: create.querySelector('.icon').outerHTML, onSelect: () => create.click() });
-                        }
-                        if (kinds.length) {
-                            items.push({ heading: uiText.quickConnect || 'Quick connect' });
-                            kinds.forEach(kind => items.push({
-                                label: (kind.querySelector('.kind-name') || kind).textContent.trim(),
-                                iconHtml: (kind.querySelector('.icon') || { outerHTML: '' }).outerHTML,
-                                onSelect: () => {
-                                    activateNewConnectionTab();
-                                    if (home2QuickConnect) {
-                                        home2QuickConnect(kind.dataset.home2QcProto);
-                                    }
-                                }
-                            }));
-                        }
-                        const box = plus.getBoundingClientRect();
-                        window.MatgateOpenMenu({ trigger: plus, at: { x: box.left, y: box.bottom + 4 }, title: plus.title, panelClass: 'tab-plus-menu', items });
-                    });
+                    }));
 
                     // A middle click on a tab closes it, as in a browser: the same as the cross on the tab, without
                     // having to hit the cross. The plus ("new connection") is no tab to close. The button press is
@@ -9282,8 +9249,8 @@ public sealed partial class HtmlViews
 
                     serverManagerTree.replaceChildren(...nodes);
                 }
-                // On a wide screen the panel stands beside the page, and whether it does is remembered - it is
-                // there unless it was put away. On a narrow one it is a sheet over the page: it comes when
+                // On a wide screen the panel stands beside the page for who wants it there (the account menu), and that is
+                // remembered; without a choice it is away: Home and the "+" lead to everything in it. On a narrow one it is a sheet over the page: it comes when
                 // asked for and goes with the choice made in it, and nothing of that is remembered.
                 const serverManagerNarrow = window.matchMedia('(max-width: 900px)');
                 function setServerManagerOpen(open, remember = true) {
@@ -9299,7 +9266,7 @@ public sealed partial class HtmlViews
                     }
 
                     if (remember && !serverManagerNarrow.matches) {
-                        serverManagerStore.write('open', open);
+                        serverManagerStore.write('beside', open);
                     }
 
                     renderServerManager(true);
@@ -9353,7 +9320,7 @@ public sealed partial class HtmlViews
                     });
                     // In the compact view as well: the panel is switched on its own, apart from the view.
                     // A focused view always has its list beside the sessions: it is what the view is.
-                    const wantedOpen = () => !isPoppedWindow && !serverManagerNarrow.matches && (!!viewer || serverManagerStore.read('open', true) === true);
+                    const wantedOpen = () => !isPoppedWindow && !serverManagerNarrow.matches && (!!viewer || serverManagerStore.read('beside', false) === true);
                     // Into a folder ("" = none; "Lab/Linux" = a subfolder). The list is read anew either way: a
                     // refusal leaves the connection where it was.
                     const moveToFolder = async (serverId, folder) => {
@@ -9788,6 +9755,8 @@ public sealed partial class HtmlViews
                     }
                     checkPoppedWindow();
                     markSessionInFront();
+                    showDeskSwitch();
+                    fitBarWords();
                     if (!connectionTabActions) {
                         updateStatusBar();
                         return;
@@ -19777,7 +19746,7 @@ public sealed partial class HtmlViews
             : "";
         return $$"""
             <!doctype html>
-            <html lang="{{language}}" data-app="matgate" data-theme="{{theme}}" data-look="airy"{{density}}{{ownPalette}}{{viewerAttribute}} data-menu="{{MenuOf(requestPath)}}" data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
+            <html lang="{{language}}" data-app="matgate" data-theme="{{theme}}" data-look="airy"{{density}}{{ownPalette}}{{viewerAttribute}} data-embedded="{{(string.Equals(context.Request.Query["embed"].ToString(), "1", StringComparison.OrdinalIgnoreCase) ? "1" : "0")}}" data-shell-layout="{{(shellLayout ? "1" : "0")}}">
             <head>
                 <meta charset="utf-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -19826,16 +19795,33 @@ public sealed partial class HtmlViews
                     catch (e) {
                         // Cross-origin frame access can throw; ignore.
                     }
-                    try {
-                        if (document.documentElement.dataset.shellLayout === '1'
-                            && !document.documentElement.hasAttribute('data-viewer')
-                            && localStorage.getItem('matgate.view.mode.v1') === 'minimal') {
-                            document.documentElement.dataset.viewMode = 'minimal';
+                    // The compact view. On a wide window it is the same frame, only lower and closer (data-compact, also in the
+                    // pages that stand in a tab); below 901 px, where there is no such frame, header and tabs in one row
+                    // (data-view-mode="minimal"). window.MatgateCompact(on) shows it at once, without an answer it reads what was chosen.
+                    (function () {
+                        var root = document.documentElement;
+                        var key = 'matgate.view.mode.v1';
+                        var wide = window.MatgateTop.matchMedia('(min-width: 901px)');
+                        window.MatgateCompact = function (on) {
+                            try {
+                                on = on === undefined ? localStorage.getItem(key) === 'minimal' : on;
+                            }
+                            catch (e) {
+                                // No storage: as it is told, else not compact.
+                            }
+                            root.toggleAttribute('data-compact', !!on && wide.matches && !root.hasAttribute('data-viewer'));
+                            return !!on && !wide.matches;
+                        };
+                        if (window.MatgateCompact() && root.dataset.shellLayout === '1' && !root.hasAttribute('data-viewer')) {
+                            root.dataset.viewMode = 'minimal';
                         }
-                    }
-                    catch (e) {
-                        // Ignore storage failures.
-                    }
+                        // Chosen in another window of MatGate, or in the one around this page.
+                        window.addEventListener('storage', function (event) {
+                            if (event.key === key) {
+                                window.MatgateCompact();
+                            }
+                        });
+                    })();
                 </script>
                 {{PhoneHeadScript()}}
                 <!-- Light, dark or system without a reload. In the head, so it exists before any script of the
@@ -19916,9 +19902,6 @@ public sealed partial class HtmlViews
                             writeSet(mode);
                             document.querySelectorAll('[data-theme-choice]').forEach(choice => {
                                 choice.setAttribute('aria-checked', choice.getAttribute('data-theme-choice') === mode ? 'true' : 'false');
-                            });
-                            document.querySelectorAll('[data-theme-cycle]').forEach(button => {
-                                button.setAttribute('data-theme-state', mode);
                             });
 
                             const onward = { mode: mode };
@@ -28297,21 +28280,14 @@ public sealed partial class HtmlViews
                         // redirect (the sign-in had) is no success, and the choice goes back to what it was.
                         let themeSaving = 0;
                         document.addEventListener('click', async (event) => {
-                            const choice = event.target instanceof Element ? event.target.closest('[data-theme-switch] [data-theme-choice], [data-theme-cycle]') : null;
+                            const choice = event.target instanceof Element ? event.target.closest('[data-theme-switch] [data-theme-choice]') : null;
                             if (!choice || typeof window.MatgateApplyTheme !== 'function') {
                                 return;
                             }
 
                             event.preventDefault();
-                            // The button of the menu column goes on by one: the device's setting, light, dark.
-                            const states = ['system', 'light', 'dark'];
-                            const cycle = choice.hasAttribute('data-theme-cycle');
-                            const mode = cycle
-                                ? states[(states.indexOf(document.documentElement.getAttribute('data-theme')) + 1) % states.length]
-                                : choice.getAttribute('data-theme-choice');
-                            const problem = cycle
-                                ? document.querySelector('[data-theme-problem]')
-                                : choice.closest('[data-theme-switch]').querySelector('.hm-theme-error');
+                            const mode = choice.getAttribute('data-theme-choice');
+                            const problem = choice.closest('[data-theme-switch]').querySelector('.hm-theme-error');
                             const before = document.documentElement.getAttribute('data-theme');
                             if (problem) {
                                 problem.hidden = true;
@@ -28830,6 +28806,7 @@ public sealed partial class HtmlViews
                         const viewShellPageRow = document.querySelector('.shell-page-row');
                         const viewSessionTabs = document.getElementById('session-tabs');
                         const viewTabActions = document.getElementById('connection-tab-actions');
+                        const wideView = window.matchMedia('(min-width: 901px)');
                         const readStoredViewMode = () => {
                             try {
                                 // A focused view has no header to merge into: its tabs keep their own row, on a phone too.
@@ -28840,6 +28817,11 @@ public sealed partial class HtmlViews
                                 // A phone has one bar, whatever was chosen on it before (HtmlViews.PhoneBar.cs).
                                 if (document.documentElement.dataset.phone === '1') {
                                     return 'minimal';
+                                }
+
+                                // On a wide window compact is a denser look of the same frame (window.MatgateCompact).
+                                if (wideView.matches) {
+                                    return 'normal';
                                 }
 
                                 const stored = localStorage.getItem(viewModeStorageKey);
@@ -28879,25 +28861,21 @@ public sealed partial class HtmlViews
                                 target.appendChild(viewTabActions);
                             }
                         };
-                        const applyViewMode = (mode, persist) => {
+                        const applyViewMode = mode => {
                             const minimal = mode === 'minimal';
                             document.documentElement.dataset.viewMode = minimal ? 'minimal' : 'normal';
                             relocateForViewMode(minimal);
                             if (typeof window.MatgateNavSync === 'function') {
                                 window.MatgateNavSync();
                             }
-                            if (persist) {
-                                try {
-                                    localStorage.setItem(viewModeStorageKey, minimal ? 'minimal' : 'normal');
-                                }
-                                catch {
-                                    // Ignore storage failures.
-                                }
-                            }
                             window.requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
                         };
-                        applyViewMode(readStoredViewMode(), false);
-                        window.addEventListener('matgate:phone', () => applyViewMode(readStoredViewMode(), false));
+                        applyViewMode(readStoredViewMode());
+                        window.addEventListener('matgate:phone', () => applyViewMode(readStoredViewMode()));
+                        wideView.addEventListener('change', () => {
+                            window.MatgateCompact();
+                            applyViewMode(readStoredViewMode());
+                        });
                         // Re-run the relocation on resize/rotation: the phone/desktop split above moves
                         // the tab strip to a different home depending on the viewport width.
                         window.addEventListener('resize', () => {
@@ -28908,19 +28886,30 @@ public sealed partial class HtmlViews
                         // beside the page - a phone - there are two.
                         const viewChoices = document.getElementById('view-mode-choices');
                         const sidePanelFits = () => !window.matchMedia('(max-width: 900px)').matches && !!window.MatgateSidePanel;
-                        const currentView = () => document.documentElement.dataset.viewMode === 'minimal'
+                        const compactNow = () => document.documentElement.dataset.viewMode === 'minimal' || document.documentElement.hasAttribute('data-compact');
+                        const currentView = () => compactNow()
                             ? 'minimal'
                             : (sidePanelFits() && window.MatgateSidePanel.isOpen() ? 'sidebar' : 'normal');
                         // Two views (normal, compact) and, apart from them, the side panel on or off - in either view.
                         // 'sidebar' is kept for the scripts that ask for it: the normal view with the panel; 'normal'
                         // from them is the normal view without it.
                         const chooseView = choice => {
-                            applyViewMode(choice === 'minimal' ? 'minimal' : 'normal', true);
+                            chooseMode(choice);
                             if (window.MatgateSidePanel && sidePanelFits() && choice !== 'minimal') {
                                 window.MatgateSidePanel.set(choice === 'sidebar');
                             }
                         };
-                        const chooseMode = mode => applyViewMode(mode === 'minimal' ? 'minimal' : 'normal', true);
+                        const chooseMode = mode => {
+                            const compact = mode === 'minimal';
+                            try {
+                                localStorage.setItem(viewModeStorageKey, compact ? 'minimal' : 'normal');
+                            }
+                            catch {
+                                // No storage: until the page is loaded again.
+                            }
+                            applyViewMode(window.MatgateCompact(compact) ? 'minimal' : 'normal');
+                        };
+                        window.MatgateChooseMode = chooseMode;
                         const sidePanelOn = () => sidePanelFits() && window.MatgateSidePanel.isOpen();
                         let viewChoiceWasOpen = false;
                         const openViewChoice = (trigger, at) => {
@@ -28945,7 +28934,7 @@ public sealed partial class HtmlViews
                             }
 
                             const check = (viewChoices.content.querySelector('[data-view-check]') || {}).innerHTML || '';
-                            const mode = document.documentElement.dataset.viewMode === 'minimal' ? 'minimal' : 'normal';
+                            const mode = compactNow() ? 'minimal' : 'normal';
                             const items = Array.from(viewChoices.content.querySelectorAll('[data-view-choice]'))
                                 .map(entry => ({
                                     label: entry.dataset.label || '',

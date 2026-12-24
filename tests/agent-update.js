@@ -129,7 +129,7 @@ let feedServer;
     return box ? { text: box.textContent.replace(/\s+/g, " ").trim(), button: !!box.querySelector("[data-agent-update]") } : null;
   });
   check("the overview shows the new version, with a button", notice && [/0\.3\.90\.2/.test(notice.text), notice.button], [true, true]);
-  const appIcon = await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions button")].some(b => /Agent-Übersicht|Agent overview/.test(b.title || b.getAttribute("aria-label") || "")));
+  const appIcon = await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].some(b => /Agent-Übersicht|Agent overview/.test(b.title || b.getAttribute("aria-label") || "")));
   check("the toolbar has the agent's icon back to its start screen", appIcon, true);
 
   // A second process from the same file, as the tray icon is (in every signed-in session): a running program
