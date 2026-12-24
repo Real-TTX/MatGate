@@ -236,10 +236,21 @@ const FOLDER = "Rechtsklick";
     }),
   ], [["Connect", "Open in a new browser tab", "-", "Add to favorites", "Edit", "Access ...", "-", "Copy address"], [true, true, true, 0]]);
   // Beside it is the way out - and that tap does nothing to what lies there.
-  const beside = await small.evaluate(() => { const box = document.querySelector(".menu-pop").getBoundingClientRect(); return box.top > 60 ? [innerWidth / 2, box.top - 30] : [innerWidth / 2, box.bottom + 30]; });
-  await small.touchscreen.tap(beside[0], beside[1]);
+  const away = await small.evaluate(() => { const box = document.querySelector(".menu-pop").getBoundingClientRect(); return box.top > 60 ? [innerWidth / 2, box.top - 30] : [innerWidth / 2, box.bottom + 30]; });
+  await small.touchscreen.tap(away[0], away[1]);
   await sleep(300);
   check("closed by a tap beside it", [await menu(small), await small.evaluate(() => document.querySelectorAll(".session-tab:not([data-tab-kind='add'])").length)], [null, 0]);
+  // Not even to a button of the bar.
+  await small.evaluate(() => {
+    const target = [...document.querySelectorAll("[data-home2-card]")].find(e => e.offsetParent);
+    const rect = target.getBoundingClientRect();
+    target.querySelector("h3").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: rect.left + 40, clientY: rect.top + 30 }));
+  });
+  await sleep(300);
+  const burger = await small.evaluate(() => { const box = [...document.querySelectorAll(".shell-burger-trigger")].find(e => e.offsetParent).getBoundingClientRect(); return [box.left + box.width / 2, box.top + box.height / 2]; });
+  await small.touchscreen.tap(burger[0], burger[1]);
+  await sleep(300);
+  check("a tap beside it presses no button there", [await menu(small), await small.evaluate(() => !!document.querySelector(".shell-burger-panel:not([hidden])"))], [null, false]);
   await phone.close();
 
   check("no dialog of the browser was involved", dialogs, []);

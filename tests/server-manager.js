@@ -309,7 +309,7 @@ const check = (name, got, want) => {
   await small.click(".shell-burger-trigger");
   await small.locator("[data-server-manager-menu]:visible").click();
   await sleep(400);
-  check("on the sheet only the way back is left of the head", await small.evaluate(() => [...document.querySelectorAll("#server-manager .server-manager-head > *")].map(e => e.innerText.trim()).join("|") + "|" + document.querySelectorAll("#server-manager .server-manager-head a").length), "|0");
+  check("the sheet's head: its name, a new connection and the way back", await small.evaluate(() => [document.querySelector("#server-manager .server-manager-head").innerText.trim(), ...[...document.querySelectorAll("#server-manager .server-manager-head button")].filter(e => e.offsetParent).map(e => e.title)]), ["Connections", "New connection", "Close"]);
   // A finger held still on it is its right click (iOS sends no contextmenu for that).
   await small.evaluate(() => {
     const tree = document.getElementById("server-manager-tree").getBoundingClientRect();

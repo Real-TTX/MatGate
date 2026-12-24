@@ -163,22 +163,23 @@ const FOLDER = "Dialogordner";
   const listed = await page.evaluate(name => (document.querySelector("#file-area-dialog .file-table tbody") || {}).innerText.includes(name), FOLDER);
   check("and the new folder is in the list", listed, true);
 
-  // --- The row's sheet works in here too: a folder offers open, rename and delete.
+  // --- The row's menu works in here too: a folder offers open, rename and delete.
   const row = page.locator("#file-area-dialog .file-table tbody tr").filter({ hasText: FOLDER }).first();
   await row.locator(".file-row-more").tap();
   await sleep(500);
   const rowSheet = await page.evaluate(() => {
-    const sheet = document.querySelector(".menu-sheet");
-    if (!sheet) { return null; }
+    const small = document.querySelector(".menu-pop:not([hidden])");
+    if (!small) { return null; }
+    const item = small.querySelector(".toolbar-menu-item").getBoundingClientRect();
     return {
-      title: (sheet.querySelector(".menu-sheet-head strong") || {}).textContent,
-      items: Array.from(sheet.querySelectorAll(".toolbar-menu-item")).map(el => (el.textContent || "").trim()),
+      onTop: small.contains(document.elementFromPoint(Math.round(item.left + item.width / 2), Math.round(item.top + item.height / 2))),
+      items: Array.from(small.querySelectorAll(".toolbar-menu-item")).map(el => (el.textContent || "").trim()),
     };
   });
-  console.log("     row sheet: " + JSON.stringify(rowSheet));
-  check("the folder's sheet carries its name", rowSheet && rowSheet.title, FOLDER);
+  console.log("     row menu: " + JSON.stringify(rowSheet));
+  check("the folder's menu lies above the dialog", rowSheet && rowSheet.onTop, true);
   check("it offers open, rename and delete", rowSheet && rowSheet.items.length, 3);
-  await page.locator(".menu-sheet .toolbar-menu-item.danger").tap();
+  await page.locator(".menu-pop .toolbar-menu-item.danger").tap();
   await page.waitForSelector("#confirm-dialog:not(.hidden)", { timeout: 8000 });
   await page.locator("#confirm-dialog [data-confirm-ok]").tap();
   await page.waitForFunction(name => !(document.querySelector("#file-area-dialog .file-table tbody") || {}).innerText.includes(name), FOLDER, { timeout: 15000 });

@@ -11228,7 +11228,11 @@ public sealed partial class HtmlViews
                     });
                 };
                 document.addEventListener('pointerdown', event => {
-                    closeOverflowPanelsOutside(event.target instanceof Element ? event.target : null);
+                    const target = event.target instanceof Element ? event.target : null;
+                    // What covers the page behind the cards on a phone: closed by the click, so that the tap goes no further.
+                    if (!target || !target.classList.contains('sheet-dim')) {
+                        closeOverflowPanelsOutside(target);
+                    }
                 }, true);
                 document.addEventListener('click', event => {
                     closeOverflowPanelsOutside(event.target instanceof Element ? event.target : null);
@@ -28804,6 +28808,11 @@ public sealed partial class HtmlViews
                             }
 
                             const target = event.target instanceof Element ? event.target : null;
+                            // On a phone the page behind a menu is covered: that closes it when the finger is up again.
+                            // Closed here already, the tap would go on to what lies below.
+                            if (target && target.classList.contains('sheet-dim')) {
+                                return;
+                            }
                             // A button's menu leaves presses on its button to the button; a context menu's trigger
                             // is the whole thing that was right-clicked, and a press on it is a press beside the menu.
                             if (target && !activeMenu.panel.contains(target) && (activeMenu.context || !activeMenu.trigger.contains(target))) {

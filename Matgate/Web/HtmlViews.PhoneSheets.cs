@@ -279,9 +279,13 @@ public sealed partial class HtmlViews
                                 way.click();
                             }
                         };
-                        // Beside a sheet: closed, or "no". Not where something may have been typed. (Menus and the cards
-                        // close with any click outside of them.)
+                        // Beside a sheet: closed, or "no". Not where something may have been typed. (The cards close with
+                        // any click outside of them.)
                         sheetDim.addEventListener('click', () => {
+                            if (document.querySelector('body > :is(.menu-sheet:not(.shell-burger-panel), .menu-pop):not([hidden])')) {
+                                closeToolbarMenu();
+                                return;
+                            }
                             closePhoneSheet(document.querySelector('body > .confirm-dialog:not(.hidden)')
                                 || document.querySelector('body > :is(.resolution-dialog, .clip-panel):not(.hidden)'));
                         });
