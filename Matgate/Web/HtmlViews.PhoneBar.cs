@@ -149,7 +149,9 @@ public sealed partial class HtmlViews
                         position: absolute;
                         z-index: -1;
                     }
-                    html[data-phone="1"][data-session] header :is(.brand, .phone-bar-place, .shell-burger, .phone-bar-back, .mobile-tab-menu) { display: none; }
+                    html[data-phone="1"][data-session] header :is(.brand, .phone-bar-place, .shell-burger, .phone-bar-back) { display: none; }
+                    /* The open sessions, always one touch away: beside the arrow while the bar is folded. */
+                    html[data-phone="1"][data-session] header .mobile-tab-menu { display: flex; order: 2; }
                     html[data-phone="1"][data-session] header .phone-bar-fold { display: inline-flex; order: 1; }
                     html[data-phone="1"][data-session] header .shell-merge-slot { flex: 0 0 auto; order: 6; }
                     html[data-phone="1"][data-session] header #connection-tab-actions#connection-tab-actions:not(:empty) {
@@ -288,7 +290,7 @@ public sealed partial class HtmlViews
                     }
                     html[data-phone="1"][data-session][data-bar="open"] body > header::before { content: none; }
                     html[data-phone="1"][data-session][data-bar="open"] header .phone-bar-back { display: inline-flex; order: 2; }
-                    html[data-phone="1"][data-session][data-bar="open"] header .mobile-tab-menu[data-many] { display: flex; order: 4; }
+                    html[data-phone="1"][data-session][data-bar="open"] header .mobile-tab-menu { order: 4; }
                     html[data-phone="1"][data-session][data-bar="open"] header .shell-merge-slot { flex: 0 0 100%; margin-top: 2px; }
                     html[data-phone="1"][data-session][data-bar="open"] header #connection-tab-actions#connection-tab-actions:not(:empty) { flex: 1 1 auto; flex-wrap: wrap; max-width: none; row-gap: 2px; }
                     html[data-phone="1"][data-session][data-bar="open"] header #connection-tab-actions#connection-tab-actions > .tab-action-button { flex: 1 1 0; width: auto; }
@@ -299,8 +301,7 @@ public sealed partial class HtmlViews
                     html[data-phone="1"][data-session][data-bar="open"] header #connection-tab-actions#connection-tab-actions > [data-action="keyboard"] { right: 96px; }
                     html[data-phone="1"][data-session][data-bar="open"][data-bar-at="over"] header .phone-bar-fold { order: 5; }
                     /* Their room, over the picture and beside it: nothing of the first line reaches under them. */
-                    html[data-phone="1"][data-session][data-bar="open"]:not([data-bar-side]) header:not(:has(.mobile-tab-menu[data-many])) > .session-statusbar,
-                    html[data-phone="1"][data-session][data-bar="open"]:not([data-bar-side]) header .mobile-tab-menu[data-many] { margin-right: 88px; }
+                    html[data-phone="1"][data-session][data-bar="open"]:not([data-bar-side]) header .mobile-tab-menu { margin-right: 88px; }
                     html[data-phone="1"][data-session][data-bar="open"][data-bar-at="beside"] body > header {
                         border-radius: 0 0 24px 24px;
                         max-width: none;
@@ -352,7 +353,7 @@ public sealed partial class HtmlViews
                     html[data-phone="1"][data-session][data-bar-side="1"][data-bar="open"] header #connection-tab-actions#connection-tab-actions > [data-action="keyboard"] { bottom: 58px; }
                     /* The device's keyboard covers the lower half: all three go above the island, as in the app. */
                     html[data-phone="1"][data-session][data-bar-side="1"]:not([data-bar="open"]) header:has([data-action="keyboard"].active) .shell-merge-slot { margin-top: 0; }
-                    html[data-phone="1"][data-session][data-bar-side="1"]:not([data-bar="open"]) header:has([data-action="keyboard"].active) > .session-statusbar { display: none; }
+                    html[data-phone="1"][data-session][data-bar-side="1"]:not([data-bar="open"]) header:has([data-action="keyboard"].active) > :is(.session-statusbar, .mobile-tab-menu) { display: none; }
                     @media (prefers-reduced-motion: reduce) { .phone-bar-fold .icon { transition: none; } }
         """;
 }

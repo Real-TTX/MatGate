@@ -6702,6 +6702,11 @@ public sealed partial class HtmlViews
                     if (/\/[0-9a-fA-F-]{36}(\/|$|\?)/.test(String(resolvedTab.url || ''))
                         && !/^\/(admin|account|credentials|workspaces|tools)(\/|$|\?)/i.test(String(resolvedTab.url || ''))) {
                         button.setAttribute('data-tab-session', '1');
+                        // The colour of its connection's kind, for its card among the open sessions.
+                        const opened = findServer((String(resolvedTab.url).match(/[0-9a-fA-F-]{36}/) || [''])[0]);
+                        if (opened && opened.protoColor) {
+                            button.style.setProperty('--proto', opened.protoColor);
+                        }
                     }
                     button.setAttribute('data-tab-url', String(resolvedTab.url || ''));
 
@@ -11488,6 +11493,7 @@ public sealed partial class HtmlViews
                     tabButton.setAttribute('data-tab-id', tabId);
                     tabButton.setAttribute('data-tab-kind', 'connection');
                     tabButton.setAttribute('data-tab-server', server.id);
+                    tabButton.style.setProperty('--proto', server.protoColor || 'var(--accent)');
 
                     const tabMain = document.createElement('button');
                     tabMain.type = 'button';
@@ -27582,8 +27588,11 @@ public sealed partial class HtmlViews
                             row-gap: 0;
                             width: 100%;
                         }
+                        /* Its sign in the colour of its kind, as on the start page (matgate.css, .home-sign). */
                         .mobile-tab-sheet .mobile-tab-card .mobile-tab-item-main .mobile-tab-item-icon {
+                            background: linear-gradient(145deg, light-dark(color-mix(in oklab, var(--proto) 84%, #fff), color-mix(in oklab, var(--proto) 82%, #000)), light-dark(color-mix(in oklab, var(--proto) 90%, #000), color-mix(in oklab, var(--proto) 62%, #000)));
                             border-radius: 8px;
+                            color: #fff;
                             height: 28px;
                             margin: 8px 0 8px 8px;
                             width: 28px;
@@ -29316,8 +29325,6 @@ public sealed partial class HtmlViews
 
                                 // With no connection open the button shows a plus and says so too.
                                 mobileTabMenu.setAttribute('data-empty', openTabs.length ? 'false' : 'true');
-                                // A session's bar on a phone shows it only when there is another one to go to.
-                                mobileTabMenu.toggleAttribute('data-many', openTabs.length > 1);
                                 if (tabTrigger) {
                                     const name = openTabs.length
                                         ? (mobileTabMenu.getAttribute('data-label-tabs') || 'Connections') + ' (' + openTabs.length + ')'
@@ -29406,6 +29413,7 @@ public sealed partial class HtmlViews
                                         : ((tabEl.querySelector('.session-tab-title')?.textContent) || '').trim();
                                     const item = document.createElement('div');
                                     item.className = 'mobile-tab-item' + (tabEl.classList.contains('active') ? ' active' : '') + (isAdd ? ' mobile-tab-item--add' : '');
+                                    item.style.setProperty('--proto', tabEl.style.getPropertyValue('--proto') || 'var(--accent)');
                                     const main = document.createElement('button');
                                     main.type = 'button';
                                     main.className = 'tab-action-button tab-action-menu-item mobile-tab-item-main';
