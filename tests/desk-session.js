@@ -1,8 +1,9 @@
-// A session at a desk (0.91.0, HtmlViews.DeskSession.cs): on a wide window the picture fills the page and the bars are
-// cards - tabs, state and areas at the top, the session's tools at the left, zoom and full screen at the bottom. One
-// area at a time opens at the right (display, clipboard, files, connection, keys) and never takes room from the
-// picture. The bars stand beside the picture or over it, fold into a capsule, and are gone on the start page, on a
-// narrow window and in the minimal view - the phone keeps its own bar (phone-bar.js).
+// A session at a desk (HtmlViews.DeskSession.cs): on a wide window the picture has everything below the one bar, up to
+// the edges, and the session's tools stand in that bar - the few used all the time, the others with their names behind
+// "...", then full screen, max view, disconnect. One area at a time opens at the right (display, clipboard, files,
+// connection, keys) and never takes room from the picture. The bar can lie on the picture instead; in the max view a
+// capsule is left of it: the session's name, latency and frames, with the pointer on it the tools and the way to the
+// other sessions. Gone on the start page and on a narrow window - the phone keeps its own bar (phone-bar.js).
 const { chromium } = require("playwright-core");
 const path = require("path");
 const os = require("os");
@@ -68,27 +69,41 @@ const check = (name, got, want) => {
       return r && r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden" ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null;
     }, selector);
     const keysOf = selector => page.evaluate(s => [...document.querySelectorAll(s + " [data-action]")].filter(x => x.offsetWidth).map(x => x.dataset.action), selector);
-    const act = key => page.click(`#connection-tab-actions [data-action="${key}"]`);
+    // A tool stands in the bar or, with its name, in the menu behind "...".
+    const act = async key => {
+      const button = page.locator(`#connection-tab-actions [data-action="${key}"]`);
+      if (await button.count()) { return button.click(); }
+      const other = page.locator(`.desk-menu [data-action="${key}"]`);
+      if (!(await other.isVisible())) { await page.click(".desk-tools .tab-action-more-trigger"); }
+      return other.click();
+    };
     const until = async (test, seconds = 8) => { for (let i = 0; i < seconds * 5; i++) { if (await test()) return true; await sleep(200); } return false; };
     const frame = () => page.frames().find(f => /\/display\/.+\/screen/.test(f.url()));
     const inside = () => frame().evaluate(() => ({ w: innerWidth, h: innerHeight }));
 
-    check("the start page has no cards", (await root()).desk, "");
+    check("the start page has no tools", (await root()).desk, "");
 
-    // --- A remote desktop: the cards.
+    // --- A remote desktop: the bar.
+    const places = () => page.evaluate(() => ["[data-nav-home]", "[data-nav-list]", "#tab-plus", ".account-trigger"].map(selector => Math.round(document.querySelector(selector).getBoundingClientRect().left)));
+    const atHome = await places();
     await page.evaluate(id => window.MatgateOpenServerTab(id), rdp.id);
     check("a picture arrives", await until(async () => frame() && (await frame().evaluate(() => window.__screen ? window.__screen.frames : 0).catch(() => 0)) >= 1, 45), true);
     await sleep(1200);
-    check("a session on a wide window: the cards, beside the picture", await root(), { desk: "1", at: "beside", fold: "", panel: "" });
-    const row = await box(".shell-page-row"), tools = await box(".desk-tools"), view = await box(".desk-view");
-    check("the three cards are there", [!!row, !!tools, !!view], [true, true, true]);
+    check("a session on a wide window: at a desk, the picture beside the bar", await root(), { desk: "1", at: "beside", fold: "", panel: "" });
+    const now = await places();
+    check("the bar is the one of the start page: places and account where they were, the plus behind the new tab", [now[0] === atHome[0], now[1] === atHome[1], now[3] === atHome[3], now[2] > atHome[2]], [true, true, true, true]);
+    const row = await box(".shell-page-row"), tools = await box(".desk-tools"), last = await box(".desk-row"), search = await box(".shell-nav-search");
+    check("tools and the last three stand in it, side by side; the search makes room for them", [tools[1] >= row[1] && tools[3] <= row[3], last[0] >= tools[2], search], [true, true, null]);
     const picture = await page.evaluate(() => { const f = [...document.querySelectorAll("iframe")].find(x => /\/screen/.test(x.src) && x.offsetWidth); const r = f.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); });
-    check("the picture starts below the top card and right of the tools", [picture[1] >= row[3], picture[0] >= tools[2]], [true, true]);
-    check("and reaches the edges of the window", [1440 - picture[2] <= 12, 900 - picture[3] <= 12], [true, true]);
-    check("the areas and the way out are in the top card", await keysOf(".desk-row"), ["resolution", "clipboard", "files", "connection", "fold", "disconnect"]);
-    check("paste and the keys are the first tools", (await keysOf(".desk-tools")).slice(0, 2), ["paste", "keys"]);
-    check("zoom and full screen are in the view card", (await keysOf(".desk-view")).filter(k => ["zoomIn", "zoomOut", "zoomValue", "fullscreen"].includes(k)).length, 4);
-    check("the state shows as a capsule in the top card", await page.evaluate(() => { const s = document.getElementById("status-metrics").getBoundingClientRect(), r = document.querySelector(".shell-page-row").getBoundingClientRect(); return s.width > 0 && s.top >= r.top && s.bottom <= r.bottom; }), true);
+    check("the picture has everything below the bar, up to the edges", [picture[0], picture[1] - row[3] <= 2 && picture[1] >= row[3], picture[2], picture[3]], [0, true, 1440, 900]);
+    check("in the bar: the few tools used all the time", (await keysOf(".desk-tools")).filter(k => k !== "sound"), ["clipboard", "keys", "resolution", "files"]);
+    check("at its end full screen, max view, disconnect", await keysOf(".desk-row"), ["fullscreen", "fold", "disconnect"]);
+    await page.click(".desk-tools .tab-action-more-trigger");
+    await sleep(300);
+    const more = await page.evaluate(() => [...document.querySelectorAll(".desk-menu [data-action]")].filter(b => b.offsetWidth).map(b => [b.dataset.action, !!b.closest(".desk-view") || b.textContent.trim().length > 2]));
+    check("the others behind \"...\", with their names, and the zoom", [["paste", "cad", "connection", "popOut", "zoomOut", "zoomValue", "zoomIn", "fit"].filter(k => !more.some(([key]) => key === k)), more.every(([, named]) => named)], [[], true]);
+    await page.click(".desk-tools .tab-action-more-trigger");
+    check("the state shows as a capsule in the bar", await page.evaluate(() => { const s = document.getElementById("status-metrics").getBoundingClientRect(), r = document.querySelector(".shell-page-row").getBoundingClientRect(); return s.width > 0 && s.top >= r.top && s.bottom <= r.bottom; }), true);
 
     // --- The areas: one at a time, over the picture.
     const before = await inside();
@@ -100,12 +115,19 @@ const check = (name, got, want) => {
       for (const [, [other, sel]] of Object.entries(AREAS)) { if (await box(sel)) open.push(other); }
       const at = await box(selector);
       check(`${name}: open alone, at the right, inside the window`, [open, (await root()).panel, !!at && 1440 - at[2] <= 12 && at[1] >= row[3] && at[3] <= 900], [[name], name, true]);
-      check(`${name}: its button says so`, await page.getAttribute(`#connection-tab-actions [data-action="${key}"]`, "aria-expanded"), "true");
+      check(`${name}: its button says so`, await page.getAttribute(`:is(#connection-tab-actions, .desk-menu) [data-action="${key}"]`, "aria-expanded"), "true");
     }
     check("the picture kept its size all the while", await inside(), before);
     await act("keys");
     await sleep(300);
     check("the same button closes it", [await box("#desk-keys"), (await root()).panel], [null, ""]);
+
+    // The numbers in the bar lead to the connection's area as well.
+    await page.click("#status-metrics");
+    await sleep(300);
+    check("a press on the numbers opens the connection's area", (await root()).panel, "connection");
+    await page.click("#status-metrics");
+    await sleep(300);
 
     // --- Display: a choice leaves the area open and shows it.
     await act("resolution");
@@ -125,10 +147,11 @@ const check = (name, got, want) => {
     await act("fit");
     await until(async () => (await scale()) === 100);
     await act("zoomIn");
-    check("larger: 125 %, said between the buttons", [await until(async () => (await scale()) === 125), await until(async () => /125/.test(await page.textContent("[data-action='zoomValue']")))], [true, true]);
+    check("larger: 125 %, said between the buttons - and the menu stays for the next step", [await until(async () => (await scale()) === 125), await until(async () => /125/.test(await page.textContent("[data-action='zoomValue']"))), await page.locator(".desk-menu").isVisible()], [true, true, true]);
     await act("fit");
     check("fit: 100 % again", await until(async () => (await scale()) === 100), true);
     await until(async () => /100/.test(await page.textContent("[data-action='zoomValue']")));
+    if (await page.locator(".desk-menu").isVisible()) { await page.click(".desk-tools .tab-action-more-trigger"); }
 
     // --- Clipboard: what was pasted is listed; a long text is cut, it does not push the list's buttons out of the area.
     await page.evaluate(() => navigator.clipboard.writeText("Angebot 2026-118: drei Arbeitsplätze, Lieferung in Kalenderwoche 3, Aufbau am selben Tag"));
@@ -141,23 +164,50 @@ const check = (name, got, want) => {
     await act("clipboard");
     await sleep(300);
 
-    // --- Folded: a capsule is left, the picture has the window.
+    // --- The max view: a capsule is left, the picture has the window.
     await act("fold");
-    check("folded: the whole window is the picture", await until(async () => { const i = await inside(); return i.w === 1440 && i.h === 900; }), true);
-    check("and only the state and the way back are left", [(await root()).fold, await box(".desk-tools"), await box(".desk-view"), await keysOf(".desk-row")], ["1", null, null, ["fold"]]);
+    await page.mouse.move(700, 600);
+    check("max view: the whole window is the picture", await until(async () => { const i = await inside(); return i.w === 1440 && i.h === 900; }), true);
+    const capsule = async () => ({ at: await box(".shell-page-row"), name: (await page.textContent("#desk-switch")).trim(), tools: await keysOf(".desk-tools"), end: await keysOf(".desk-row"), others: [await box(".shell-nav-links"), await box("#session-tabs"), await box(".shell-nav-end")] });
+    await sleep(400);
+    const rest = await capsule();
+    check("a capsule in the middle of the top: the session's name and its numbers, nothing else", [(await root()).fold, rest.name, rest.tools, rest.end, rest.others, Math.abs(rest.at[0] + rest.at[2] - 1440) <= 2, !!(await box("#status-metrics"))], ["1", "Test-RDP", [], [], [null, null, null], true, true]);
+    check("one sees through it", await page.evaluate(() => Number((getComputedStyle(document.querySelector(".shell-page-row")).backgroundColor.match(/[\d.]+\)$/) || ["1"])[0].replace(")", "")) <= .4), true);
+    await page.mouse.move(720, rest.at[1] + 10);
+    await sleep(300);
+    const open = await capsule();
+    check("with the pointer on it: the tools, and the way back", [open.tools.filter(k => k !== "sound"), open.end, open.at[2] - open.at[0] > rest.at[2] - rest.at[0]], [["clipboard", "keys", "resolution", "files"], ["fullscreen", "fold", "disconnect"], true]);
+    await act("clipboard");
+    await sleep(300);
+    await page.mouse.move(400, 700);
+    await sleep(300);
+    const clip = await box("#clip-panel");
+    check("an area opens below it, and the capsule stays open with it", [!!clip && clip[1] >= open.at[3], (await capsule()).tools.length > 0], [true, true]);
+    await act("clipboard");
+    await page.mouse.move(400, 700);
+    await sleep(300);
+    check("closed, the capsule rests again", (await capsule()).tools, []);
     await page.reload({ waitUntil: "networkidle" });
     await until(async () => (await root()).desk === "1", 20);
     check("kept over a reload", (await root()).fold, "1");
     await until(async () => frame() && (await frame().evaluate(() => window.__screen ? window.__screen.frames : 0).catch(() => 0)) >= 1, 45);
+    await page.click("#desk-switch");
+    await sleep(300);
+    const others = await page.evaluate(() => [...document.querySelectorAll(".toolbar-menu-panel[data-menu-dynamic]:not([hidden]) .toolbar-menu-item")].map(item => item.textContent.trim()));
+    check("its name leads to the other sessions, Home and a new connection", others, ["Test-RDP", "Home", "New connection"]);
+    await page.click("#desk-switch");
+    await sleep(300);
+    check("a second press closes that", await page.locator(".toolbar-menu-panel[data-menu-dynamic]:not([hidden])").count(), 0);
+    await page.hover(".shell-page-row");
     await act("fold");
-    check("unfolded: the cards are back", [await until(async () => !!(await box(".desk-tools"))), (await root()).fold], [true, ""]);
+    check("back: the bar is there again", [await until(async () => !!(await box(".shell-nav-links")) && !!(await box("#session-tabs"))), (await root()).fold], [true, ""]);
 
     // --- A terminal: its own tools and keys.
     await page.evaluate(id => window.MatgateOpenServerTab(id), ssh.id);
     const shell = () => page.frames().find(f => /\/ssh\/.+\/terminal/.test(f.url()));
     await until(async () => shell() && (await shell().evaluate(() => (document.querySelector(".xterm-rows") || {}).textContent || "").catch(() => "")).includes("$"), 30);
     await sleep(600);
-    check("a terminal has the files beside clipboard and connection, no display", await keysOf(".desk-row"), ["clipboard", "files", "connection", "fold", "disconnect"]);
+    check("a terminal has clipboard, keys and files, no display", await keysOf(".desk-tools"), ["clipboard", "keys", "files"]);
     const letters = () => shell().evaluate(() => window.MatgateTerminal.fontSize());
     const size = await letters();
     await act("zoomIn");
@@ -180,34 +230,47 @@ const check = (name, got, want) => {
     check("the connection's area offers to connect anew", await page.locator("[data-desk-reconnect]").count(), 1);
     await act("connection");
 
-    // --- The menu beside it, the way back, the narrow window, the minimal view.
-    await page.click(".desk-lead [data-shell-nav-toggle]");
-    await sleep(500);
-    const nav = await box("#server-manager"), rowNow = await box(".shell-page-row");
-    check("the menu opens beside the cards, not over them", !!nav && nav[2] <= rowNow[0], true);
-    await page.click(".desk-lead [data-shell-nav-toggle]");
-    await page.click("#desk-back");
+    // --- The way to the start page and back, the narrow window, many tabs.
+    await page.click("[data-nav-home]");
     await sleep(600);
-    check("the arrow leads to the start page, without cards", [(await root()).desk, await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab:not(.session-tab--add)").length)], ["", 2]);
+    check("Home leads to the start page, without tools, the tabs still there", [(await root()).desk, await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab:not(.session-tab--add)").length)], ["", 2]);
     await page.click("#session-tabs .session-tab:not(.session-tab--add) .session-tab-main");
-    check("a tab brings the session and its cards back", await until(async () => (await root()).desk === "1"), true);
+    check("a tab brings the session and its tools back", await until(async () => (await root()).desk === "1"), true);
     await page.setViewportSize({ width: 820, height: 900 });
-    check("a narrow window has no cards", await until(async () => (await root()).desk === ""), true);
-    await page.setViewportSize({ width: 1440, height: 420 });
+    check("a narrow window has them in its own row", await until(async () => (await root()).desk === ""), true);
+    await page.setViewportSize({ width: 940, height: 700 });
     await until(async () => (await root()).desk === "1");
     await sleep(500);
-    const low = await box(".desk-tools"), foot = await box(".desk-view");
-    check("a low window: the tools end above the view card, the rest is in a menu", [low[3] <= foot[1], await page.locator(".desk-tools .tab-action-more-trigger").count()], [true, 1]);
+    const tight = await page.evaluate(() => { const bar = document.querySelector(".shell-page-row"); return [bar.scrollWidth <= bar.clientWidth + 1, document.querySelectorAll(".desk-tools > [data-action]").length >= 3, document.documentElement.hasAttribute("data-nav-icons"), document.querySelector(".account-trigger").getBoundingClientRect().right <= innerWidth]; });
+    check("a tight bar: nothing pushed out of it, at least three tools, the places as icons", tight, [true, true, true, true]);
     // The session says something at any time, and the bar is built anew: the open menu stays, until something in it is chosen.
-    const menu = page.locator("body > .tab-action-overflow-panel:not(.mobile-tab-menu-panel)");
+    const menu = page.locator("body > .desk-menu");
     await page.click(".desk-tools .tab-action-more-trigger");
-    await page.setViewportSize({ width: 1440, height: 424 });
+    await page.setViewportSize({ width: 944, height: 700 });
     await sleep(700);
     check("the menu stays open when the bar is built anew", await menu.isVisible(), true);
     await page.click(".desk-tools .tab-action-more-trigger");
     check("its button closes it", await menu.isVisible(), false);
     await page.setViewportSize({ width: 1440, height: 900 });
     await sleep(500);
+
+    // --- A finger on the capsule: there is no pointer to rest on it, so the first tap opens it and presses nothing.
+    const tablet = await b.newContext({ viewport: { width: 1180, height: 820 }, hasTouch: true, isMobile: true, storageState: await page.context().storageState() });
+    const touch = await tablet.newPage();
+    await touch.goto(BASE + "/?open=" + ssh.id, { waitUntil: "networkidle" });
+    await touch.waitForSelector(".desk-row [data-action='fold']", { timeout: 20000 });
+    await sleep(1500);
+    await touch.tap(".desk-row [data-action='fold']");
+    await sleep(500);
+    const seenOf = () => touch.evaluate(() => [document.querySelector(".desk-tools").getClientRects().length > 0, document.documentElement.dataset.deskPanel || "", document.querySelectorAll(".toolbar-menu-panel[data-menu-dynamic]:not([hidden])").length]);
+    const name = await touch.locator("#desk-switch").boundingBox();
+    await touch.touchscreen.tap(name.x + name.width / 2, name.y + name.height / 2);
+    await sleep(500);
+    check("a tap on the capsule opens it and presses nothing in it", await seenOf(), [true, "", 0]);
+    await touch.touchscreen.tap(600, 600);
+    await sleep(400);
+    check("a tap into the picture closes it", await seenOf(), [false, "", 0]);
+    await tablet.close();
 
     for (let i = 0; i < 2; i++) { await act("disconnect").catch(() => {}); await sleep(900); }
     await page.evaluate(async name => {

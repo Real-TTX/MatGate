@@ -14,11 +14,11 @@ const check = (name, got, want) => {
 const measure = () => {
   const box = el => { if (!el) return null; const r = el.getBoundingClientRect();
     return { top: +r.top.toFixed(1), bottom: +r.bottom.toFixed(1), centre: +((r.top + r.bottom) / 2).toFixed(1), h: +r.height.toFixed(1) }; };
-  // On a wide screen the tabs stand in the header bar: the start page is the first of them, and the plus is a button behind
-  // the last. On a narrow one the first tab is the plus itself.
+  // On a wide screen the tabs stand in the bar: the start page is a place before them, and the plus is a button behind the
+  // last. On a narrow one the first tab is the plus itself.
   const button = document.getElementById("tab-plus");
   const wide = !!button && button.getClientRects().length > 0;
-  const add = document.querySelector(".session-tab--add");
+  const add = wide ? document.querySelector("[data-nav-home]") : document.querySelector(".session-tab--add");
   const plus = wide ? button : add;
   const real = document.querySelector(".session-tab:not(.session-tab--add)");
   return {
@@ -50,9 +50,9 @@ const measure = () => {
   check("the plus sits in the middle (without tabs)", offBy1 <= 1, true);
   await page.screenshot({ path: "plus-without-tabs.png", clip: { x: 1180, y: 40, width: 220, height: 70 } });
 
-  // --- With a tab: open Files through the menu
+  // --- With a tab: a page of the account menu
   await page.evaluate(() => {
-    const a = document.querySelector('.shell-tabs a[data-shell-open-server], .shell-tabs a[data-shell-open-tab]');
+    const a = document.querySelector('.account-menu-panel a[data-shell-open-tab]');
     if (a) { a.click(); }
   });
   await sleep(2500);
@@ -62,14 +62,14 @@ const measure = () => {
   const offBy2 = +Math.abs(withTab.plusIcon.centre - withTab.plusTab.centre).toFixed(1);
   console.log("     plus off the centre by: " + offBy2);
   check("the plus sits in the middle (with a tab)", offBy2 <= 1, true);
-  check("the start page's tab is as high as a real tab", Math.abs(withTab.firstTab.h - withTab.realTab.h) <= 0.5, true);
+  check("the start page's place is as high as a tab", Math.abs(withTab.firstTab.h - withTab.realTab.h) <= 0.5, true);
   check("on one line: start page, tab, plus", [Math.abs(withTab.plusTab.centre - withTab.realTab.centre) <= 1, withTab.order.length, withTab.order.every((left, i, all) => i === 0 || left > all[i - 1])], [true, 3, true]);
   check("and that line is the header bar's", withTab.realTab.top >= withTab.header.top && withTab.realTab.bottom <= withTab.header.bottom && withTab.header.top === 0, true);
   // MatUi's tabs (mat-worktab, SHELL-21): one is in front, for who hears the page as well.
   const front = () => page.evaluate(() => [...document.querySelectorAll("#session-tabs > .mat-worktab")]
     .map(tab => [tab.id === "new-connection-tab", tab.classList.contains("active"), tab.classList.contains("is-active"), tab.getAttribute("aria-selected")]));
   check("the opened tab is in front, the start page is not", (await front()).sort((a, b) => b[0] - a[0]), [[true, false, false, "false"], [false, true, true, "true"]]);
-  await page.click("#new-connection-tab .session-tab-main");
+  await page.click("[data-nav-home]");
   await sleep(300);
   check("the start page comes to the front again", (await front()).sort((a, b) => b[0] - a[0]), [[true, true, true, "true"], [false, false, false, "false"]]);
   await page.click(".session-tab--page .session-tab-main");
@@ -81,19 +81,21 @@ const measure = () => {
     const narrower = document.createElement("span");
     narrower.style.flex = "0 0 420px";
     document.querySelector(".shell-page-row").appendChild(narrower);
+    document.querySelector(".tab-plus").style.marginRight = "0";
     await new Promise(done => setTimeout(done, 400));
     const s = strip.getBoundingClientRect(), t = one.getBoundingClientRect(), plus = document.getElementById("tab-plus").getBoundingClientRect();
     const seen = { width: Math.round(t.width), scrolls: strip.scrollWidth > strip.clientWidth, inView: t.left >= s.left - 1 && t.right <= s.right + 1, plusBeside: plus.left >= s.right - 1 && plus.left < s.right + 12 };
     more.forEach(tab => tab.remove());
     narrower.remove();
+    document.querySelector(".tab-plus").style.marginRight = "";
     return seen;
   });
   check("many tabs: a least width, the strip scrolls, the one in front is in view, the plus beside it", crowded, { width: 132, scrolls: true, inView: true, plusBeside: true });
   await sleep(200);
-  // The plus offers what there is to open.
+  // The plus opens the field over what is in front (bar-ask.js).
   await page.click("#tab-plus");
   await sleep(300);
-  check("the plus opens a menu with entries", await page.evaluate(() => document.querySelectorAll(".tab-plus-menu [role='menuitem'], .tab-plus-menu button, .tab-plus-menu a").length > 1), true);
+  check("the plus opens the field with what there is to open", await page.evaluate(() => [!document.getElementById("bar-ask").hidden, document.querySelectorAll("#bar-ask .home-hit").length > 0]), [true, true]);
   await page.keyboard.press("Escape");
   await sleep(200);
   check("the strip does not jump in height", Math.abs(withTab.bar.h - without.bar.h) <= 0.5, true);

@@ -105,12 +105,12 @@ const DIALOGS = [
   }, pattern.source);
   const hasAction = pattern => page.evaluate(source => {
     const matcher = new RegExp(source, "i");
-    return [...document.querySelectorAll("#connection-tab-actions button")].some(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
+    return [...document.querySelectorAll("#connection-tab-actions button, .tab-action-overflow-panel button")].some(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
   }, pattern.source);
   const oskState = () => page.evaluate(source => {
     const osk = document.querySelector(".matgate-osk");
     const matcher = new RegExp(source, "i");
-    const button = [...document.querySelectorAll("#connection-tab-actions button")].find(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
+    const button = [...document.querySelectorAll("#connection-tab-actions button, .tab-action-overflow-panel button")].find(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
     return { open: !!(osk && osk.classList.contains("open")), lit: !!(button && button.classList.contains("active")) };
   }, LABEL.osk.source);
   const shown = id => page.evaluate(i => !document.getElementById(i).classList.contains("hidden"), id);
@@ -194,7 +194,7 @@ const DIALOGS = [
   await sleep(1800);
   const dropped = await page.evaluate(source => {
     const matcher = new RegExp(source, "i");
-    const button = [...document.querySelectorAll("#connection-tab-actions button")].find(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
+    const button = [...document.querySelectorAll("#connection-tab-actions button, .tab-action-overflow-panel button")].find(x => matcher.test(x.title || x.getAttribute("aria-label") || ""));
     return { focused: !!(document.activeElement && document.activeElement.classList.contains("osk-input")), lit: !!(button && button.classList.contains("active")) };
   }, LABEL.device.source);
   check("a dialog that does not take the focus lets the device keyboard go", dropped, { focused: false, lit: false });

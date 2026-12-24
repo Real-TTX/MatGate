@@ -135,19 +135,20 @@ const shots = [];
         await sleep(300);
       }
       if (!phone) {
-        // The account menu, open; then the main menu as it drops down from the burger in the compact view.
+        // The account menu, open; then the compact view; then the field behind the plus.
         await page.click(".account-menu [data-menu-toggle]");
         await sleep(400);
         await shot(page, p("account-menu"), "The account menu");
         await page.evaluate(() => window.MatgateCloseMenus());
         await page.evaluate(() => window.MatgateChooseView("minimal"));
         await sleep(500);
-        await page.click(".shell-burger-trigger");
+        await shot(page, p("home-compact"), "The start page in the compact view");
+        await page.evaluate(() => window.MatgateChooseView("normal"));
+        await page.click("#tab-plus");
         await sleep(400);
-        await shot(page, p("menu-compact"), "The menu in the compact view");
-        await page.evaluate(() => window.MatgateCloseMenus());
-        await page.evaluate(() => window.MatgateChooseView("sidebar"));
-        await sleep(400);
+        await shot(page, p("plus"), "The field behind the plus");
+        await page.keyboard.press("Escape");
+        await sleep(300);
       }
       await page.evaluate(() => document.querySelector("[data-home2-more]").click());
       await sleep(500);
@@ -177,24 +178,19 @@ const shots = [];
       await stop(p("manager"), async () => {
         await page.goto(BASE + "/", { waitUntil: "networkidle" });
         await sleep(500);
-        // There from the start; put away, the start page is the list again.
-        await shot(page, p("manager"), "The side panel, beside the start page");
-        await page.evaluate(() => window.MatgateChooseView("normal"));
-        await sleep(400);
-        await shot(page, p("manager-hidden"), "The side panel put away: the start page is the list");
+        // For who switches it on.
         await page.evaluate(() => window.MatgateChooseView("sidebar"));
         await sleep(400);
+        await shot(page, p("manager"), "The tree of connections beside the start page");
         await page.click("#server-manager-tree [data-manager-server='" + rdp.id + "']");
         await waitPicture(page);
         await sleep(1500);
         await shot(page, p("manager-session"), "A session beside the server manager");
-        // With a session in front the menu column is folded away; its button brings it and the panel back.
-        await page.click("[data-shell-nav-toggle]:visible");
-        await sleep(400);
         await page.fill("#server-manager-filter", "ssh");
         await sleep(300);
         await shot(page, p("manager-search"), "Searching in the server manager");
         await page.fill("#server-manager-filter", "");
+        await page.evaluate(() => window.MatgateChooseView("normal"));
         await closeTabs(page);
       });
     }

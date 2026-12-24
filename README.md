@@ -261,10 +261,12 @@ needed). [→ Agent documentation](agent/README.md)
 
 ### 🗂️ Organizing & sharing
 
-- **One menu column** at the left: files, credentials and tools, and under them every connection as a tree - favorites,
-  recently used, folders, places and shares, all searchable. A dot marks an open session. Administration and settings
-  take its place when chosen (the switcher at its foot). One click folds it to a narrow column of icons.
-- **Tabs in the header bar**: Home, then everything that is open, then **+** for the next one.
+- **One bar at the top**, the same on every page and in a session: Home, the connections, the files, then everything that is
+  open as tabs, then **+**, at the end the search (Ctrl+K) and your account - settings, credentials, tools, administration.
+- **+ opens over what you are doing**: search a connection, type an address, pick a kind, or take a favorite or what was used
+  last. The session behind it stays where it is.
+- **Normal or compact**, light or dark: in the account menu, at once. There also: every connection **as a tree at the left** -
+  favorites, recently used, folders, places and shares, all searchable, a dot for an open session.
 - **Home** has one field for both: type a name to open a saved connection, or an address to connect to it right away. Below it
   the sessions that are open, each with its picture, the favorites and what was used last. The pictures are made in the
   browser and stored nowhere. Which sections stand there, and in what order, is up to every user.
@@ -331,16 +333,22 @@ needed). [→ Agent documentation](agent/README.md)
 
 ## 📸 Screenshots
 
-As in the picture at the top, every connection opens as a tab, with its own tools beside the picture (paste, keys, sound, zoom,
-full screen) and the areas display, clipboard, files and connection at the right. The arrow leads back to Home, the
-menu column - folded away while a session is in front - lists everything there is to open; a dot marks an open session.
+As in the picture at the top, every connection opens as a tab, the picture up to the edges, its tools in the bar: clipboard,
+keys, display, files, sound, the others behind "...". What they open stands at the right, over the picture.
 
-![Home: menu column, tabs in the header bar, the open sessions with their pictures, the favorites](docs/images/start.png)
+![Home: one bar with the open tabs, the open sessions with their pictures, the favorites](docs/images/start.png)
+
+In the **max view** the picture has the whole window. A half transparent capsule says which session it is, its latency and
+frames; with the pointer on it, it has the tools and leads to the other sessions.
 
 <table>
 <tr>
 <td width="50%"><img src="docs/images/session-clipboard.png" alt="The clipboard area beside a remote desktop" /><br/><sub>The <b>clipboard</b> of a session: what is on it, what was copied before</sub></td>
-<td width="50%"><img src="docs/images/session-display.png" alt="The display area beside a remote desktop" /><br/><sub>The <b>display</b>: size, scale, quality, and where the bars stand</sub></td>
+<td width="50%"><img src="docs/images/session-display.png" alt="The display area beside a remote desktop" /><br/><sub>The <b>display</b>: size, scale, quality, and where the bar stands</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/images/session-plus.png" alt="The field behind the plus, over a remote desktop" /><br/><sub>The <b>+</b>: the next connection, over the one in front</sub></td>
+<td width="50%"><img src="docs/images/session-max.png" alt="A remote desktop in the max view" /><br/><sub>The <b>max view</b>: the picture, and a capsule on it</sub></td>
 </tr>
 <tr>
 <td width="50%"><img src="docs/images/ssh.png" alt="An SSH terminal in the browser" /><br/><sub><b>SSH</b> in MatGate's own terminal</sub></td>

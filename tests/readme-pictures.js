@@ -115,7 +115,7 @@ const startMatgate = async () => {
     const c = {};
     for (const [name, protocol, fields] of CONNECTIONS) { c[name] = await connection(page, name, protocol, fields); }
 
-    // The picture at the top of the README: a remote desktop, the connections beside it. On the phone: its one bar,
+    // The picture at the top of the README: a remote desktop below the one bar. On the phone: its one bar,
     // folded over the picture and unfolded.
     await step("session", async () => {
       if (phone) {
@@ -167,6 +167,17 @@ const startMatgate = async () => {
       await sleep(500);
       await shot(page, "session-display");
       await page.click("#connection-tab-actions [data-action='resolution']");
+      // The field behind the plus, over the session; then the max view, with the pointer on its capsule.
+      await page.click("#tab-plus");
+      await sleep(400);
+      await shot(page, "session-plus");
+      await page.keyboard.press("Escape");
+      await page.click("#connection-tab-actions [data-action='fold']");
+      await sleep(900);
+      await page.hover("#desk-switch");
+      await shot(page, "session-max");
+      await page.click("#connection-tab-actions [data-action='fold']");
+      await sleep(400);
       await closeTabs(page);
     });
     await step("ssh", async () => {

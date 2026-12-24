@@ -111,6 +111,35 @@ public sealed partial class HtmlViews
             """;
     }
 
+    // What the "+" of the bar and its search open (a wide screen): the field of Home over whatever is in front, with the kinds of
+    // a quick connection, the favourites and what was used last. The rows are filled in by the script (openBarAsk).
+    private static string BarAsk(HttpContext context, MatgateUser user)
+    {
+        var de = Language(context) == "de";
+        var canCreate = user.IsAdmin || user.CanManageServers || user.CanCreateServers;
+        var canQuick = user.IsAdmin || user.CanQuickConnect;
+        var title = T(context, "New connection");
+        var placeholder = canQuick
+            ? (de ? "Verbindung suchen oder Adresse eingeben" : "Search connections or enter an address")
+            : (de ? "Verbindung suchen" : "Search connections");
+        var button = canQuick ? (de ? "Verbinden" : "Connect") : (de ? "Öffnen" : "Open");
+        var create = canCreate
+            ? $"""<a class="bar-ask-end" href="/admin/servers/new?return=home" data-shell-open-tab="1" data-shell-title="{A(title)}">{Icon("plus")}<span>{(de ? "Verbindung anlegen" : "Add a connection")}</span></a>"""
+            : "";
+        return $$"""
+            <div id="bar-ask" class="bar-ask" role="dialog" aria-label="{{A(title)}}" hidden>
+                <form class="home-ask" role="search" autocomplete="off">
+                    <span class="home-ask-icon" aria-hidden="true">{{Icon("search")}}</span>
+                    <input type="search" data-bar-ask-input name="bar-ask" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="bar-ask-rows" aria-label="{{A(placeholder)}}" placeholder="{{A(placeholder)}}">
+                    <button type="submit" class="home-go" title="{{A(button)}}"><span>{{button}}</span></button>
+                </form>
+                <div class="bar-ask-kinds" data-bar-ask-kinds role="group" aria-label="{{A(de ? "Schnell verbinden" : "Quick connect")}}"></div>
+                <div id="bar-ask-rows" class="bar-ask-rows" role="listbox" aria-label="{{A(de ? "Verbindungen" : "Connections")}}" data-connect="{{A(de ? "Mit {0} verbinden" : "Connect with {0}")}}" data-none="{{A(de ? "Keine Treffer" : "No matches")}}" data-favorites="{{A(de ? "Favoriten" : "Favorites")}}" data-recent="{{A(de ? "Zuletzt" : "Recent")}}" data-all="{{A(de ? "Verbindungen" : "Connections")}}" data-open="{{A(de ? "offen" : "open")}}"></div>
+                <div class="bar-ask-foot">{{create}}<button type="button" class="bar-ask-end" data-nav-list>{{Icon("server")}}<span>{{(de ? "Alle Verbindungen" : "All connections")}}</span></button></div>
+            </div>
+            """;
+    }
+
     private static string HomeSectionOf(string cssClass, string title, string end, string look, string cards, string attributes = "") => $$"""
         <section class="{{cssClass}}" data-as="{{look}}"{{attributes}}>
             <div class="home-head"><h2>{{E(title)}}</h2>{{end}}</div>
@@ -414,6 +443,7 @@ public sealed partial class HtmlViews
                 // connect(kind, address): the quick connect of the start page (null without the right to it).
                 function wireHome(root, connect) {
                     const home = root.querySelector('[data-home]');
+                    barAskFrom = { root, connect };
                     root.querySelectorAll('[data-as-of]').forEach(showConnectionsAs);
                     root.querySelectorAll('[data-conn-as]').forEach(button => button.addEventListener('click', () => {
                         const of = (button.closest('[data-as-switch]') || {}).dataset?.asSwitch || button.closest('[data-as-of]').dataset.asOf;
@@ -443,11 +473,78 @@ public sealed partial class HtmlViews
                     showStartView();
                 }
 
+                // Everything the list of connections has: the connections, the places, the shares.
+                const homeCards = root => Array.from(root.querySelectorAll('[data-home2-card]')).filter(card => !card.closest('[data-home]'));
+                const homeCardName = card => card.querySelector('h3').textContent.trim();
+                function homeCardEntry(card, note) {
+                    const sign = card.querySelector('.server-icon');
+                    return {
+                        sign: ((sign && sign.querySelector('.icon')) || { outerHTML: '' }).outerHTML,
+                        colour: (sign && sign.style.getPropertyValue('--proto')) || card.style.getPropertyValue('--proto'),
+                        name: homeCardName(card),
+                        note: note || ((card.querySelector('.connection-choice-where') || card.querySelector('.badge') || {}).textContent || '').trim(),
+                        run: () => card.querySelector('.connection-choice-actions button, .connection-choice-actions a').click()
+                    };
+                }
+
+                // What was typed into a field, as rows to choose from: each with what it does.
+                function homeMatches(root, typed, connect, connectText) {
+                    const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
+                    const rank = card => {
+                        const name = homeCardName(card).toLowerCase();
+                        return name === typed.toLowerCase() ? 0 : name.startsWith(words[0]) ? 1 : name.includes(words[0]) ? 2 : 3;
+                    };
+                    const found = homeCards(root).filter(card => words.every(word => (card.dataset.search || '').includes(word)))
+                        .sort((a, b) => rank(a) - rank(b) || Number(b.dataset.cardUsed || 0) - Number(a.dataset.cardUsed || 0))
+                        .slice(0, 6);
+                    const act = found.map(card => homeCardEntry(card));
+                    // An address one can connect to: with the kind it names or its port stands for, or else with the kinds of the
+                    // user's quick connect. One of them comes first where nothing saved is at exactly this address: Enter on
+                    // "10.0.0.5" must not open the "10.0.0.50" that is on the list.
+                    if (connect && (looksLikeAddress(typed) || !found.length)) {
+                        const address = readAddress(typed);
+                        const all = Array.from(root.querySelectorAll('[data-home2-qc-proto]'));
+                        const pills = Array.from(root.querySelectorAll('.home-quick [data-home2-qc]'));
+                        const named = all.filter(option => option.dataset.home2QcProto === address.kind);
+                        const kinds = named.length ? named : (pills.length ? pills : all).slice(0, 5);
+                        const entries = kinds.map(option => ({
+                            sign: option.querySelector('.icon').outerHTML,
+                            colour: homeKindColour(option),
+                            name: connectText.replace('{0}', option.querySelector('.kind-name, .home2-proto-chip-name').textContent.trim()),
+                            note: typed,
+                            run: () => connect(option.dataset.home2Qc || option.dataset.home2QcProto, address)
+                        }));
+                        const known = found.some(card => homeCardName(card).toLowerCase() === typed.toLowerCase()
+                            || (card.querySelector('.connection-choice-where')?.textContent || '').toLowerCase().endsWith(' ' + address.host.toLowerCase()));
+                        if (!known) {
+                            act.unshift(...entries.splice(0, 1));
+                        }
+                        act.push(...entries);
+                    }
+                    return act;
+                }
+                const homeKindColour = option => option.style.getPropertyValue('--proto') || (option.querySelector('[style*="--proto"]') || option).style.getPropertyValue('--proto');
+
+                function homeRow(id, entry, act) {
+                    const row = document.createElement('div');
+                    row.id = id;
+                    row.className = 'home-hit';
+                    row.setAttribute('role', 'option');
+                    if (entry.colour) {
+                        row.style.setProperty('--proto', entry.colour);
+                    }
+                    row.innerHTML = '<span class="home-sign">' + entry.sign + '</span><span class="home-hit-text"><strong></strong><small></small></span>';
+                    row.querySelector('strong').textContent = entry.name;
+                    row.querySelector('small').textContent = entry.note;
+                    // Before the field loses the focus, and with it the list goes.
+                    row.addEventListener('pointerdown', event => event.preventDefault());
+                    row.addEventListener('click', act);
+                    return row;
+                }
+
                 function wireHomeAsk(root, form, connect) {
                     const input = form.querySelector('[data-home-ask-input]');
                     const box = form.querySelector('.home-hits');
-                    // Everything the list of connections has: the connections, the places, the shares.
-                    const cards = Array.from(root.querySelectorAll('[data-home2-card]')).filter(card => !card.closest('[data-home]'));
                     if (window.matchMedia('(max-width: 720px)').matches) {
                         input.placeholder = input.dataset.short;
                     }
@@ -472,76 +569,18 @@ public sealed partial class HtmlViews
                         input.value = '';
                         show(false);
                     };
-                    const rowOf = (index, sign, colour, name, note, act) => {
-                        const row = document.createElement('div');
-                        row.id = 'home-hit-' + index;
-                        row.className = 'home-hit';
-                        row.setAttribute('role', 'option');
-                        if (colour) {
-                            row.style.setProperty('--proto', colour);
-                        }
-                        row.innerHTML = '<span class="home-sign">' + sign + '</span><span class="home-hit-text"><strong></strong><small></small></span>';
-                        row.querySelector('strong').textContent = name;
-                        row.querySelector('small').textContent = note;
-                        // Before the field loses the focus, and with it the list goes.
-                        row.addEventListener('pointerdown', event => event.preventDefault());
-                        row.addEventListener('click', act);
-                        return row;
-                    };
                     const search = () => {
                         const typed = input.value.trim();
-                        const words = typed.toLowerCase().split(/\s+/).filter(Boolean);
-                        if (!words.length) {
+                        if (!typed) {
                             show(false);
                             return;
                         }
 
-                        const nameOf = card => card.querySelector('h3').textContent.trim();
-                        const rank = card => {
-                            const name = nameOf(card).toLowerCase();
-                            return name === typed.toLowerCase() ? 0 : name.startsWith(words[0]) ? 1 : name.includes(words[0]) ? 2 : 3;
-                        };
-                        const found = cards.filter(card => words.every(word => (card.dataset.search || '').includes(word)))
-                            .sort((a, b) => rank(a) - rank(b) || Number(b.dataset.cardUsed || 0) - Number(a.dataset.cardUsed || 0))
-                            .slice(0, 6);
-                        const act = [];
-                        found.forEach(card => act.push({
-                            sign: (card.querySelector('.server-icon > .icon') || { outerHTML: '' }).outerHTML,
-                            colour: card.style.getPropertyValue('--proto'),
-                            name: nameOf(card),
-                            note: ((card.querySelector('.connection-choice-where') || card.querySelector('.badge') || {}).textContent || '').trim(),
-                            run: () => {
-                                clear();
-                                card.querySelector('.connection-choice-actions button, .connection-choice-actions a').click();
-                            }
-                        }));
-                        // An address one can connect to: with the kind it names or its port stands for, or else with the kinds of the
-                        // user's quick connect. One of them comes first where nothing saved is at exactly this address: Enter on
-                        // "10.0.0.5" must not open the "10.0.0.50" that is on the list.
-                        if (connect && (looksLikeAddress(typed) || !found.length)) {
-                            const address = readAddress(typed);
-                            const all = Array.from(root.querySelectorAll('[data-home2-qc-proto]'));
-                            const pills = Array.from(root.querySelectorAll('.home-quick [data-home2-qc]'));
-                            const named = all.filter(option => option.dataset.home2QcProto === address.kind);
-                            const kinds = named.length ? named : (pills.length ? pills : all).slice(0, 5);
-                            const entries = kinds.map(option => ({
-                                sign: option.querySelector('.icon').outerHTML,
-                                colour: option.style.getPropertyValue('--proto') || (option.querySelector('[style*="--proto"]') || option).style.getPropertyValue('--proto'),
-                                name: box.dataset.connect.replace('{0}', option.querySelector('.kind-name, .home2-proto-chip-name').textContent.trim()),
-                                note: typed,
-                                run: () => {
-                                    clear();
-                                    connect(option.dataset.home2Qc || option.dataset.home2QcProto, address);
-                                }
-                            }));
-                            const known = found.some(card => nameOf(card).toLowerCase() === typed.toLowerCase()
-                                || (card.querySelector('.connection-choice-where')?.textContent || '').toLowerCase().endsWith(' ' + address.host.toLowerCase()));
-                            if (!known) {
-                                act.unshift(...entries.splice(0, 1));
-                            }
-                            act.push(...entries);
-                        }
-                        box.replaceChildren(...act.map((entry, index) => rowOf(index, entry.sign, entry.colour, entry.name, entry.note, entry.run)));
+                        const act = homeMatches(root, typed, connect, box.dataset.connect);
+                        box.replaceChildren(...act.map((entry, index) => homeRow('home-hit-' + index, entry, () => {
+                            clear();
+                            entry.run();
+                        })));
                         if (!act.length) {
                             const none = document.createElement('p');
                             none.textContent = box.dataset.none;
@@ -588,6 +627,170 @@ public sealed partial class HtmlViews
                         }
                     });
                 }
+
+                // ---- The field of the bar (a wide screen): what Home offers, over whatever is in front. Nothing around it moves.
+                let barAskFrom = null;  // the start page it takes from, as it is now
+                let barAskButton = null; // what opened it: the "+", the search, or the capsule of the max view
+                let barAskPicked = 0;
+                function openBarAsk(button) {
+                    const box = document.getElementById('bar-ask');
+                    if (!box || !barAskFrom) {
+                        activateNewConnectionTab();
+                        return;
+                    }
+
+                    closeBarAsk();
+                    window.MatgateCloseMenus();
+                    barAskButton = button;
+                    button.setAttribute('aria-expanded', 'true');
+                    const at = button.getBoundingClientRect();
+                    box.hidden = false;
+                    box.style.left = Math.round(Math.max(12, Math.min(at.left - 40, window.innerWidth - box.offsetWidth - 12))) + 'px';
+                    box.style.top = Math.round(at.bottom + 14) + 'px';
+                    const { root, connect } = barAskFrom;
+                    const pills = Array.from(root.querySelectorAll('.home-quick [data-home2-qc]'));
+                    const kinds = pills.length ? pills : Array.from(root.querySelectorAll('[data-home2-qc-proto]'));
+                    const row = box.querySelector('[data-bar-ask-kinds]');
+                    row.hidden = !connect || !kinds.length;
+                    row.replaceChildren(...(connect ? kinds : []).map(kind => {
+                        const chip = document.createElement('button');
+                        chip.type = 'button';
+                        chip.className = 'bar-ask-kind';
+                        chip.dataset.barAskKind = kind.dataset.home2Qc || kind.dataset.home2QcProto;
+                        chip.style.setProperty('--proto', homeKindColour(kind));
+                        chip.innerHTML = kind.querySelector('.icon').outerHTML + '<span></span>';
+                        chip.lastElementChild.textContent = kind.querySelector('.kind-name, .home2-proto-chip-name').textContent.trim();
+                        chip.addEventListener('click', () => {
+                            const typed = box.querySelector('input').value.trim();
+                            closeBarAsk();
+                            connect(chip.dataset.barAskKind, typed ? readAddress(typed) : null);
+                        });
+                        return chip;
+                    }));
+                    const input = box.querySelector('input');
+                    input.value = '';
+                    fillBarAsk();
+                    input.focus({ preventScroll: true });
+                }
+                // back: the keyboard goes back to where it was - the session in front, else the button.
+                function closeBarAsk(back) {
+                    const box = document.getElementById('bar-ask');
+                    if (!box || box.hidden) {
+                        return;
+                    }
+
+                    box.hidden = true;
+                    const button = barAskButton;
+                    barAskButton = null;
+                    button?.setAttribute('aria-expanded', 'false');
+                    if (back) {
+                        const target = deskOn() ? clipTarget() : null;
+                        (target || button)?.focus();
+                    }
+                }
+                function pickBarAsk(index) {
+                    const box = document.getElementById('bar-ask');
+                    const rows = Array.from(box.querySelectorAll('[role="option"]'));
+                    barAskPicked = rows.length ? (index + rows.length) % rows.length : 0;
+                    rows.forEach((row, place) => row.setAttribute('aria-selected', place === barAskPicked ? 'true' : 'false'));
+                    const input = box.querySelector('input');
+                    if (rows[barAskPicked]) {
+                        input.setAttribute('aria-activedescendant', rows[barAskPicked].id);
+                        rows[barAskPicked].scrollIntoView({ block: 'nearest' });
+                    }
+                    else {
+                        input.removeAttribute('aria-activedescendant');
+                    }
+                }
+                function fillBarAsk() {
+                    const box = document.getElementById('bar-ask');
+                    const list = document.getElementById('bar-ask-rows');
+                    const { root, connect } = barAskFrom;
+                    const typed = box.querySelector('input').value.trim();
+                    let count = 0;
+                    const rowsOf = entries => entries.map(entry => homeRow('bar-ask-row-' + count++, entry, () => {
+                        closeBarAsk();
+                        entry.run();
+                    }));
+                    list.classList.toggle('bar-ask-rows--found', !!typed);
+                    if (typed) {
+                        const rows = rowsOf(homeMatches(root, typed, connect, list.dataset.connect));
+                        const none = document.createElement('p');
+                        none.textContent = list.dataset.none;
+                        list.replaceChildren(...(rows.length ? rows : [none]));
+                        pickBarAsk(0);
+                        return;
+                    }
+
+                    // The favourites (without one: the first connections), in the order Home has them, and what was used last beside them.
+                    const cards = homeCards(root).filter(card => card.dataset.cardServer);
+                    const starred = cards.filter(card => (sidebarData.favorites || []).includes(card.dataset.cardServer));
+                    const first = (starred.length ? starred : cards).slice(0, 6);
+                    const recent = cards.filter(card => Number(card.dataset.cardUsed || 0) > 0 && first.indexOf(card) < 0)
+                        .sort((a, b) => Number(b.dataset.cardUsed) - Number(a.dataset.cardUsed)).slice(0, 6);
+                    const home = root.querySelector('[data-home]');
+                    const part = (title, entries) => {
+                        const group = document.createElement('div');
+                        group.setAttribute('role', 'group');
+                        group.setAttribute('aria-label', title);
+                        const head = document.createElement('p');
+                        head.className = 'bar-ask-title';
+                        head.textContent = title;
+                        group.append(head, ...rowsOf(entries));
+                        return group;
+                    };
+                    const kindOf = card => card.hasAttribute('data-card-open') ? list.dataset.open : ((card.querySelector('.badge') || {}).textContent || '').trim();
+                    const parts = [];
+                    if (first.length) {
+                        parts.push(part(starred.length ? list.dataset.favorites : list.dataset.all, first.map(card => homeCardEntry(card, kindOf(card)))));
+                    }
+                    if (recent.length) {
+                        parts.push(part(list.dataset.recent, recent.map(card => homeCardEntry(card, home ? homeWhen(Number(card.dataset.cardUsed) * 1000, home) : kindOf(card)))));
+                    }
+                    list.replaceChildren(...parts);
+                    pickBarAsk(0);
+                }
+                (() => {
+                    const box = document.getElementById('bar-ask');
+                    if (!box) {
+                        return;
+                    }
+
+                    // Over the whole page, and above the picture of a session.
+                    document.body.appendChild(box);
+                    const input = box.querySelector('input');
+                    input.addEventListener('input', fillBarAsk);
+                    input.addEventListener('keydown', event => {
+                        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            pickBarAsk(barAskPicked + (event.key === 'ArrowDown' ? 1 : -1));
+                        }
+                    });
+                    box.addEventListener('keydown', event => {
+                        if (event.key === 'Escape') {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            closeBarAsk(true);
+                        }
+                    });
+                    box.querySelector('form').addEventListener('submit', event => {
+                        event.preventDefault();
+                        box.querySelectorAll('[role="option"]')[barAskPicked]?.click();
+                    });
+                    box.querySelectorAll('.bar-ask-end').forEach(end => end.addEventListener('click', () => closeBarAsk()));
+                    // Beside it - also into the page of a session, whose presses never reach this document.
+                    document.addEventListener('pointerdown', event => {
+                        if (event.target instanceof Element && !box.contains(event.target)) {
+                            closeBarAsk();
+                        }
+                    }, true);
+                    window.addEventListener('blur', () => window.setTimeout(() => {
+                        if (document.activeElement instanceof HTMLIFrameElement) {
+                            closeBarAsk();
+                        }
+                    }, 0));
+                    window.addEventListener('resize', () => closeBarAsk());
+                })();
 
         """;
 }
