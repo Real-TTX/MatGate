@@ -1,4 +1,4 @@
-// On a phone a dialog takes the whole screen. A frame of unused screen around a document is the
+// On a phone a document takes the whole screen, a small form comes from below. A frame of unused screen around a document is the
 // one thing a small display cannot afford - the PDF preview used to lose a quarter of its height
 // to a border, rounded corners and two rows of labelled buttons.
 const { chromium } = require("playwright-core");
@@ -62,6 +62,7 @@ const PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Typ
       const box = el.getBoundingClientRect();
       return {
         full: Math.round(box.width) >= window.innerWidth - 1 && Math.round(box.height) >= window.innerHeight - 1,
+        fromBelow: Math.round(box.width) >= window.innerWidth - 1 && Math.round(box.bottom) === window.innerHeight && box.top > window.innerHeight / 3,
         w: Math.round(box.width), h: Math.round(box.height),
         screen: window.innerWidth + "x" + window.innerHeight,
       };
@@ -104,7 +105,7 @@ const PDF = "%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Typ
   await page.selectOption("[data-file-place-select]", "__create-place__").catch(() => {});
   await sleep(1200);
   const sheet = await fills("new place", "#name-dialog");
-  check("a form sheet fills the screen too", (sheet || {}).full, true);
+  check("a form is a sheet from below, as high as it needs to be", [(sheet || {}).full, (sheet || {}).fromBelow], [false, true]);
   const heading = await page.evaluate(() => {
     const title = document.querySelector("#name-dialog h2");
     if (!title) { return null; }

@@ -408,7 +408,7 @@ html:is([data-desk-fold="1"], .session-immersive, #desk#desk) :is(.session-tabs,
 .home2[data-home2-view="home"] > :not(.home, dialog),
 .home2[data-home2-view="list"] > .home { display: none !important; }
 /* The colours of the kinds, bright: here they are areas, not text. A palette of one's own brings its own. */
-:root:not([data-palette="own"]) :is(.home, .conn-cards, .bar-ask, .mobile-tab-sheet) {
+:root:not([data-palette="own"]) :is(.home, .conn-cards, .bar-ask, .mobile-tab-sheet, [data-phone="1"] .server-manager) {
   --proto-ftp: light-dark(#d9662b, #f0935f);
   --proto-mssql: light-dark(#e0483e, #f5776e);
   --proto-mysql: light-dark(#0b8a9e, #3fbdd0);

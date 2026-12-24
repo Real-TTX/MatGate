@@ -50,13 +50,18 @@ const button = page => page.evaluate(() => {
   console.log("     label with no connection: " + JSON.stringify(k0.label));
   await page.screenshot({ path: "pruef-0-plus.png", clip: { x: 0, y: 0, width: 390, height: 56 } });
 
-  // Press the plus -> opens a tab, does NOT open the sheet
-  const before = await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab").length);
+  // Press the plus -> opens the form of a new connection, does NOT open the sheet
   await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(900);
   check("the plus opens no sheet", await sheet(page), "closed");
-  const afterwards = await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab").length);
-  console.log("     tabs before/after: " + before + "/" + afterwards);
+  check("the plus opens the form of a new connection", await page.evaluate(() => {
+    const tab = document.querySelector("#session-tabs .session-tab.active");
+    return !!tab && Array.from(document.querySelectorAll("iframe")).some(f => /\/admin\/servers\/new/.test(f.src));
+  }), true);
+  // and away with it: below only the sessions count
+  await page.locator("#session-tabs .session-tab.active .session-tab-close").first().evaluate(el => el.click());
+  await sleep(700);
+  check("closed again: the plus is back", (await button(page)).plusVisible, true);
 
   // --- Open two sessions
   const newSession = async () => {

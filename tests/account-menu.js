@@ -174,7 +174,7 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   small.on("pageerror", e => { console.log("JS ERROR phone: " + e.message); failures.push("JS error phone"); });
   await small.goto(BASE + "/", { waitUntil: "networkidle" });
   await sleep(1000);
-  check("the open tabs' button is called that - not \"Connections\" like the side panel's entry", await small.evaluate(() => /^(Open tabs|Offene Tabs)$/.test(document.getElementById("mobile-tab-menu").getAttribute("data-label-tabs"))), true);
+  check("the button of what is open is called that - not \"Connections\" like the side panel's entry", await small.evaluate(() => /^(Open|Offen)$/.test(document.getElementById("mobile-tab-menu").getAttribute("data-label-tabs"))), true);
   const inertBefore = await small.evaluate(() => document.querySelectorAll("[inert]").length);
   await small.locator(".shell-burger-trigger").tap();
   await sleep(500);
