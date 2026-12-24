@@ -4276,8 +4276,6 @@ public sealed partial class HtmlViews
             copy = Icon("copy"),
             clipboard = Icon("clipboard"),
             paste = Icon("clipboard-paste"),
-            barOver = Icon("bar-over"),
-            barBeside = Icon("bar-beside"),
             upload = Icon("upload"),
             pointer = Icon("pointer"),
             rightClick = Icon("mouse-right"),
@@ -4296,7 +4294,24 @@ public sealed partial class HtmlViews
             disconnect = Icon("logout"),
             // The display dialog: the fastest response's flash, and the settings its note leads to.
             zap = Icon("zap"),
-            settings = Icon("settings")
+            settings = Icon("settings"),
+            // The bar on a phone (HtmlViews.PhoneBar.cs): by the action's key, the symbols of the MatGate app.
+            phone = new
+            {
+                keyboard = Icon("bar-keyboard"),
+                keyboardOpen = Icon("bar-keyboard-down"),
+                paste = Icon("bar-paste"),
+                osk = Icon("command"),
+                clipboard = Icon("bar-clipboard"),
+                pointer = Icon("bar-touch"),
+                touchpad = Icon("bar-touchpad"),
+                whole = Icon("bar-whole"),
+                cad = Icon("bar-attention"),
+                resolution = Icon("bar-display"),
+                textSmaller = Icon("bar-smaller"),
+                textLarger = Icon("bar-larger"),
+                disconnect = Icon("x")
+            }
         }, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var websiteIcons = JsonSerializer.Serialize(new
         {
@@ -4312,8 +4327,13 @@ public sealed partial class HtmlViews
         var uiText = JsonSerializer.Serialize(new
         {
             pasteNow = Language(context) == "de" ? "Einfügen" : "Paste",
-            barOver = Language(context) == "de" ? "Leiste über dem Bild" : "Bar over the picture",
-            barBeside = Language(context) == "de" ? "Leiste neben dem Bild" : "Bar beside the picture",
+            barPlace = Language(context) == "de" ? "Leiste" : "Bar",
+            barOver = Language(context) == "de" ? "Über dem Bild" : "Over the picture",
+            barBeside = Language(context) == "de" ? "Neben dem Bild" : "Beside the picture",
+            wholePicture = Language(context) == "de" ? "Ganzes Bild" : "Whole picture",
+            textSmaller = Language(context) == "de" ? "Kleinere Schrift" : "Smaller text",
+            textLarger = Language(context) == "de" ? "Größere Schrift" : "Larger text",
+            soundSwitch = Language(context) == "de" ? "Ton" : "Sound",
             about = T(context, "About"),
             dashboard = viewer is null ? T(context, "Home") : viewer.Name(Language(context) == "de"),
             viewerEmpty = Language(context) == "de" ? "Noch keine Verbindungen dieser Art." : "No connections of this kind yet.",
@@ -10735,6 +10755,7 @@ public sealed partial class HtmlViews
                                 });
                         }
                         addDeskPlacement(resolutionExtra);
+                        addPhoneChoices(resolutionExtra, api);
                     }
 
                     resolutionDialog.classList.remove('hidden');
@@ -10764,16 +10785,14 @@ public sealed partial class HtmlViews
                     // Hidden by the user - and gone, not just moved into the overflow menu. Disconnect
                     // is never hidden: ending a session has to stay reachable. Nor is the device keyboard on a
                     // touch screen: without it nothing can be typed there.
-                    if (key !== 'disconnect' && key !== 'paste' && key !== 'barPlace'
+                    if (key !== 'disconnect' && key !== 'paste'
                         && !(key === 'keyboard' && isTouchDevice)
                         && Array.isArray(sessionPrefs.hiddenActions)
                         && sessionPrefs.hiddenActions.indexOf(key) >= 0) {
                         return;
                     }
 
-                    // Full screen on a phone is only the browser's own (its address bar goes); where there is none
-                    // (iOS), the bar over the picture is all there is to it.
-                    if (key === 'fullscreen' && phoneBar() && !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+                    if (phoneBar() && !dressPhoneAction(key, button)) {
                         return;
                     }
 
@@ -10785,6 +10804,50 @@ public sealed partial class HtmlViews
                 // function, not const: the toolbar is built before this part of the script has run.
                 function phoneBar() {
                     return document.documentElement.dataset.phone === '1';
+                }
+
+                // Full screen on a phone is only the browser's own (its address bar goes); where there is none (iOS), the
+                // bar over the picture is all there is to it.
+                function phoneFullscreen() {
+                    return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+                }
+
+                // The bar on a phone is the MatGate app's: its symbols, and only what the app has in its bar as well. The
+                // rest is where it belongs - sound, full screen and the bar's place in the display dialog, files in the
+                // clipboard panel, the right click under the finger (held, or two of them). False: not in the bar.
+                function dressPhoneAction(key, button) {
+                    const session = document.documentElement.dataset.session;
+                    const target = key === 'upload' ? clipTarget() : null;
+                    if (session && (['popOut', 'rightClick', 'autoResize'].indexOf(key) >= 0
+                        || (key === 'sound' && activeAgentScreen())
+                        || (key === 'upload' && target && target.pasteFiles)
+                        || (key === 'fullscreen' && session === 'screen'))) {
+                        return false;
+                    }
+                    if (key === 'fullscreen' && !phoneFullscreen()) {
+                        return false;
+                    }
+
+                    const own = key === 'pointer' && pointerMode === 'touchpad' ? 'touchpad'
+                        : key === 'keyboard' && button.classList.contains('active') ? 'keyboardOpen' : key;
+                    if (session && actionIcons.phone && actionIcons.phone[own]) {
+                        button.innerHTML = actionIcons.phone[own];
+                    }
+                    return true;
+                }
+
+                // Beside the picture, held across: where the island (or a notch) leaves a strip free at the side, the bar
+                // is a column in it. The width of the strip is only known to the stylesheet: measured by an element.
+                function phoneBarAtSide() {
+                    if (!phoneBar() || window.innerWidth <= window.innerHeight) {
+                        return false;
+                    }
+                    const probe = document.createElement('div');
+                    probe.style.cssText = 'position:fixed;visibility:hidden;width:env(safe-area-inset-left)';
+                    document.body.appendChild(probe);
+                    const width = probe.offsetWidth;
+                    probe.remove();
+                    return width >= 44;
                 }
 
                 function phoneBarBeside() {
@@ -10806,6 +10869,16 @@ public sealed partial class HtmlViews
                         : agentScreenOf(shellTab) ? 'screen' : sshTerminalOf(shellTab) ? 'terminal' : '';
                     setDesk(!!kind && deskAllowed());
                     const at = kind === 'terminal' || (kind && (deskOn() ? deskBeside() : phoneBarBeside())) ? 'beside' : 'over';
+                    const side = kind && at === 'beside' && phoneBarAtSide() ? '1' : '';
+                    if ((root.dataset.barSide || '') !== side) {
+                        if (side) {
+                            root.dataset.barSide = side;
+                        }
+                        else {
+                            delete root.dataset.barSide;
+                        }
+                        scheduleResize();
+                    }
                     if ((root.dataset.session || '') !== kind || root.dataset.barAt !== at) {
                         if (kind) {
                             root.dataset.session = kind;
@@ -10846,9 +10919,9 @@ public sealed partial class HtmlViews
                     }
                 }
 
-                // Unused it folds - but not from under a menu or the numbers that hang from it.
+                // Unused it folds - but not from under a menu, the open tabs or the numbers that hang from it.
                 function foldPhoneBarSoon() {
-                    if (document.querySelector('header .shell-burger.is-open, #status-metrics-panel:not([hidden])')) {
+                    if (document.querySelector('header .shell-burger.is-open, header .mobile-tab-menu-trigger[aria-expanded="true"], #status-metrics-panel:not([hidden])')) {
                         phoneBarTimer = window.setTimeout(foldPhoneBarSoon, 3000);
                         return;
                     }
@@ -10876,33 +10949,87 @@ public sealed partial class HtmlViews
                     }
                 }
 
-                // What the bar has besides the toolbar's buttons: paste with one tap, and where it stands.
+                // What the bar has besides the toolbar's buttons: paste with one tap, the whole picture again after
+                // zooming in, and the size of a terminal's letters.
                 function addPhoneBarActions() {
                     if (!phoneBar()) {
                         return;
                     }
 
-                    const paste = createTabActionButton(actionIcons.paste, uiText.pasteNow, () => pasteNow(), '', true);
-                    // The tap must not take the keyboard away from the session.
-                    paste.addEventListener('mousedown', event => event.preventDefault());
-                    addTabAction('paste', paste);
-                    if (document.documentElement.dataset.session === 'screen') {
-                        const beside = phoneBarBeside();
-                        addTabAction('barPlace', createTabActionButton(
-                            beside ? actionIcons.barOver : actionIcons.barBeside,
-                            beside ? uiText.barOver : uiText.barBeside,
-                            () => {
-                                try {
-                                    localStorage.setItem('matgate.phone.bar', beside ? 'over' : 'beside');
-                                }
-                                catch {
-                                    // No storage: it stays as it is.
-                                }
-                                updateTabActions();
-                            },
-                            '',
-                            true));
+                    const quiet = (key, icon, label, act) => {
+                        const button = createTabActionButton(icon, label, act, '', true);
+                        // The tap must not take the keyboard away from the session.
+                        button.addEventListener('mousedown', event => event.preventDefault());
+                        addTabAction(key, button);
+                        return button;
+                    };
+                    quiet('paste', actionIcons.paste, uiText.pasteNow, () => pasteNow());
+                    const screen = activeAgentScreen();
+                    if (screen && screen.api && typeof screen.api.wholePicture === 'function') {
+                        // The picture is whole already: said by its look, not by a button that does nothing.
+                        quiet('whole', '', uiText.wholePicture, () => activeAgentScreen()?.api?.wholePicture()).disabled = !screen.api.state().zoomed;
                     }
+                    const shellTab = activeTabId ? null : shellTabs.get(activeShellTabId) || null;
+                    const terminal = () => (sshTerminalOf(shellTab) || {}).api;
+                    if (terminal() && typeof terminal().setFontSize === 'function') {
+                        quiet('textSmaller', '', uiText.textSmaller, () => terminal()?.setFontSize(terminal().fontSize() - 1));
+                        quiet('textLarger', '', uiText.textLarger, () => terminal()?.setFontSize(terminal().fontSize() + 1));
+                    }
+                }
+
+                // The end of the display dialog on a phone: what the app has in its display panel.
+                function addPhoneChoices(box, api) {
+                    if (!phoneBar() || !box) {
+                        return;
+                    }
+
+                    const switches = [];
+                    const state = api ? api.state() : {};
+                    if (api && state.canSound !== false && typeof api.toggleSound === 'function') {
+                        const sound = resolutionSwitch(uiText.soundSwitch, '', !!state.sound, () => {
+                            api.toggleSound();
+                            sound.classList.toggle('active');
+                            sound.setAttribute('aria-checked', sound.classList.contains('active') ? 'true' : 'false');
+                        });
+                        sound.dataset.phoneSound = '1';
+                        switches.push(sound);
+                    }
+                    if (phoneFullscreen()) {
+                        const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+                        const full = resolutionSwitch(uiText.fullscreen || 'Fullscreen', '', on, () => {
+                            toggleFullscreen(document.documentElement).catch(() => { });
+                            closeResolutionDialog();
+                        });
+                        full.dataset.phoneFullscreen = '1';
+                        switches.push(full);
+                    }
+                    if (switches.length) {
+                        const rows = document.createElement('div');
+                        rows.className = 'resolution-switches';
+                        rows.append(...switches);
+                        box.append(rows);
+                    }
+                    const place = (label, value) => {
+                        const button = document.createElement('button');
+                        const active = (value === 'beside') === phoneBarBeside();
+                        button.type = 'button';
+                        button.className = active ? 'active' : '';
+                        button.dataset.phoneBar = value;
+                        button.setAttribute('aria-pressed', active ? 'true' : 'false');
+                        button.textContent = label;
+                        button.addEventListener('click', () => {
+                            try {
+                                localStorage.setItem('matgate.phone.bar', value);
+                            }
+                            catch {
+                                // No storage: it stays as it is.
+                            }
+                            updateTabActions();
+                            resolutionChosen();
+                        });
+                        return button;
+                    };
+                    box.append(resolutionHeading(uiText.barPlace), resolutionChoices([place(uiText.barBeside, 'beside'), place(uiText.barOver, 'over')]));
                 }
 
                 // One tap: what is on this device's clipboard goes to the session. A browser that does not let the
@@ -10981,7 +11108,7 @@ public sealed partial class HtmlViews
                     // An action done, the picture is what one looks at again; what switches something stays in sight.
                     document.addEventListener('click', event => {
                         const button = event.target instanceof Element ? event.target.closest('#connection-tab-actions > [data-action]') : null;
-                        if (button && phoneBar() && ['pointer', 'sound', 'mic', 'barPlace'].indexOf(button.dataset.action) < 0) {
+                        if (button && phoneBar() && ['pointer', 'mic', 'textSmaller', 'textLarger'].indexOf(button.dataset.action) < 0) {
                             window.setTimeout(() => setPhoneBar(false), 0);
                         }
                     }, true);
@@ -10991,9 +11118,10 @@ public sealed partial class HtmlViews
                 // are new, or only appear for some protocols - keep their built-in place at the end
                 // rather than disappearing. Disconnect stays last whatever the order says: it is the
                 // one action that must not end up buried in the overflow menu.
+                const phoneActionOrder = ['agent-overview', 'reattach', 'windows', 'osk', 'clipboard', 'textSmaller', 'textLarger', 'pointer', 'whole', 'cad', 'mic', 'gamepad', 'upload', 'fileArea', 'copyUrl', 'zoomOut', 'zoomIn', 'fullscreen', 'resolution'];
                 function applyActionOrder() {
                     const own = Array.isArray(sessionPrefs.actionOrder) ? sessionPrefs.actionOrder : [];
-                    const order = own.length ? own : defaultActionOrder;
+                    const order = own.length ? own : phoneBar() ? phoneActionOrder : defaultActionOrder;
                     // On a touch screen the device keyboard comes first, whatever the order says: without it
                     // nothing can be typed there.
                     const keyboardFirst = isTouchDevice;
@@ -14295,7 +14423,9 @@ public sealed partial class HtmlViews
                         }
                     }
                     if (statusChips) {
-                        statusChips.replaceChildren(...model.chips.map(chip => {
+                        // On a phone the latency first: it is the one the folded bar has room for.
+                        const chips = phoneBar() ? [...model.chips].sort((a, b) => (b.kind === 'latency' || b.kind === 'gateway') - (a.kind === 'latency' || a.kind === 'gateway')) : model.chips;
+                        statusChips.replaceChildren(...chips.map(chip => {
                             const item = document.createElement('span');
                             item.className = 'status-chip';
                             item.dataset.kind = chip.kind;
@@ -17918,6 +18048,7 @@ public sealed partial class HtmlViews
                             resolutionExtra.append(resolutionHeading(uiText.optionsHeading || 'Options'), rows, fit);
                         }
                         addDeskPlacement(resolutionExtra);
+                        addPhoneChoices(resolutionExtra, null);
                     }
                     resolutionDialog.classList.remove('hidden');
                 }
@@ -29185,6 +29316,8 @@ public sealed partial class HtmlViews
 
                                 // With no connection open the button shows a plus and says so too.
                                 mobileTabMenu.setAttribute('data-empty', openTabs.length ? 'false' : 'true');
+                                // A session's bar on a phone shows it only when there is another one to go to.
+                                mobileTabMenu.toggleAttribute('data-many', openTabs.length > 1);
                                 if (tabTrigger) {
                                     const name = openTabs.length
                                         ? (mobileTabMenu.getAttribute('data-label-tabs') || 'Connections') + ' (' + openTabs.length + ')'
@@ -30840,6 +30973,19 @@ public sealed partial class HtmlViews
             "user" => """<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a8 8 0 0 1 16 0v1"/>""",
             "mail" => """<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>""",
             "chevron-up" => """<path d="m6 15 6-6 6 6"/>""",
+            "chevron-left" => """<path d="m15 5-7 7 7 7"/>""",
+            // The session bar on a phone: the same symbols as in the MatGate app (HtmlViews.PhoneBar.cs).
+            "bar-keyboard" => """<rect x="1.5" y="5" width="21" height="14" rx="2.4"/><path d="M5.2 8.8h.01M8.6 8.8h.01M12 8.8h.01M15.4 8.8h.01M18.8 8.8h.01M5.2 12h.01M8.6 12h.01M12 12h.01M15.4 12h.01M18.8 12h.01M5.2 15.2h.01M8.8 15.2h6.4M18.8 15.2h.01"/>""",
+            "bar-keyboard-down" => """<rect x="1.5" y="2.5" width="21" height="13.5" rx="2.4"/><path d="M5.2 6.1h.01M8.6 6.1h.01M12 6.1h.01M15.4 6.1h.01M18.8 6.1h.01M5.2 9.2h.01M8.6 9.2h.01M12 9.2h.01M15.4 9.2h.01M18.8 9.2h.01M5.2 12.3h.01M8.8 12.3h6.4M18.8 12.3h.01"/><path d="m9 19.5 3 2.3 3-2.3"/>""",
+            "bar-paste" => """<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M8 6V4.5a2.2 2.2 0 0 1 2.2-2.2h8.3a2.2 2.2 0 0 1 2.2 2.2v11a2.2 2.2 0 0 1-2.2 2.2h-2.8v-6.3L11.2 6zm4.6-1.7a.8.8 0 0 0 0 1.6h3.5a.8.8 0 0 0 0-1.6z"/><path d="M5.7 8.2h4.2l3.9 4v7.4a1.9 1.9 0 0 1-1.9 1.9H5.7a1.9 1.9 0 0 1-1.9-1.9v-9.5a1.9 1.9 0 0 1 1.9-1.9zM9.5 8.5v4h4"/>""",
+            "bar-clipboard" => """<path d="M16 4.2h1.5a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V6.2a2 2 0 0 1 2-2H8"/><rect x="8" y="2" width="8" height="4.2" rx="1.4"/><path d="M8.3 10.8h7.4M8.3 14.3h7.4M8.3 17.8h4.6"/>""",
+            "bar-touch" => """<path d="M18 11v-1a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.860-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>""",
+            "bar-touchpad" => """<path d="M20.5 8.5V6a2 2 0 0 0-2-2h-15a2 2 0 0 0-2 2v9.5a2 2 0 0 0 2 2h4"/><g transform="translate(8.6 7.6) scale(.64)" stroke-width="2.8"><path d="M18 11v-1a2 2 0 0 0-4 0M14 10V9a2 2 0 0 0-4 0v1M10 9.5V4a2 2 0 0 0-4 0v10"/><path d="M18 11a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.860-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/></g>""",
+            "bar-whole" => """<path d="M10 10 3.5 3.5M4 10h6V4M14 14l6.5 6.5M20 14h-6v6"/>""",
+            "bar-attention" => """<path d="M12 22s8-3.8 8-10V5l-8-3-8 3v7c0 6.2 8 10 8 10z"/><rect x="8.7" y="10.8" width="6.6" height="5" rx="1.2" fill="currentColor"/><path d="M10 10.8V9.5a2 2 0 0 1 4 0v1.3"/>""",
+            "bar-display" => """<path d="M2.5 6h5.2M12.3 6h9.2M2.5 12h11.7M18.8 12h2.7M2.5 18h3.2M10.3 18h11.2"/><circle cx="10" cy="6" r="2.3"/><circle cx="16.5" cy="12" r="2.3"/><circle cx="8" cy="18" r="2.3"/>""",
+            "bar-smaller" => """<path d="m2.5 19 6-14.5L14.5 19M4.7 14h7.7"/><path d="m16.5 6.5 2.7 2.7 2.7-2.7"/>""",
+            "bar-larger" => """<path d="m2.5 19 6-14.5L14.5 19M4.7 14h7.7"/><path d="m16.5 9.2 2.7-2.7 2.7 2.7"/>""",
             // A session at a desk: the connection's numbers, "fit to window", and the keys one keyboard lacks.
             "activity" => """<path d="M3 12h4l3-8 4 16 3-8h4"/>""",
             "fit" => """<path d="M4 9V5a1 1 0 0 1 1-1h4"/><path d="M15 4h4a1 1 0 0 1 1 1v4"/><path d="M20 15v4a1 1 0 0 1-1 1h-4"/><path d="M9 20H5a1 1 0 0 1-1-1v-4"/><rect x="8.5" y="9.5" width="7" height="5" rx="1"/>""",
@@ -30879,8 +31025,6 @@ public sealed partial class HtmlViews
             // A mouse with its right button filled (the menu sign stood for it, beside the menu itself).
             "mouse-right" => """<rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 3v7"/><path d="M6 10h12"/><path d="M12 3a6 6 0 0 1 6 6v1h-6z" fill="currentColor"/>""",
             // A screen with its bar: a line of its own at the top, or a capsule over the picture.
-            "bar-beside" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>""",
-            "bar-over" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 8h6"/>""",
             "clipboard-paste" => """<rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v2"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4"/><path d="M12 15h9"/><path d="m17 11 4 4-4 4"/>""",
             "panel-left" => """<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>""",
             "lock" => """<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>""",

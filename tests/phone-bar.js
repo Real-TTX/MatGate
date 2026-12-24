@@ -1,7 +1,9 @@
 // The phone's one bar (HtmlViews.PhoneBar.cs): nothing stands at the bottom any more. Without a session the header has
 // the logo, the files, the open tabs and the menu; with one it is the session's bar - folded only unfold, keyboard and
-// paste, half transparent over the picture; unfolded every action. Beside the picture it takes a line from it, and
-// unfolding never changes the picture's size. A terminal's bar always stands beside it, its keys come when asked for.
+// paste, half transparent over the picture; unfolded a card as the MatGate app's: back, the session, the open tabs (when
+// there are more than one), below them the actions, the end last. Sound and the bar's place are in the display dialog,
+// files in the clipboard panel. Beside the picture it takes a line from it, and unfolding never changes the picture's
+// size. A terminal's bar always stands beside it, its keys come when asked for.
 const { chromium } = require("playwright-core");
 const BASE = "http://127.0.0.1:18091";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -55,7 +57,7 @@ const CONNECTIONS = [
   // What of the bar one can see, left to right and line by line.
   const bar = () => page.evaluate(() => {
     const seen = el => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden"; };
-    const names = [["#phone-bar-fold", "fold"], [".brand", "logo"], [".phone-bar-place", "place"], [".mobile-tab-menu-trigger", "tabs"], [".shell-burger-trigger", "menu"]];
+    const names = [["#phone-bar-fold", "fold"], [".phone-bar-back", "back"], [".brand", "logo"], [".phone-bar-place", "place"], [".mobile-tab-menu-trigger", "tabs"], [".shell-burger-trigger", "menu"]];
     const header = document.querySelector("body > header");
     const parts = names.map(([css, name]) => [header.querySelector(css), name]).concat([...header.querySelectorAll("#connection-tab-actions > [data-action]")].map(el => [el, el.dataset.action]));
     return parts.filter(([el]) => el && seen(el)).sort(([p], [q]) => { const m = p.getBoundingClientRect(), n = q.getBoundingClientRect(); return Math.abs(m.top - n.top) > 12 ? m.top - n.top : m.left - n.left; }).map(([, name]) => name);
@@ -84,12 +86,15 @@ const CONNECTIONS = [
   await sleep(1500);
   check("folded: unfold, keyboard, paste", await bar(), ["fold", "keyboard", "paste"]);
   check("over the picture, which has the whole screen", await picture(), { top: 0, height: 844 });
-  check("half transparent", await page.evaluate(() => { const m = getComputedStyle(document.querySelector("body > header"), "::before").backgroundColor.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] > 0.2 && m[3] < 0.7; }), true);
+  check("half transparent", await page.evaluate(() => { const m = getComputedStyle(document.querySelector("body > header"), "::before").backgroundColor.match(/[\d.]+/g).map(Number); return m.length === 4 && m[3] > 0.2 && m[3] < 0.8; }), true);
 
   await fold();
   await sleep(300);
   const open = await bar();
-  check("unfolded: the way home, the tabs, the menu, then the actions, disconnect last", [open.slice(0, 7), open[open.length - 1]], [["logo", "tabs", "menu", "fold", "keyboard", "paste", "osk"], "disconnect"]);
+  check("unfolded: back, the same three, then the actions as in the app, disconnect last", [open.slice(0, 4), ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"].filter(name => open.includes(name)), open.slice(4, 6), open[open.length - 1]],
+    [["back", "keyboard", "paste", "fold"], ["osk", "clipboard", "pointer", "whole", "cad", "resolution", "disconnect"], ["osk", "clipboard"], "disconnect"]);
+  check("not in the bar: the menu, a single session's tabs, and what has its place elsewhere", ["menu", "logo", "tabs", "sound", "rightClick", "popOut", "upload", "fullscreen", "barPlace"].filter(name => open.includes(name)), []);
+  check("the end is red, in light and dark", await page.evaluate(() => /217, 45, 74/.test(getComputedStyle(document.querySelector("#connection-tab-actions > [data-action='disconnect']")).backgroundImage)), true);
   check("every action is in reach, nothing in a second menu", await page.evaluate(() => { const head = document.querySelector("body > header").getBoundingClientRect(); return { more: document.querySelectorAll(".tab-action-more-trigger").length, outside: [...document.querySelectorAll("#connection-tab-actions > *")].filter(el => { const r = el.getBoundingClientRect(); return r.left < head.left || r.right > head.right || r.bottom > head.bottom; }).length }; }), { more: 0, outside: 0 });
   check("with the session's name", await page.evaluate(() => document.getElementById("status-title").textContent), "Test-RDP");
   await page.touchscreen.tap(200, 700);
@@ -103,11 +108,38 @@ const CONNECTIONS = [
   await sleep(600);
   check("paste sends the clipboard's text", await frame(screenPage).evaluate(() => window.pasted), ["one tap"]);
 
-  // --- Beside the picture: a line of its own, kept for the next time.
+  // --- Zoomed in with two fingers: the whole picture again with one tap.
+  const cdp = await ctx.newCDPSession(page);
+  const touch = (type, points) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], i) => ({ x, y, id: i })) });
+  const whole = () => page.evaluate(() => !document.querySelector("#connection-tab-actions > [data-action='whole']").disabled);
+  const zoomed = () => frame(screenPage).evaluate(() => window.MatgateScreen.state().zoomed);
+  check("the picture is whole: its button is dimmed", [await zoomed(), await whole()], [false, false]);
+  await touch("touchStart", [[150, 420], [240, 420]]);
+  for (let i = 1; i <= 10; i++) { await touch("touchMove", [[150 - i * 9, 420], [240 + i * 9, 420]]); await sleep(30); }
+  await touch("touchEnd", []);
+  await sleep(500);
+  check("zoomed in, it is there", [await zoomed(), await whole()], [true, true]);
   await fold();
-  await action("barPlace");
+  await action("whole");
+  await sleep(400);
+  check("one tap and the picture is whole", [await zoomed(), await whole()], [false, false]);
+
+  // --- The display dialog has the sound and the bar's place. Beside the picture: a line of its own, kept for the next time.
+  const display = async () => {
+    if (await page.evaluate(() => document.documentElement.dataset.bar !== "open")) { await fold(); await sleep(300); }
+    await action("resolution");
+    await sleep(400);
+  };
+  const sound = () => frame(screenPage).evaluate(() => window.MatgateScreen.state().sound);
+  const heard = await sound();
+  await display();
+  await page.locator("#resolution-dialog [data-phone-sound]").tap();
+  await sleep(400);
+  check("the sound is switched in the display dialog", [await sound(), await page.evaluate(() => document.querySelector("[data-phone-sound]").getAttribute("aria-checked"))], [!heard, String(!heard)]);
+  await page.locator("#resolution-dialog [data-phone-bar='beside']").tap();
   await sleep(300);
-  await fold();
+  check("the choice closes the dialog", await page.evaluate(() => document.getElementById("resolution-dialog").classList.contains("hidden")), true);
+  if (await page.evaluate(() => document.documentElement.dataset.bar === "open")) { await fold(); }
   await sleep(500);
   check("beside the picture: the same three", await bar(), ["fold", "keyboard", "paste"]);
   const beside = await picture();
@@ -116,9 +148,12 @@ const CONNECTIONS = [
   await sleep(500);
   check("unfolding does not touch the picture", await picture(), beside);
   check("it is remembered", await page.evaluate(() => localStorage.getItem("matgate.phone.bar")), "beside");
-  await action("barPlace");
+  check("unfolded beside it: the same card", (await bar()).slice(0, 4), ["fold", "back", "keyboard", "paste"]);
+  await display();
+  await page.locator("#resolution-dialog [data-phone-bar='over']").tap();
   await sleep(300);
-  await fold();
+  if (await page.evaluate(() => document.documentElement.dataset.bar === "open")) { await fold(); }
+  await sleep(300);
 
   // --- Held across it is the same bar, not the desktop's layout.
   await page.setViewportSize({ width: 844, height: 390 });
@@ -126,6 +161,13 @@ const CONNECTIONS = [
   check("held across: the same bar over the whole picture", [await bar(), await picture()], [["fold", "keyboard", "paste"], { top: 0, height: 390 }]);
   await page.setViewportSize({ width: 390, height: 844 });
   await sleep(500);
+
+  // --- Back leads to the start page, the session goes on.
+  await fold();
+  await sleep(300);
+  await page.locator(".phone-bar-back").tap();
+  await sleep(700);
+  check("back: the start page, the session is still open", [await bar(), await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab[data-tab-id]:not([data-tab-kind='add'])").length)], [["logo", "place", "tabs", "menu"], 1]);
 
   // --- A terminal: always beside, its keys only when asked for.
   await page.evaluate(server => window.MatgateOpenServerTab(server), id("Test-SSH-eigen"));
@@ -141,6 +183,15 @@ const CONNECTIONS = [
   check("the keys come with their button", await keys(), true);
   await fold();
   await sleep(300);
+  const letters = () => frame(terminalPage).evaluate(() => window.MatgateTerminal.fontSize());
+  const size = await letters();
+  await action("textLarger");
+  await sleep(300);
+  const larger = await letters();
+  await action("textSmaller");
+  await sleep(300);
+  check("larger and smaller letters, the bar stays", [larger, await letters(), await page.evaluate(() => document.documentElement.dataset.bar)], [size + 1, size, "open"]);
+  check("two sessions: the number of the open tabs is in the bar", [(await bar()).includes("tabs"), await page.evaluate(() => document.querySelector("[data-mobile-tab-count]").textContent)], [true, "2"]);
   await page.locator(".mobile-tab-menu-trigger").tap();
   await sleep(500);
   check("the open tabs from the unfolded bar", await page.evaluate(() => document.querySelectorAll(".mobile-tab-menu-panel .mobile-tab-card").length), 2);

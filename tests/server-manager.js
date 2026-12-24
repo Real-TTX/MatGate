@@ -340,8 +340,13 @@ const check = (name, got, want) => {
   await small.reload({ waitUntil: "networkidle" });
   await sleep(1000);
   check("a phone has the compact view", await small.evaluate(() => document.documentElement.dataset.viewMode), "minimal");
-  await small.click("#phone-bar-fold");
-  await sleep(300);
+  // A session's bar has no menu: back to the start page first.
+  if (await small.locator("#phone-bar-fold").isVisible()) {
+    await small.click("#phone-bar-fold");
+    await sleep(300);
+    await small.click(".phone-bar-back");
+    await sleep(600);
+  }
   await small.click(".shell-burger-trigger");
   await sleep(400);
   check("its menu is there, without a choice of views", [await small.locator("[data-server-manager-menu]:visible").count(), await small.locator("[data-view-mode-toggle]:visible").count()], [1, 0]);
