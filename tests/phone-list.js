@@ -61,6 +61,8 @@ const login = async context => {
     check("a database carries its letters", signs.tag, "PG");
     check("a large screen has no \"...\" on the cards", signs.moreHidden, true);
     check("the connections are the rows of one list", signs.rows, [true, true]);
+    await wide.evaluate(() => window.MatgateSidePanel.set(true));
+    await sleep(400);
     check("the side panel shows the letters too", await wide.evaluate(() => [...document.querySelectorAll(".server-manager-item-icon .server-icon-tag")].map(tag => tag.textContent).sort()), ["MS", "My", "PG"]);
     check("an RDP sign is the Windows window", await wide.evaluate(() => {
       const chip = document.querySelector(".home2-proto-chip[data-home2-qc='rdp'] svg");

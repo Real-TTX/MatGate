@@ -39,11 +39,12 @@ const check = (name, got, want) => {
   check("only the profile shows, as a section with its title", [await shown(), await page.evaluate(() => document.querySelector("[data-tab-panel='profile'] .set-section-title").textContent.trim())], [["profile"], "Profile"]);
   check("every section is in the page, the others hidden", await page.evaluate(() => [...document.querySelectorAll("[data-tab-panel]")].map(p => p.dataset.tabPanel + (p.classList.contains("hidden") ? "-" : ""))),
     ["profile", "appearance-", "security-", "home-", "session-", "keys-"]);
-  // On a wide screen the sections stand in the menu column; the page's own list is there on a phone and in a narrow window.
-  check("the sections stand in the menu column, the page's own list steps back", await page.evaluate(() => [
-    [...document.querySelectorAll("[data-nav-menu='settings'] [data-nav-key]")].filter(item => item.offsetParent).map(item => item.dataset.navKey), !!document.querySelector(".set-aside").offsetParent]),
-    [["profile", "appearance", "security", "home", "session", "keys"], false]);
-  await page.click("[data-nav-menu='settings'] [data-nav-key='security']");
+  // On a wide screen the sections are one row above the page.
+  check("the sections stand in one row above the section that shows", await page.evaluate(() => {
+    const items = [...document.querySelectorAll(".set-nav-item[data-tab-target]")].filter(item => item.offsetParent).map(item => item.getBoundingClientRect());
+    return [items.length, new Set(items.map(box => Math.round(box.top))).size, Math.max(...items.map(box => box.bottom)) <= document.querySelector("[data-tab-panel='profile']").getBoundingClientRect().top];
+  }), [6, 1, true]);
+  await page.click(".set-nav-item[data-tab-target='security']");
   await sleep(300);
   check("a click on Security shows it, with its address", [await shown(), new URL(page.url()).search, await page.evaluate(() => document.querySelector(".set-nav-item[aria-current='page']").dataset.tabTarget)], [["security"], "?tab=security", "security"]);
 

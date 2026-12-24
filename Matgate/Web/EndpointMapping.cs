@@ -4697,11 +4697,8 @@ public static partial class EndpointMapping
             // its built-in place. Only when the list was sent at all: a post without it keeps the order.
             if (form.ContainsKey("actionOrder"))
             {
-                current.Session.ActionOrder = form["actionOrder"].ToString()
-                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                    .Where(SessionPreferences.IsKnownAction)
-                    .Distinct(StringComparer.Ordinal)
-                    .ToList();
+                current.Session.ActionOrder = SessionPreferences.OwnActionOrder(form["actionOrder"].ToString()
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
                 current.Session.HiddenActions = form["hiddenActions"].ToString()
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)

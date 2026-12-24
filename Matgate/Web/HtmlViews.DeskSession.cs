@@ -3,35 +3,31 @@ using Matgate.Models;
 
 namespace Matgate.Web;
 
-// A session at a desk (owner 22.12.2026: "the web app should be more like MatBoard ... when a connection is open one can
-// do more"): on a wide screen the picture has the whole page, and what belongs to it lies around it as cards.
+// A session at a desk: on a wide screen the picture has everything below the one bar at the top (owner 24.12.2026: "the bar
+// at the left is too much"), and what belongs to the session stands in that bar.
 //
 // <html data-desk="1"> says so - set by the shell's script (markSessionInFront) while a session is in front, from 901 px
-// on, and never on a phone, in the compact view, in a focused view or in a popped-out window. Then:
-//   top card      back to the overview, the menu, the tabs; the state (dot, fps, latency), the four areas, fold, disconnect
-//   left card     the tools: paste, keys, Ctrl+Alt+Del, windows, send files, sound, microphone ... - in the user's order
-//   foot          the machine's monitors (only with several), and the zoom with "fit to window" and full screen
+// on, and never on a phone, in a focused view or in a popped-out window. Then the bar has, after the tabs:
+//   the state     dot and latency; a press shows the connection's numbers
+//   .desk-tools   the tools most used (clipboard, keys, display, files, sound), the others with their names behind "...";
+//                 who sorted the tools gets them in that order, as many as there is room for
+//   .desk-monitors the machine's monitors, only with several
+//   .desk-row     full screen, max view, disconnect
 //   right area    one at a time: display, clipboard, files, connection, keys
-//   data-bar-at   "beside" (the default: the picture starts right of the tools and below the top card) or "over" (it has
-//                 the whole page, the cards lie on it half transparent); kept per device. A terminal is always "beside".
-//   data-desk-fold="1"   only a small capsule at the top is left, the picture has the whole page
-// Nothing here is a second toolbar: the buttons are the session toolbar's own (#connection-tab-actions), set into the
-// cards by arrangeDeskActions, and the areas are the dialogs there were before, docked at the right (syncDeskPanels keeps
+//   data-bar-at   "beside" (the default: the picture starts below the bar) or "over" (it has the whole window, the bar lies
+//                 on it half transparent); kept per device. A terminal is always "beside".
+//   data-desk-fold="1"   the max view: the picture has the whole window, a capsule lies on it - the name of the session, its
+//                 latency and frames; with the pointer on it the tools as well, and the way to the other sessions
+// Nothing here is a second toolbar: the buttons are the session toolbar's own (#connection-tab-actions), set into their
+// places by arrangeDeskActions, and the areas are the dialogs there were before, docked at the right (syncDeskPanels keeps
 // them to one). The right area never takes room from the picture - that would change the machine's resolution each time.
 public sealed partial class HtmlViews
 {
-    // The start of the tab row: the way back to the start page, and the menu column that a session folds away.
-    private static string DeskLead(HttpContext context)
+    // In the max view there are no tabs: the name of the session in front, and behind it the others.
+    private static string DeskSwitch(HttpContext context)
     {
-        var de = Language(context) == "de";
-        var back = de ? "Zurück" : "Back";
-        var menu = de ? "Menü auf- oder zuklappen" : "Expand or collapse the menu";
-        return $$"""
-            <span class="desk-lead">
-                <button id="desk-back" type="button" class="tab-action-button icon-only" aria-label="{{A(back)}}" title="{{A(back)}}">{{Icon("arrow-left")}}</button>
-                <button type="button" class="tab-action-button icon-only" data-shell-nav-toggle aria-label="{{A(menu)}}" title="{{A(menu)}}">{{Icon("panel-left")}}</button>
-            </span>
-            """;
+        var label = Language(context) == "de" ? "Sitzung wechseln" : "Switch the session";
+        return $"""<button id="desk-switch" type="button" class="desk-switch" aria-haspopup="menu" aria-label="{A(label)}" title="{A(label)}"><span data-desk-name></span>{Icon("chevron-down")}</button>""";
     }
 
     // The two areas there was no dialog for before: the files and the keys.
@@ -68,8 +64,9 @@ public sealed partial class HtmlViews
             keys = de ? "Tasten" : "Keys",
             files = de ? "Dateien" : "Files",
             connection = de ? "Verbindung" : "Connection",
-            fold = de ? "Leisten einklappen" : "Fold the bars",
-            unfold = de ? "Leisten ausklappen" : "Unfold the bars",
+            fold = de ? "Max-Ansicht" : "Max view",
+            unfold = de ? "Leiste wieder zeigen" : "Show the bar again",
+            newConnection = T(context, "New connection"),
             tools = de ? "Werkzeuge der Sitzung" : "Tools of the session",
             view = de ? "Ansicht" : "View",
             monitors = de ? "Monitore" : "Monitors",
@@ -81,9 +78,9 @@ public sealed partial class HtmlViews
             fixedSize = de ? "Fest" : "Fixed",
             ownSize = "1:1",
             fit = de ? "An Fenster anpassen" : "Fit to window",
-            bar = de ? "Leisten" : "Bars",
-            beside = de ? "Neben dem Bild" : "Beside the picture",
-            over = de ? "Über dem Bild" : "Over the picture",
+            bar = de ? "Leiste" : "Bar",
+            beside = de ? "Oberhalb" : "Above the picture",
+            over = de ? "Auf dem Bild" : "On the picture",
             reconnect = de ? "Neu verbinden" : "Reconnect",
             fromPc = de ? "Vom PC" : "From the machine",
             fromHere = de ? "Von hier" : "From here",
@@ -169,7 +166,7 @@ public sealed partial class HtmlViews
                 function deskAllowed() {
                     const root = document.documentElement;
                     return window.matchMedia('(min-width: 901px)').matches && !phoneBar() && !isPoppedWindow
-                        && root.dataset.shellLayout === '1' && root.dataset.viewMode !== 'minimal'
+                        && root.dataset.shellLayout === '1'
                         && !root.hasAttribute('data-viewer') && root.dataset.embedded !== '1';
                 }
 
@@ -318,8 +315,8 @@ public sealed partial class HtmlViews
                     }
                 }
 
-                // The toolbar's buttons into their cards. They stay inside #connection-tab-actions, which is no box of
-                // its own then: the order the user chose and what they hid apply to the cards as they do to the row.
+                // The toolbar's buttons into their places in the bar. They stay inside #connection-tab-actions, which is no box of
+                // its own then: the order the user chose and what they hid apply here as they do to any other row.
                 // menuOpen: the "..." menu was open - the session says something at any time, and that must not close it.
                 function arrangeDeskActions(container, menuOpen) {
                     if (!deskOn()) {
@@ -334,32 +331,45 @@ public sealed partial class HtmlViews
                         }
                         return box;
                     };
-                    const inRow = ['resolution', 'clipboard', 'files', 'connection', 'fold', 'disconnect'];
-                    const inView = ['zoomOut', 'zoomValue', 'zoomIn', 'autoResize', 'fit', 'fullscreen'];
+                    const atEnd = ['fullscreen', 'fold', 'disconnect'];
+                    const inView = ['zoomOut', 'zoomValue', 'zoomIn', 'fit'];
+                    // In the bar: what the user sorted to the front, as far as there is room - without an order of their own the
+                    // few that are used all the time. On a touch screen the keyboard is one of them: nothing is typed without it.
+                    const own = Array.isArray(sessionPrefs.actionOrder) && sessionPrefs.actionOrder.length > 0;
+                    const inBar = ['clipboard', 'keys', 'resolution', 'files', 'sound'].concat(isTouchDevice ? ['keyboard'] : []);
+                    const inMenu = ['paste', 'cad', 'windows', 'upload', 'fileArea', 'copyUrl', 'mic', 'gamepad', 'pointer', 'rightClick', 'keyboard', 'osk', 'agent-overview', 'connection', 'autoResize', 'popOut'];
                     const tools = card('desk-tools', deskText.tools);
+                    const view = card('desk-view', deskText.zoom);
                     const row = card('desk-row');
-                    const view = card('desk-view', deskText.view);
+                    const rest = [];
                     Array.from(container.children).forEach(button => {
                         const key = button.dataset.action || '';
-                        (inRow.indexOf(key) >= 0 ? row : inView.indexOf(key) >= 0 ? view : tools).appendChild(button);
+                        if (atEnd.indexOf(key) >= 0) {
+                            row.appendChild(button);
+                        }
+                        else if (inView.indexOf(key) >= 0) {
+                            view.appendChild(button);
+                        }
+                        else if (own ? key !== 'connection' : inBar.indexOf(key) >= 0) {
+                            tools.appendChild(button);
+                        }
+                        else {
+                            rest.push(button);
+                        }
                     });
-                    // The tools as the user sorted them; else what goes to the machine first, then its windows and files, then
-                    // sound. Paste and the keys are always at the top.
-                    const own = Array.isArray(sessionPrefs.actionOrder) && sessionPrefs.actionOrder.length > 0;
-                    const inTools = own
-                        ? ['paste', 'keys']
-                        : ['paste', 'keys', 'cad', 'windows', 'upload', 'fileArea', 'copyUrl', 'sound', 'mic', 'gamepad', 'pointer', 'rightClick', 'keyboard', 'osk', 'agent-overview', 'popOut'];
-                    const rank = (order, button) => {
-                        const at = order.indexOf(button.dataset.action);
-                        return at < 0 ? order.length : at;
-                    };
-                    [[row, inRow], [view, inView], [tools, inTools]].forEach(([box, order]) => Array.from(box.children)
-                        .sort((a, b) => rank(order, a) - rank(order, b))
-                        .forEach(button => box.appendChild(button)));
+                    const sorted = (buttons, order) => buttons.sort((a, b) => {
+                        const rank = button => (order.indexOf(button.dataset.action) + 1 || order.length + 1);
+                        return rank(a) - rank(b);
+                    });
+                    sorted(Array.from(row.children), atEnd).forEach(button => row.appendChild(button));
+                    sorted(Array.from(view.children), inView).forEach(button => view.appendChild(button));
+                    if (!own) {
+                        sorted(Array.from(tools.children), inBar).forEach(button => tools.appendChild(button));
+                    }
 
                     // The display and the clipboard have buttons of the toolbar's: here they open and close their area.
                     [['resolution', 'display'], ['clipboard', 'clipboard']].forEach(([key, name]) => {
-                        const button = row.querySelector(`[data-action="${key}"]`);
+                        const button = tools.querySelector(`[data-action="${key}"]`);
                         if (!button) {
                             return;
                         }
@@ -370,7 +380,7 @@ public sealed partial class HtmlViews
                             toggleDeskPanel(name);
                         }, true);
                     });
-                    const clipboard = row.querySelector('[data-action="clipboard"]');
+                    const clipboard = tools.querySelector('[data-action="clipboard"]');
                     if (clipboard) {
                         const badge = document.createElement('span');
                         badge.className = 'desk-badge';
@@ -378,19 +388,9 @@ public sealed partial class HtmlViews
                         clipboard.appendChild(badge);
                     }
 
-                    const foot = card('desk-foot');
-                    const monitors = deskMonitors(card);
-                    if (monitors) {
-                        foot.appendChild(monitors);
-                    }
-                    if (view.children.length) {
-                        foot.appendChild(view);
-                    }
-                    container.replaceChildren(tools, foot, row);
-                    if (!tools.children.length) {
-                        tools.remove();
-                    }
-                    fitDeskTools(tools, foot, monitors, menuOpen);
+                    container.replaceChildren(tools, ...[deskMonitors(card)].filter(Boolean), row);
+                    deskMenu(tools, sorted(rest, inMenu), view, menuOpen);
+                    fitDeskTools(tools);
                     markDeskButtons();
                     updateDeskBadge();
                     refreshDeskPanel();
@@ -415,50 +415,104 @@ public sealed partial class HtmlViews
                     return box;
                 }
 
-                // The tools have the height between the top card and the foot. What does not fit goes into a "..." menu,
-                // the last ones first - the order is the user's.
-                function fitDeskTools(tools, foot, monitors, menuOpen) {
-                    if (!tools.isConnected) {
-                        return;
-                    }
-                    const beside = document.documentElement.dataset.barAt === 'beside';
-                    const below = beside ? foot.offsetHeight + (foot.offsetHeight ? 8 : 0) : monitors ? monitors.offsetHeight + 8 : 0;
-                    tools.style.setProperty('--desk-below', below + 'px');
-                    if (tools.scrollHeight <= tools.clientHeight + 1) {
-                        return;
-                    }
+                // The "..." at the end of the tools: the others, with their names, and the zoom as one line.
+                function deskMenu(tools, buttons, view, menuOpen) {
                     const panel = document.createElement('div');
-                    panel.className = 'tab-action-more-panel tab-action-overflow-panel';
-                    panel.addEventListener('click', () => { panel.matgateUsed = true; }, true);
-                    panel.addEventListener('click', () => { panel.style.display = 'none'; });
-                    const open = () => {
-                        panel.matgateUsed = false;
-                        showOverflowPanel(trigger, panel);
-                        // Beside the card, not below its button.
-                        const at = trigger.getBoundingClientRect();
-                        panel.style.right = 'auto';
-                        panel.style.left = Math.round(at.right + 10) + 'px';
-                        panel.style.top = Math.round(Math.max(8, Math.min(at.top, window.innerHeight - panel.offsetHeight - 8))) + 'px';
-                    };
+                    panel.className = 'tab-action-more-panel tab-action-overflow-panel desk-menu';
+                    buttons.forEach(button => moveActionToPanel(button, panel));
+                    if (view.children.length) {
+                        const line = document.createElement('div');
+                        line.className = 'desk-menu-zoom';
+                        const label = document.createElement('span');
+                        label.textContent = document.documentElement.dataset.session === 'terminal' ? deskText.letters : deskText.zoom;
+                        line.append(label, view);
+                        panel.appendChild(line);
+                    }
+                    // The zoom is pressed more than once: it leaves the menu open, everything else closes it.
+                    const stays = event => event.target instanceof Element && !!event.target.closest('.desk-view') && !event.target.closest('[data-desk-panel]');
+                    panel.addEventListener('click', event => { panel.matgateUsed = !stays(event); }, true);
+                    panel.addEventListener('click', event => {
+                        if (!stays(event)) {
+                            panel.style.display = 'none';
+                        }
+                    });
                     const trigger = createTabActionButton(actionIcons.more || '&#8943;', uiText.moreActions || 'More actions', () => {
                         if (panel.style.display === 'flex') {
                             panel.style.display = 'none';
                             return;
                         }
-                        open();
+                        panel.matgateUsed = false;
+                        showOverflowPanel(trigger, panel);
                     }, 'tab-action-more-trigger', true);
+                    trigger.addEventListener('mousedown', event => event.preventDefault());
+                    trigger.setAttribute('aria-haspopup', 'true');
+                    trigger.setAttribute('aria-expanded', 'false');
+                    // Whoever closes the menu only hides it.
+                    new MutationObserver(() => trigger.setAttribute('aria-expanded', panel.style.display === 'flex' ? 'true' : 'false')).observe(panel, { attributes: true, attributeFilter: ['style'] });
                     tools.appendChild(trigger);
-                    for (let guard = 0; guard < 40 && tools.scrollHeight > tools.clientHeight + 1; guard++) {
-                        const last = trigger.previousElementSibling;
-                        if (!last) {
-                            break;
-                        }
+                    tools.matgateMenu = panel;
+                    document.body.appendChild(panel);
+                    if (menuOpen) {
+                        showOverflowPanel(trigger, panel);
+                    }
+                }
+
+                // The open tabs come first: where they would have to share too little, the last tools go into the menu. At least the
+                // first three stay. In the max view there are no tabs, there every tool has room.
+                function fitDeskTools(tools) {
+                    const bar = document.querySelector('.shell-page-row');
+                    const panel = tools.matgateMenu;
+                    if (!panel || !bar || document.documentElement.dataset.deskFold === '1' || !tabsRoot || !tabsRoot.clientWidth) {
+                        return;
+                    }
+                    const wanted = Math.min(openTabCount() * 140, bar.clientWidth * .55);
+                    for (let guard = 0; guard < 40 && tools.children.length > 4 && (bar.scrollWidth > bar.clientWidth + 1 || tabsRoot.clientWidth < wanted - 1); guard++) {
+                        const last = tools.children[tools.children.length - 2];
                         moveActionToPanel(last, panel);
                         panel.prepend(last);
                     }
-                    if (menuOpen) {
-                        open();
+                }
+
+                function openTabCount() {
+                    return tabsRoot ? tabsRoot.querySelectorAll('.session-tab:not([data-tab-kind="add"])').length : 0;
+                }
+
+                // Home, Connections and Files by their names, or as icons where the tabs need the room. By the number of the tabs and as
+                // if a session was in front, not by what is there now: from Home to a session and back no tab may move.
+                function fitBarWords() {
+                    const links = document.querySelector('.shell-nav-links');
+                    if (!links) {
+                        return;
                     }
+                    const words = Array.from(links.querySelectorAll('.mat-nav__item > span')).reduce((sum, word) => sum + word.scrollWidth + 10, 0);
+                    document.documentElement.toggleAttribute('data-nav-icons', 190 + words + openTabCount() * 150 + 500 > window.innerWidth);
+                }
+
+                // ---- the max view: the name of the session on the capsule, and the way to the others
+                function showDeskSwitch() {
+                    const name = document.querySelector('#desk-switch [data-desk-name]');
+                    const tab = tabsRoot ? tabsRoot.querySelector('.session-tab.active:not([data-tab-kind="add"])') : null;
+                    if (name) {
+                        name.textContent = tab ? deskTabName(tab) : '';
+                    }
+                }
+
+                function deskTabName(tab) {
+                    return ((tab.querySelector('.session-tab-title > span:last-child') || tab.querySelector('.session-tab-title') || {}).textContent || '').trim();
+                }
+
+                function openDeskSwitch(button) {
+                    const items = Array.from(tabsRoot.querySelectorAll('.session-tab:not([data-tab-kind="add"])')).map(tab => ({
+                        label: deskTabName(tab),
+                        iconHtml: (tab.querySelector('.session-tab-title .icon, .session-tab-title svg') || { outerHTML: '' }).outerHTML,
+                        active: tab.classList.contains('active'),
+                        onSelect: () => tab.querySelector('.session-tab-main').click()
+                    }));
+                    items.push({ separator: true });
+                    items.push({ label: 'Home', iconHtml: (document.querySelector('[data-nav-home] .icon') || { outerHTML: '' }).outerHTML, onSelect: () => activateNewConnectionTab() });
+                    items.push({ label: deskText.newConnection, iconHtml: (document.querySelector('#tab-plus .icon') || { outerHTML: '' }).outerHTML, onSelect: () => window.setTimeout(() => openBarAsk(button), 0) });
+                    const box = button.getBoundingClientRect();
+                    window.MatgateOpenMenu({ trigger: button, at: { x: box.left, y: box.bottom + 8 }, title: button.title, items });
                 }
 
                 // ---- the area at the right
@@ -497,7 +551,7 @@ public sealed partial class HtmlViews
                 }
 
                 function markDeskButtons() {
-                    document.querySelectorAll('#connection-tab-actions [data-desk-panel]').forEach(button => {
+                    document.querySelectorAll('button[data-desk-panel]').forEach(button => {
                         const on = button.dataset.deskPanel === deskPanel;
                         button.setAttribute('aria-expanded', on ? 'true' : 'false');
                         button.classList.toggle('active', on && !button.classList.contains('desk-zoom-value'));
@@ -846,7 +900,7 @@ public sealed partial class HtmlViews
 
                 // On the clipboard's button: how much came from the machine since one last looked.
                 function updateDeskBadge() {
-                    const badge = deskOn() ? document.querySelector('#connection-tab-actions .desk-badge') : null;
+                    const badge = deskOn() ? document.querySelector('.desk-badge') : null;
                     if (!badge) {
                         return;
                     }
@@ -911,7 +965,53 @@ public sealed partial class HtmlViews
                 function wireDesk() {
                     // Over whatever is in front: the start page they are written in is away behind a page tab.
                     ['desk-files', 'desk-keys'].forEach(id => document.body.appendChild(document.getElementById(id)));
-                    document.getElementById('desk-back')?.addEventListener('click', () => activateNewConnectionTab());
+                    const switcher = document.getElementById('desk-switch');
+                    let switcherWasOpen = false;
+                    // Asked at the window, before the press itself closes the menu.
+                    window.addEventListener('pointerdown', event => {
+                        switcherWasOpen = !!switcher && event.target instanceof Node && switcher.contains(event.target) && switcher.getAttribute('aria-expanded') === 'true';
+                    }, true);
+                    switcher?.addEventListener('click', () => {
+                        if (switcherWasOpen) {
+                            switcherWasOpen = false;
+                            window.MatgateCloseMenus();
+                            return;
+                        }
+                        openDeskSwitch(switcher);
+                    });
+                    // The capsule shows its tools under the pointer (the stylesheet); a finger has none: a tap on it opens it, one beside it
+                    // closes it again. The capsule grows under that finger, so the tap that opens it presses nothing in it.
+                    const capsule = document.querySelector('.shell-page-row');
+                    const closeCapsule = () => capsule.removeAttribute('data-open');
+                    let tapOpens = false;
+                    capsule?.addEventListener('pointerdown', event => {
+                        tapOpens = event.pointerType === 'touch' && document.documentElement.dataset.deskFold === '1'
+                            && !document.documentElement.dataset.deskPanel && !capsule.hasAttribute('data-open') && !capsule.querySelector('[aria-expanded="true"]');
+                        if (!tapOpens) {
+                            return;
+                        }
+                        event.preventDefault();
+                        event.stopPropagation();
+                        capsule.setAttribute('data-open', '');
+                        try {
+                            document.querySelector('.shell-page-panel:not(.hidden) iframe')?.contentWindow.addEventListener('pointerdown', closeCapsule, { once: true, capture: true });
+                        }
+                        catch {
+                            // A page of another address: a tap beside the capsule in MatGate's own page closes it.
+                        }
+                    }, true);
+                    capsule?.addEventListener('click', event => {
+                        if (tapOpens) {
+                            tapOpens = false;
+                            event.preventDefault();
+                            event.stopPropagation();
+                        }
+                    }, true);
+                    document.addEventListener('pointerdown', event => {
+                        if (capsule && event.target instanceof Element && !event.target.closest('.shell-page-row, .tab-action-overflow-panel, .toolbar-menu-panel, .desk-panel')) {
+                            closeCapsule();
+                        }
+                    }, true);
                     document.querySelectorAll('[data-desk-close]').forEach(button => button.addEventListener('click', () => {
                         closeDeskPanels();
                         clipTarget()?.focus();
@@ -957,8 +1057,9 @@ public sealed partial class HtmlViews
                             clipTarget()?.focus();
                         }
                     });
-                    // Wide or narrow, high or low: the cards come, go, and hold what fits.
+                    // Wide or narrow: the tools come, go, and hold what fits.
                     window.addEventListener('resize', () => {
+                        fitBarWords();
                         window.clearTimeout(deskResizeTimer);
                         deskResizeTimer = window.setTimeout(() => {
                             if (deskOn() || (document.documentElement.dataset.session && deskAllowed())) {
@@ -976,98 +1077,46 @@ public sealed partial class HtmlViews
 
     private static string DeskSessionStyles() => """
                     /* ==== A session at a desk (HtmlViews.DeskSession.cs) ==== */
-                    .desk-lead, .desk-panel, .desk-panel[hidden] { display: none; }
+                    .desk-panel, .desk-panel[hidden] { display: none; }
                     § {
-                        --desk-button: 34px;
-                        --desk-card: calc(var(--desk-button) + 10px);
-                        --desk-nav: 0px;
-                        --desk-t: calc(10px + env(safe-area-inset-top));
+                        --desk-button: var(--mg-bar-item);
                         --desk-r: calc(10px + env(safe-area-inset-right));
                         --desk-b: calc(10px + env(safe-area-inset-bottom));
-                        --desk-l: calc(10px + var(--desk-nav) + env(safe-area-inset-left));
-                        --desk-below-top: calc(var(--desk-t) + var(--desk-card) + 8px);
-                        --desk-surface: var(--surface);
-                    }
-                    §[data-nav="open"] { --desk-nav: var(--mg-nav-width, 256px); }
-                    §[data-bar-at="over"], §[data-desk-fold="1"], §.session-immersive { --desk-surface: color-mix(in srgb, var(--surface) 84%, transparent); }
-                    @media (pointer: coarse) { § { --desk-button: 42px; } }
-                    § body { grid-template-columns: var(--desk-nav) minmax(0, 1fr); }
-                    §:not([data-nav="open"]) body::before,
-                    §:not([data-nav="open"]) :is(.brand, .view-mode-toggle, .shell-nav-links, .shell-nav-foot, .server-manager) { display: none; }
-
-                    /* The picture: the whole page, or what the top card and the tools leave of it. */
-                    § .shell-page-panels { grid-area: 1 / 2 / -1 / 3; }
-                    §[data-bar-at="beside"]:not([data-desk-fold="1"]):not(.session-immersive) .shell-page-panels {
-                        border-radius: 12px;
-                        box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 12%, transparent);
-                        margin: var(--desk-below-top) var(--desk-r) var(--desk-b) calc(18px + var(--desk-card) + env(safe-area-inset-left));
-                        overflow: hidden;
+                        --desk-below-top: calc(var(--mg-bar-h) + 8px);
                     }
 
-                    /* A card: its surface is a layer of its own - on the card itself the blur would make it the frame of
-                       every fixed box inside it (the tools and the foot are fixed, and stand inside the row). */
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) {
-                        align-items: center;
-                        background: none;
-                        border: 0;
-                        border-radius: 12px;
-                        box-shadow: var(--shadow, 0 4px 14px rgb(0 0 0 / .14));
-                        box-sizing: border-box;
-                        display: flex;
-                        gap: 2px;
-                        margin: 0;
-                        padding: 5px;
-                        z-index: 20;
-                    }
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view)::before {
-                        background: var(--desk-surface);
-                        border: 1px solid color-mix(in srgb, var(--text) 11%, transparent);
-                        border-radius: inherit;
-                        content: '';
-                        inset: 0;
-                        pointer-events: none;
-                        position: absolute;
-                        z-index: -1;
-                    }
-                    §:is([data-bar-at="over"], [data-desk-fold="1"], .session-immersive) :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view)::before {
+                    /* The picture: everything below the bar, up to the edges - or the whole window, the bar half transparent on it. */
+                    § :is(.brand, .shell-nav-links, .shell-page-row, .shell-nav-end) { position: relative; z-index: 20; }
+                    §:is([data-bar-at="over"], [data-desk-fold="1"], .session-immersive) .shell-page-panels { grid-area: 1 / 1 / 3 / -1; }
+                    §[data-bar-at="over"] body::before {
                         -webkit-backdrop-filter: blur(14px) saturate(1.3);
                         backdrop-filter: blur(14px) saturate(1.3);
+                        background: color-mix(in srgb, var(--mat-bg) 72%, transparent);
+                        z-index: 19;
                     }
 
-                    /* ---- the top card */
-                    § .shell-page-row {
-                        height: var(--desk-card);
-                        left: var(--desk-l);
-                        min-height: 0;
-                        position: fixed;
-                        right: var(--desk-r);
-                        top: var(--desk-t);
-                    }
-                    § .desk-lead { display: inline-flex; flex: 0 0 auto; gap: 2px; }
-                    /* The tabs are MatUi's, as high as the buttons of the card: matgate.css. */
-
-                    /* The state: a dot, the pictures a second and the latency; in words only when something is not right. */
-                    § .shell-page-row > .session-statusbar { background: none; border: 0; flex: 0 1 auto; gap: 6px; min-height: 0; min-width: 0; padding: 0 2px; }
+                    /* The state: a dot, the latency and the pictures a second; in words only when something is not right. */
+                    § .shell-page-row > .session-statusbar { background: none; border: 0; flex: 0 1 auto; gap: 6px; margin-left: 4px; min-height: 0; min-width: 0; padding: 0 2px; }
                     § .shell-page-row > .session-statusbar.is-off { padding: 0; }
                     § .shell-page-row > .session-statusbar :is(.status-primary, .status-clip, .status-spark, .status-chip[data-kind="rate"]) { display: none; }
                     /* All is well: the dot says so - and the word only to who hears the page. */
-                    § .shell-page-row > .session-statusbar .status-metrics { position: relative; }
+                    § .shell-page-row > .session-statusbar .status-metrics { cursor: pointer; flex: none; position: relative; }
                     § .shell-page-row > .session-statusbar .status-metrics:has(.status-dot[data-tone="ok"]) .status-state { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
                     § .shell-page-row > .session-statusbar .status-metrics { background: color-mix(in srgb, var(--text) 7%, transparent); border: 0; border-radius: 999px; box-shadow: none; height: 26px; min-height: 0; padding: 0 10px; }
                     § .shell-page-row > .session-statusbar .status-metrics[aria-expanded="true"] { background: var(--accent-soft-strong); }
                     § .shell-page-row > .session-statusbar .status-chip { background: none; border: 0; padding: 0; }
                     § .shell-page-row > .session-statusbar .status-message { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-                    @media (max-width: 1100px) { § .shell-page-row > .session-statusbar :is(.status-system, .status-message) { display: none; } }
+                    @media (max-width: 1240px) { § .shell-page-row > .session-statusbar { flex: none; } § .shell-page-row > .session-statusbar :is(.status-system, .status-message) { display: none; } }
 
                     § #connection-tab-actions { display: contents; }
-                    § .desk-row { align-items: center; display: flex; flex: 0 0 auto; gap: 2px; }
+                    § :is(.desk-tools, .desk-monitors, .desk-row) { align-items: center; display: flex; flex: 0 0 auto; gap: 1px; position: relative; }
 
-                    /* ---- the buttons, in every card alike */
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) .tab-action-button {
+                    /* ---- the buttons */
+                    § :is(.shell-page-row, .desk-view) .tab-action-button {
                         align-items: center;
                         background: transparent;
                         border: 0;
-                        border-radius: 8px;
+                        border-radius: 9px;
                         box-shadow: none;
                         color: var(--text);
                         display: inline-flex;
@@ -1082,23 +1131,24 @@ public sealed partial class HtmlViews
                         position: relative;
                         width: var(--desk-button);
                     }
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) .tab-action-button > span:not(.desk-badge) { display: none; }
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) .tab-action-button .icon { height: 18px; width: 18px; }
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) .tab-action-button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
-                    § :is(.shell-page-row, .desk-tools, .desk-monitors, .desk-view) .tab-action-button:focus-visible { box-shadow: var(--focus-ring); outline: 0; }
-                    § :is(.shell-page-row, .desk-tools, .desk-view) .tab-action-button.active { background: var(--accent); color: var(--bg); }
+                    § :is(.shell-page-row, .desk-view) .tab-action-button > span:not(.desk-badge) { display: none; }
+                    § :is(.shell-page-row, .desk-view) .tab-action-button .icon { height: 18px; width: 18px; }
+                    § :is(.shell-page-row, .desk-view) .tab-action-button:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+                    § :is(.shell-page-row, .desk-view) .tab-action-button:focus-visible { box-shadow: var(--focus-ring); outline: 0; }
+                    § .shell-page-row .tab-action-button.active { background: var(--accent-soft-strong); color: var(--mat-accent-text); }
                     § .desk-monitors .tab-action-button { color: var(--muted); font-variant-numeric: tabular-nums; }
                     § .desk-monitors .tab-action-button.active { background: color-mix(in srgb, var(--text) 9%, transparent); color: var(--text); font-weight: 600; }
-                    § .desk-row .tab-action-button[data-action="disconnect"] { color: var(--danger); margin-left: 11px; }
+                    § .desk-row .tab-action-button[data-action="disconnect"] { color: var(--danger); }
                     § .desk-row .tab-action-button[data-action="disconnect"]:hover { background: var(--danger-soft); }
-                    § .desk-row .tab-action-button:first-child { margin-left: 11px; }
-                    § .desk-row .tab-action-button:is(:first-child, [data-action="disconnect"])::before {
-                        background: color-mix(in srgb, var(--text) 13%, transparent);
+                    /* a thin rule between the tools, the monitors and the last three */
+                    § :is(.desk-monitors, .desk-row) { margin-left: 11px; }
+                    § :is(.desk-monitors, .desk-row)::before {
+                        background: color-mix(in srgb, currentColor 18%, transparent);
                         content: '';
-                        height: 22px;
+                        height: 20px;
                         left: -6px;
                         position: absolute;
-                        top: calc(50% - 11px);
+                        top: calc(50% - 10px);
                         width: 1px;
                     }
                     § [data-action="fold"] .icon { transition: transform .2s ease; }
@@ -1119,73 +1169,100 @@ public sealed partial class HtmlViews
                         top: 1px;
                     }
                     .desk-badge[hidden] { display: none; }
-                    .tab-action-button.active > .desk-badge { background: var(--surface); color: var(--accent); }
 
-                    /* ---- the tools at the left */
-                    § .desk-tools {
-                        flex-direction: column;
-                        justify-content: flex-start;
-                        left: var(--desk-l);
-                        max-height: calc(100dvh - var(--desk-below-top) - var(--desk-below, 0px) - var(--desk-b));
-                        overflow: hidden;
-                        position: fixed;
-                        top: var(--desk-below-top);
-                        width: var(--desk-card);
-                    }
-                    /* A thin rule where one kind of tool ends and the next begins; by the action, so the user's order stays. */
-                    § .desk-tools > :is([data-action="windows"], [data-action="upload"], [data-action="sound"], [data-action="popOut"], [data-action="pointer"]):not(:first-child) { margin-top: 9px; }
-                    § .desk-tools > :is([data-action="windows"], [data-action="upload"], [data-action="sound"], [data-action="popOut"], [data-action="pointer"]):not(:first-child)::before {
-                        background: color-mix(in srgb, var(--text) 13%, transparent);
-                        content: '';
-                        height: 1px;
-                        left: calc(50% - 12px);
-                        position: absolute;
-                        top: -6px;
-                        width: 24px;
-                    }
-                    § .desk-tools > [data-action="windows"] + [data-action="upload"] { margin-top: 0; }
-                    § .desk-tools > [data-action="windows"] + [data-action="upload"]::before { display: none; }
-
-                    /* ---- the foot: in the two lower corners over the picture, beside it at the end of the tools' column */
-                    § .desk-foot { display: contents; }
-                    § :is(.desk-monitors, .desk-view) { bottom: var(--desk-b); height: var(--desk-card); position: fixed; }
-                    § .desk-monitors { left: var(--desk-l); }
-                    § .desk-view { right: var(--desk-r); }
+                    /* ---- the "..." menu: the other tools with their names, the zoom as a line of its own */
+                    .desk-menu.desk-menu { background: var(--mat-surface); border: 0; border-radius: 14px; box-shadow: 0 0 0 1px var(--mat-border), var(--mat-shadow-3); gap: 1px; max-height: calc(100dvh - 80px); min-width: 250px; }
+                    .desk-menu .tab-action-menu-item { border-radius: 9px; font-size: var(--mat-fs-md); min-height: 36px; padding: 0 10px; }
+                    .desk-menu .tab-action-menu-item .icon { color: var(--mat-text-muted); height: 18px; width: 18px; }
+                    .desk-menu .tab-action-menu-item:is(:hover, :focus-visible) { background: var(--mat-surface-3); }
+                    @media (pointer: coarse) { .desk-menu .tab-action-menu-item { min-height: 44px; } }
+                    .desk-menu-zoom { align-items: center; border-top: 1px solid var(--mat-border); display: flex; gap: 10px; justify-content: space-between; margin-top: 5px; padding: 6px 4px 1px 10px; }
+                    .desk-menu-zoom:first-child { border: 0; margin: 0; }
+                    .desk-view { align-items: center; display: flex; gap: 1px; }
                     § .desk-zoom-value.desk-zoom-value.desk-zoom-value {
                         align-items: center;
                         color: var(--text);
                         display: inline-flex;
                         flex: 0 0 auto;
-                        font-size: 12px;
+                        font-size: 12.5px;
                         font-variant-numeric: tabular-nums;
                         height: var(--desk-button);
                         justify-content: center;
-                        width: 46px;
+                        width: 50px;
                     }
-                    §[data-bar-at="beside"] .desk-foot {
-                        bottom: var(--desk-b);
-                        display: flex;
-                        flex-direction: column;
-                        gap: 8px;
-                        left: var(--desk-l);
+
+                    /* ---- the max view: the picture has the whole window, a capsule lies on it. It says which session this is and how it
+                       is doing; with the pointer on it, or a finger's tap, it has the tools as well. Full screen is the same, only that
+                       the capsule is away until the pointer is at the top edge. */
+                    §:is([data-desk-fold="1"], .session-immersive) :is(body::before, .brand, .shell-nav-links, .shell-nav-end, .server-manager, .popped-windows, .status-system) { display: none; }
+                    §:is([data-desk-fold="1"], .session-immersive) body::before { display: none; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-panels { margin-left: 0; }
+                    §:is([data-desk-fold="1"], .session-immersive) { --desk-below-top: calc(62px + env(safe-area-inset-top)); --desk-button: 34px; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row {
+                        --accent-soft-strong: rgb(255 255 255 / .24);
+                        --danger: #ffa79f;
+                        --danger-soft: rgb(255 120 110 / .24);
+                        --muted: rgb(255 255 255 / .78);
+                        --text: #fff;
+                        -webkit-backdrop-filter: blur(9px) saturate(1.3);
+                        backdrop-filter: blur(9px) saturate(1.3);
+                        background: rgb(16 22 22 / .34);
+                        border-radius: 20px;
+                        box-shadow: 0 0 0 1px rgb(255 255 255 / .14);
+                        color: #fff;
+                        gap: 2px;
+                        height: 34px;
+                        left: 0;
+                        margin: 0 auto;
+                        max-width: calc(100vw - 24px);
+                        padding: 0 6px 0 5px;
                         position: fixed;
-                        z-index: 20;
+                        right: 0;
+                        text-shadow: 0 1px 2px rgb(0 0 0 / .45);
+                        top: calc(10px + env(safe-area-inset-top));
+                        transition: background .16s ease, box-shadow .16s ease, opacity .18s ease, visibility .18s ease;
+                        width: fit-content;
                     }
-                    §[data-bar-at="beside"] :is(.desk-monitors, .desk-view) { bottom: auto; flex-direction: column; height: auto; left: auto; position: relative; right: auto; width: var(--desk-card); }
-                    §[data-bar-at="beside"] .desk-zoom-value.desk-zoom-value.desk-zoom-value { font-size: 11px; height: 22px; width: var(--desk-button); }
-                    §[data-bar-at="beside"] .desk-view > [data-action="zoomIn"] { order: -2; }
-                    §[data-bar-at="beside"] .desk-view > [data-action="zoomValue"] { order: -1; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row::before { display: none; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row .tab-action-button.active { color: #fff; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row > .session-statusbar { display: flex; margin: 0; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row > .session-statusbar .status-metrics { background: none; color: rgb(255 255 255 / .86); padding: 0 6px; }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row > .session-statusbar .status-metrics:hover { background: rgb(255 255 255 / .14); }
+                    §:is([data-desk-fold="1"], .session-immersive) .shell-page-row > .session-statusbar :is(.status-chip, .status-state, .status-message) { color: inherit; }
+                    §:is([data-desk-fold="1"], .session-immersive) .desk-switch {
+                        align-items: center;
+                        background: none;
+                        border: 0;
+                        border-radius: 14px;
+                        box-shadow: none;
+                        color: #fff;
+                        cursor: pointer;
+                        display: inline-flex;
+                        flex: 0 1 auto;
+                        font: inherit;
+                        font-size: 13px;
+                        font-weight: 600;
+                        gap: 5px;
+                        height: 28px;
+                        min-height: 0;
+                        min-width: 0;
+                        padding: 0 6px 0 11px;
+                        text-shadow: inherit;
+                    }
+                    §:is([data-desk-fold="1"], .session-immersive) .desk-switch:is(:hover, [aria-expanded="true"]) { background: rgb(255 255 255 / .16); }
+                    § .desk-switch > span { max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                    § .desk-switch > .icon { flex: none; height: 14px; opacity: .8; width: 14px; }
+                    /* at rest: name and numbers */
+                    §[data-desk-fold="1"]:not(.session-immersive):not([data-desk-panel]) .shell-page-row:not(:hover, [data-open]):not(:has(:focus-visible, [aria-expanded="true"])) :is(.desk-tools, .desk-monitors, .desk-row) { display: none; }
+                    §.session-immersive .shell-page-row,
+                    §[data-desk-fold="1"][data-desk-panel] .shell-page-row,
+                    §[data-desk-fold="1"] .shell-page-row:is(:hover, [data-open], :has(:focus-visible, [aria-expanded="true"])) {
+                        background: rgb(16 22 22 / .58);
+                        border-radius: 15px;
+                        box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 10px 30px rgb(0 0 0 / .3);
+                        height: 44px;
+                    }
 
-                    /* ---- folded: a capsule at the top, the picture has the page */
-                    §[data-desk-fold="1"] .shell-page-row { left: 0; margin: 0 auto; right: 0; width: fit-content; }
-                    §[data-desk-fold="1"] :is(.desk-lead, .popped-windows, .desk-tools, .desk-foot, .status-system),
-                    §[data-desk-fold="1"] .desk-row > :not([data-action="fold"]) { display: none; }
-                    §[data-desk-fold="1"] .desk-row .tab-action-button:first-child, §[data-desk-fold="1"] .desk-row .tab-action-button { margin-left: 0; }
-                    §[data-desk-fold="1"] .desk-row > [data-action="fold"]::before { display: none; }
-
-                    /* ---- full screen: the picture alone; the cards come over it with the pointer at the top edge */
-                    §.session-immersive .shell-page-row { transform: none; transition: opacity .18s ease, visibility .18s ease; }
-                    §.session-immersive .shell-page-row > .session-statusbar { display: flex; }
                     §.session-immersive:not(.immersive-bar-open) .shell-page-row,
                     §.session-immersive:not(.immersive-bar-open) :is(.desk-panel, #resolution-dialog, #clip-panel, #status-metrics-panel) { opacity: 0; pointer-events: none; visibility: hidden; }
 
@@ -1211,7 +1288,6 @@ public sealed partial class HtmlViews
                         width: 320px;
                         z-index: 22;
                     }
-                    §[data-bar-at="over"] :is(#desk-files, #desk-keys, #resolution-dialog, #clip-panel, #status-metrics-panel):not(.hidden):not([hidden]) { max-height: calc(100dvh - var(--desk-below-top) - var(--desk-b) - var(--desk-card) - 8px); }
                     § :is(#desk-files, #desk-keys, #resolution-dialog, #clip-panel, #status-metrics-panel) .dialog-head { min-height: 48px; padding: 5px 7px 5px 16px; }
                     § :is(#desk-files, #desk-keys, #resolution-dialog, #clip-panel, #status-metrics-panel) .dialog-head h2 { font-size: 15px; }
                     § :is(#desk-files, #desk-keys, #resolution-dialog, #clip-panel, #status-metrics-panel) .dialog-body { gap: 12px; padding: 12px 14px 14px; }

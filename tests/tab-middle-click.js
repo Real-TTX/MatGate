@@ -92,7 +92,7 @@ const check = (name, got, want) => {
   check("the page tab is gone", await kinds(), ["connection", "add"]);
   check("and its page with it", (await panels()).pages, 0);
 
-  // --- The plus stays, and so does the start page's tab (beside a session the arrow of the card stands for it).
+  // --- The plus stays, and so does the start page.
   await middleClick("#tab-plus");
   check("a middle click on the plus closes nothing", await kinds(), ["connection", "add"]);
   check("and does not switch to it", (await tabs()).filter(t => t.active).map(t => t.id), [connectionTabs[1].id]);
@@ -102,8 +102,8 @@ const check = (name, got, want) => {
   check("a middle click on the cross closes the tab", await kinds(), ["add"]);
   check("the start page is what is shown now", await page.evaluate(() => document.getElementById("new-connection-tab").classList.contains("active")), true);
 
-  await middleClick("#new-connection-tab .session-tab-main");
-  check("a middle click on its tab closes nothing", await kinds(), ["add"]);
+  await middleClick("#tab-plus");
+  check("and there is nothing left the middle button could close", await kinds(), ["add"]);
 
   // --- A narrow window lists the tabs instead of showing a strip: an entry closes the same way.
   await page.evaluate(id => window.MatgateOpenServerTab(id), ids[0]);

@@ -49,14 +49,18 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await sleep(300);
   check("a click opens it", await account(), ["true", true]);
   const entries = await page.evaluate(() => [...document.querySelectorAll(".account-menu-panel [role='menuitem']")]
-    .map(entry => entry.hasAttribute("data-view-mode-toggle") ? "view" : entry.classList.contains("shell-menu-logout") ? "logout" : entry.getAttribute("href")));
-  check("Settings, the view, Sign out - in that order", entries, ["/account", "view", "logout"]);
-  check("Credentials, the theme and About stand in the column itself", await page.evaluate(() => [".shell-nav-links a[href='/credentials']", "[data-theme-cycle]", ".mat-nav__version a[href='/about']"]
-    .map(selector => { const box = document.querySelector(".shell-nav-row " + selector); return !!box && box.getBoundingClientRect().height > 0; })), [true, true, true]);
-  check("the button shows the initials, the name and the role, never a second .brand-mark", await page.evaluate(() => {
-    const button = document.querySelector(".account-menu [data-menu-toggle]");
-    return [".mat-avatar", ".mat-user__name", ".mat-user__role"].map(part => button.querySelector(part).textContent.trim().length > 0).concat(!!document.querySelector(".account-menu .brand-mark"));
+    .map(entry => entry.classList.contains("shell-menu-logout") ? "logout" : entry.getAttribute("href")));
+  check("the pages that are no place of the bar, and Sign out at the end", entries, ["/account", "/credentials", "/tools", "/admin", "logout"]);
+  check("how MatGate looks stands in it too - the view, the colours, the tree - and About", await page.evaluate(() => ["[data-view-set='normal']", "[data-view-set='minimal']", "[data-theme-choice='dark']", "[data-view-tree]", "a[href='/about']"]
+    .map(selector => { const box = document.querySelector(".account-menu-panel " + selector); return !!box && box.getBoundingClientRect().height > 0; })), [true, true, true, true, true]);
+  check("the button shows the initials, the menu the name and the role, never a second .brand-mark", await page.evaluate(() => {
+    const menu = document.querySelector(".account-menu");
+    return ["[data-menu-toggle] .mat-avatar", ".account-menu-panel .mat-user__name", ".account-menu-panel .mat-user__role"].map(part => menu.querySelector(part).textContent.trim().length > 0).concat(!!menu.querySelector(".brand-mark"));
   }), [true, true, true, false]);
+  check("it opens under its button, inside the window", await page.evaluate(() => {
+    const button = document.querySelector(".account-menu [data-menu-toggle]").getBoundingClientRect(), panel = document.querySelector(".account-menu-panel").getBoundingClientRect();
+    return [panel.top >= button.bottom, Math.abs(panel.right - button.right) < 4, panel.right <= innerWidth && panel.bottom <= innerHeight];
+  }), [true, true, true]);
 
   // ---- keys: Escape closes and gives the focus back; Enter opens onto the first entry; the arrows move; Tab leaves
   await page.keyboard.press("Escape");
@@ -64,14 +68,14 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   check("Escape closes it, the focus back on its button", [await account(), await page.evaluate(() => document.activeElement === document.querySelector(".account-menu [data-menu-toggle]"))], [["false", false], true]);
   await page.keyboard.press("Enter");
   await sleep(300);
-  const focused = () => page.evaluate(() => document.activeElement.hasAttribute("data-view-mode-toggle") ? "view" : document.activeElement.classList.contains("shell-menu-logout") ? "logout" : document.activeElement.getAttribute("href") || document.activeElement.textContent.trim());
+  const focused = () => page.evaluate(() => document.activeElement.classList.contains("shell-menu-logout") ? "logout" : document.activeElement.getAttribute("href") || document.activeElement.textContent.trim());
   check("opened with Enter: the focus on its first entry", [await account(), await focused()], [["true", true], "/account"]);
   await page.keyboard.press("ArrowDown");
   const second = await focused();
   await page.keyboard.press("End");
   const last = await focused();
   await page.keyboard.press("Home");
-  check("the arrows, End and Home go over the entries", [second, last, await focused()], ["view", "logout", "/account"]);
+  check("the arrows, End and Home go over the entries", [second, last, await focused()], ["/credentials", "/about", "/account"]);
   await page.keyboard.press("End");
   await page.keyboard.press("Tab");
   await sleep(300);
@@ -87,15 +91,17 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await sleep(500);
   check("a click into the page tab closes it", await account(), ["false", false]);
 
-  // ---- the theme button goes on from the device's setting to light to dark: at once, nothing navigates; the page tab too;
-  // still dark after a reload
-  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector("[data-theme-cycle]").getAttribute("data-theme-state")]);
+  // ---- the colours: at once, nothing navigates, the menu stays open to try them; the page tab too; still dark after a reload
+  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme, document.querySelector(".account-menu-panel [data-theme-choice][aria-checked='true']").dataset.themeChoice]);
+  const chooseTheme = async mode => {
+    if ((await account())[0] !== "true") { await page.click(".account-menu [data-menu-toggle]"); await sleep(300); }
+    await page.click(".account-menu-panel [data-theme-choice='" + mode + "']");
+    await sleep(1300);
+  };
   const origin = await page.evaluate(() => performance.timeOrigin);
-  await page.click("[data-theme-cycle]");
-  await sleep(1200);
-  check("from the device's setting to light, and the button shows it", await theme(), ["light", "light"]);
-  await page.click("[data-theme-cycle]");
-  await sleep(1500);
+  await chooseTheme("light");
+  check("from the device's setting to light, the menu shows it and stays open", [await theme(), await account()], [["light", "light"], ["true", true]]);
+  await chooseTheme("dark");
   check("then dark: applied at once, no page change", [await theme(), await page.evaluate(() => [!!document.getElementById("matgate-shell"), location.pathname, performance.timeOrigin])],
     [["dark", "dark"], [true, "/", origin]]);
   const pageTab = page.frames().find(frame => /\/about/.test(frame.url()));
@@ -108,21 +114,38 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
 
   // ---- a save that is refused (here: the form token is wrong) goes back and says so
   await page.evaluate(() => document.querySelectorAll("header input[name='_csrf']").forEach(field => { field.value = "x"; }));
-  await page.click("[data-theme-cycle]");
-  await sleep(1500);
-  check("refused: back to dark, with the note under the button", [await theme(), await page.evaluate(() => [!document.querySelector("[data-theme-problem]").hidden, location.pathname])],
+  await chooseTheme("light");
+  check("refused: back to dark, with a note", [await theme(), await page.evaluate(() => [!document.querySelector(".account-menu-panel .hm-theme-error").hidden, location.pathname])],
     [["dark", "dark"], [true, "/"]]);
   await page.reload({ waitUntil: "networkidle" });
   await sleep(800);
-  await page.click("[data-theme-cycle]");
-  await sleep(1500);
-  check("after dark comes the system's choice again", await theme(), ["system", "system"]);
+  await chooseTheme("system");
+  check("the device's choice again", await theme(), ["system", "system"]);
   check("and the system bar to the device's", await bars(), ["light:(prefers-color-scheme: light)", "dark:(prefers-color-scheme: dark)"]);
+  // ---- the view: compact is the same bar, lower, the places as icons; kept over a reload
+  const look = () => page.evaluate(() => [document.querySelector(".account-menu-panel [data-view-set][aria-checked='true']").dataset.viewSet, document.documentElement.hasAttribute("data-compact"),
+    Math.round(document.querySelector(".shell-page-row").getBoundingClientRect().height), document.querySelector("[data-nav-list] > span").getBoundingClientRect().width > 0]);
+  const normal = await look();
+  if ((await account())[0] !== "true") { await page.click(".account-menu [data-menu-toggle]"); await sleep(300); }
+  await page.click(".account-menu-panel [data-view-set='minimal']");
+  await sleep(500);
+  const compact = await look();
+  check("compact: chosen in the menu, the bar lower, the places as icons", [normal[0], compact[0], compact[1], compact[2] < normal[2], compact[3], await account()], ["normal", "minimal", true, true, false, ["true", true]]);
+  await page.reload({ waitUntil: "networkidle" });
+  await sleep(800);
+  check("kept over a reload, and the page in a tab has it as well", [await look(), await page.evaluate(() => [...document.querySelectorAll(".shell-page-panel iframe")].every(frame => frame.contentDocument.documentElement.hasAttribute("data-compact")))], [compact, true]);
+  await page.click(".account-menu [data-menu-toggle]");
+  await sleep(300);
+  await page.click(".account-menu-panel [data-view-set='normal']");
+  await sleep(500);
+  check("and back to normal", await look(), normal);
+  await page.keyboard.press("Escape");
   await page.evaluate(() => document.querySelectorAll("#session-tabs .session-tab[data-tab-kind='page'] .session-tab-close").forEach(x => x.click()));
   await sleep(500);
 
-  // ================= Desktop, compact view: the main menu drops down from the burger
-  const view = await page.evaluate(() => document.documentElement.dataset.viewMode === "minimal" ? "minimal" : (window.MatgateSidePanel && window.MatgateSidePanel.isOpen() ? "sidebar" : "normal"));
+  // ================= A window too narrow for the bar, compact view: the main menu drops down from the burger
+  const view = await page.evaluate(() => document.documentElement.hasAttribute("data-compact") ? "minimal" : (window.MatgateSidePanel && window.MatgateSidePanel.isOpen() ? "sidebar" : "normal"));
+  await page.setViewportSize({ width: 860, height: 860 });
   await page.evaluate(() => window.MatgateChooseView("minimal"));
   await sleep(700);
   await page.click(".shell-burger-trigger");
@@ -142,6 +165,7 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await sleep(300);
   check("a click beside it closes it", await page.evaluate(() => [document.querySelector(".shell-burger-trigger").getAttribute("aria-expanded"), document.querySelector(".shell-burger-panel").hidden]), ["false", true]);
   await page.evaluate(choice => window.MatgateChooseView(choice), view);
+  await page.setViewportSize({ width: 1300, height: 860 });
   await sleep(500);
 
   // ================= Phone: the main menu is a sheet over everything, a dialog while it is open
@@ -199,14 +223,15 @@ const saveTheme = (page, mode) => page.evaluate(async mode => {
   await small.evaluate(() => document.querySelectorAll("#session-tabs .session-tab[data-tab-kind='page'] .session-tab-close").forEach(x => x.click()));
   await phone.close();
 
-  // ================= A page of its own: the column shows the menu it belongs to, the open area is the tinted one
+  // ================= A page of its own: the same bar, and the administration's areas as a row above the page
   await page.goto(BASE + "/admin?tab=users", { waitUntil: "networkidle" });
   await sleep(500);
-  check("on /admin: the column has the administration's areas, Users is the tinted one", await page.evaluate(() => {
-    const shown = [...document.querySelectorAll(".shell-nav-links [data-nav-menu]")].filter(menu => menu.getClientRects().length > 0).map(menu => menu.dataset.navMenu);
-    const tinted = [...document.querySelectorAll("[data-nav-menu='admin'] .mat-nav__item")].filter(item => getComputedStyle(item).backgroundColor !== "rgba(0, 0, 0, 0)").map(item => item.dataset.navKey);
-    return [shown, tinted, document.querySelector("[data-nav-switch='admin']").getAttribute("aria-checked"), document.querySelectorAll("header .shell-header-sep").length];
-  }), [["admin"], ["users"], "true", 0]);
+  check("on /admin: the bar without tabs, the areas in one row, Users the raised one", await page.evaluate(() => {
+    const areas = [...document.querySelectorAll(".adm-nav .adm-nav-item")].filter(item => item.getClientRects().length > 0);
+    const raised = areas.filter(item => getComputedStyle(item).backgroundColor !== "rgba(0, 0, 0, 0)").map(item => new URL(item.href).searchParams.get("tab"));
+    const seen = selector => { const element = document.querySelector(selector); return !!element && element.getClientRects().length > 0; };
+    return [areas.length > 4, new Set(areas.map(item => Math.round(item.getBoundingClientRect().top))).size, raised, seen("[data-nav-home]"), seen(".account-trigger"), seen(".shell-nav-search"), document.querySelectorAll("header .shell-header-sep").length];
+  }), [true, 1, ["users"], true, true, false, 0]);
 
   // ================= Somebody who is not an administrator: no tools offered, Administration only if let in
   const NAME = "MenueTester";

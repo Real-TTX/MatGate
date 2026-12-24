@@ -68,7 +68,31 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
   .adm-page > .mat-crumbs { display: none; }
   .adm-page { padding-top: var(--mat-space-4); }
 }
-@media (min-width: 961px) { html:not([data-menu-outside]) .adm-layout { padding-left: var(--mat-content-pad); } }
+
+/* ---- The areas of the administration and of the settings: one row above the page, the chosen one raised (owner 24.12.2026: no column at the left) ---- */
+@media (min-width: 721px) {
+  :is(.adm-layout, .set-layout[data-settings]) { display: block; }
+  .set-layout[data-settings] { max-width: 1000px; padding-top: var(--mat-space-5); }
+  .set-layout[data-settings] > .set-main { margin-inline: auto; max-width: 780px; }
+  :is(.set-title, .set-aside > .ui-user-card, .set-nav-tile) { display: none; }
+  .set-aside { display: block; margin-bottom: var(--mat-space-5); position: static; }
+  .set-nav { background: color-mix(in srgb, var(--mat-surface) 55%, transparent); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 3px; justify-content: center; margin-inline: auto; padding: 4px; width: fit-content; }
+  .set-nav-group { display: contents; }
+  .set-layout .set-nav-item.tab-button { border-radius: 9px; color: var(--mat-text-muted); display: inline-flex; font-size: var(--mat-fs-md); min-height: 34px; padding: 0 12px; white-space: nowrap; }
+  .set-layout .set-nav-item.tab-button.active, .set-layout .set-nav-item.tab-button.active:hover { background: var(--mat-surface); box-shadow: 0 0 0 1px var(--mat-border), var(--mat-shadow-1); color: var(--mat-text); }
+  .set-layout .set-nav-item.is-dirty { padding-right: 22px; }
+  .set-crumbs { display: none; }
+}
+@media (min-width: 961px) {
+  .adm-title, .adm-nav-heading, .adm-nav-tile { display: none; }
+  .adm-aside { display: block; margin-inline: auto; max-width: var(--mat-content-max); padding: var(--mat-space-6) var(--mat-content-pad) 0; position: static; }
+  .adm-layout .adm-nav.tab-strip { background: color-mix(in srgb, var(--mat-surface) 55%, transparent); border-radius: 12px; display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; width: fit-content; }
+  .adm-nav-group { display: contents; }
+  .adm-layout .adm-nav-item.tab-button { border-radius: 9px; color: var(--mat-text-muted); display: inline-flex; font-size: var(--mat-fs-md); gap: 7px; min-height: 34px; padding: 0 12px; }
+  .adm-layout .adm-nav-item.tab-button.active, .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--mat-surface); box-shadow: 0 0 0 1px var(--mat-border), var(--mat-shadow-1); color: var(--mat-text); }
+  .adm-page { margin-inline: auto; max-width: var(--mat-content-max); padding-top: var(--mat-space-5); }
+  .adm-page > .mat-crumbs { display: none; }
+}
 
 /* ---- The list on the left, what is chosen on the right ---- */
 .admtree-search { flex: 1 1 100%; }
@@ -128,7 +152,7 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
 .bf-section:has(> .mat-list) > * { margin-inline: 0; }
 .bf-section:has(> .mat-list) > h3 { border: 0; font-size: 1.1rem; padding: 0; }
 .bf-section:has(> .mat-list) > p { margin-top: 2px; }
-.adm-layout .adm-nav-item.tab-button.active, .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--mat-accent-soft-strong); }
+@media (max-width: 960px) { .adm-layout .adm-nav-item.tab-button.active, .adm-layout .adm-nav-item.tab-button.active:hover { background: var(--mat-accent-soft-strong); } }
 
 /* ---- Groups of ticks ---- */
 .mat-card .settings-group > label { max-width: none; }
@@ -139,8 +163,7 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
 /* ==========================================================================
    The settings
    ========================================================================== */
-.set-layout[data-settings] { max-width: 780px; }
-html:not([data-menu-outside]) .set-layout[data-settings] { max-width: 1060px; }
+@media (max-width: 720px) { .set-layout[data-settings] { max-width: 780px; } }
 .set-panel { gap: var(--mat-space-4); }
 .set-crumbs { margin-bottom: calc(var(--mat-space-3) * -1); }
 .set-head { margin: 0; }

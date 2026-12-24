@@ -42,15 +42,22 @@ const check = (name, got, want) => {
   }));
   const headings = () => page.evaluate(() => [...document.querySelectorAll("#server-manager-tree .server-manager-folder")].map(head => head.dataset.folder));
 
-  // The panel has no button of its own any more: it is chosen in the view menu. Between the steps below it is put
-  // away and back the way that menu does it.
+  // The tree is for who wants it: a switch in the account menu. Between the steps below it is put away and back the way
+  // that menu does it.
   const togglePanel = async () => {
     await page.evaluate(() => window.MatgateChooseView(window.MatgateSidePanel.isOpen() ? "normal" : "sidebar"));
     await sleep(100);
   };
 
-  // ---- there from the start, beside Home and the list
-  check("on a wide screen it is there from the start - and the tab row has no button for it", [await shown(), await page.evaluate(() => !!document.getElementById("server-manager-toggle"))], [true, false]);
+  // ---- away from the start; switched on, it stands beside Home and the list
+  check("on a wide screen it is away until it is asked for", await shown(), false);
+  await page.click(".account-menu [data-menu-toggle]");
+  await sleep(300);
+  await page.click(".account-menu-panel [data-view-tree]");
+  await sleep(300);
+  check("its switch in the account menu brings it, and says so", [await shown(), await page.getAttribute("[data-view-tree]", "aria-checked"), await page.getAttribute(".account-menu [data-menu-toggle]", "aria-expanded")], [true, "true", "true"]);
+  await page.keyboard.press("Escape");
+  await sleep(200);
   const beside = await startPage();
   check("the start page beside it is Home: quick connect and connections", [beside.quick, beside.list, beside.title], [true, true, undefined]);
   await page.click(".mat-nav__item[data-nav-list]");
@@ -65,13 +72,13 @@ const check = (name, got, want) => {
   const rowBeside = await tabRow();
   await togglePanel();
   await sleep(300);
-  check("the view \"Normal\" puts it away", await shown(), false);
+  check("it goes the same way", await shown(), false);
   check("the tab row is as high with the panel as without, the tabs in the same place", rowBeside, await tabRow());
   const alone = await startPage();
-  check("then the page keeps its width (the menu column stays) and is still the list", [Math.abs(await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth) - widthBeside) < 4, alone.list, /Connections|Verbindungen/.test(alone.title)], [true, true, true]);
+  check("then the page has its room and is still the list", [await page.evaluate(() => document.getElementById("shell-page-panels").offsetWidth) - widthBeside > 200, alone.list, /Connections|Verbindungen/.test(alone.title)], [true, true, true]);
   await togglePanel();
   await sleep(300);
-  check("and \"Normal with side panel\" brings it back", await shown(), true);
+  check("and comes back", await shown(), true);
 
   const all = await rows();
   check("it lists the saved connections, by name", [all.includes("Linux-Testhost"), all.includes("Linux-Testhost 2"), JSON.stringify(all) === JSON.stringify([...all].sort((a, c) => a.localeCompare(c, undefined, { sensitivity: "base" })))], [true, true, true]);
@@ -83,14 +90,12 @@ const check = (name, got, want) => {
   await sleep(3500);
   check("one click opens the connection", await sessions(), 1);
   check("its row says that a session is open, and that it is the one in front", await mark("Linux-Testhost"), { open: true, active: true, dot: true, count: "" });
-  // The MatUi shell: with a session in front (at a desk, 0.91.0) the menu column is folded away; the button in
-  // the top card opens it for the moment, and the tree is there again.
-  check("beside the session the column is folded away", await shown(), false);
-  await page.click("[data-shell-nav-toggle]:visible");
-  await sleep(300);
-  check("the menu button brings the column and its tree back", await shown(), true);
+  check("it stands beside the session too, the picture right of it", [await shown(), await page.evaluate(() => {
+    const tree = document.getElementById("server-manager").getBoundingClientRect(), panels = document.getElementById("shell-page-panels").getBoundingClientRect();
+    return Math.abs(panels.left - tree.right) < 2 && panels.right === innerWidth;
+  })], [true, true]);
   // back to the start page, and to the session by its row
-  await page.click("#desk-back");
+  await page.click("[data-nav-home]");
   await sleep(400);
   check("with the start page in front the row is no longer the active one", (await mark("Linux-Testhost")).active, false);
   await row("Linux-Testhost").click();
@@ -124,14 +129,7 @@ const check = (name, got, want) => {
   // ---- remembered; and what was used last
   await page.reload({ waitUntil: "networkidle" });
   await sleep(1500);
-  // The session came back in front, so the column is folded away again: the panel is remembered as open (not
-  // hidden), and the menu button shows it.
-  check("it is still open after loading the page anew", await page.evaluate(() => !document.getElementById("server-manager").hidden), true);
-  if (!(await shown())) {
-    await page.click("[data-shell-nav-toggle]:visible");
-    await sleep(300);
-  }
-  check("and shown with the column open", await shown(), true);
+  check("it is still open after loading the page anew", await shown(), true);
   check("what was used last stands at the top, the newest first", [(await rows("recent"))[0], (await headings()).indexOf("recent:") < (await headings()).indexOf("")], ["Linux-Testhost", true]);
   await togglePanel();
   await sleep(300);
@@ -245,16 +243,10 @@ const check = (name, got, want) => {
   await page.fill("#server-manager-filter", "");
   await sleep(300);
 
-  // ---- the view: normal or compact, and apart from that the side panel, ticked or not. The compact view has a button for
-  // it in its bar, the menu column an entry in the account's menu.
+  // ---- the view: the account menu has it on a wide screen (account-menu.js). A window too narrow for the bar has a button
+  // for it: normal or compact.
   const choices = async () => {
-    if (await page.locator("#view-mode-toggle").isVisible()) {
-      await page.click("#view-mode-toggle");
-    } else {
-      await page.click(".account-menu [data-menu-toggle]");
-      await sleep(300);
-      await page.click(".account-menu-panel [data-view-mode-toggle]");
-    }
+    await page.click("#view-mode-toggle");
     await sleep(400);
     return page.evaluate(() => [...document.querySelectorAll(".view-choice-panel:not([hidden]) .toolbar-menu-item, .view-choice-panel:not([hidden]) .toolbar-menu-separator")]
       .map(item => item.classList.contains("toolbar-menu-separator") ? "-" : (item.getAttribute("aria-checked") === "true" ? "*" : "") + item.textContent.trim()));
@@ -263,40 +255,35 @@ const check = (name, got, want) => {
     await page.locator(".view-choice-panel:not([hidden]) .toolbar-menu-item").filter({ hasText: new RegExp("^\\s*" + label + "\\s*$") }).click();
     await sleep(600);
   };
-  const viewMode = () => page.evaluate(() => document.documentElement.dataset.viewMode);
-  check("the account's menu offers two views and, apart, the side panel - what is on marked", await choices(), ["*Normal", "Compact", "-", "*Side panel"]);
-  await choose("Compact");
-  check("compact: one bar - and the side panel stays, it is switched on its own", [await viewMode(), await shown()], ["minimal", true]);
-  await choices();
+  const looks = () => page.evaluate(() => [document.documentElement.dataset.viewMode === "minimal", document.documentElement.hasAttribute("data-compact")]);
+  await page.setViewportSize({ width: 860, height: 900 });
+  await sleep(600);
+  check("a narrow window: the button offers two views, what is on marked", (await choices()).slice(0, 2), ["*Normal", "Compact"]);
   // It opens at the button, not in the page's top left corner.
   const placed = await page.evaluate(() => {
     const button = document.getElementById("view-mode-toggle").getBoundingClientRect();
     const panel = document.querySelector(".view-choice-panel:not([hidden])").getBoundingClientRect();
     return Math.abs(panel.top - button.bottom) < 16 && panel.right > button.left - 4 && panel.left < button.right + 4;
   });
-  check("the choice opens just below the view button", placed, true);
+  check("the choice opens just below the button", placed, true);
   await page.click("#view-mode-toggle");
   await sleep(300);
   check("a second click on the button closes it", await page.locator(".view-choice-panel:not([hidden])").count(), 0);
   await choices();
-  await choose("Side panel");
-  check("unticked, it goes", [await viewMode(), await shown()], ["minimal", false]);
-  await page.click(".shell-burger-trigger");
-  await sleep(300);
-  check("the menu has no side panel entry on a wide screen - the view is where it is chosen", await page.locator("[data-server-manager-menu]:visible").count(), 0);
-  await page.click(".shell-burger-trigger");
+  await choose("Compact");
+  check("compact: header and tabs in one row", await looks(), [true, false]);
+  await page.setViewportSize({ width: 1400, height: 950 });
+  await sleep(600);
+  check("made wide it is the compact bar", await looks(), [false, true]);
   await page.reload({ waitUntil: "networkidle" });
   await sleep(1200);
-  check("compact is remembered - still without the panel", [await viewMode(), await shown()], ["minimal", false]);
-  check("and marked as the view shown", await choices(), ["Normal", "*Compact", "-", "Side panel"]);
-  await choose("Normal");
-  check("normal: the bars as before, the panel still off", [await viewMode(), await shown()], ["normal", false]);
-  await choices();
-  await choose("Side panel");
-  check("ticked: the panel is back", [await viewMode(), await shown()], ["normal", true]);
+  check("remembered, and the tree still there: it is switched on its own", [await looks(), await shown()], [[false, true], true]);
+  await page.evaluate(() => window.MatgateChooseView("sidebar"));
+  await sleep(400);
+  check("normal again", [await looks(), await shown()], [[false, false], true]);
   await page.locator(".account-menu [data-menu-toggle]").click();
   await sleep(300);
-  check("the account's menu has no entry for it either", await page.locator("[data-server-manager-menu]:visible").count(), 0);
+  check("the phone's entry for the tree is not in the account menu", await page.locator("[data-server-manager-menu]:visible").count(), 0);
   await page.keyboard.press("Escape");
   await sleep(200);
   check("Escape closes the account's menu", await page.locator(".account-menu [data-menu-toggle]").getAttribute("aria-expanded"), "false");
@@ -346,7 +333,7 @@ const check = (name, got, want) => {
   check("a tap on a connection opens it, and the sheet goes", [await small.evaluate(() => document.querySelectorAll(".session-tab[data-tab-kind='connection'], .session-tab[data-tab-kind='page']").length), (await sheet())[0]], [1, 0]);
   await small.reload({ waitUntil: "networkidle" });
   await sleep(800);
-  check("nothing of that is remembered: the wide screen still has its panel", await small.evaluate(() => window.localStorage.getItem("matgate.serverManager.open")), "true");
+  check("nothing of that is remembered: the wide screen still has its panel", await small.evaluate(() => window.localStorage.getItem("matgate.serverManager.beside")), "true");
 
   // ---- the view on a phone: there is one, with one bar (phone-bar.js) - whatever was chosen before
   await small.evaluate(() => window.localStorage.setItem("matgate.view.mode.v1", "normal"));

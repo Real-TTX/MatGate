@@ -21,7 +21,7 @@ const check = (name, got, want) => {
   await page.fill("input[name=\"password\"]", "test-only-pw");
   await Promise.all([page.waitForURL(u => !/login/.test(u.toString()), { timeout: 20000 }), page.click(".login-submit")]);
   await sleep(1200);
-  await page.evaluate(() => { localStorage.removeItem("matgate.serverManager.closed"); localStorage.setItem("matgate.view.mode.v1", "normal"); localStorage.setItem("matgate.serverManager.open", "true"); });
+  await page.evaluate(() => { localStorage.removeItem("matgate.serverManager.closed"); localStorage.setItem("matgate.view.mode.v1", "normal"); localStorage.setItem("matgate.serverManager.beside", "true"); });
   await page.reload({ waitUntil: "networkidle" });
   await sleep(1200);
 

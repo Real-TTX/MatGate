@@ -28,8 +28,8 @@ const GROUPS = [
       "username-case.js", "offline-page.js", "sign-in-language.js"],
   },
   {
-    name: "Group 4b - Home: the field, the sessions that are open, a list or tiles",
-    scripts: ["home.js"],
+    name: "Group 4b - Home: the field, the sessions that are open, a list or tiles; the same field behind the plus of the bar",
+    scripts: ["home.js", "bar-ask.js"],
   },
   {
     name: "Group 5 - second factor, sharing, closing tabs, agent",

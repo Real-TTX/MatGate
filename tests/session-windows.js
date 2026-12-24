@@ -29,7 +29,7 @@ const check = (name, got, want) => {
   const sessions = p => p.evaluate(() => document.querySelectorAll(".session-tab[data-tab-kind='connection'], .session-tab[data-tab-kind='page']").length);
   const popped = p => p.evaluate(() => [...document.querySelectorAll("#popped-windows .popped-window")].filter(item => item.offsetParent).map(item => item.textContent.trim()));
   const popOut = async p => {
-    const [win] = await Promise.all([context.waitForEvent("page"), p.click("#connection-tab-actions [data-action='popOut']")]);
+    const [win] = await Promise.all([context.waitForEvent("page"), p.evaluate(() => document.querySelector(":is(#connection-tab-actions, .tab-action-overflow-panel) [data-action='popOut']").click())]);
     errors(win);
     await win.waitForLoadState("networkidle");
     await sleep(3500);

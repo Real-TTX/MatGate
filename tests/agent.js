@@ -236,7 +236,7 @@ let agent;
   // Back on the overview, the running program is listed and can be resumed.
   await page.locator(".session-tab--connection .session-tab-main").first().click();
   await sleep(800);
-  await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
+  await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
   await sleep(2500);
   check("the overview lists the running program", (await overview()).sessions, ["Eingabeaufforderung"]);
 
@@ -245,7 +245,7 @@ let agent;
   await sleep(2500);
   const inFiles = await page.evaluate(() => ({
     rows: [...document.querySelectorAll(".connection-panel:not(.hidden) .file-table tbody tr")].map(r => r.textContent).join(" "),
-    back: [...document.querySelectorAll("#connection-tab-actions button")].some(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || b.textContent)),
+    back: [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].some(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || b.textContent)),
     places: !!document.querySelector(".connection-panel:not(.hidden) [data-file-place-select]"),
   }));
   check("the Dateien tile opens the file manager in the same tab", /Test/.test(inFiles.rows), true);
@@ -257,7 +257,7 @@ let agent;
   // Back to the agent tab (closing a page tab may front another one); it shows its overview fresh.
   await page.locator(".session-tab--connection .session-tab-main").first().click();
   await sleep(800);
-  await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
+  await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
   await sleep(2500);
   check("the overview still lists it", (await overview()).sessions, ["Eingabeaufforderung"]);
   await page.locator(".agent-home [data-agent-resume]").first().click();
@@ -272,7 +272,7 @@ let agent;
   // Back to the agent tab (closing a page tab may front another one); it shows its overview fresh.
   await page.locator(".session-tab--connection .session-tab-main").first().click();
   await sleep(800);
-  await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
+  await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
   await sleep(2500);
   await page.locator(".agent-home [data-agent-variant='hello']").click();
   await sleep(1500);
@@ -286,7 +286,7 @@ let agent;
   // Back to the agent tab (closing a page tab may front another one); it shows its overview fresh.
   await page.locator(".session-tab--connection .session-tab-main").first().click();
   await sleep(800);
-  await page.evaluate(() => [...document.querySelectorAll("#connection-tab-actions button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
+  await page.evaluate(() => [...document.querySelectorAll(":is(#connection-tab-actions, .tab-action-overflow-panel) button")].find(b => /Übersicht|overview/i.test(b.title || b.getAttribute("aria-label") || "")).click());
   await sleep(2500);
   check("the overview lists both", (await overview()).sessions.length, 2);
   for (let round = 0; round < 2; round++) {

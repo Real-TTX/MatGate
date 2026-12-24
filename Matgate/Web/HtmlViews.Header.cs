@@ -3,7 +3,7 @@ using Matgate.Services;
 
 namespace Matgate.Web;
 
-// The header's menus: the menu column of a wide screen (HtmlViews.Nav.cs), and the main menu behind the burger - a sheet
+// The header's menus: the bar of a wide screen with its account menu (HtmlViews.Nav.cs), and the main menu behind the burger - a sheet
 // over the whole screen on a phone, a dropdown in the compact view on a wide one. Which entries there are, who sees them and
 // where they stand is decided once, here (HeaderMenuEntries), so the renderings cannot drift apart again: the
 // settings page used to go by three names ("Konto", "Einstellungen" and the user's own name), and the phone offered
@@ -120,7 +120,7 @@ public sealed partial class HtmlViews
                     </div>
                     {{UiUserCard(context, user, "sheet", extraHtml: ThemeSwitch(context, user, withText: true))}}
                     <nav class="hm-groups" aria-label="{{A(menuLabel)}}">{{Group(1)}}{{Group(2)}}{{Group(3)}}</nav>
-                    {{HeaderLogout(context, inMenu: false)}}
+                    {{HeaderLogout(context)}}
                     {{HeaderFoot(context, "hm-foot shell-burger-foot")}}
                 </div>
             </div>
@@ -156,20 +156,17 @@ public sealed partial class HtmlViews
             <div class="hm-theme{{(withText ? " hm-theme--text" : "")}}" role="{{groupRole}}" aria-label="{{A(label)}}" data-menu-keep data-theme-switch>
                 <span class="hm-theme-label" aria-hidden="true">{{E(label)}}</span>
                 <span class="ui-seg{{(withText ? "" : " ui-seg--icons")}}">{{choices}}</span>
-                <p class="hm-theme-error" role="status" hidden>{{E(ThemeProblem(de))}}</p>
+                <p class="hm-theme-error" role="status" hidden>{{(de ? "Nicht gespeichert – bitte noch einmal." : "Not saved – please try again.")}}</p>
             </div>
             """;
     }
 
     // "Abmelden": a real form, the one thing in the header that leaves the page. Its _csrf is the first one of every
     // page (scripts and tests take it from there).
-    private static string HeaderLogout(HttpContext context, bool inMenu)
+    private static string HeaderLogout(HttpContext context)
     {
         var label = Language(context) == "de" ? "Abmelden" : "Sign out";
-        var button = inMenu
-            ? $"""<button type="submit" role="menuitem" class="shell-menu-item shell-menu-logout hm-item hm-item--danger">{Icon("logout")}<span>{E(label)}</span></button>"""
-            : $"""<button type="submit" class="shell-menu-item shell-menu-logout hm-item hm-item--danger">{Icon("logout")}<span>{E(label)}</span></button>""";
-        return $"""<form method="post" action="/logout" class="account-menu-logout">{Csrf(context)}{button}</form>""";
+        return $"""<form method="post" action="/logout" class="account-menu-logout">{Csrf(context)}<button type="submit" class="shell-menu-item shell-menu-logout hm-item hm-item--danger">{Icon("logout")}<span>{E(label)}</span></button></form>""";
     }
 
     // The version, and the way to the page about it (until now only the status bar's (i) led there).
