@@ -4769,9 +4769,10 @@ public sealed partial class HtmlViews
                         <div class="clip-panel-what" data-clip-what></div>
                         <div class="clip-panel-preview" data-clip-preview></div>
                         <div class="clip-panel-actions" data-clip-actions></div>
-                        <label class="clip-panel-other">{{(Language(context) == "de" ? "Etwas anderes einfügen" : "Paste something else")}}
+                        <label class="clip-panel-other"><span>{{(Language(context) == "de" ? "Etwas anderes einfügen" : "Paste something else")}}</span>
                             <textarea data-clip-text rows="4" spellcheck="false" placeholder="{{A(Language(context) == "de" ? "Text hier eingeben oder bearbeiten ..." : "Type or edit text here ...")}}"></textarea>
                         </label>
+                        <button type="button" data-clip-paste aria-label="{{A(T(context, "Paste"))}}" title="{{A(T(context, "Paste"))}}">{{Icon("bar-paste")}}</button>
                         <div class="clip-panel-actions" data-clip-other-actions></div>
                         <div data-clip-history hidden></div>
                         <input type="file" data-clip-file multiple hidden>
@@ -10303,6 +10304,7 @@ public sealed partial class HtmlViews
                     recheckKeyboardSoon();
                     if (activeAgentScreen()) {
                         updateTabActions();
+                        refreshPhoneClip();
                     }
                 };
                 window.MatgateTerminalChanged = () => {
@@ -10554,6 +10556,62 @@ public sealed partial class HtmlViews
                     return row;
                 }
 
+                // The scale of "fit to window": a few steps to tap and a slider for everything between.
+                // Nobody has to know a resolution - the note says which one it comes to.
+                function screenScale(api, state, chosen) {
+                    const box = document.createElement('div');
+                    box.className = 'resolution-scale';
+                    const head = document.createElement('label');
+                    head.className = 'resolution-scale-head';
+                    const name = document.createElement('span');
+                    name.textContent = state.texts?.scale || uiText.scaleLabel || 'Scale';
+                    const value = document.createElement('strong');
+                    const slider = document.createElement('input');
+                    slider.type = 'range';
+                    slider.className = 'resolution-scale-slider';
+                    slider.min = '25';
+                    slider.max = '300';
+                    slider.step = '5';
+                    slider.value = String(state.scale || 100);
+                    head.append(name, value);
+                    head.appendChild(slider);
+                    const presets = document.createElement('div');
+                    presets.className = 'resolution-scale-presets';
+                    const note = document.createElement('p');
+                    note.className = 'muted resolution-scale-note';
+                    const show = () => {
+                        const percent = Number(slider.value);
+                        value.textContent = percent + ' %';
+                        slider.style.setProperty('--filled', ((percent - 25) / 2.75) + '%');
+                        const size = api.fitAt(percent);
+                        note.textContent = (state.texts?.remoteSize || uiText.scaleNote || 'Resolution') + ': ' + size.fitWidth + ' × ' + size.fitHeight;
+                        presets.querySelectorAll('button').forEach(item => item.classList.toggle('active', state.resolution === 'auto' && Number(item.dataset.scale) === percent));
+                    };
+                    [50, 75, 100, 125, 150, 200].forEach(percent => {
+                        const item = document.createElement('button');
+                        item.type = 'button';
+                        item.className = 'resolution-scale-preset';
+                        item.dataset.scale = String(percent);
+                        item.textContent = percent + ' %';
+                        item.addEventListener('click', () => {
+                            api.setScale(percent);
+                            chosen();
+                        });
+                        presets.appendChild(item);
+                    });
+                    slider.addEventListener('input', show);
+                    // The machine is asked once the finger lets go: every step on the way would be a
+                    // resolution of its own.
+                    slider.addEventListener('change', () => {
+                        api.setScale(Number(slider.value));
+                        state.resolution = 'auto';
+                        show();
+                    });
+                    show();
+                    box.append(head, presets, note);
+                    return box;
+                }
+
                 // The display dialog of a session of MatGate's own engine (RDP, VNC, an agent's screen), filled
                 // with what the machine offers.
                 function openScreenResolutionDialog(screen) {
@@ -10566,6 +10624,10 @@ public sealed partial class HtmlViews
                     // page itself (its rules are global, RDP sessions find it there just as well).
                     if (resolutionDialog.parentElement !== document.body) {
                         document.body.appendChild(resolutionDialog);
+                    }
+                    if (phoneBar()) {
+                        openPhoneDisplay(screen);
+                        return;
                     }
 
                     const state = api.state();
@@ -10635,60 +10697,8 @@ public sealed partial class HtmlViews
                     }
                     if (resolutionExtra) {
                         resolutionExtra.replaceChildren();
-                        // The scale of "fit to window": a few steps to tap and a slider for everything between.
-                        // Nobody has to know a resolution - the note says which one it comes to.
                         if (typeof api.setScale === 'function' && !keepsOwnSize) {
-                            const box = document.createElement('div');
-                            box.className = 'resolution-scale';
-                            const head = document.createElement('label');
-                            head.className = 'resolution-scale-head';
-                            const name = document.createElement('span');
-                            name.textContent = state.texts?.scale || uiText.scaleLabel || 'Scale';
-                            const value = document.createElement('strong');
-                            const slider = document.createElement('input');
-                            slider.type = 'range';
-                            slider.className = 'resolution-scale-slider';
-                            slider.min = '25';
-                            slider.max = '300';
-                            slider.step = '5';
-                            slider.value = String(state.scale || 100);
-                            head.append(name, value);
-                            head.appendChild(slider);
-                            const presets = document.createElement('div');
-                            presets.className = 'resolution-scale-presets';
-                            const note = document.createElement('p');
-                            note.className = 'muted resolution-scale-note';
-                            const show = () => {
-                                const percent = Number(slider.value);
-                                value.textContent = percent + ' %';
-                                slider.style.setProperty('--filled', ((percent - 25) / 2.75) + '%');
-                                const size = api.fitAt(percent);
-                                note.textContent = (state.texts?.remoteSize || uiText.scaleNote || 'Resolution') + ': ' + size.fitWidth + ' × ' + size.fitHeight;
-                                presets.querySelectorAll('button').forEach(item => item.classList.toggle('active', state.resolution === 'auto' && Number(item.dataset.scale) === percent));
-                            };
-                            [50, 75, 100, 125, 150, 200].forEach(percent => {
-                                const item = document.createElement('button');
-                                item.type = 'button';
-                                item.className = 'resolution-scale-preset';
-                                item.dataset.scale = String(percent);
-                                item.textContent = percent + ' %';
-                                item.addEventListener('click', () => {
-                                    api.setScale(percent);
-                                    resolutionChosen(() => api.focus());
-                                });
-                                presets.appendChild(item);
-                            });
-                            slider.addEventListener('input', show);
-                            // The machine is asked once the finger lets go: every step on the way would be a
-                            // resolution of its own.
-                            slider.addEventListener('change', () => {
-                                api.setScale(Number(slider.value));
-                                state.resolution = 'auto';
-                                show();
-                            });
-                            show();
-                            box.append(head, presets, note);
-                            resolutionExtra.appendChild(box);
+                            resolutionExtra.appendChild(screenScale(api, state, () => resolutionChosen(() => api.focus())));
                         }
                         // A heading and its choices; as cards of two lines, four of them two by two.
                         const group = (title, items, onPick, cards) => {
@@ -10785,7 +10795,6 @@ public sealed partial class HtmlViews
                                 });
                         }
                         addDeskPlacement(resolutionExtra);
-                        addPhoneChoices(resolutionExtra, api);
                     }
 
                     resolutionDialog.classList.remove('hidden');
@@ -10919,6 +10928,20 @@ public sealed partial class HtmlViews
                         root.dataset.barAt = at;
                         scheduleResize();
                     }
+                    // The picture on the whole screen, below the island and the round corners as well (chosen in the display dialog).
+                    const whole = kind === 'screen' && phoneBar() && !phoneSafeArea();
+                    if ((root.dataset.safeArea === '0') !== whole) {
+                        if (whole) {
+                            root.dataset.safeArea = '0';
+                        }
+                        else {
+                            delete root.dataset.safeArea;
+                        }
+                        scheduleResize();
+                    }
+                    if (kind === 'screen' && phoneBar()) {
+                        placePhoneNumbers(whole);
+                    }
                     if (!kind) {
                         delete root.dataset.bar;
                     }
@@ -10947,11 +10970,12 @@ public sealed partial class HtmlViews
                         fold.setAttribute('aria-label', label);
                         fold.title = label;
                     }
+                    window.dispatchEvent(new CustomEvent('matgate:bar')); // the display's card hangs from it
                 }
 
                 // Unused it folds - but not from under a menu, the open tabs or the numbers that hang from it.
                 function foldPhoneBarSoon() {
-                    if (document.querySelector('header .shell-burger.is-open, header .mobile-tab-menu-trigger[aria-expanded="true"], #status-metrics-panel:not([hidden])')) {
+                    if (document.querySelector('header .shell-burger.is-open, header .mobile-tab-menu-trigger[aria-expanded="true"], #status-metrics-panel:not([hidden]), body > .resolution-dialog:not(.hidden)')) {
                         phoneBarTimer = window.setTimeout(foldPhoneBarSoon, 3000);
                         return;
                     }
@@ -11005,61 +11029,6 @@ public sealed partial class HtmlViews
                         quiet('textSmaller', '', uiText.textSmaller, () => terminal()?.setFontSize(terminal().fontSize() - 1));
                         quiet('textLarger', '', uiText.textLarger, () => terminal()?.setFontSize(terminal().fontSize() + 1));
                     }
-                }
-
-                // The end of the display dialog on a phone: what the app has in its display panel.
-                function addPhoneChoices(box, api) {
-                    if (!phoneBar() || !box) {
-                        return;
-                    }
-
-                    const switches = [];
-                    const state = api ? api.state() : {};
-                    if (api && state.canSound !== false && typeof api.toggleSound === 'function') {
-                        const sound = resolutionSwitch(uiText.soundSwitch, '', !!state.sound, () => {
-                            api.toggleSound();
-                            sound.classList.toggle('active');
-                            sound.setAttribute('aria-checked', sound.classList.contains('active') ? 'true' : 'false');
-                        });
-                        sound.dataset.phoneSound = '1';
-                        switches.push(sound);
-                    }
-                    if (phoneFullscreen()) {
-                        const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
-                        const full = resolutionSwitch(uiText.fullscreen || 'Fullscreen', '', on, () => {
-                            toggleFullscreen(document.documentElement).catch(() => { });
-                            closeResolutionDialog();
-                        });
-                        full.dataset.phoneFullscreen = '1';
-                        switches.push(full);
-                    }
-                    if (switches.length) {
-                        const rows = document.createElement('div');
-                        rows.className = 'resolution-switches';
-                        rows.append(...switches);
-                        box.append(rows);
-                    }
-                    const place = (label, value) => {
-                        const button = document.createElement('button');
-                        const active = (value === 'beside') === phoneBarBeside();
-                        button.type = 'button';
-                        button.className = active ? 'active' : '';
-                        button.dataset.phoneBar = value;
-                        button.setAttribute('aria-pressed', active ? 'true' : 'false');
-                        button.textContent = label;
-                        button.addEventListener('click', () => {
-                            try {
-                                localStorage.setItem('matgate.phone.bar', value);
-                            }
-                            catch {
-                                // No storage: it stays as it is.
-                            }
-                            updateTabActions();
-                            resolutionChosen();
-                        });
-                        return button;
-                    };
-                    box.append(resolutionHeading(uiText.barPlace), resolutionChoices([place(uiText.barBeside, 'beside'), place(uiText.barOver, 'over')]));
                 }
 
                 // One tap: what is on this device's clipboard goes to the session. A browser that does not let the
@@ -13812,8 +13781,12 @@ public sealed partial class HtmlViews
                     return {
                         pasteText: text => (screen ? api.pasteText(text) : api.paste(text)),
                         typeText: null,
-                        pasteFiles: typeof api.pasteFiles === 'function' && can('PasteFiles') ? files => api.pasteFiles(files) : null,
-                        pasteImage: typeof api.pasteImage === 'function' && can('PasteImage') ? file => api.pasteImage(file) : null,
+                        pasteFiles: typeof api.pasteFiles === 'function' && can('PasteFiles') ? (files, paste) => api.pasteFiles(files, paste) : null,
+                        pasteImage: typeof api.pasteImage === 'function' && can('PasteImage') ? (file, paste) => api.pasteImage(file, paste) : null,
+                        // The card on a phone (HtmlViews.PhoneCards.cs).
+                        setText: screen && typeof api.setText === 'function' ? (text, paste) => api.setText(text, paste) : null,
+                        typeKeys: screen && typeof api.typeText === 'function' ? text => api.typeText(text) : null,
+                        clips: screen && typeof api.clipHistory === 'function' ? () => api.clipHistory() : null,
                         remoteFiles: screen && typeof api.remoteFiles === 'function' ? () => api.remoteFiles() : null,
                         focus: () => api.focus && api.focus(),
                     };
@@ -14003,11 +13976,52 @@ public sealed partial class HtmlViews
                     });
                     return button;
                 }
+                // Files copied on the machine: downloaded only when asked for, one by one.
+                function remoteFileList(target, title) {
+                    const remote = target.remoteFiles ? target.remoteFiles() : [];
+                    if (!remote.length) {
+                        return null;
+                    }
+
+                    const box = document.createElement('div');
+                    box.className = 'clip-remote';
+                    box.dataset.clipRemote = '';
+                    const head = document.createElement('strong');
+                    head.textContent = title;
+                    const list = document.createElement('ul');
+                    remote.forEach(file => {
+                        const row = document.createElement('li');
+                        const name = document.createElement('span');
+                        name.textContent = file.name;
+                        row.appendChild(name);
+                        if (file.url) {
+                            const link = document.createElement('a');
+                            link.href = file.url;
+                            link.download = file.name.split('/').pop();
+                            link.textContent = (uiText.clipDownload || 'Download') + ' (' + clipSize(file.size) + ')';
+                            row.appendChild(link);
+                        }
+                        else {
+                            const note = document.createElement('span');
+                            note.className = 'muted';
+                            note.textContent = uiText.clipRemoteFolder || 'Folder';
+                            row.appendChild(note);
+                        }
+                        list.appendChild(row);
+                    });
+                    box.append(head, list);
+                    return box;
+                }
                 // again (true): open already, the clipboard has something new - the keyboard stays where it is.
                 async function openClipPanel(again) {
                     if (!clipPanel) {
                         return;
                     }
+                    if (phoneBar()) {
+                        openPhoneClip();
+                        return;
+                    }
+                    clipPanel.classList.remove('clip-panel--card', 'clip-panel--picture');
                     const takeFocus = again !== true || clipPanel.contains(document.activeElement);
                     const target = clipTarget();
                     if (!target) {
@@ -14040,37 +14054,9 @@ public sealed partial class HtmlViews
                         what.textContent = (phoneBar() ? uiText.clipDeniedTouch : uiText.clipDenied) || 'The browser does not let MatGate read the clipboard.';
                     }
                     const pasted = name => (uiText.clipPasted || 'Pasted') + ': ' + name;
-                    // Files copied on the machine: downloaded only when asked for, one by one.
-                    const remote = target.remoteFiles ? target.remoteFiles() : [];
-                    if (remote.length) {
-                        const box = document.createElement('div');
-                        box.className = 'clip-remote';
-                        box.dataset.clipRemote = '';
-                        const head = document.createElement('strong');
-                        head.textContent = uiText.clipRemoteTitle || 'Copied on the machine';
-                        const list = document.createElement('ul');
-                        remote.forEach(file => {
-                            const row = document.createElement('li');
-                            const name = document.createElement('span');
-                            name.textContent = file.name;
-                            row.appendChild(name);
-                            if (file.url) {
-                                const link = document.createElement('a');
-                                link.href = file.url;
-                                link.download = file.name.split('/').pop();
-                                link.textContent = (uiText.clipDownload || 'Download') + ' (' + clipSize(file.size) + ')';
-                                row.appendChild(link);
-                            }
-                            else {
-                                const note = document.createElement('span');
-                                note.className = 'muted';
-                                note.textContent = uiText.clipRemoteFolder || 'Folder';
-                                row.appendChild(note);
-                            }
-                            list.appendChild(row);
-                        });
-                        box.append(head, list);
-                        preview.appendChild(box);
+                    const remote = remoteFileList(target, uiText.clipRemoteTitle || 'Copied on the machine');
+                    if (remote) {
+                        preview.appendChild(remote);
                     }
                     if (found && found.image) {
                         what.textContent = describeClip(found);
@@ -14481,6 +14467,8 @@ public sealed partial class HtmlViews
                 }
 
                 {{DeskSessionScript()}}
+
+                {{PhoneCardScript(context)}}
 
                 window.MatgateWebsiteLocationChanged = (tabId, url, base) => {
                     updateWebsiteLocation(tabId, url, typeof base === 'string' ? base : '');
@@ -18083,7 +18071,7 @@ public sealed partial class HtmlViews
                             resolutionExtra.append(resolutionHeading(uiText.optionsHeading || 'Options'), rows, fit);
                         }
                         addDeskPlacement(resolutionExtra);
-                        addPhoneChoices(resolutionExtra, null);
+                        addPhoneLines(resolutionExtra);
                     }
                     resolutionDialog.classList.remove('hidden');
                 }
@@ -28125,6 +28113,7 @@ public sealed partial class HtmlViews
                     }
                     {{PhoneBarStyles()}}
                     {{PhoneSheetStyles()}}
+                    {{PhoneCardStyles()}}
                     {{DeskSessionStyles()}}
                     }
                 </style>
@@ -31042,6 +31031,18 @@ public sealed partial class HtmlViews
             "bar-whole" => """<path d="M10 10 3.5 3.5M4 10h6V4M14 14l6.5 6.5M20 14h-6v6"/>""",
             "bar-attention" => """<path d="M12 22s8-3.8 8-10V5l-8-3-8 3v7c0 6.2 8 10 8 10z"/><rect x="8.7" y="10.8" width="6.6" height="5" rx="1.2" fill="currentColor"/><path d="M10 10.8V9.5a2 2 0 0 1 4 0v1.3"/>""",
             "bar-display" => """<path d="M2.5 6h5.2M12.3 6h9.2M2.5 12h11.7M18.8 12h2.7M2.5 18h3.2M10.3 18h11.2"/><circle cx="10" cy="6" r="2.3"/><circle cx="16.5" cy="12" r="2.3"/><circle cx="8" cy="18" r="2.3"/>""",
+            // The lines of the display's and the clipboard's card on a phone (HtmlViews.PhoneCards.cs).
+            "card-size" => """<rect x="2" y="4" width="20" height="16" rx="2.4"/><path d="M6 10.5V8h2.8M18 13.5V16h-2.8"/>""",
+            "card-gauge" => """<circle cx="12" cy="12" r="9.5"/><path d="M12 13.4 15.6 8"/><circle cx="12" cy="14" r="1.6"/><path d="M6.6 12h.01M8.2 8.2h.01M12 6.6h.01M17.4 12h.01"/>""",
+            "card-chart" => """<path d="M3 3v16.5a1.5 1.5 0 0 0 1.5 1.5H21"/><path d="m6.5 15 4-5 3.5 3L20 6.5"/>""",
+            "card-corner" => """<rect x="5" y="2" width="14" height="20" rx="2.6"/><rect x="8" y="5" width="4.6" height="4.6" rx="1" fill="currentColor"/>""",
+            "card-bar" => """<rect x="2" y="4" width="20" height="16" rx="2.4"/><path d="M2 8.6h20"/>""",
+            "card-safe" => """<rect x="2" y="4" width="20" height="16" rx="2.4"/><rect x="5" y="7" width="14" height="10" rx=".8" fill="currentColor" stroke="none"/>""",
+            "card-choice" => """<path d="m7.5 9.5 4.5-4.5 4.5 4.5"/><path d="m7.5 14.5 4.5 4.5 4.5-4.5"/>""",
+            "card-to-computer" => """<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8.5 15.5 7-7M9.8 8.5h5.7v5.7"/>""",
+            "card-to-phone" => """<path d="M8 8V4.5A2.5 2.5 0 0 1 10.5 2h6A2.5 2.5 0 0 1 19 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 8 19.5V16"/><path d="M3 12h10.5M10.5 8.8l3.2 3.2-3.2 3.2"/>""",
+            "card-sent" => """<path d="M6 18 18 6M8.5 6H18v9.5"/>""",
+            "card-got" => """<path d="M18 6 6 18M15.5 18H6V8.5"/>""",
             "bar-smaller" => """<path d="m2.5 19 6-14.5L14.5 19M4.7 14h7.7"/><path d="m16.5 6.5 2.7 2.7 2.7-2.7"/>""",
             "bar-larger" => """<path d="m2.5 19 6-14.5L14.5 19M4.7 14h7.7"/><path d="m16.5 9.2 2.7-2.7 2.7 2.7"/>""",
             // A session at a desk: the connection's numbers, "fit to window", and the keys one keyboard lacks.

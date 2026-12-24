@@ -76,11 +76,11 @@ public static class AgentScreenPage
             @media (pointer: coarse) { .notice-actions button { min-height: 44px; padding: 4px 16px; } }
             .toast { background: #18211d; border: 1px solid #33413a; border-radius: 10px; bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: min(420px, calc(100% - 32px)); padding: 12px 14px; position: absolute; right: 16px; }
             /* The session's numbers in a corner of the picture: there to be read, never in the way of a click. */
-            .perf { background: rgba(11, 15, 13, .62); border-radius: 6px; color: #e6efe9; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; left: 8px; padding: 4px 7px; pointer-events: none; position: absolute; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); top: 8px; white-space: pre; z-index: 3; }
+            .perf { background: rgba(11, 15, 13, .62); border-radius: 6px; color: #e6efe9; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; left: calc(8px + var(--shell-left, 0px)); padding: 4px 7px; pointer-events: none; position: absolute; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); top: calc(8px + var(--shell-top, 0px)); white-space: pre; z-index: 3; }
             body.fs .perf { top: calc(8px + env(safe-area-inset-top, 0px)); }
-            /* Where it stands (the display dialog; kept on this device). */
-            .perf.at-top-right, .perf.at-bottom-right { left: auto; right: 8px; text-align: right; }
-            .perf.at-bottom-left, .perf.at-bottom-right { bottom: 8px; top: auto; }
+            /* Where it stands (the display dialog; kept on this device). --shell-*: the strips of the device's edges a phone's shell gives to the picture. */
+            .perf.at-top-right, .perf.at-bottom-right { left: auto; right: calc(8px + var(--shell-right, 0px)); text-align: right; }
+            .perf.at-bottom-left, .perf.at-bottom-right { bottom: calc(8px + var(--shell-bottom, 0px)); top: auto; }
             body.fs .perf.at-bottom-left, body.fs .perf.at-bottom-right { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); top: auto; }
             body.fs .perf.at-top-right, body.fs .perf.at-bottom-right { right: calc(8px + env(safe-area-inset-right, 0px)); }
             /* Three sizes: small is one line, medium two, large two and the last minute as a graph. */
@@ -2863,7 +2863,7 @@ public static class AgentScreenPage
                     }, 120);
                 }
             };
-            const uploadFiles = async (files, kind) => {
+            const uploadFiles = async (files, kind, paste = true) => {
                 const over = socket;
                 const mine = files.map(file => ({ name: file.name || 'Bild.png', size: file.size, sent: 0, state: 'sending', at: Date.now() }));
                 transfers = [...mine, ...transfers].slice(0, 12);
@@ -2873,7 +2873,7 @@ public static class AgentScreenPage
                 remoteFiles = null;
                 paintClipFiles();
                 setStatus(text.pasting);
-                send('screen.clip.begin', { id, kind, paste: true, files: files.map(file => ({ name: file.name || 'Bild.png', size: file.size })) });
+                send('screen.clip.begin', { id, kind, paste, files: files.map(file => ({ name: file.name || 'Bild.png', size: file.size })) });
                 for (let index = 0; index < files.length; index++) {
                     const file = files[index];
                     for (let offset = 0; offset < file.size; offset += CHUNK) {
@@ -4004,11 +4004,27 @@ public static class AgentScreenPage
                     notifyShell();
                 },
                 transfers: () => transfers.slice(),
-                pasteText: value => {
+                pasteText: value => window.MatgateScreen.setText(value, true),
+                // Onto the machine's clipboard - and Ctrl+V there, or not.
+                setText: (value, paste) => {
                     remoteClip = null;
                     rememberClip('here', value);
-                    setStatus(text.pasting);
-                    send('screen.clip.set', { kind: 'text', paste: true }, encoder.encode(value));
+                    if (paste) {
+                        setStatus(text.pasting);
+                    }
+                    send('screen.clip.set', { kind: 'text', paste: !!paste }, encoder.encode(value));
+                },
+                // As keystrokes, for a place where pasting does not work (a sign-in): a line's end is Enter, a tab is Tab.
+                typeText: value => {
+                    rememberClip('here', value);
+                    String(value || '').replace(/\r\n?/g, '\n').split(/(\t)/).forEach(part => {
+                        if (part === '\t') {
+                            tapKey({ s: 0x0f, e: false });
+                        }
+                        else {
+                            typeText(part);
+                        }
+                    });
                 },
                 // Files from the shell (the clipboard button of its status bar): onto the machine's clipboard as
                 // real files, and pasted there. False where this session cannot take files (VNC).
@@ -4022,19 +4038,19 @@ public static class AgentScreenPage
                 })) : [],
                 // A picture as a picture (pasted into a document, not as a file): RDP takes it as a bitmap.
                 canPasteImage: () => clipImage !== 'none',
-                pasteImage: file => {
+                pasteImage: (file, paste = true) => {
                     if (!file || clipImage === 'none') {
                         return false;
                     }
                     if (clipImage === 'dib') {
-                        toDib(file).then(dib => uploadFiles([dib], 'image')).catch(() => setStatus(text.clipFailed, true));
+                        toDib(file).then(dib => uploadFiles([dib], 'image', paste)).catch(() => setStatus(text.clipFailed, true));
                     }
                     else {
-                        uploadFiles([file], 'image');
+                        uploadFiles([file], 'image', paste);
                     }
                     return true;
                 },
-                pasteFiles: files => {
+                pasteFiles: (files, paste = true) => {
                     if (!clipFiles || !files || !files.length) {
                         return false;
                     }
@@ -4044,7 +4060,7 @@ public static class AgentScreenPage
                         showNotice(text.filesWaiting);
                         return true;
                     }
-                    uploadFiles(Array.from(files), 'files');
+                    uploadFiles(Array.from(files), 'files', paste);
                     return true;
                 },
                 sas: () => send('screen.sas', {}),

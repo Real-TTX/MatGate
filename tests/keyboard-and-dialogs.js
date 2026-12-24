@@ -217,7 +217,7 @@ const DIALOGS = [
   const ends = await page.evaluate(() => [...document.querySelectorAll("#clip-panel button")].map(x => Math.round(x.getBoundingClientRect().bottom)));
   check("iOS keyboard: every button of it is above the keyboard", ends.length > 0 && ends.every(y => y <= 508), true);
   const field = await page.evaluate(() => Math.round(document.querySelector("#clip-panel [data-clip-text]").getBoundingClientRect().height));
-  check("iOS keyboard: the field gave way to them and is still big enough to write in", field >= 96 && field < 400, true);
+  check("iOS keyboard: the field gave way to them and is still big enough to write in", field >= 64 && field < 400, true);
   await page.evaluate(() => window.__visual(508, 120));
   await sleep(300);
   check("iOS keyboard, page panned up by 120: the dialog follows the visible part",

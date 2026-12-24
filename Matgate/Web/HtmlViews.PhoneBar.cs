@@ -17,7 +17,8 @@ namespace Matgate.Web;
 //   data-bar-side       held across, beside the picture, where the island leaves a strip free anyway: the line is a
 //                       column in that strip and takes nothing from the picture's height
 // The buttons are the session toolbar's own (#connection-tab-actions): folding only hides the others. What the app has in
-// its panels is in the dialogs here as well: sound, full screen and the bar's place in the display's, files in the clipboard's.
+// its panels is in the dialogs here as well, line by line (HtmlViews.PhoneCards.cs).
+//   data-safe-area="0"  the picture has the whole screen, below the island and the round corners as well
 public sealed partial class HtmlViews
 {
     internal const string PhoneQuery = "(max-width: 720px), (max-width: 900px) and (pointer: coarse), (max-height: 500px) and (pointer: coarse)";
@@ -116,6 +117,10 @@ public sealed partial class HtmlViews
                         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
                     }
                     html[data-phone="1"][data-session][data-bar-at="beside"] body { background: var(--bar-surface); padding-top: calc(44px + var(--bar-top)); }
+                    /* The whole screen: the strips of the device belong to the picture, but for the one the bar stands in. */
+                    html[data-phone="1"][data-session="screen"][data-safe-area="0"] body { padding-bottom: 0; padding-right: 0; }
+                    html[data-phone="1"][data-session="screen"][data-safe-area="0"]:not([data-bar-side]) body { padding-left: 0; }
+                    html[data-phone="1"][data-session="screen"][data-safe-area="0"]:not([data-bar-at="beside"]) body { padding-top: 0; }
                     html[data-phone="1"][data-session] body > header {
                         background: none;
                         border: 0;

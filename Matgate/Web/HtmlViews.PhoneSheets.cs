@@ -93,7 +93,7 @@ public sealed partial class HtmlViews
                             width: min(340px, calc(100% - 20px));
                         }
                         .credential-dialog.resolution-dialog > :is(.dialog-head, .dialog-foot) { display: none; }
-                        .credential-dialog.resolution-dialog > .dialog-body { padding: 16px; }
+                        .credential-dialog.resolution-dialog > .dialog-body { padding: 8px 18px; }
                         .credential-dialog.resolution-dialog:not(.file-area-dialog).hidden { transform: scale(.96); }
 
                         /* ---- a menu of the page, from below */
@@ -176,7 +176,7 @@ public sealed partial class HtmlViews
                             touch-action: none;
                             z-index: 58;
                         }
-                        body:has(> :is(.credential-dialog.resolution-dialog:not(.hidden), .menu-pop:not([hidden]))) > .sheet-dim { background: transparent; }
+                        body:has(> :is(.credential-dialog.resolution-dialog:not(.hidden), .clip-panel--card:not(.hidden), .menu-pop:not([hidden]))) > .sheet-dim { background: transparent; }
                         /* Asked for from inside another one: that one steps back as well. */
                         body:has(> .confirm-dialog:not(.hidden)) > .sheet-dim { z-index: 63; }
 
@@ -222,6 +222,7 @@ public sealed partial class HtmlViews
                         html[data-phone="1"][data-session] { --strip: #000; }
                         html[data-phone="1"][data-session][data-bar-at="beside"] { --strip: var(--bar-surface); }
                         html[data-phone="1"][data-session]:not([data-bar-at="beside"]) body { padding-top: max(6px, env(safe-area-inset-top)); }
+                        html[data-phone="1"][data-session="screen"][data-safe-area="0"]:not([data-bar-at="beside"]) body { padding-top: 6px; }
                         html[data-phone="1"] .phone-strip {
                             background: var(--strip);
                             display: block;
@@ -233,7 +234,7 @@ public sealed partial class HtmlViews
                             top: -20px;
                             z-index: 90;
                         }
-                        html[data-phone="1"] body:has(> :is(.credential-dialog:not(.hidden):not(.file-area-dialog):not(.resolution-dialog), .menu-sheet:not([hidden]):not(.shell-burger-panel), .mobile-tab-sheet[style*="flex"])) > .phone-strip { background: color-mix(in srgb, var(--strip) 64%, rgb(10 14 12)); }
+                        html[data-phone="1"] body:has(> :is(.credential-dialog:not(.hidden):not(.file-area-dialog):not(.resolution-dialog):not(.clip-panel--card), .menu-sheet:not([hidden]):not(.shell-burger-panel), .mobile-tab-sheet[style*="flex"])) > .phone-strip { background: color-mix(in srgb, var(--strip) 64%, rgb(10 14 12)); }
                     }
         """;
 
@@ -265,7 +266,7 @@ public sealed partial class HtmlViews
                         // Where the bar ends is where the display dialog begins.
                         const displayCard = document.getElementById('resolution-dialog');
                         if (displayCard) {
-                            new MutationObserver(() => {
+                            const placeDisplayCard = () => {
                                 const bar = phoneSheets.matches && !displayCard.classList.contains('hidden') ? document.querySelector('body > header') : null;
                                 const box = bar ? bar.getBoundingClientRect() : null;
                                 if (box) {
@@ -273,7 +274,9 @@ public sealed partial class HtmlViews
                                     const end = box.height && box.bottom < window.innerHeight * .5 ? box.bottom : 4;
                                     document.documentElement.style.setProperty('--phone-bar-end', Math.round(end + 8) + 'px');
                                 }
-                            }).observe(displayCard, { attributeFilter: ['class'], attributes: true });
+                            };
+                            new MutationObserver(placeDisplayCard).observe(displayCard, { attributeFilter: ['class'], attributes: true });
+                            window.addEventListener('matgate:bar', placeDisplayCard);
                         }
                         const closePhoneSheet = sheet => {
                             const way = sheet ? sheet.querySelector('.menu-sheet-close, .mobile-tab-sheet-close, [data-dialog-x]') : null;
@@ -281,8 +284,8 @@ public sealed partial class HtmlViews
                                 way.click();
                             }
                         };
-                        // Beside a sheet: closed, or "no". Not where something may have been typed. (The cards close with
-                        // any click outside of them.)
+                        // Beside a sheet: closed, or "no". Not where something may have been typed - but beside the clipboard's
+                        // card, as in the app: what is in its field came from the clipboard or is in the list below it.
                         sheetDim.addEventListener('click', () => {
                             if (document.querySelector('body > :is(.menu-sheet:not(.shell-burger-panel), .menu-pop):not([hidden])')) {
                                 closeToolbarMenu();
