@@ -73,7 +73,7 @@ public static class DeskApi
     // (feature "unattended") and the administrator has not switched it off (DeskSettings.QuickDeskUnattended). A viewer shows the button only when this is listed.
     public const string FeatureQuickDeskUnattended = "quickdesk-unattended";
 
-    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan, FeatureInvites];
+    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan, FeatureInvites, FeatureText];
 
     // What an agent that is a desk host says about itself in its hello (the key "deskFeatures"): "viewmode" = it knows the modes (desk.hello carries "mode",
     // the host enforces watching, it takes desk.requestControl). The server asks a host without it for "control" only.
@@ -136,6 +136,12 @@ public static class DeskApi
     // new socket both say "handover", DeskRegistry.Attach moves the accepted sessions over and tells the new socket desk.handover (DeskHandover) for each; the viewer notices nothing
     // but the first picture. A session still being asked is not moved: it ends as before (gone).
     public const string HostFeatureHandover = "handover";
+
+    // Step 17 C: text between the supporter and the person at a host that can only be watched (DeskText: a message, not a clipboard). As a feature of the server: it passes desk.text and
+    // desk.textState on. As a feature of the host: it shows a text to its person and sends theirs. A viewer that takes texts says "text": true in its desk.hello; it offers to send one only when
+    // the server lists the feature AND the host's DeskSessionFeatures.Text says yes (an older server passes the host's word on, but no text).
+    public const string FeatureText = "text";
+    public const string HostFeatureText = "text";
 
     // The systems of a phone or a tablet in QuickRequest.Os (a PC says windows, macos or linux). The server takes any word; these are the ones the viewers name.
     public const string OsIos = "ios";

@@ -1464,5 +1464,8 @@ internal sealed class DeskHandoverSession(string session, IAgentScreenListener l
         set => Volatile.Write(ref _screen, value);
     }
 
-    public DeskHandover Message() => new(session, viewer, mode()) { Screen = Screen?.DeepClone().AsObject() };
+    // Step 17 C: whether the host on this socket is told that the viewer takes texts (DeskTextPass.OfferedTo).
+    public Func<AgentLink, bool>? OffersText { get; init; }
+
+    public DeskHandover Message() => new(session, viewer, mode()) { Screen = Screen?.DeepClone().AsObject(), Text = OffersText?.Invoke(Link) == true };
 }

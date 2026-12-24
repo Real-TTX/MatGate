@@ -156,7 +156,7 @@ public sealed partial class DeskEndpointTests : IAsyncLifetime
         Assert.NotNull(info);
         // Step 16 E: Matgate keeps designs and permanent links ("brand").
         Assert.Equal((1, "matgate", "MatGate", true, DeskApi.QuickOn), (info.Api, info.Kind, info.Name, info.QuickDesk, info.QuickDeskMode));
-        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "invites", "unattended", "quickdesk-unattended", "usb", "computers", "brand"], info.Features);
+        Assert.Equal(["screen", "clipboard", "audio", "files", "h264", "viewmode", "pcid", "lan", "invites", "text", "unattended", "quickdesk-unattended", "usb", "computers", "brand"], info.Features);
         Assert.False(string.IsNullOrEmpty(info.Version));
 
         _settings.Save(DeskApi.QuickOff, "Support Schmoldt IT");

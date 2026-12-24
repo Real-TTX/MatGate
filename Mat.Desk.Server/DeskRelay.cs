@@ -132,13 +132,15 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
         var usb = new DeskUsbJournal(
             () => new DeskLogEntry { UserId = viewer.UserId, UserName = viewer.UserName, DeskId = target.DeskId, HostName = target.HostName, HostKind = target.Kind, Node = terms.Node },
             line => Finish(line, terms, final: false));
+        // Step 17 C: texts between the viewer and the person at the host, in "view" as well.
+        var texts = new DeskTextPass(request.Session, Host, queue.Post, () => decision.Result == Accepted, terms.Anonymous);
         var opened = 0;
         var greeted = 0;
         using var deadlines = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, Host()), UsbPasses, usb);
+        var listener = new HostListener(request.Session, queue, decision, state, permanent is null || terms.Anonymous ? null : frame => permanent.OnHostFrameAsync(request.Session, frame, Host()), UsbPasses, usb, texts);
         if (target.Host is { } quick)
         {
-            moving = new DeskHandoverSession(request.Session, listener, link, terms.Anonymous ? DeskApi.AnonymousViewer : viewer.DisplayName, () => state.Mode);
+            moving = new DeskHandoverSession(request.Session, listener, link, terms.Anonymous ? DeskApi.AnonymousViewer : viewer.DisplayName, () => state.Mode) { OffersText = texts.OfferedTo };
             quick.ListenSession(moving);
         }
         else
@@ -188,6 +190,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                     var named = SafeText(frame, "mode");
                     var wanted = DeskModes.Normalize(named ?? request.Mode);
                     state.Request(wanted, named is not null);
+                    texts.ViewerTakes = DeskTexts.IsOffered(frame.Data);
                     if (target.Kind == "device")
                     {
                         // An installed agent: the host program's own rights stand for the password and the question - and for the mode: a person who may only watch gets "view", whatever they asked.
@@ -214,6 +217,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                         {
                             Anonymous = terms.Anonymous,
                             Limit = terms.Limit is { } seconds ? LimitSeconds(seconds) : null,
+                            Text = texts.OfferedTo(Host()),
                         }));
                         _ = AnswerDeadlineAsync(request.Session, decision, AnswerTimeout, deadlines.Token);
                     }
@@ -269,6 +273,12 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                         await permanent.OfferAsync(viewer, target, Host(), request.Session, () => !reading.IsCancellationRequested && socket.State == WebSocketState.Open && Host().IsOpen, queue.Post, cancellationToken);
                     }
 
+                    continue;
+                }
+
+                if (DeskTextPass.Is(frame.Op))
+                {
+                    await texts.FromViewerAsync(frame);
                     continue;
                 }
 
@@ -784,7 +794,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
 
     // What the host says about this session: the handshake and, once accepted, the screen. The viewer sees the handshake as the host said it - except the mode: the viewer is told the
     // one that counts; the host's picture is held back until it has said yes.
-    private sealed class HostListener(string session, ViewerQueue queue, Decision decision, SessionState state, Func<AgentFrame, Task>? onPermanent, Func<string, bool> passes, DeskUsbJournal usb) : IAgentScreenListener
+    private sealed class HostListener(string session, ViewerQueue queue, Decision decision, SessionState state, Func<AgentFrame, Task>? onPermanent, Func<string, bool> passes, DeskUsbJournal usb, DeskTextPass texts) : IAgentScreenListener
     {
         public Task OnFrameAsync(AgentFrame frame)
         {
@@ -825,6 +835,8 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                 case DeskOps.PermanentReply or DeskOps.PermitResult:
                     // Step 11 B: the host answers the question about permanent access, or says how the installation ended; the server (DeskPermanentAccess) acts on it, the viewer sees only its state.
                     return decision.Result == Accepted && onPermanent is not null ? onPermanent(frame) : Task.CompletedTask;
+                case DeskOps.Text or DeskOps.TextState:
+                    return texts.FromHostAsync(frame);
                 case DeskOps.Denied:
                     var denied = frame.Text("reason");
                     denied = denied is DeskDeniedReasons.Password or DeskDeniedReasons.Declined or DeskDeniedReasons.Busy ? denied : DeskDeniedReasons.Declined;

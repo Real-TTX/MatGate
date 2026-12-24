@@ -220,6 +220,11 @@ public static class DeskOps
     // with screen.monitor and a key picture.
     public const string Handover = "desk.handover";
 
+    // either way (step 17 C, DeskText): a text of the supporter for the person at the host, or of that person for the supporter - and the answer to it (DeskTextState). Only in an accepted
+    // session with a host that says DeskApi.HostFeatureText and a viewer whose desk.hello says "text": true.
+    public const string Text = "desk.text";
+    public const string TextState = "desk.textState";
+
     // ---- step 11 B: "Dauerhaften Zugriff anbieten" (docs/thixdesk-plan.md) ----
     // viewer -> server (DeskOfferPermanent): in a running, accepted session with a QuickDesk host the supporter offers permanent access. The server checks everything it can know (setting, rights, limit,
     // the host's feature) and answers the viewer with desk.permanent; only then does it pass the offer on to the host:
@@ -318,6 +323,10 @@ public sealed record DeskHello(string Session, string? Viewer = null, string? Se
     public bool Anonymous { get; init; }
 
     public int? Limit { get; init; }
+
+    // Step 17 C: the viewer takes texts (desk.text). The viewer says it; the server passes it on only to a host that knows texts (left out otherwise).
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Text { get; init; }
 }
 
 // The host's answer: does it want a password?
@@ -389,7 +398,12 @@ public static class DeskModeReasons
 // but the driver is installed first, after asking the person). An older host leaves both out: no USB.
 // Step 15: "Lan" = the host knows the direct connection (DeskLanOps; it may still answer "unavailable"), "LanReason" why not (DeskLanReasons). An older host leaves both out:
 // a viewer may still ask (screen.lan.request) and gives up when nothing answers.
-public sealed record DeskSessionFeatures(string Session, bool Clipboard, bool Files, bool Audio, long MaxFileBytes, int MaxFiles, bool Usb = false, string? UsbReason = null, bool Lan = false, string? LanReason = null);
+public sealed record DeskSessionFeatures(string Session, bool Clipboard, bool Files, bool Audio, long MaxFileBytes, int MaxFiles, bool Usb = false, string? UsbReason = null, bool Lan = false, string? LanReason = null)
+{
+    // Step 17 C: the host takes texts (desk.text) and shows them to its person. Left out when not (every PC).
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Text { get; init; }
+}
 
 // The events of a session beyond the handshake. Like the pictures they are screen events (the AgentWire frame's Data, with "session"), so a
 // server that passes the screen on passes these on as well. The viewer's side of a file transfer reuses the clipboard's upload events:
@@ -422,4 +436,8 @@ public static class DeskFileRefusals
 public sealed record DeskHandover(string Session, string Viewer, string Mode)
 {
     public System.Text.Json.Nodes.JsonObject? Screen { get; init; }
+
+    // Step 17 C: as in DeskHello - the viewer of this session takes texts.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Text { get; init; }
 }
