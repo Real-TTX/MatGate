@@ -90,7 +90,7 @@ public sealed partial class HtmlViews
                             max-height: calc(var(--matgate-viewport-height, 100dvh) - var(--phone-bar-end, 100px) - 10px);
                             right: calc(10px + env(safe-area-inset-right));
                             top: var(--phone-bar-end, 100px);
-                            width: min(340px, calc(100% - 20px));
+                            width: min(356px, calc(100% - 20px));
                         }
                         .credential-dialog.resolution-dialog > :is(.dialog-head, .dialog-foot) { display: none; }
                         .credential-dialog.resolution-dialog > .dialog-body { padding: 8px 18px; }
@@ -279,7 +279,7 @@ public sealed partial class HtmlViews
                             window.addEventListener('matgate:bar', placeDisplayCard);
                         }
                         const closePhoneSheet = sheet => {
-                            const way = sheet ? sheet.querySelector('.menu-sheet-close, .mobile-tab-sheet-close, [data-dialog-x]') : null;
+                            const way = sheet ? sheet.querySelector('.menu-sheet-close, .mobile-tab-sheet-close, [data-dialog-x], [data-clip-close]') : null;
                             if (way) {
                                 way.click();
                             }

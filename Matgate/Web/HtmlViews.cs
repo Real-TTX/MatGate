@@ -11102,12 +11102,13 @@ public sealed partial class HtmlViews
                         if (document.documentElement.dataset.bar !== 'open' || !(event.target instanceof Element)) {
                             return;
                         }
-                        setPhoneBar(!!event.target.closest('body > header, .toolbar-menu-panel, .tab-action-overflow-panel'));
+                        setPhoneBar(!!event.target.closest('body > header, .toolbar-menu-panel, .tab-action-overflow-panel, body > .resolution-dialog'));
                     }, true);
-                    // An action done, the picture is what one looks at again; what switches something stays in sight.
+                    // An action done, the picture is what one looks at again; what switches something stays in sight, and
+                    // the bar the display's card hangs from.
                     document.addEventListener('click', event => {
                         const button = event.target instanceof Element ? event.target.closest('#connection-tab-actions > [data-action]') : null;
-                        if (button && phoneBar() && ['pointer', 'mic', 'textSmaller', 'textLarger'].indexOf(button.dataset.action) < 0) {
+                        if (button && phoneBar() && ['pointer', 'mic', 'textSmaller', 'textLarger', 'resolution'].indexOf(button.dataset.action) < 0) {
                             window.setTimeout(() => setPhoneBar(false), 0);
                         }
                     }, true);

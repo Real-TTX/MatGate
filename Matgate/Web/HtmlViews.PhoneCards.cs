@@ -542,6 +542,7 @@ public sealed partial class HtmlViews
                         row.append(...items);
                         return row;
                     };
+                    const sentFiles = files => (!asked || cardPastesAfter() ? uiText.clipPasted || 'Pasted' : cardText.placed) + ': ' + files.map(file => file.name).join(', ');
                     const asked = !!target.setText; // the computer has a clipboard of its own, and pasting there can be left out
                     const send = t => {
                         const paste = !asked || cardPastesAfter();
@@ -590,7 +591,7 @@ public sealed partial class HtmlViews
                             button('file', 'file', cardText.asFile, async t => {
                                 const file = cardPicture ? await imageFile(cardPicture, 'png') : textFile(field.value);
                                 t.pasteFiles([file], !asked || cardPastesAfter());
-                                return (uiText.clipPasted || 'Pasted') + ': ' + file.name;
+                                return sentFiles([file]);
                             }),
                             button('pick', 'pick', cardText.pick, () => { find('file').click(); return false; })));
                     }
@@ -602,7 +603,7 @@ public sealed partial class HtmlViews
                         if (files.length && t && t.pasteFiles) {
                             t.pasteFiles(files, !asked || cardPastesAfter());
                             closeClipPanel();
-                            showClipNote((uiText.clipPasted || 'Pasted') + ': ' + files.map(file => file.name).join(', '));
+                            showClipNote(sentFiles(files));
                             t.focus();
                         }
                     };

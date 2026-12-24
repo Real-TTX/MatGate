@@ -157,7 +157,8 @@ const CONNECTIONS = [
   const shown = line => page.evaluate(name => document.querySelector("#resolution-dialog [data-card='" + name + "'] .card-row-value").textContent, line);
   const screenState = () => frame(screenPage).evaluate(() => { const s = window.MatgateScreen.state(); return { perf: s.perf, size: s.perfSize, at: s.perfAt, quality: s.qualities.find(q => q.active).value }; });
   check("the display's card, line by line", (await lines()).filter(line => line !== "fullscreen"), ["resolution", "scale", "quality", "numbers", "bar", "sound", "keyboard", "whole"]);
-  check("a line is one line, and the card is in sight", await page.evaluate(() => { const card = document.getElementById("resolution-dialog").getBoundingClientRect(); return [[...document.querySelectorAll("#resolution-dialog .card-row")].every(row => { const box = row.getBoundingClientRect(); return box.height >= 40 && box.height <= 48; }), card.top >= 44 && card.bottom <= innerHeight, card.width <= 310]; }), [true, true, true]);
+  check("a line is one line, and the card is in sight", await page.evaluate(() => { const card = document.getElementById("resolution-dialog").getBoundingClientRect(); return [[...document.querySelectorAll("#resolution-dialog .card-row")].every(row => { const box = row.getBoundingClientRect(); return box.height >= 40 && box.height <= 48; }), card.top >= 44 && card.bottom <= innerHeight, card.width <= 356]; }), [true, true, true]);
+  check("the bar it hangs from stays open", await page.evaluate(() => document.documentElement.dataset.bar), "open");
   await choose("numbers", "large");
   await choose("corner", "bottom-right");
   await choose("quality", "low");
