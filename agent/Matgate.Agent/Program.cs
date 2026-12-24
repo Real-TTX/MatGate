@@ -209,9 +209,16 @@ static async Task<int> RunDeskAsync(string[] args, string version)
 }
 
 // A window needs a thread of its own kind: on Windows a single-threaded apartment (the folder picker, the
-// clipboard), everywhere not the thread pool the async entry point runs on.
+// clipboard), on Linux not the thread pool the async entry point runs on. A Mac has windows on the main thread
+// only (Avalonia ends with "Call from invalid thread" on any other), and that is the one this runs on: nothing
+// is awaited before a window.
 static int OnWindowThread(Func<int> body)
 {
+    if (OperatingSystem.IsMacOS())
+    {
+        return body();
+    }
+
     var result = 0;
     Exception? failure = null;
     var thread = new Thread(() =>

@@ -33,6 +33,8 @@ on:
       - "Mat.Remote.Screen/**"
       - "native/pyrowave/**"
       - "Mat.Desk.Server/Wire/AgentWire.cs"
+      - "tests/unit/Agent.Tests/**"
+      - ".github/workflows/agent.yml"
   workflow_dispatch:
 
 permissions:
@@ -163,6 +165,25 @@ jobs:
           probe="$(./publish/matgate-agent-${{ matrix.rid }} screen-probe --pyrowave 2>&1 || true)"
           echo "$probe"
           if echo "$probe" | grep -q "not there"; then exit 1; fi
+
+      # The pictures above are drawn without a screen: that no window came up on a Mac at all (it was not on the main
+      # thread) they did not notice. The icon in the menu bar, for real, for a few seconds.
+      - name: Tray for real (macOS)
+        if: matrix.run && runner.os == 'macOS'
+        shell: bash
+        run: |
+          ./publish/matgate-agent-${{ matrix.rid }} tray > tray.txt 2>&1 &
+          tray=$!
+          sleep 8
+          if kill "$tray" 2>/dev/null; then echo "The tray runs."; exit 0; fi
+          # Ended by itself: fine only where an icon of this user runs already (it then ends without an error).
+          code=0; wait "$tray" || code=$?
+          cat tray.txt
+          exit "$code"
+
+      - name: Unit tests
+        if: matrix.run
+        run: dotnet test tests/unit/Agent.Tests/Agent.Tests.csproj --nologo
 
       # The installer with a window, optional beside the program: a disk image with the setup app and the app
       # that removes the agent (agent/macos/make-app.sh). Not part of what Matgate updates - and a failure here

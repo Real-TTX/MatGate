@@ -94,7 +94,34 @@ public static class UnixInstaller
 
     // The icon in the notification area starts with whoever signs in: Linux through the desktop's autostart
     // folder, macOS as a LaunchAgent of the signed-in session.
-    public static string TrayAutostartPath => Mac ? $"/Library/LaunchAgents/{LaunchLabel}.tray.plist" : "/etc/xdg/autostart/matgate-agent-tray.desktop";
+    public static string TrayAutostartPath => Mac ? $"/Library/LaunchAgents/{TrayLabel}.plist" : "/etc/xdg/autostart/matgate-agent-tray.desktop";
+
+    private const string TrayLabel = LaunchLabel + ".tray";
+
+    // macOS: the icon starts again as the job of launchd that it is; false when it is none (started by hand) or launchd does not do it. A second process started here would not do: launchd
+    // ends it together with the job (one process group). Nor does execv: the process keeps its number, and the menu bar of macOS 27 then shows no icon for it.
+    public static bool RestartTrayJob()
+    {
+        // launchd names the job in the environment of what it starts.
+        if (!Mac || Environment.GetEnvironmentVariable("XPC_SERVICE_NAME") != TrayLabel)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var launchctl = Process.Start(new ProcessStartInfo("/bin/launchctl") { UseShellExecute = false, ArgumentList = { "kickstart", "-k", $"gui/{getuid()}/{TrayLabel}" } })!;
+            // Usually launchd ends this process while it waits here.
+            return launchctl.WaitForExit(20000) && launchctl.ExitCode == 0;
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            return false;
+        }
+    }
+
+    [System.Runtime.InteropServices.DllImport("libc")]
+    private static extern uint getuid();
 
     // What is installed, as far as whoever asks may see it: the settings are root's, so the icon of a signed-in
     // user knows that the agent is installed and little more (the rest comes from the agent's status).
@@ -421,7 +448,7 @@ public static class UnixInstaller
         <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
         <plist version="1.0">
         <dict>
-            <key>Label</key><string>{LaunchLabel}.tray</string>
+            <key>Label</key><string>{TrayLabel}</string>
             <key>ProgramArguments</key>
             <array>
                 <string>{InstalledProgram}</string>
