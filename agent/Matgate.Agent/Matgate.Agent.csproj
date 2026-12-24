@@ -26,7 +26,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>matgate-agent</AssemblyName>
     <RootNamespace>Matgate.Agent</RootNamespace>
-    <VersionPrefix>0.27.1</VersionPrefix>
+    <VersionPrefix>0.27.2</VersionPrefix>
     <AvaloniaVersion>11.3.22</AvaloniaVersion>
     <!-- The windows are built in code; bindings in MatDesktop's templates resolve as its own project compiles them. -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -56,6 +56,11 @@
     <!-- The shared files call a few Windows-only functions behind OperatingSystem.IsWindows(). -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- tests/unit/Agent.Tests -->
+    <InternalsVisibleTo Include="Agent.Tests" />
+  </ItemGroup>
 
   <!-- dotnet publish -r <rid>: one self-contained file, which is what the setup copies. -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
