@@ -6,6 +6,7 @@
 // by Playwright under a made-up loopback address, and its socket is played by the test. So it runs anywhere:
 //   node tests/desk-text.js            (SHOTS=<folder> writes pictures of the panel)
 const { chromium } = require("playwright-core");
+const { more } = require("./screen-cards");
 const fs = require("fs");
 const path = require("path");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -78,7 +79,7 @@ const readFrame = buffer => JSON.parse(buffer.subarray(4, 4 + buffer.readInt32BE
     (async () => {
       const s = await open({ text: true });
       const button = s.page.locator("#desk-text");
-      check("phone: the button in words", [await button.isVisible(), (await button.textContent()).trim()], [true, "Text senden"]);
+      check("phone: the button in words", [await button.isVisible(), await button.getAttribute("aria-label")], [true, "Text senden"]);
       await button.click();
       check("open: the field has the focus", await s.page.evaluate(() => document.activeElement.id), "text-input");
       check("open: nothing to send yet", await s.page.locator("#text-send").isDisabled(), true);
@@ -143,7 +144,8 @@ const readFrame = buffer => JSON.parse(buffer.subarray(4, 4 + buffer.readInt32BE
     (async () => {
       // English, on a phone's width: the panel fits, and a text nobody answers did not arrive.
       const s = await open({ text: true }, { lang: "en", viewport: { width: 390, height: 700 } });
-      await s.page.locator("#desk-text").click();
+      // A phone's bar has no room for it: it is behind "...".
+      await more(s.page, "desk-text");
       await s.page.locator("#text-input").fill("https://example.com/" + "a".repeat(300));
       await s.page.locator("#text-send").click();
       const box = await s.page.locator("#text-panel").boundingBox();

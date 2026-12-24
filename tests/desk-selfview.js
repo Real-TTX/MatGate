@@ -14,6 +14,7 @@
 // Needs no Matgate and no agent: the page is taken from Matgate/Agent/AgentScreenPage.cs, served by Playwright under a made-up loopback address, its socket played by the test.
 //   node tests/desk-selfview.js
 const { chromium } = require("playwright-core");
+const { choose, monitors } = require("./screen-cards");
 const fs = require("fs");
 const path = require("path");
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -146,7 +147,7 @@ const TWO = [
     check("native: a resize asks nothing of the PC", s.sent("screen.config").length, 0);
 
     // Choosing "auto" is the person's: it goes out with fitUser and is kept under the new key.
-    await s.page.selectOption("#resolution", "auto");
+    await choose(s.page, "resolution", "auto");
     await sleep(200);
     const chosen = s.sent("screen.config").pop();
     check("auto chosen: sent as the person's choice", [chosen && chosen.data.resolution, chosen && chosen.data.fitUser], ["auto", true]);
@@ -264,7 +265,7 @@ const TWO = [
     await s.send("screen.self", { selfView: false, viewerMonitor: -1, monitor: 0 });
     check("self: still locked when the window is not seen for a moment", await s.useInput(), 0);
     // "Auto" does not go out either.
-    await s.page.selectOption("#resolution", "auto");
+    await choose(s.page, "resolution", "auto");
     s.got.length = 0;
     await s.page.setViewportSize({ width: 1000, height: 700 });
     await sleep(1100);
@@ -327,7 +328,7 @@ const TWO = [
   }
   {
     const s = await open({ ready: { monitors: TWO } });
-    check("two monitors: the picker shows", await s.page.locator("#monitor").isVisible(), true);
+    check("two monitors: the display card has both", await monitors(s.page), ["0", "1"]);
     check("two monitors: the next button shows", await s.page.locator("#monitor-next").isVisible(), true);
     check("the primary is named", await s.page.evaluate(() => document.getElementById("monitor").options[0].textContent), "1: 1600×900 · Hauptbildschirm");
     s.got.length = 0;
@@ -347,7 +348,7 @@ const TWO = [
     await s.send("screen.monitors", { monitor: 0, monitors: [...TWO, { index: 2, name: "DISPLAY3", width: 1920, height: 1080, primary: false, left: 1600, top: 0 }] });
     check("screen.monitors: the picker has three", await s.page.evaluate(() => document.getElementById("monitor").options.length), 3);
     await s.send("screen.monitors", { monitor: 0, monitors: ONE });
-    check("one monitor left: the picker goes", [await s.page.locator("#monitor").isVisible(), await s.page.locator("#monitor-next").isVisible()], [false, false]);
+    check("one monitor left: nothing to choose", [await monitors(s.page), await s.page.locator("#monitor-next").isVisible()], [[], false]);
     await s.context.close();
   }
 

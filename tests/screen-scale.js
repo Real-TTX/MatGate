@@ -169,14 +169,17 @@ const near = (a, b, tolerance) => Math.abs(a - b) <= tolerance;
     (document.querySelector(".resolution-scale-preset.active") || {}).textContent || "",
     /\d+ × \d+/.test((document.querySelector(".resolution-scale-note") || {}).textContent || "")]), ["50 %", true]);
   check("and what the device's keyboard does to the picture", await shell.evaluate(() => (document.querySelector("[data-keyboard-resize]") || {}).dataset?.keyboardResize || "missing"), "0");
-  await shell.evaluate(() => document.querySelector("[data-perf]").click());
+  const showNumbers = value => shell.evaluate(v => { const choice = document.querySelector("[data-perf] select"); choice.value = v; choice.dispatchEvent(new Event("change", { bubbles: true })); }, value);
+  await showNumbers("medium");
   await sleep(300);
   check("the numbers in the picture can be switched on there - a phone has no status bar for them", [(await state(frame)).perf, await shell.evaluate(() => document.querySelector("[data-perf]").dataset.perf), await frame.evaluate(() => !document.getElementById("perf").classList.contains("hidden"))], [true, "1", true]);
-  await shell.evaluate(() => document.querySelector("[data-perf]").click());
+  await showNumbers("off");
   await sleep(300);
   await shell.evaluate(() => [...document.querySelectorAll(".resolution-scale-preset")].find(x => x.textContent === "75 %").click());
   await sleep(400);
-  check("a step sets the scale and closes the dialog", [(await state(frame)).scale, await shell.evaluate(() => document.getElementById("resolution-dialog").classList.contains("hidden"))], [75, true]);
+  check("a step sets the scale, the card stays and marks it", [(await state(frame)).scale, await shell.evaluate(() => [document.getElementById("resolution-dialog").classList.contains("hidden"), (document.querySelector(".resolution-scale-preset.active") || {}).textContent])], [75, [false, "75 %"]]);
+  await shell.evaluate(() => document.querySelector("#resolution-dialog [data-dialog-x]").click());
+  await sleep(200);
   check("the machine follows", await pictureIs(frame, phoneStage[0] / 0.75, phoneStage[1] / 0.75, 6), true);
 
   // --- The keyboard comes up: 336 points of the phone's 844.

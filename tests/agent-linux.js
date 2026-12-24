@@ -228,7 +228,13 @@ const shells = () => onMachine("ps -eo user:20,args | grep 'bash --noprofile' | 
   // --- Mouse: where the viewer points is where the machine's pointer goes.
   await view.mouse.move(...at(300, 200));
   await sleep(500);
-  check("the pointer follows the viewer's", onDesktop("xdotool getmouselocation").replace(/ screen.*/, ""), "x:300 y:200");
+  // The picture is not shown 1:1 and a mouse event has whole pixels: the neighbour of the pixel aimed at is as right as the pixel itself.
+  const pointsAt = (x, y) => {
+    const where = onDesktop("xdotool getmouselocation").replace(/ screen.*/, "");
+    const [, left, top] = /x:(-?\d+) y:(-?\d+)/.exec(where) || [];
+    return Math.abs(left - x) <= 1 && Math.abs(top - y) <= 1 ? `x:${x} y:${y}` : where;
+  };
+  check("the pointer follows the viewer's", pointsAt(300, 200), "x:300 y:200");
   // --- Keyboard: a click into the window, then keys - as scan codes, through the machine's own layout.
   const framesBefore = await view.evaluate(() => window.__screen.frames);
   await view.mouse.click(...at(300, 200));
@@ -271,7 +277,7 @@ const shells = () => onMachine("ps -eo user:20,args | grep 'bash --noprofile' | 
   check("after the desktop was replaced by another one, the viewer sees that one", (await view.evaluate(() => window.__screen.frames)) >= seen + 2, true);
   await view.mouse.move(...at(500, 300));
   await sleep(600);
-  check("and points in it", onDesktop("xdotool getmouselocation").replace(/ screen.*/, ""), "x:500 y:300");
+  check("and points in it", pointsAt(500, 300), "x:500 y:300");
   await view.close();
 
   // ================================================================================== a new version

@@ -7,80 +7,182 @@ public static class AgentScreenPage
 {
     public const string Html = """
         <!doctype html>
-        <html lang="__LANG__">
+        <html lang="__LANG__" data-theme="__THEME__">
         <head>
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
         <title>__TITLE__</title>
         <style>
-            html, body { background: #0b0f0d; color: #d8e0dc; height: 100%; margin: 0; overflow: hidden; }
+            /* The look of MatGate's own shell, for a page that stands on its own (an agent's screen in a window, MatDesk's viewer): one bar at the top, calm cards at the right.
+               Light or dark as the device has it, or as the server says (data-theme); the accent is the program's (--app-accent, --app-accent-dark). */
+            :root {
+                color-scheme: light;
+                --accent: var(--app-accent, #08714f); --accent-text: var(--accent); --on-accent: #fff;
+                --bar: color-mix(in oklab, var(--accent) 6%, #eef0f3); --card: #fff; --field: #f3f5f6; --line: rgba(15, 23, 42, .12); --text: #1b2321; --muted: #5a6461;
+                --ok: #0b8457; --warn: #8a5300; --bad: #b3261e; --pop: 0 12px 32px rgb(0 0 0 / .22); --bar-h: 44px;
+            }
+            @media (prefers-color-scheme: dark) {
+                :root:not([data-theme="light"]) {
+                    color-scheme: dark;
+                    --accent-text: var(--app-accent-dark, #4fc596);
+                    --bar: color-mix(in oklab, var(--accent) 7%, #0e0f12); --card: #1a1b20; --field: #24262d; --line: rgba(255, 255, 255, .11); --text: #edf2ef; --muted: #a3aca8;
+                    --ok: #4fc596; --warn: #f3b95b; --bad: #ff9d94; --pop: 0 12px 32px rgb(0 0 0 / .55);
+                }
+            }
+            :root[data-theme="dark"] {
+                color-scheme: dark;
+                --accent-text: var(--app-accent-dark, #4fc596);
+                --bar: color-mix(in oklab, var(--accent) 7%, #0e0f12); --card: #1a1b20; --field: #24262d; --line: rgba(255, 255, 255, .11); --text: #edf2ef; --muted: #a3aca8;
+                --ok: #4fc596; --warn: #f3b95b; --bad: #ff9d94; --pop: 0 12px 32px rgb(0 0 0 / .55);
+            }
+            html, body { background: #0b0f0d; color: var(--text); height: 100%; margin: 0; overflow: hidden; }
             body { box-sizing: border-box; display: flex; flex-direction: column; font: 13px system-ui, sans-serif; }
-            .bar { align-items: center; border-bottom: 1px solid #263029; display: flex; flex: 0 0 auto; gap: 6px; min-height: 36px; padding: 0 8px; }
-            .bar strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .status { color: #8fa39a; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .status.bad { color: #f0a92b; }
+            .bar { align-items: center; background: var(--bar); box-sizing: border-box; display: flex; flex: 0 0 auto; gap: 8px; min-height: calc(var(--bar-h) + env(safe-area-inset-top, 0px)); padding: env(safe-area-inset-top, 0px) calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px)); }
+            .brand { border-radius: 9px; display: inline-flex; flex: 0 0 auto; }
+            .brand img { display: block; height: 28px; width: 28px; }
+            .who { align-items: center; background: var(--card); border-radius: 9px; box-shadow: 0 1px 2px rgb(0 0 0 / .07); display: inline-flex; flex: 0 1 auto; gap: 8px; height: 32px; min-width: 0; padding: 0 12px; }
+            .bar strong { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .dot { background: var(--muted); border-radius: 50%; flex: 0 0 auto; height: 7px; width: 7px; }
+            body.live .dot { background: var(--ok); }
+            .status { color: var(--muted); flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+            .status.bad { color: var(--warn); }
+            /* All is well: the dot says so, the word only to who hears the page. */
+            .status.calm { color: transparent; }
+            .tools { align-items: center; display: flex; flex: 0 0 auto; gap: 1px; }
+            .tools.end { border-left: 1px solid var(--line); margin-left: 2px; padding-left: 8px; }
+            .tools .icon, .card-head .icon { background: transparent; border: 0; border-radius: 9px; color: var(--text); min-height: 34px; min-width: 34px; padding: 0; position: relative; }
+            .tools .icon:hover, .card-head .icon:hover { background: color-mix(in srgb, var(--text) 8%, transparent); }
+            .tools .icon.on, .tools .icon[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-text); }
+            .tools .icon.leave { color: var(--bad); }
+            .tools .icon.leave:hover { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+            .badge { background: var(--accent); border-radius: 999px; color: var(--on-accent); font-size: 10.5px; font-weight: 700; line-height: 15px; min-width: 15px; padding: 0 3px; position: absolute; right: 0; text-align: center; top: 0; box-sizing: border-box; }
+            .badge:empty { display: none; }
+            :is(button, select, textarea, input, a):focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+            /* The cards at the right: one at a time, over the picture - they never change the machine's resolution. */
+            .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); box-sizing: border-box; color: var(--text); display: flex; flex-direction: column; max-height: calc(100% - var(--card-top) - 10px - env(safe-area-inset-bottom, 0px)); overflow: hidden; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: var(--card-top); width: 320px; z-index: 8; --card-top: calc(var(--bar-h) + 8px + env(safe-area-inset-top, 0px)); }
+            .card-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; flex: 0 0 auto; justify-content: space-between; min-height: 48px; padding: 0 7px 0 16px; }
+            .card-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+            .card-body { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; overscroll-behavior: contain; padding: 14px; }
+            .card-part { display: flex; flex-direction: column; gap: 6px; }
+            .card-part h3 { color: var(--muted); display: flex; font-size: 12px; font-weight: 600; justify-content: space-between; margin: 0; }
+            .card-part h3 output { color: var(--text); font-variant-numeric: tabular-nums; }
+            .seg { background: var(--field); border-radius: 10px; display: grid; gap: 2px; grid-auto-columns: 1fr; grid-auto-flow: column; padding: 3px; }
+            .seg.two { grid-auto-flow: row; grid-template-columns: 1fr 1fr; }
+            .seg button { background: transparent; border: 0; border-radius: 8px; color: var(--muted); font-weight: 600; min-height: 34px; padding: 5px 8px; }
+            .seg.two button { text-align: left; padding: 7px 10px; }
+            .seg button small { display: block; font-size: 12px; font-weight: 400; }
+            .seg button:hover { background: color-mix(in srgb, var(--text) 5%, transparent); }
+            .seg button[aria-pressed="true"] { background: var(--card); box-shadow: 0 1px 3px rgb(0 0 0 / .16); color: var(--accent-text); }
+            @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 34%, var(--card)); color: #fff; } }
+            :root[data-theme="dark"] .seg button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 34%, var(--card)); color: #fff; }
+            .card select, .card textarea { background: var(--field); border: 1px solid transparent; border-radius: 10px; box-sizing: border-box; color: var(--text); font: inherit; font-size: 13.5px; min-height: 38px; padding: 8px 10px; width: 100%; }
+            .card textarea { min-height: 72px; resize: vertical; }
+            .card input[type="range"] { accent-color: var(--accent); margin: 4px 0; width: 100%; }
+            .line { align-items: center; background: transparent; border: 0; border-radius: 9px; box-sizing: border-box; color: var(--text); cursor: pointer; display: flex; font-size: 13.5px; gap: 12px; min-height: 40px; padding: 4px 8px; text-align: left; text-decoration: none; width: 100%; }
+            .line:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+            .line[disabled] { cursor: default; opacity: .55; }
+            .line svg { color: var(--muted); flex: 0 0 auto; height: 18px; width: 18px; }
+            .line span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+            .line small { color: var(--muted); flex: 0 0 auto; font-size: 12px; }
+            .line img { border-radius: 6px; flex: 0 0 auto; height: 40px; object-fit: cover; width: 40px; }
+            .line.flat { cursor: default; }
+            .line.flat:hover { background: transparent; }
+            .line.on svg { color: var(--accent-text); }
+            #more-card .card-body { gap: 2px; padding: 8px; }
+            .switch { appearance: none; background: color-mix(in srgb, var(--text) 26%, transparent); border-radius: 999px; cursor: pointer; flex: 0 0 auto; height: 22px; margin: 0; position: relative; transition: background .15s ease; width: 38px; }
+            .switch::after { background: #fff; border-radius: 50%; box-shadow: 0 1px 2px rgb(0 0 0 / .3); content: ''; height: 18px; left: 2px; position: absolute; top: 2px; transition: transform .15s ease; width: 18px; }
+            .switch:checked { background: var(--accent); }
+            .switch:checked::after { transform: translateX(16px); }
+            .pair { display: grid; gap: 8px; grid-template-columns: 1fr 1fr; }
+            .act { background: var(--field); border: 0; border-radius: 10px; color: var(--text); font-weight: 600; min-height: 38px; padding: 6px 10px; }
+            .act:hover { background: color-mix(in srgb, var(--text) 9%, var(--field)); }
+            .act.main { background: var(--accent); color: var(--on-accent); }
+            .act.main:hover { background: color-mix(in srgb, #000 12%, var(--accent)); }
+            .act[disabled] { cursor: default; opacity: .5; }
             /* The mode of a desk session (docs/thixdesk-plan.md, step 10): a pill that says it - watching is amber, controlling green. */
-            .desk-mode { border: 1px solid #5b6b63; border-radius: 999px; flex: 0 0 auto; font-size: 12px; font-weight: 600; padding: 2px 10px; white-space: nowrap; }
-            .desk-mode[data-mode="view"] { background: rgba(240, 169, 43, .14); border-color: #f0a92b; color: #f6c36a; }
-            .desk-mode[data-mode="control"] { background: rgba(79, 138, 108, .18); border-color: #4f8a6c; color: #9fe0bd; }
-            button.desk-request { border-color: #f0a92b; color: #f6c36a; flex: 0 0 auto; }
+            .desk-mode { border-radius: 999px; flex: 0 0 auto; font-size: 12px; font-weight: 600; padding: 4px 11px; white-space: nowrap; }
+            .desk-mode[data-mode="view"] { background: color-mix(in srgb, var(--warn) 15%, transparent); color: var(--warn); }
+            .desk-mode[data-mode="control"] { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+            button.desk-request { background: var(--accent); border: 0; border-radius: 9px; color: var(--on-accent); flex: 0 0 auto; font-weight: 600; min-height: 30px; padding: 2px 12px; }
+            button.desk-request:hover { background: color-mix(in srgb, #000 12%, var(--accent)); }
             button.desk-request[disabled] { cursor: default; opacity: .7; }
-            /* Step 11 B: "Offer permanent access" - only in a running QuickDesk session, only where the server says it can. */
-            button.desk-permanent { border-color: #9333ea; color: #d2b0f7; flex: 0 0 auto; }
-            button.desk-permanent[disabled] { cursor: default; opacity: .7; }
+            /* Only watching: what would steer the machine is away. */
+            body.watching :is(#cad, #clip-button, #keyboard) { display: none !important; }
             /* Step 17 C: text to and from the person at a phone - a panel over the picture's lower right corner, only where the host and the server say they take texts. */
-            button.desk-text { align-items: center; display: inline-flex; flex: 0 0 auto; gap: 6px; }
-            .text-panel { background: #18211d; border: 1px solid #33413a; border-radius: 12px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); box-shadow: 0 12px 32px rgba(0,0,0,.5); box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - 68px); max-width: calc(100% - 32px); padding: 12px 14px 14px; position: fixed; right: 16px; width: 380px; z-index: 7; }
-            .text-head { align-items: center; display: flex; gap: 8px; justify-content: space-between; }
+            .text-panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); box-sizing: border-box; color: var(--text); display: flex; flex-direction: column; gap: 10px; max-height: calc(100% - var(--bar-h) - 18px - env(safe-area-inset-top, 0px)); padding: 8px 14px 14px; position: fixed; right: calc(10px + env(safe-area-inset-right, 0px)); top: calc(var(--bar-h) + 8px + env(safe-area-inset-top, 0px)); width: 320px; z-index: 8; }
+            .text-head { align-items: center; display: flex; gap: 8px; justify-content: space-between; margin-right: -7px; }
             .text-head strong { font-size: 15px; }
             .text-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
             .text-list:empty { display: none; }
-            .text-item { background: #0f1412; border: 1px solid #263029; border-radius: 8px; flex: 0 0 auto; padding: 8px 10px; }
-            .text-item.mine { background: transparent; margin-left: 32px; }
-            .text-item small { color: #8fa39a; display: block; }
-            .text-item small.bad { color: #f0a92b; }
+            .text-item { background: var(--field); border-radius: 10px; flex: 0 0 auto; padding: 8px 10px; }
+            .text-item.mine { background: transparent; border: 1px solid var(--line); margin-left: 32px; }
+            .text-item small { color: var(--muted); display: block; }
+            .text-item small.bad { color: var(--warn); }
             .text-item p { margin: 2px 0 6px; max-height: 30vh; overflow: auto; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; white-space: pre-wrap; }
-            .text-panel textarea { background: #0f1412; border: 1px solid #33413a; border-radius: 8px; box-sizing: border-box; color: #d8e0dc; font: 14px/1.4 system-ui, sans-serif; min-height: 64px; padding: 8px 10px; resize: vertical; width: 100%; }
+            .text-panel textarea { background: var(--field); border: 1px solid transparent; border-radius: 10px; box-sizing: border-box; color: var(--text); font: 14px/1.4 system-ui, sans-serif; min-height: 64px; padding: 8px 10px; resize: vertical; width: 100%; }
             .text-foot { align-items: center; display: flex; gap: 10px; }
-            .text-foot button { background: #9333ea; border-color: #9333ea; color: #fff; font-weight: 600; }
+            .text-foot button { background: var(--accent); border-color: transparent; border-radius: 9px; color: var(--on-accent); font-weight: 600; min-height: 34px; padding: 2px 16px; }
             .text-foot button[disabled] { cursor: default; opacity: .5; }
-            .text-foot span { color: #f0a92b; }
+            .text-foot span { color: var(--warn); }
             @media (pointer: coarse) { .text-panel button { min-height: 44px; min-width: 44px; } .text-panel textarea { font-size: 16px; } }
             /* Step 11 B: while the customer is asked about permanent access the host drops all input of the viewer - said on the picture, and the pointer shows it. */
-            .desk-paused { background: rgba(147, 51, 234, .88); border-radius: 999px; color: #fff; font-weight: 600; left: 50%; max-width: calc(100% - 32px); padding: 6px 16px; pointer-events: none; position: absolute; text-align: center; top: 12px; transform: translateX(-50%); z-index: 5; }
+            .desk-paused { background: color-mix(in srgb, var(--accent) 88%, transparent); border-radius: 999px; color: #fff; font-weight: 600; left: 50%; max-width: calc(100% - 32px); padding: 6px 16px; pointer-events: none; position: absolute; text-align: center; top: 12px; transform: translateX(-50%); z-index: 5; }
             /* In full screen the bar comes down over the top edge: the note moves below it, and (z-index 5 against the bar's 6) never covers it. */
-            body.fs .bar.show ~ #stage .desk-paused { top: 48px; }
+            body.over #stage .desk-paused, body.fs .bar.show ~ #stage .desk-paused { top: 62px; }
             body.input-paused canvas#screen { cursor: not-allowed !important; }
             /* The viewer sits at the PC it shows (the picture shows itself): said on the picture, with the way to control it all the same. */
             .self-view { align-items: center; background: rgba(176, 106, 16, .92); border-radius: 12px; color: #fff; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; left: 50%; max-width: min(640px, calc(100% - 32px)); padding: 8px 14px; position: absolute; text-align: center; top: 12px; transform: translateX(-50%); z-index: 5; }
             .self-view span { font-weight: 600; }
             .self-view button { background: rgba(0, 0, 0, .25); border-color: rgba(255, 255, 255, .6); color: #fff; }
-            body.fs .bar.show ~ #stage .self-view { top: 48px; }
+            body.over #stage .self-view, body.fs .bar.show ~ #stage .self-view { top: 62px; }
             body.self-locked canvas#screen { cursor: default !important; }
-            .stats { color: #8fa39a; flex: 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
-            button, select { background: #1b2420; border: 1px solid #33413a; border-radius: 6px; color: inherit; cursor: pointer; font: inherit; min-height: 28px; padding: 2px 8px; }
-            button:hover, select:hover { background: #24302a; }
-            button.icon { align-items: center; display: inline-flex; justify-content: center; min-width: 32px; padding: 2px 6px; }
-            button.on { border-color: #4f8a6c; color: #9fe0bd; }
-            button svg { height: 18px; width: 18px; }
+            .stats { background: color-mix(in srgb, var(--text) 7%, transparent); border: 0; border-radius: 999px; color: var(--muted); flex: 0 0 auto; font-variant-numeric: tabular-nums; font-weight: 600; min-height: 26px; padding: 0 11px; white-space: nowrap; }
+            .stats:empty { display: none; }
+            button, select { background: var(--field); border: 1px solid var(--line); border-radius: 8px; color: var(--text); cursor: pointer; font: inherit; min-height: 28px; padding: 2px 8px; }
+            button:hover, select:hover { background: color-mix(in srgb, var(--text) 8%, var(--field)); }
+            .icon { align-items: center; display: inline-flex; justify-content: center; min-width: 32px; padding: 2px 6px; }
+            button.on { border-color: var(--accent-text); color: var(--accent-text); }
+            :is(button, a) svg { height: 18px; width: 18px; }
+            .line.narrow { display: none; }
+            @media (pointer: coarse) {
+                :root { --bar-h: 48px; }
+                .tools .icon, .card-head .icon { min-height: 42px; min-width: 40px; }
+                .who { height: 36px; }
+                .line, .act, .seg button { min-height: 44px; }
+                .card select, .card textarea { font-size: 16px; }
+            }
+            /* A phone: what is wanted at once stays in the bar, the rest is behind "...". */
+            @media (max-width: 720px) {
+                .bar { gap: 6px; }
+                .brand, .stats, .tools .wide, .desk-mode { display: none; }
+                body.watching.live .dot { background: var(--warn); }
+                .line.narrow { display: flex; }
+                .who { flex: 1 1 auto; }
+                .tools.end { border: 0; margin: 0; padding: 0; }
+                .card, .text-panel { left: calc(8px + env(safe-area-inset-left, 0px)); right: calc(8px + env(safe-area-inset-right, 0px)); width: auto; }
+                /* What there is to say stands on the picture, for as long as it counts. */
+                .status { background: var(--card); border-radius: 999px; box-shadow: var(--pop); box-sizing: border-box; color: var(--text); flex: none; left: 50%; max-width: calc(100% - 24px); padding: 7px 16px; pointer-events: none; position: fixed; top: calc(var(--bar-h) + 8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 6; }
+                .status:is(:empty, .calm) { display: none; }
+            }
+            @media (max-width: 960px) { .stats { display: none; } }
             #stage { flex: 1 1 auto; min-height: 0; overflow: hidden; position: relative; touch-action: none; user-select: none; -webkit-user-select: none; }
             #frame { left: 0; position: absolute; top: 0; transform-origin: 0 0; }
             #screen { background: #000; display: block; height: 100%; image-rendering: auto; width: 100%; }
             #pointer { left: 0; pointer-events: none; position: absolute; top: 0; }
             #sink { border: 0; caret-color: transparent; color: transparent; font-size: 16px; height: 1px; left: 0; opacity: 0; outline: 0; padding: 0; pointer-events: none; position: fixed; resize: none; top: 0; width: 1px; }
-            .notice { align-items: center; background: rgba(11, 15, 13, .82); display: flex; flex-direction: column; gap: 12px; inset: 0; justify-content: center; padding: 24px; position: absolute; text-align: center; }
+            .notice { align-items: center; background: rgba(11, 15, 13, .82); color: #e6ecea; display: flex; flex-direction: column; gap: 12px; inset: 0; justify-content: center; padding: 24px; position: absolute; text-align: center; }
             .notice p { font-size: 15px; margin: 0; max-width: 460px; }
             .notice-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+            .notice-actions button { background: var(--accent); border-color: transparent; border-radius: 9px; color: var(--on-accent); font-weight: 600; min-height: 36px; padding: 4px 16px; }
             .notice-actions .secondary { background: transparent; border: 1px solid #5b6b63; color: inherit; }
             /* A finger needs more than a mouse. */
             @media (pointer: coarse) { .notice-actions button { min-height: 44px; padding: 4px 16px; } }
-            .toast { background: #18211d; border: 1px solid #33413a; border-radius: 10px; bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5); max-width: min(420px, calc(100% - 32px)); padding: 12px 14px; position: absolute; right: 16px; }
             /* The session's numbers in a corner of the picture: there to be read, never in the way of a click. */
-            .perf { background: rgba(11, 15, 13, .62); border-radius: 6px; color: #e6efe9; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; left: 8px; padding: 4px 7px; pointer-events: none; position: absolute; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); top: 8px; white-space: pre; z-index: 3; }
+            .perf { background: rgba(11, 15, 13, .62); border-radius: 6px; color: #e6efe9; font: 11px/1.35 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; left: calc(8px + var(--shell-left, 0px)); padding: 4px 7px; pointer-events: none; position: absolute; text-shadow: 0 1px 1px rgba(0, 0, 0, .6); top: calc(8px + var(--shell-top, 0px)); white-space: pre; z-index: 3; }
             body.fs .perf { top: calc(8px + env(safe-area-inset-top, 0px)); }
-            /* Where it stands (the display dialog; kept on this device). */
-            .perf.at-top-right, .perf.at-bottom-right { left: auto; right: 8px; text-align: right; }
-            .perf.at-bottom-left, .perf.at-bottom-right { bottom: 8px; top: auto; }
+            /* Where it stands (the display dialog; kept on this device). --shell-*: the strips of the device's edges a phone's shell gives to the picture. */
+            .perf.at-top-right, .perf.at-bottom-right { left: auto; right: calc(8px + var(--shell-right, 0px)); text-align: right; }
+            .perf.at-bottom-left, .perf.at-bottom-right { bottom: calc(8px + var(--shell-bottom, 0px)); top: auto; }
             body.fs .perf.at-bottom-left, body.fs .perf.at-bottom-right { bottom: calc(8px + env(safe-area-inset-bottom, 0px)); top: auto; }
             body.fs .perf.at-top-right, body.fs .perf.at-bottom-right { right: calc(8px + env(safe-area-inset-right, 0px)); }
             /* Three sizes: small is one line, medium two, large two and the last minute as a graph. */
@@ -92,72 +194,81 @@ public static class AgentScreenPage
             .perf.size-large .perf-legend { display: flex; }
             .perf.at-top-right .perf-legend, .perf.at-bottom-right .perf-legend { justify-content: flex-end; }
             .perf-legend i { border-radius: 2px; display: inline-block; height: 3px; margin-right: 4px; vertical-align: middle; width: 10px; }
-            .toast ul { list-style: none; margin: 8px 0; max-height: 40vh; overflow: auto; padding: 0; }
-            .toast li { align-items: center; display: flex; gap: 8px; justify-content: space-between; padding: 3px 0; }
-            .toast li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .toast a { color: #9fe0bd; white-space: nowrap; }
-            .toast .muted { color: #8fa39a; }
-            .clip-files { position: relative; }
-            .clip-files span { background: #2f6b50; border-radius: 8px; color: #fff; font-size: 10px; line-height: 14px; min-width: 14px; padding: 0 3px; position: absolute; right: -2px; top: -2px; }
-            .clip-files span:empty { display: none; }
             /* The key bar wears the colours of the application - taken from the shell when the page is inside it
                (the user's theme, as the on-screen keyboard there), this page's dark ones otherwise. */
-            .keys { background: var(--kb-panel, #101613); border-top: 1px solid var(--kb-line, #263029); display: none; flex: 0 0 auto; gap: 5px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); scrollbar-width: none; }
+            .keys { background: var(--kb-panel, var(--bar)); border-top: 1px solid var(--kb-line, var(--line)); display: none; flex: 0 0 auto; gap: 5px; overflow-x: auto; overscroll-behavior: contain; touch-action: pan-x; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); scrollbar-width: none; }
             .keys::-webkit-scrollbar { display: none; }
-            .keys button { background: var(--kb-key, #1f2a25); border: 1px solid var(--kb-line, #33413a); border-radius: 8px; box-shadow: none; color: var(--kb-text, #d8e0dc); flex: 0 0 auto; font-size: 15px; font-weight: 500; min-height: 40px; min-width: 44px; padding: 2px 12px; touch-action: manipulation; }
-            .keys button:hover { background: var(--kb-key, #1f2a25); }
-            .keys button:active, .keys button.on { background: var(--kb-accent, #2f6b50); border-color: var(--kb-accent, #4f8a6c); color: var(--kb-on, #fff); }
+            .keys button { background: var(--kb-key, var(--card)); border: 1px solid var(--kb-line, var(--line)); border-radius: 8px; box-shadow: none; color: var(--kb-text, var(--text)); flex: 0 0 auto; font-size: 15px; font-weight: 500; min-height: 40px; min-width: 44px; padding: 2px 12px; touch-action: manipulation; }
+            .keys button:hover { background: var(--kb-key, var(--card)); }
+            .keys button:active, .keys button.on { background: var(--kb-accent, var(--accent)); border-color: var(--kb-accent, var(--accent)); color: var(--kb-on, var(--on-accent)); }
             /* Below the bar nothing has to stay clear on top of the device's keyboard - nor inside the shell,
                which keeps the safe area of the screen clear itself (the bar had a gap taller than its buttons). */
             .keys.kb, body.in-shell .keys { padding-bottom: 6px; }
-            .keys .keys-setup { align-items: center; background: transparent; border-color: transparent; color: var(--kb-text, #8fa39a); display: inline-flex; justify-content: center; opacity: .7; padding: 2px 8px; }
+            .keys .keys-setup { align-items: center; background: transparent; border-color: transparent; color: var(--kb-text, var(--muted)); display: inline-flex; justify-content: center; opacity: .7; padding: 2px 8px; }
             /* Inside the shell the bar comes with the device's keyboard, without being asked for. */
             body.embedded .keys.kb:not(.none) { display: flex !important; }
-            @media (pointer: coarse) { .keys { display: flex; } .wide { display: none; } }
+            @media (pointer: coarse) { .keys { display: flex; } }
             .auth { align-items: center; background: rgba(11, 15, 13, .9); display: flex; inset: 0; justify-content: center; padding: 24px; position: absolute; z-index: 4; }
-            .auth form { background: #18211d; border: 1px solid #33413a; border-radius: 12px; display: flex; flex-direction: column; gap: 10px; max-width: 100%; padding: 18px; width: 340px; }
+            .auth form { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); color: var(--text); display: flex; flex-direction: column; gap: 10px; max-width: 100%; padding: 18px; width: 340px; }
             .auth h2 { font-size: 16px; margin: 0 0 4px; }
-            .auth label { color: #8fa39a; display: flex; flex-direction: column; font-size: 12px; gap: 4px; }
-            .auth input { background: #0f1412; border: 1px solid #33413a; border-radius: 6px; color: #d8e0dc; font: 14px system-ui, sans-serif; min-height: 32px; padding: 2px 8px; }
-            .auth .bad { color: #f0a92b; margin: 0; }
+            .auth label { color: var(--muted); display: flex; flex-direction: column; font-size: 12px; gap: 4px; }
+            .auth input { background: var(--field); border: 1px solid transparent; border-radius: 9px; color: var(--text); font: 14px system-ui, sans-serif; min-height: 34px; padding: 2px 10px; }
+            .auth .bad { color: var(--warn); margin: 0; }
             .auth .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
-            .auth button.primary { background: #2f6b50; border-color: #4f8a6c; }
+            .auth button { min-height: 34px; padding: 2px 14px; }
+            .auth button.primary { background: var(--accent); border-color: transparent; color: var(--on-accent); font-weight: 600; }
             /* Step 14 B: the viewer's USB devices attached at the PC (only shown - a browser cannot pass a device on), and what became of one, for a moment. */
-            button.usb-chip { background: rgba(59, 130, 246, .14); border-color: #3b82f6; border-radius: 999px; color: #a8c8fb; flex: 0 1 auto; font-size: 12px; font-weight: 600; max-width: 260px; overflow: hidden; padding: 2px 10px; text-overflow: ellipsis; white-space: nowrap; }
-            .usb-toast { background: #18211d; border: 1px solid #33413a; border-left: 3px solid #3b82f6; border-radius: 10px; bottom: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.5); left: 16px; max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; pointer-events: none; position: absolute; z-index: 5; }
+            button.usb-chip { background: rgba(59, 130, 246, .14); border: 0; border-radius: 999px; color: color-mix(in srgb, #3b82f6 70%, var(--text)); flex: 0 1 auto; font-size: 12px; font-weight: 600; max-width: 260px; overflow: hidden; padding: 2px 10px; text-overflow: ellipsis; white-space: nowrap; }
+            .usb-toast { background: var(--card); border: 1px solid var(--line); border-left: 3px solid #3b82f6; border-radius: 10px; bottom: 16px; box-shadow: var(--pop); color: var(--text); left: 16px; max-width: min(420px, calc(100% - 32px)); padding: 10px 14px; pointer-events: none; position: absolute; z-index: 5; }
             .usb-toast.bad { border-left-color: #f0a92b; }
             /* Step 14 A: full screen was wished for this computer, but a browser goes there only after a click on the page. */
-            .fs-hint { align-items: center; background: rgba(16, 22, 19, .94); border: 1px solid #4f8a6c; border-radius: 999px; display: flex; gap: 6px; left: 50%; padding: 4px 6px 4px 14px; position: absolute; top: 12px; transform: translateX(-50%); z-index: 5; }
+            .fs-hint { align-items: center; background: var(--card); border: 1px solid var(--line); box-shadow: var(--pop); color: var(--text); border-radius: 999px; display: flex; gap: 6px; left: 50%; padding: 4px 6px 4px 14px; position: absolute; top: 12px; transform: translateX(-50%); z-index: 5; }
             .fs-hint button { border-radius: 999px; }
             .hidden { display: none !important; }
             /* Inside MatGate's shell the session toolbar steers the page, as for an RDP session. */
-            body.embedded .bar { display: none !important; }
+            body.embedded :is(.bar, .card) { display: none !important; }
             body.embedded .keys:not(.open) { display: none !important; }
             .keys.open { display: flex; }
             /* Someone who removed every button has no bar. */
             .keys.none { display: none !important; }
             /* The machine's windows: a list over the picture, a sheet on a phone. */
             .windows { align-items: center; background: rgba(11, 15, 13, .72); display: flex; inset: 0; justify-content: center; padding: 16px; position: fixed; z-index: 7; }
-            .windows-box { background: #18211d; border: 1px solid #33413a; border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.5); display: flex; flex-direction: column; max-height: 100%; max-width: 100%; width: 460px; }
-            .windows-head { align-items: center; border-bottom: 1px solid #263029; display: flex; gap: 8px; justify-content: space-between; padding: 10px 12px 10px 16px; }
+            .windows-box { background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--pop); color: var(--text); display: flex; flex-direction: column; max-height: 100%; max-width: 100%; width: 460px; }
+            .windows-head { align-items: center; border-bottom: 1px solid var(--line); display: flex; gap: 8px; justify-content: space-between; padding: 10px 12px 10px 16px; }
             .windows-head strong { font-size: 15px; }
-            .windows-only { align-items: flex-start; border-bottom: 1px solid #263029; cursor: pointer; display: flex; gap: 10px; padding: 10px 16px; }
+            .windows-only { align-items: flex-start; border-bottom: 1px solid var(--line); cursor: pointer; display: flex; gap: 10px; padding: 10px 16px; }
             .windows-only input { height: 18px; margin: 1px 0 0; width: 18px; }
-            .windows-only small { color: #8fa39a; display: block; margin-top: 2px; }
+            .windows-only small { color: var(--muted); display: block; margin-top: 2px; }
             .windows-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; padding: 8px; }
             .windows-row { align-items: flex-start; background: transparent; border-color: transparent; display: flex; flex-direction: column; gap: 2px; min-height: 44px; padding: 6px 10px; text-align: left; }
-            .windows-row.on { background: #1f2c26; border-color: #4f8a6c; }
+            .windows-row.on { background: color-mix(in srgb, var(--accent) 16%, transparent); border-color: transparent; }
             .windows-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-            .windows-note { color: #8fa39a; font-size: 12px; }
+            .windows-note { color: var(--muted); font-size: 12px; }
             @media (pointer: coarse) {
                 .windows { align-items: flex-end; padding: 0; }
                 .windows-box { border-radius: 14px 14px 0 0; max-height: 80%; padding-bottom: env(safe-area-inset-bottom); width: 100%; }
                 .windows-row { min-height: 52px; }
             }
-            /* Full screen: the picture fills the screen; the bar waits above it and comes down at the top edge, as with RDP. */
-            body.fs .bar { background: rgba(16, 22, 19, .96); border: 1px solid #33413a; border-radius: 0 0 10px 10px; border-top: 0; left: 50%; max-width: calc(100% - 24px); position: absolute; top: 0; transform: translate(-50%, calc(-100% - 2px)); transition: transform .18s ease; z-index: 6; }
-            body.fs .bar.show { transform: translate(-50%, 0); }
-            body.fs .bar strong { max-width: 220px; }
+            /* The bar on the picture: a half transparent capsule. "Max view" (body.over): the session's name and its numbers, with the pointer on it (or a tap on the name)
+               the tools as well. Full screen (body.fs): away until the pointer is at the top edge. */
+            body:is(.over, .fs) { --bar-h: 54px; }
+            body:is(.over, .fs) .bar {
+                --accent-text: #fff; --bad: #ffa79f; --line: rgb(255 255 255 / .22); --muted: rgb(255 255 255 / .8); --ok: #8ff0c2; --text: #fff; --warn: #ffd591;
+                -webkit-backdrop-filter: blur(9px) saturate(1.3); backdrop-filter: blur(9px) saturate(1.3);
+                background: rgb(16 22 22 / .58); border-radius: 15px; box-shadow: 0 0 0 1px rgb(255 255 255 / .18), 0 10px 30px rgb(0 0 0 / .3); color: #fff; gap: 6px; height: 44px; left: 50%; max-width: calc(100% - 20px); min-height: 0; padding: 0 6px; position: absolute;
+                text-shadow: 0 1px 2px rgb(0 0 0 / .45); top: calc(8px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); transition: transform .18s ease; width: max-content; z-index: 6;
+            }
+            body:is(.over, .fs) .who { background: transparent; box-shadow: none; padding: 0 6px 0 10px; }
+            body:is(.over, .fs) .stats { background: transparent; padding: 0 6px; }
+            body:is(.over, .fs) .bar strong { max-width: 220px; }
+            body:is(.over, .fs) .brand { display: none; }
+            body:is(.over, .fs) .status:is(:empty, .calm) { display: none; }
+            body.over #fold svg { transform: rotate(180deg); }
+            body.over:not(.fs, .card-open) .bar:not(:hover, .show, :has(:focus-visible)) { background: rgb(16 22 22 / .34); border-radius: 20px; box-shadow: 0 0 0 1px rgb(255 255 255 / .14); height: 34px; }
+            body.over:not(.fs, .card-open) .bar:not(:hover, .show, :has(:focus-visible)) :is(.tools, .desk-mode) { display: none; }
+            body.fs #fold { display: none; }
+            body.fs .bar { transform: translate(-50%, calc(-100% - 12px - env(safe-area-inset-top, 0px))); }
+            body.fs .bar.show { transform: translateX(-50%); }
             #handle { display: none; }
             body.fs #handle { background: rgba(159, 224, 189, .5); border: 0; border-radius: 0 0 6px 6px; cursor: pointer; display: block; height: 7px; left: 50%; min-height: 0; padding: 0; position: absolute; top: 0; transform: translateX(-50%); width: 72px; z-index: 5; }
             body.fs .keys { display: none !important; }
@@ -175,35 +286,59 @@ public static class AgentScreenPage
             @keyframes hold-fill { to { stroke-dashoffset: 0; } }
         </style>
         </head>
-        <body data-server="__SERVER__" data-text="__TEXT__" data-kind="__KIND__" data-base="__BASE__" data-keys="__KEYS__" data-quality-default="__QUALITY__" data-right-click="__RIGHTCLICK__" data-hold-ms="__HOLDMS__" data-hold-ring="__HOLDRING__" data-csrf="__CSRF__">
+        <body data-server="__SERVER__" data-text="__TEXT__" data-kind="__KIND__" data-base="__BASE__" data-keys="__KEYS__" data-quality-default="__QUALITY__" data-right-click="__RIGHTCLICK__" data-hold-ms="__HOLDMS__" data-hold-ring="__HOLDRING__" data-csrf="__CSRF__" data-back="__BACK__" data-logo="__LOGO__">
         <div class="bar">
             <button id="home" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
-            <strong>__TITLE__</strong>
+            <a id="brand" class="brand hidden"><img alt=""></a>
+            <span class="who"><i class="dot"></i><strong>__TITLE__</strong></span>
             <span id="desk-mode" class="desk-mode hidden" role="status" data-mode=""></span>
             <button id="desk-request" type="button" class="desk-request hidden"></button>
-            <button id="desk-permanent" type="button" class="desk-permanent hidden"></button>
-            <button id="desk-text" type="button" class="desk-text hidden" aria-expanded="false" aria-controls="text-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 2 1.6-4.4A8 8 0 0 1 3 12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 10h8M8 14h5"/></svg><span></span></button>
             <button id="usb" type="button" class="usb-chip hidden"></button>
             <span id="status" class="status"></span>
-            <span id="stats" class="stats wide"></span>
-            <select id="monitor" class="hidden"></select>
-            <button id="monitor-next" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="12" height="9" rx="1.5"/><path d="M6 18h4M8 14v4M17 8l4 4-4 4M14 12h7"/></svg></button>
-            <select id="resolution" class="wide"></select>
-            <select id="quality" class="wide"></select>
-            <button id="remember" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/><path d="m9 9 2 2 4-4"/></svg></button>
-            <button id="windows-button" type="button" class="icon hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg></button>
-            <button id="clip-files" type="button" class="icon clip-files hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M12 11v6M9 14l3 3 3-3"/></svg><span></span></button>
-            <button id="cad" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
-            <button id="sound" type="button" class="icon"></button>
-            <button id="mic" type="button" class="icon hidden"></button>
-            <button id="keyboard" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
-            <button id="fullscreen" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            <button id="stats" type="button" class="stats"></button>
+            <div class="tools">
+                <button id="monitor-next" type="button" class="icon hidden wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="12" height="9" rx="1.5"/><path d="M6 18h4M8 14v4M17 8l4 4-4 4M14 12h7"/></svg></button>
+                <button id="clip-button" type="button" class="icon" aria-expanded="false" aria-controls="clip-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/></svg><span class="badge"></span></button>
+                <button id="windows-button" type="button" class="icon hidden wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="13" height="13" rx="2"/><path d="M8 7V6a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-3"/></svg></button>
+                <button id="display-button" type="button" class="icon" aria-expanded="false" aria-controls="display-card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></button>
+                <button id="desk-text" type="button" class="icon hidden wide" aria-expanded="false" aria-controls="text-panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H8l-5 2 1.6-4.4A8 8 0 0 1 3 12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8 10h8M8 14h5"/></svg></button>
+                <button id="keyboard" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+                <button id="sound" type="button" class="icon wide"></button>
+                <button id="mic" type="button" class="icon hidden wide"></button>
+                <button id="more-button" type="button" class="icon" aria-expanded="false" aria-controls="more-card"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
+            </div>
+            <div class="tools end">
+                <button id="fullscreen" type="button" class="icon wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+                <button id="fold" type="button" class="icon wide" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 15 6-6 6 6"/></svg></button>
+                <a id="leave" class="icon leave hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h12M11 8l4 4-4 4M20 4v16"/></svg></a>
+            </div>
         </div>
+        <div hidden><select id="monitor"></select><select id="resolution"></select><select id="quality"></select></div>
+        <section id="display-card" class="card hidden" role="dialog" aria-labelledby="display-title"><div class="card-head"><h2 id="display-title"></h2></div><div class="card-body"></div></section>
+        <section id="clip-card" class="card hidden" role="dialog" aria-labelledby="clip-title"><div class="card-head"><h2 id="clip-title"></h2></div><div class="card-body">
+            <div class="card-part"><textarea id="clip-text" rows="3" spellcheck="false"></textarea><div class="pair"><button id="clip-there" type="button" class="act main"></button><button id="clip-here" type="button" class="act"></button></div></div>
+            <label class="line flat"><span id="clip-paste-text"></span><input id="clip-paste" type="checkbox" class="switch"></label>
+            <button id="clip-type" type="button" class="act"></button>
+            <div class="pair" id="clip-files-row"><button id="clip-as-file" type="button" class="act"></button><button id="clip-pick" type="button" class="act"></button></div>
+            <input id="clip-file" type="file" multiple hidden>
+            <div class="card-part hidden" id="clip-remote"><h3 id="clip-remote-title"></h3><div id="clip-remote-list"></div></div>
+            <div class="card-part hidden" id="clip-last"><h3 id="clip-last-title"></h3><div id="clip-last-list"></div></div>
+        </div></section>
+        <section id="more-card" class="card hidden" role="dialog" aria-labelledby="more-title"><div class="card-head"><h2 id="more-title"></h2></div><div class="card-body">
+            <button type="button" class="line narrow" data-press="fullscreen"></button>
+            <button type="button" class="line narrow" data-press="desk-text"></button>
+            <button type="button" class="line narrow" data-press="monitor-next"></button>
+            <button type="button" class="line narrow" data-press="windows-button"></button>
+            <button type="button" class="line narrow" data-press="sound"></button>
+            <button type="button" class="line narrow" data-press="mic"></button>
+            <button id="cad" type="button" class="line"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span></span></button>
+            <button id="remember" type="button" class="line hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/><path d="m9 9 2 2 4-4"/></svg><span></span></button>
+            <button id="desk-permanent" type="button" class="line hidden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.4 8-8 9-4.6-1-8-4-8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span></span></button>
+        </div></section>
         <button id="handle" type="button"></button>
         <div id="stage">
             <div id="frame"><canvas id="screen" width="16" height="9"></canvas><img id="pointer" class="hidden" alt=""></div>
             <div id="notice" class="notice"><p id="notice-text"></p><div class="notice-actions"><button id="notice-action" type="button" class="hidden"></button><button id="notice-action-2" type="button" class="hidden secondary"></button></div></div>
-            <div id="toast" class="toast hidden"></div>
             <div id="usb-toast" class="usb-toast hidden" role="status"></div>
             <div id="fs-hint" class="fs-hint hidden"><span id="fs-hint-text"></span><button id="fs-hint-go" type="button"></button><button id="fs-hint-close" type="button" class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
             <div id="desk-paused" class="desk-paused hidden" role="status"></div>
@@ -263,7 +398,6 @@ public static class AgentScreenPage
             const noticeText = $('notice-text');
             const noticeAction = $('notice-action');
             const noticeAction2 = $('notice-action-2');
-            const toast = $('toast');
             const coarse = matchMedia('(pointer: coarse)').matches;
             const isMac = /Mac|iPhone|iPad/.test(navigator.platform || '');
             // What a page around this one left here before this script ran (step 14: window.__screen = { settings, onRememberSettings }) is taken over at the end.
@@ -284,7 +418,8 @@ public static class AgentScreenPage
                 // Inside the shell the key bar wears the application's colours, whatever theme the user chose.
                 try {
                     const colours = getComputedStyle(window.parent.document.documentElement);
-                    [['--kb-panel', '--panel'], ['--kb-key', '--surface-2'], ['--kb-line', '--line'], ['--kb-text', '--text'], ['--kb-accent', '--accent'], ['--kb-on', '--bg']].forEach(([own, from]) => {
+                    [['--kb-panel', '--panel'], ['--kb-key', '--surface-2'], ['--kb-line', '--line'], ['--kb-text', '--text'], ['--kb-accent', '--accent'], ['--kb-on', '--bg'],
+                        ['--card', '--panel'], ['--field', '--surface-2'], ['--line', '--line'], ['--text', '--text'], ['--muted', '--muted'], ['--accent', '--accent'], ['--accent-text', '--accent'], ['--on-accent', '--bg']].forEach(([own, from]) => {
                         const value = colours.getPropertyValue(from).trim();
                         if (value) {
                             document.documentElement.style.setProperty(own, value);
@@ -295,7 +430,10 @@ public static class AgentScreenPage
                     // The page's own colours stay.
                 }
             }
+            // This page's own cards (below) follow the same changes as the shell around it.
+            let paintCards = () => {};
             const notifyShell = () => {
+                paintCards();
                 try {
                     window.parent !== window && window.parent.MatgateScreenChanged && window.parent.MatgateScreenChanged();
                 }
@@ -313,6 +451,7 @@ public static class AgentScreenPage
             const setStatus = (value, bad) => {
                 statusLine.textContent = value || '';
                 statusLine.classList.toggle('bad', !!bad);
+                statusLine.classList.toggle('calm', !bad && value === text.connected);
                 notifyStats();
             };
             const showNotice = (message, action, onAction, action2, onAction2) => {
@@ -1206,6 +1345,7 @@ public static class AgentScreenPage
                     handle(message.op, message.data, message.payload);
                 };
                 socket.onclose = () => {
+                    document.body.classList.remove('live');
                     statsLine.textContent = '';
                     releaseAll();
                     // The pause ends with its socket. A new connection is told nothing of an installation that still runs (the server does not repeat the state), so the page cannot say it any more - the host goes on holding the input (a known limit).
@@ -1231,6 +1371,7 @@ public static class AgentScreenPage
                 const badge = $('desk-mode');
                 const request = $('desk-request');
                 deskMode = mode === 'view' ? 'view' : mode === 'control' ? 'control' : '';
+                document.body.classList.toggle('watching', deskMode === 'view');
                 badge.dataset.mode = deskMode;
                 badge.textContent = deskMode === 'view' ? deskText('deskView', 'View only') : deskText('deskControl', 'Controlling');
                 badge.classList.toggle('hidden', deskMode === '');
@@ -1341,7 +1482,7 @@ public static class AgentScreenPage
                 const button = $('desk-permanent');
                 button.classList.toggle('hidden', !permanentAllowed);
                 button.disabled = permanentBusy;
-                button.textContent = permanentBusy ? deskText('permWaiting', 'Offer made ...') : deskText('permOffer', 'Offer permanent access');
+                button.querySelector('span').textContent = permanentBusy ? deskText('permWaiting', 'Offer made ...') : deskText('permOffer', 'Offer permanent access');
             };
             window.__screen.allowPermanent = (on) => {
                 permanentAllowed = !!on;
@@ -1452,6 +1593,7 @@ public static class AgentScreenPage
                             }
                         }
                         screenReady = true;
+                        document.body.classList.add('live');
                         // Settings of this computer that came after the socket's address was made: said now, as the person's choice.
                         sendLateSettings(data.monitor);
                         if (soundWanted && soundUnlocked) {
@@ -1612,6 +1754,7 @@ public static class AgentScreenPage
                         break;
                     case 'screen.ended':
                         ended = true;
+                        document.body.classList.remove('live');
                         // Taken by another window, the session lives on (and can be taken back); otherwise it is over.
                         sessionOver = data.reason !== 'taken';
                         statsLine.textContent = '';
@@ -2330,7 +2473,7 @@ public static class AgentScreenPage
                 unlockSound();
                 writePendingClipboard();
                 // The bar's own controls keep their keys (choosing a monitor with the arrow keys).
-                if (event.target instanceof HTMLSelectElement || (event.target instanceof Element && event.target.closest('#auth, #windows, #text-panel, #desk-text'))) {
+                if (event.target instanceof HTMLSelectElement || (event.target instanceof Element && event.target.closest('#auth, #windows, #text-panel, #desk-text, .card, .bar [aria-controls]'))) {
                     return;
                 }
                 if (event.isComposing || event.key === 'Process' || event.keyCode === 229 || typesText(event)) {
@@ -2737,7 +2880,7 @@ public static class AgentScreenPage
             });
 
             const cadButton = $('cad');
-            cadButton.title = text.cad;
+            cadButton.querySelector('span').textContent = text.cad;
             cadButton.addEventListener('click', () => send('screen.sas', {}));
 
             // ---- full screen: the whole screen for the picture, the bar comes down at the top edge ---------
@@ -2752,8 +2895,8 @@ public static class AgentScreenPage
             const hideBarSoon = delay => {
                 window.clearTimeout(barTimer);
                 barTimer = window.setTimeout(() => {
-                    // Not while a list of the bar is open.
-                    if (!bar.contains(document.activeElement) || document.activeElement === document.body) {
+                    // Not while a card of the bar is open.
+                    if (!document.body.classList.contains('card-open')) {
                         bar.classList.remove('show');
                     }
                 }, delay);
@@ -2775,12 +2918,11 @@ public static class AgentScreenPage
             });
             barHandle.addEventListener('pointerenter', showBar);
             barHandle.addEventListener('click', () => bar.classList.contains('show') ? bar.classList.remove('show') : showBar());
-            bar.addEventListener('pointerenter', showBar);
-            bar.addEventListener('pointerleave', () => hideBarSoon(900));
-            bar.addEventListener('change', () => {
-                sink.focus({ preventScroll: true });
-                hideBarSoon(900);
-            });
+            // A finger comes and goes with every tap: the capsule on the picture opens and closes with a tap on the name instead, and goes with one on the picture.
+            bar.addEventListener('pointerenter', event => event.pointerType !== 'touch' && showBar());
+            bar.addEventListener('pointerleave', event => event.pointerType !== 'touch' && hideBarSoon(900));
+            stage.addEventListener('pointerdown', event => event.pointerType === 'touch' && document.body.classList.contains('over') && hideBarSoon(0));
+            document.querySelector('.who').addEventListener('pointerup', event => event.pointerType === 'touch' && document.body.classList.contains('over') && bar.classList.toggle('show'));
             document.addEventListener('fullscreenchange', () => {
                 const full = !!document.fullscreenElement;
                 document.body.classList.toggle('fs', full);
@@ -2863,7 +3005,7 @@ public static class AgentScreenPage
                     }, 120);
                 }
             };
-            const uploadFiles = async (files, kind) => {
+            const uploadFiles = async (files, kind, paste = true) => {
                 const over = socket;
                 const mine = files.map(file => ({ name: file.name || 'Bild.png', size: file.size, sent: 0, state: 'sending', at: Date.now() }));
                 transfers = [...mine, ...transfers].slice(0, 12);
@@ -2873,7 +3015,7 @@ public static class AgentScreenPage
                 remoteFiles = null;
                 paintClipFiles();
                 setStatus(text.pasting);
-                send('screen.clip.begin', { id, kind, paste: true, files: files.map(file => ({ name: file.name || 'Bild.png', size: file.size })) });
+                send('screen.clip.begin', { id, kind, paste, files: files.map(file => ({ name: file.name || 'Bild.png', size: file.size })) });
                 for (let index = 0; index < files.length; index++) {
                     const file = files[index];
                     for (let offset = 0; offset < file.size; offset += CHUNK) {
@@ -2979,6 +3121,15 @@ public static class AgentScreenPage
             // whether this page has lost the focus since.
             let remoteClip = null;
             let remoteFiles = null;
+            // The picture copied over there last ({ blob, at }), for the shell's clipboard on a phone: Safari puts one onto this
+            // device's clipboard only from a tap on a button, not from a touch on the picture.
+            let remotePicture = null;
+            const keepPicture = blob => {
+                remotePicture = { blob, at: Date.now() };
+                pendingClipboard = { kind: 'image', blob };
+                writePendingClipboard();
+                notifyShell();
+            };
             const sameText = (a, b) => a.replace(/\r\n/g, '\n') === b.replace(/\r\n/g, '\n');
             // Whether Ctrl+V is to paste what the machine has already. Text: as long as this device's
             // clipboard still holds that text (anything else there was copied here since), or while it has
@@ -3015,25 +3166,11 @@ public static class AgentScreenPage
                 tapKey({ s: 0x2f, e: false });
                 key(ctrl, false);
             };
-            const clipFilesButton = $('clip-files');
+            // Files copied on the machine: a browser cannot put files on a clipboard, so the clipboard's card (or the shell's) offers them for download.
             const paintClipFiles = () => {
-                const count = remoteFiles ? (remoteFiles.files || []).length : 0;
-                clipFilesButton.classList.toggle('hidden', !count);
-                clipFilesButton.title = count ? text.clipFiles + ' (' + count + ')' : '';
-                clipFilesButton.querySelector('span').textContent = count ? String(count) : '';
-                if (!count) {
-                    toast.classList.add('hidden');
-                }
+                paintCards();
                 notifyStats();
             };
-            clipFilesButton.addEventListener('click', () => {
-                if (!toast.classList.contains('hidden')) {
-                    toast.classList.add('hidden');
-                }
-                else if (remoteFiles) {
-                    showFiles(remoteFiles);
-                }
-            });
             let pendingClipboard = null;
             const writePendingClipboard = () => {
                 const item = pendingClipboard;
@@ -3075,36 +3212,19 @@ public static class AgentScreenPage
                         sheet.getContext('2d').drawImage(image, 0, 0);
                         sheet.toBlob(blob => {
                             if (blob) {
-                                pendingClipboard = { kind: 'image', blob };
-                                writePendingClipboard();
+                                keepPicture(blob);
                             }
                         }, 'image/png');
                     }).catch(() => {
                     });
                 }
                 else if (data.kind === 'image') {
-                    pendingClipboard = { kind: 'image', blob: new Blob([payload], { type: 'image/png' }) };
-                    writePendingClipboard();
+                    keepPicture(new Blob([payload], { type: 'image/png' }));
                 }
                 // Files: nothing comes down by itself - the bar's button (in the shell its clipboard button)
                 // lists them for download.
             };
-            const escapeHtml = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const size = bytes => bytes < 1024 ? bytes + ' B' : bytes < 1048576 ? (bytes / 1024).toFixed(0) + ' KB' : (bytes / 1048576).toFixed(1) + ' MB';
-            // Files copied on the machine: a browser cannot put files on a clipboard, so they are offered for download.
-            const showFiles = data => {
-                const rows = (data.files || []).map((file, index) => {
-                    const link = `${base}/screen-clip?` + new URLSearchParams({ session, token: data.token, index: String(index) });
-                    return `<li><span>${escapeHtml(file.name)}</span>${file.folder
-                        ? `<span class="muted">${escapeHtml(text.folder)}</span>`
-                        : `<a href="${link}" download="${escapeHtml(file.name)}" data-download>${escapeHtml(text.download)} (${size(file.size)})</a>`}</li>`;
-                }).join('');
-                toast.innerHTML = `<strong>${escapeHtml(text.clipFiles)}</strong><ul>${rows}</ul><button type="button" data-close>${escapeHtml(text.close)}</button>`;
-                toast.classList.remove('hidden');
-                toast.querySelector('[data-close]').addEventListener('click', () => toast.classList.add('hidden'));
-                toast.querySelectorAll('[data-download]').forEach(link => link.addEventListener('click', () => window.__screen.downloads.push(link.getAttribute('download'))));
-            };
-
             // ---- the microphone -------------------------------------------------------------------------
             // This device's microphone as a microphone of the machine (an agent that has a virtual audio
             // cable to play it into). 20 ms packets, 48 kHz mono: Opus where this browser encodes it, plain
@@ -4004,11 +4124,27 @@ public static class AgentScreenPage
                     notifyShell();
                 },
                 transfers: () => transfers.slice(),
-                pasteText: value => {
+                pasteText: value => window.MatgateScreen.setText(value, true),
+                // Onto the machine's clipboard - and Ctrl+V there, or not.
+                setText: (value, paste) => {
                     remoteClip = null;
                     rememberClip('here', value);
-                    setStatus(text.pasting);
-                    send('screen.clip.set', { kind: 'text', paste: true }, encoder.encode(value));
+                    if (paste) {
+                        setStatus(text.pasting);
+                    }
+                    send('screen.clip.set', { kind: 'text', paste: !!paste }, encoder.encode(value));
+                },
+                // As keystrokes, for a place where pasting does not work (a sign-in): a line's end is Enter, a tab is Tab.
+                typeText: value => {
+                    rememberClip('here', value);
+                    String(value || '').replace(/\r\n?/g, '\n').split(/(\t)/).forEach(part => {
+                        if (part === '\t') {
+                            tapKey({ s: 0x0f, e: false });
+                        }
+                        else {
+                            typeText(part);
+                        }
+                    });
                 },
                 // Files from the shell (the clipboard button of its status bar): onto the machine's clipboard as
                 // real files, and pasted there. False where this session cannot take files (VNC).
@@ -4020,21 +4156,22 @@ public static class AgentScreenPage
                     folder: !!file.folder,
                     url: file.folder ? '' : `${base}/screen-clip?` + new URLSearchParams({ session, token: remoteFiles.token, index: String(index) }),
                 })) : [],
+                remotePicture: () => remotePicture,
                 // A picture as a picture (pasted into a document, not as a file): RDP takes it as a bitmap.
                 canPasteImage: () => clipImage !== 'none',
-                pasteImage: file => {
+                pasteImage: (file, paste = true) => {
                     if (!file || clipImage === 'none') {
                         return false;
                     }
                     if (clipImage === 'dib') {
-                        toDib(file).then(dib => uploadFiles([dib], 'image')).catch(() => setStatus(text.clipFailed, true));
+                        toDib(file).then(dib => uploadFiles([dib], 'image', paste)).catch(() => setStatus(text.clipFailed, true));
                     }
                     else {
-                        uploadFiles([file], 'image');
+                        uploadFiles([file], 'image', paste);
                     }
                     return true;
                 },
-                pasteFiles: files => {
+                pasteFiles: (files, paste = true) => {
                     if (!clipFiles || !files || !files.length) {
                         return false;
                     }
@@ -4044,7 +4181,7 @@ public static class AgentScreenPage
                         showNotice(text.filesWaiting);
                         return true;
                     }
-                    uploadFiles(Array.from(files), 'files');
+                    uploadFiles(Array.from(files), 'files', paste);
                     return true;
                 },
                 sas: () => send('screen.sas', {}),
@@ -4193,7 +4330,7 @@ public static class AgentScreenPage
             let rememberHandler = null;
             let rememberTimer = 0;
             rememberButton.title = say('rememberSettings', 'Für diesen Computer merken', 'Remember for this computer');
-            rememberButton.setAttribute('aria-label', rememberButton.title);
+            rememberButton.querySelector('span').textContent = rememberButton.title;
             const showRemember = () => {
                 rememberButton.classList.toggle('hidden', !rememberHandler);
                 notifyShell();
@@ -4475,7 +4612,8 @@ public static class AgentScreenPage
                 textItems.filter(item => item.mine && item.state === 'sending').forEach(item => endText(item, 'failed', ''));
                 paintText();
             };
-            $('desk-text').querySelector('span').textContent = say('textButton', 'Text senden', 'Send text');
+            $('desk-text').title = say('textButton', 'Text senden', 'Send text');
+            $('desk-text').setAttribute('aria-label', $('desk-text').title);
             $('text-title').textContent = say('textTitle', 'Text senden und empfangen', 'Send and receive text');
             $('text-close').title = say('textClose', 'Schließen', 'Close');
             $('text-close').setAttribute('aria-label', say('textClose', 'Schließen', 'Close'));
@@ -4498,6 +4636,7 @@ public static class AgentScreenPage
             $('text-send').addEventListener('click', sendTyped);
             $('text-close').addEventListener('click', () => showText(false));
             $('desk-text').addEventListener('click', () => {
+                showCard(null);
                 showText(!textOpen());
                 if (textOpen()) {
                     textInput.focus();
@@ -4508,6 +4647,361 @@ public static class AgentScreenPage
                 return [...usbDevices.values()].some(device => device.state === 'asked' || device.state === 'installing');
             }
             paintUsb();
+
+            // ---- the cards of this page's own bar: display, clipboard, more - the same words and places as in MatGate's shell ------------
+            // Only where the page stands on its own; inside the shell its toolbar and its cards do all this over window.MatgateScreen.
+            const icon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+            const cardIcons = {
+                close: icon('<path d="M6 6l12 12M18 6 6 18"/>'),
+                file: icon('<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>'),
+                folder: icon('<path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'),
+                copy: icon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>'),
+            };
+            const cards = [
+                { button: $('display-button'), box: $('display-card'), title: $('display-title'), name: say('cardDisplay', 'Anzeige', 'Display'), paint: () => paintDisplay() },
+                { button: $('clip-button'), box: $('clip-card'), title: $('clip-title'), name: say('cardClipboard', 'Zwischenablage', 'Clipboard'), paint: () => paintClipboard() },
+                { button: $('more-button'), box: $('more-card'), title: $('more-title'), name: say('cardMore', 'Mehr', 'More'), paint: () => paintMore() },
+            ];
+            const cardOpen = card => !card.box.classList.contains('hidden');
+            const showCard = wanted => {
+                cards.forEach(card => {
+                    const open = card === wanted;
+                    card.box.classList.toggle('hidden', !open);
+                    card.button.setAttribute('aria-expanded', String(open));
+                    if (open) {
+                        card.paint();
+                    }
+                });
+                document.body.classList.toggle('card-open', !!wanted);
+                if (wanted) {
+                    showText(false);
+                }
+            };
+            cards.forEach(card => {
+                card.title.textContent = card.name;
+                card.button.title = card.name;
+                card.button.setAttribute('aria-label', card.name);
+                card.button.addEventListener('click', () => showCard(cardOpen(card) ? null : card));
+                const close = document.createElement('button');
+                close.type = 'button';
+                close.className = 'icon';
+                close.title = say('textClose', 'Schließen', 'Close');
+                close.setAttribute('aria-label', close.title);
+                close.innerHTML = cardIcons.close;
+                close.addEventListener('click', () => showCard(null));
+                card.title.after(close);
+                card.box.addEventListener('keydown', event => {
+                    if (event.key === 'Escape') {
+                        showCard(null);
+                        card.button.focus();
+                    }
+                });
+            });
+            // What the page says about itself changed (notifyShell): the open card shows it.
+            let cardTimer = 0;
+            paintCards = () => {
+                if (!cardTimer) {
+                    cardTimer = window.setTimeout(() => {
+                        cardTimer = 0;
+                        const open = cards.find(cardOpen);
+                        // Not under a finger: a slider or a list in use is not drawn anew.
+                        if (open && !(open.box.contains(document.activeElement) && document.activeElement.matches('input[type="range"], select, textarea'))) {
+                            open.paint();
+                        }
+                        paintBadge();
+                        paintMoreButton();
+                    }, 60);
+                }
+            };
+
+            const choose = (select, value) => {
+                select.value = value;
+                select.dispatchEvent(new Event('change'));
+                paintCards();
+            };
+            const part = (title, value) => {
+                const box = document.createElement('div');
+                box.className = 'card-part';
+                const head = document.createElement('h3');
+                head.textContent = title;
+                if (value !== undefined) {
+                    const said = document.createElement('output');
+                    said.textContent = value;
+                    head.append(said);
+                }
+                box.append(head);
+                return box;
+            };
+            const segments = (name, options, current, pick, two) => {
+                const box = document.createElement('div');
+                box.className = 'seg' + (two ? ' two' : '');
+                box.setAttribute('role', 'group');
+                box.setAttribute('aria-label', name);
+                options.forEach(({ value, label, hint }) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.dataset.value = value;
+                    button.textContent = label;
+                    button.setAttribute('aria-pressed', String(value === current));
+                    if (hint) {
+                        const small = document.createElement('small');
+                        small.textContent = hint;
+                        button.append(small);
+                    }
+                    button.addEventListener('click', () => pick(value));
+                    box.append(button);
+                });
+                return box;
+            };
+            const paintDisplay = () => {
+                const body = $('display-card').querySelector('.card-body');
+                const focused = body.contains(document.activeElement) ? document.activeElement.dataset.value : null;
+                const parts = [];
+                // The size: fitted to the window, the machine's own, or one of its modes from a list.
+                if (resizable) {
+                    const sizes = [...resolutionSelect.options].filter(option => /^\d/.test(option.value));
+                    const fixed = /^\d/.test(resolution);
+                    const size = part(text.resolution || say('resolution', 'Auflösung', 'Resolution'));
+                    size.id = 'display-resolution';
+                    const options = [...resolutionSelect.options].filter(option => !/^\d/.test(option.value)).map(option => ({ value: option.value, label: option.textContent }));
+                    if (sizes.length) {
+                        options.push({ value: 'fixed', label: say('fixedSize', 'Feste Auflösung', 'A fixed resolution') });
+                    }
+                    size.append(segments(size.textContent, options, fixed ? 'fixed' : resolution, value => choose(resolutionSelect,
+                        value === 'fixed' ? (sizes.find(option => option.value === remote.width + 'x' + remote.height) || sizes[0]).value : value)));
+                    if (fixed && sizes.length) {
+                        const list = document.createElement('select');
+                        list.setAttribute('aria-label', say('fixedSize', 'Feste Auflösung', 'A fixed resolution'));
+                        list.append(...sizes.map(option => new Option(option.textContent, option.value, false, option.value === resolution)));
+                        list.addEventListener('change', () => choose(resolutionSelect, list.value));
+                        size.append(list);
+                    }
+                    parts.push(size);
+                    if (resolution === 'auto') {
+                        const box = part(text.scale || say('scale', 'Skalierung', 'Scale'), scale + ' %');
+                        const slider = Object.assign(document.createElement('input'), { type: 'range', min: 25, max: 300, step: 5, value: scale });
+                        slider.setAttribute('aria-label', text.scale || say('scale', 'Skalierung', 'Scale'));
+                        slider.addEventListener('input', () => { box.querySelector('output').textContent = slider.value + ' %'; });
+                        slider.addEventListener('change', () => window.MatgateScreen.setScale(slider.value));
+                        box.append(slider);
+                        parts.push(box);
+                    }
+                }
+                const quality = part(text.quality || say('quality', 'Qualität', 'Quality'));
+                quality.id = 'display-quality';
+                quality.append(segments(quality.textContent, [...qualitySelect.options].map(option => ({ value: option.value, label: option.dataset.title || option.textContent, hint: option.dataset.hint })),
+                    qualitySelect.value, value => choose(qualitySelect, value), true));
+                parts.push(quality);
+                if (monitorList.length > 1) {
+                    const monitors = part(text.monitor || say('monitor', 'Monitor', 'Monitor'));
+                    monitors.id = 'display-monitor';
+                    monitors.append(segments(monitors.textContent, [...monitorSelect.options].map(option => {
+                        const [label, ...rest] = option.textContent.split(': ');
+                        return { value: option.value, label: say('monitor', 'Monitor', 'Monitor') + ' ' + label, hint: rest.join(': ') };
+                    }), monitorSelect.value, value => choose(monitorSelect, value), true));
+                    parts.push(monitors);
+                }
+                const numbers = document.createElement('label');
+                numbers.className = 'line flat';
+                numbers.innerHTML = '<span></span><input type="checkbox" class="switch">';
+                numbers.firstChild.textContent = say('numbersInPicture', 'Zahlen im Bild', 'Numbers in the picture');
+                numbers.lastChild.checked = perfOn;
+                numbers.lastChild.addEventListener('change', event => setPerf(event.target.checked));
+                parts.push(numbers);
+                if (perfOn) {
+                    const corner = part(say('corner', 'Ecke', 'Corner'));
+                    corner.append(segments(corner.textContent, [['top-left', '↖'], ['top-right', '↗'], ['bottom-left', '↙'], ['bottom-right', '↘']].map(([value, label]) => ({ value, label })), perfCorner, value => setPerfPosition(value)));
+                    parts.push(corner);
+                }
+                body.replaceChildren(...parts);
+                if (focused) {
+                    body.querySelector(`button[data-value="${CSS.escape(focused)}"]`)?.focus();
+                }
+            };
+
+            // ---- the clipboard: a text there or here, files and pictures both ways ------------------------------------------------------
+            const clipText = $('clip-text');
+            const clipPaste = $('clip-paste');
+            const clipSay = (id, key, de, en) => { $(id).textContent = say(key, de, en); };
+            clipText.placeholder = say('clipFieldPc', 'Text für den PC', 'Text for the PC');
+            clipText.setAttribute('aria-label', clipText.placeholder);
+            clipSay('clip-there', 'clipToPc', 'Zum PC', 'To the PC');
+            clipSay('clip-here', coarse ? 'clipToPhone' : 'clipFromPc', coarse ? 'Aufs Handy' : 'Vom PC', coarse ? 'To the phone' : 'From the PC');
+            clipSay('clip-paste-text', 'clipThenPaste', 'Danach einfügen (Strg+V)', 'Then paste (Ctrl+V)');
+            clipSay('clip-type', 'clipType', 'Als Tastendrücke eintippen', 'Type as keystrokes');
+            clipSay('clip-as-file', 'clipAsFile', 'Als Datei', 'As a file');
+            clipSay('clip-pick', 'clipPick', 'Datei wählen', 'Pick a file');
+            clipSay('clip-remote-title', 'clipRemote', 'Am PC kopiert', 'Copied on the PC');
+            clipSay('clip-last-title', 'clipLast', 'Zuletzt', 'Last');
+            clipPaste.checked = localStorage.getItem('matgate.screen.clip.paste') !== '0';
+            clipPaste.addEventListener('change', () => localStorage.setItem('matgate.screen.clip.paste', clipPaste.checked ? '1' : '0'));
+            const remoteText = () => clipHistory.find(item => item.from === 'pc');
+            const paintClipActions = () => {
+                ['clip-there', 'clip-type', 'clip-as-file'].forEach(id => { $(id).disabled = !clipText.value; });
+                $('clip-here').disabled = !remoteText() && !remotePicture;
+            };
+            const copyHere = async item => {
+                try {
+                    await (item.blob ? navigator.clipboard.write([new ClipboardItem({ 'image/png': item.blob })]) : navigator.clipboard.writeText(item.text));
+                    setStatus(say('clipCopied', 'Kopiert', 'Copied'));
+                }
+                catch {
+                    setStatus(text.clipFailed, true);
+                }
+            };
+            const row = (picture, name, note) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'line';
+                button.innerHTML = picture + '<span></span><small></small>';
+                button.querySelector('span').textContent = name;
+                button.querySelector('small').textContent = note || '';
+                return button;
+            };
+            let pictureShown = null;
+            let pictureUrl = '';
+            const paintClipboard = () => {
+                paintClipActions();
+                $('clip-files-row').classList.toggle('hidden', !clipFiles);
+                const list = [];
+                if (remotePicture) {
+                    if (pictureShown !== remotePicture) {
+                        URL.revokeObjectURL(pictureUrl);
+                        pictureUrl = URL.createObjectURL(remotePicture.blob);
+                        pictureShown = remotePicture;
+                    }
+                    const line = row(`<img alt="" src="${pictureUrl}">`, say('clipPicture', 'Bild', 'Picture'), say('clipCopy', 'Kopieren', 'Copy'));
+                    line.dataset.clipRemotePicture = '';
+                    const picture = remotePicture;
+                    line.addEventListener('click', () => copyHere(picture));
+                    list.push(line);
+                }
+                window.MatgateScreen.remoteFiles().forEach(file => {
+                    const line = document.createElement(file.url ? 'a' : 'div');
+                    line.className = file.url ? 'line' : 'line flat';
+                    line.innerHTML = (file.folder ? cardIcons.folder : cardIcons.file) + '<span></span><small></small>';
+                    line.querySelector('span').textContent = file.name;
+                    line.querySelector('small').textContent = file.folder ? text.folder : size(file.size);
+                    if (file.url) {
+                        line.href = file.url;
+                        line.download = file.name;
+                        line.title = text.download;
+                        line.dataset.download = '';
+                        line.addEventListener('click', () => window.__screen.downloads.push(file.name));
+                    }
+                    list.push(line);
+                });
+                $('clip-remote').classList.toggle('hidden', !list.length);
+                $('clip-remote-list').replaceChildren(...list);
+                const last = clipHistory.slice(0, 5).map(item => {
+                    const line = row(cardIcons.copy, item.text.trim().split('\n')[0].slice(0, 80), item.from === 'pc' ? say('clipFromThere', 'Vom PC', 'From the PC') : '');
+                    line.addEventListener('click', () => {
+                        clipText.value = item.text;
+                        paintClipActions();
+                        if (item.from === 'pc') {
+                            copyHere(item);
+                        }
+                    });
+                    return line;
+                });
+                $('clip-last').classList.toggle('hidden', !last.length);
+                $('clip-last-list').replaceChildren(...last);
+            };
+            const paintBadge = () => {
+                const count = remoteFiles ? (remoteFiles.files || []).length : 0;
+                $('clip-button').querySelector('.badge').textContent = count ? String(count) : '';
+            };
+            clipText.addEventListener('input', paintClipActions);
+            $('clip-there').addEventListener('click', () => window.MatgateScreen.setText(clipText.value, clipPaste.checked));
+            $('clip-here').addEventListener('click', () => {
+                const said = remoteText();
+                copyHere(remotePicture && (!said || remotePicture.at > said.at) ? remotePicture : said);
+            });
+            $('clip-type').addEventListener('click', () => window.MatgateScreen.typeText(clipText.value));
+            $('clip-as-file').addEventListener('click', () => window.MatgateScreen.pasteFiles([new File([clipText.value], 'text.txt', { type: 'text/plain' })], clipPaste.checked));
+            $('clip-pick').addEventListener('click', () => $('clip-file').click());
+            $('clip-file').addEventListener('change', event => {
+                const files = [...event.target.files];
+                event.target.value = '';
+                // One picture goes as a picture (pasted into a document), everything else as files.
+                if (files.length === 1 && /^image\/(png|jpeg|gif|webp|bmp)$/.test(files[0].type) && window.MatgateScreen.canPasteImage()) {
+                    createImageBitmap(files[0]).then(image => {
+                        const sheet = document.createElement('canvas');
+                        sheet.width = image.width;
+                        sheet.height = image.height;
+                        sheet.getContext('2d').drawImage(image, 0, 0);
+                        sheet.toBlob(blob => window.MatgateScreen.pasteImage(new File([blob], 'image.png', { type: 'image/png' }), clipPaste.checked), 'image/png');
+                    }).catch(() => window.MatgateScreen.pasteFiles(files, clipPaste.checked));
+                }
+                else {
+                    window.MatgateScreen.pasteFiles(files, clipPaste.checked);
+                }
+            });
+
+            // ---- more: what a phone's bar has no room for, and what is wanted once in a while -------------------------------------------
+            const paintMore = () => {
+                document.querySelectorAll('#more-card [data-press]').forEach(line => {
+                    const button = $(line.dataset.press);
+                    line.classList.toggle('hidden', button.classList.contains('hidden'));
+                    line.classList.toggle('on', button.classList.contains('on'));
+                    line.innerHTML = (button.querySelector('svg')?.outerHTML || '') + '<span></span>';
+                    // Without the keys a title names: a finger has none.
+                    line.lastChild.textContent = button.title.replace(/ \([^)]*\+[^)]*\)$/, '');
+                });
+            };
+            document.querySelectorAll('#more-card [data-press]').forEach(line => line.addEventListener('click', () => {
+                $(line.dataset.press).click();
+                if (['fullscreen', 'windows-button'].includes(line.dataset.press)) {
+                    showCard(null);
+                }
+                paintMore();
+            }));
+            ['cad', 'desk-permanent'].forEach(id => $(id).addEventListener('click', () => showCard(null)));
+            // Nothing to offer there (a phone that is only watched, without a list of computers): no button either.
+            const paintMoreButton = () => {
+                paintMore();
+                const box = $('more-card');
+                const offered = [...box.querySelectorAll('.line')].some(line => !line.classList.contains('hidden')
+                    && !(line.id === 'cad' && deskMode === 'view') && (!line.classList.contains('narrow') || innerWidth <= 720));
+                $('more-button').classList.toggle('hidden', !offered && box.classList.contains('hidden'));
+            };
+
+            // ---- where the bar stands: above the picture, or as a capsule on it ---------------------------------------------------------
+            const foldButton = $('fold');
+            const paintFold = () => {
+                const folded = document.body.classList.contains('over');
+                foldButton.setAttribute('aria-pressed', String(folded));
+                foldButton.title = folded ? say('unfold', 'Leiste wieder zeigen', 'Show the bar again') : say('fold', 'Max-Ansicht', 'Max view');
+                foldButton.setAttribute('aria-label', foldButton.title);
+            };
+            foldButton.addEventListener('click', () => {
+                document.body.classList.toggle('over');
+                localStorage.setItem('matgate.screen.bar', document.body.classList.contains('over') ? 'over' : 'beside');
+                showCard(null);
+                paintFold();
+                layout();
+            });
+            document.body.classList.toggle('over', !embedded && localStorage.getItem('matgate.screen.bar') === 'over');
+            paintFold();
+
+            // ---- the way out: the program around this page says where its sessions are (data-back) and shows its sign there ---------------
+            if (/^\/(?!\/)/.test(document.body.dataset.back || '') && !embedded) {
+                const brand = $('brand');
+                const leave = $('leave');
+                [brand, leave].forEach(link => {
+                    link.href = document.body.dataset.back;
+                    link.classList.remove('hidden');
+                });
+                leave.title = say('leave', 'Trennen', 'Disconnect');
+                leave.setAttribute('aria-label', leave.title);
+                brand.title = say('back', 'Zu den Sitzungen', 'To the sessions');
+                brand.setAttribute('aria-label', brand.title);
+                brand.classList.toggle('hidden', !document.body.dataset.logo || document.body.dataset.logo.startsWith('__'));
+                if (!brand.classList.contains('hidden')) {
+                    brand.querySelector('img').src = document.body.dataset.logo;
+                }
+            }
+            $('stats').addEventListener('click', () => setPerf(!perfOn));
 
             // What a page around this one left before this script ran, and what the server rendered into the page.
             if (typeof earlyScreen.onRememberSettings === 'function') {

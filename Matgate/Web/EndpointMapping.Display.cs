@@ -324,6 +324,11 @@ public static partial class EndpointMapping
             return;
         }
 
+        await SendClipFileAsync(context, screen, token, index);
+    }
+
+    private static async Task SendClipFileAsync(HttpContext context, ScreenSession screen, string token, int index)
+    {
         ClipPiece first;
         try
         {
