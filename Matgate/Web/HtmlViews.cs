@@ -4405,7 +4405,7 @@ public sealed partial class HtmlViews
             scaleLabel = Language(context) == "de" ? "Skalierung" : "Scale",
             scaleAuto = Language(context) == "de" ? "Automatisch (100 %)" : "Auto (100%)",
             scaleApply = Language(context) == "de" ? "Anwenden" : "Apply",
-            scaleNote = Language(context) == "de" ? "Auflösung der Gegenstelle" : "Remote resolution",
+            scaleNote = Language(context) == "de" ? "Auflösung des Rechners" : "Resolution of the computer",
             scaleReconnect = Language(context) == "de" ? "Beim Anwenden verbindet RDP neu." : "RDP reconnects when this is applied.",
             zoomLabel = Language(context) == "de" ? "Zoom" : "Zoom",
             autoResize = Language(context) == "de" ? "Auto-Größe" : "Auto-resize",
