@@ -347,6 +347,12 @@ There is no uninstall in the menu (Settings > Apps does that). The icon only loo
 local pipe `matgate-agent-status`, which carries no secret; `matgate-agent status` shows the same in a
 console. Stopping or restarting the agent leaves every icon running.
 
+After an update the icon starts again from the new program by itself. On a Mac it waits with that while the
+display sleeps, because no window can start then (`MatDisplay`): the icon that runs stays, and the new one comes a
+few seconds after somebody wakes the display. An icon that is started while the display sleeps waits the same way.
+The agent itself never waits. The icon is a job of launchd there (`com.matgate.agent.tray`), and launchd starts it
+again: a second process started by the icon would end together with the job.
+
 ![Info](../docs/images/agent-tray-info.png) ![Connection details](../docs/images/agent-tray-connection.png)
 
 `matgate-agent snapshot <folder>` draws every window - the setup steps, the update, the uninstall, Info,
@@ -455,7 +461,7 @@ that is the **desk mode** below.
 
 `Matgate.Agent`'s windows are **Avalonia** in the look of **MatDesktop** (`MatDesktop/`,
 the desktop toolkit of MatDesign - a copy, never edited here: change it in MatDesign and copy it again with
-`node tools/matdesktop-copy.js <this folder>`): `Ui/AgentSetup.cs` (the setup window), `Ui/AgentTray.cs` (the
+`node tools/matdesktop-copy.js <this folder>`; `MatDisplay.cs` alone is from MatDesktop 0.6.3): `Ui/AgentSetup.cs` (the setup window), `Ui/AgentTray.cs` (the
 icon, Info, the connection details), `Ui/Snapshot.cs` (the pictures). What talks to Matgate is the same
 everywhere; what belongs to a system is compiled only for it - Windows: `ConPty`, `PtyLauncher`, `SessionHost`,
 `UpdatePlugin`, `Setup/Installer` (and, in `Mat.Agent`, `Screen/ScreenProbe` and `SessionNative`);
