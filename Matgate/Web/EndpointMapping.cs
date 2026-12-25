@@ -333,6 +333,7 @@ public static partial class EndpointMapping
         MapGroupEndpoints(app);
         MapAccessEndpoints(app);
         MapSsoEndpoints(app);
+        MapHandoffEndpoints(app);
         MapKeyBarEndpoints(app);
         MapFolderEndpoints(app);
         MapKeptSessionEndpoints(app);
@@ -5503,7 +5504,11 @@ public static partial class EndpointMapping
             return terminal.ServerFor(user, HtmlViews.Language(context) == "de");
         }
 
-        return context.RequestServices.GetService<EphemeralServerStore>()?.TryResolve(id, user.Id);
+        var quick = context.RequestServices.GetService<EphemeralServerStore>()?.TryResolve(id, user.Id);
+        // Handed over by MatHub: straight to the computer, or through MatHub when it cannot be reached from here.
+        return quick is { Relay.Length: > 0 } && context.RequestServices.GetService<TunnelService>() is { } relays
+            ? await relays.RouteAsync(quick, context.RequestAborted)
+            : quick;
     }
 
     // Ad-hoc "Quick connect": build an in-memory endpoint from the submitted host + credentials,

@@ -303,6 +303,8 @@ needed). [→ Agent documentation](agent/README.md)
   password of a session is checked by the machine alone (the server never knows it), and the person at the machine is **always**
   asked first. Installed agents with *Connect* are listed too. QuickDesk can be switched on, off or limited to invitations
   under *Administration → Remote maintenance*, where the journal of the sessions is. Both sides connect outwards, so no port is opened.
+  **MatHub** (the device management): under *Administration → Sign-in → MatHub* the administrator makes a key and enters it in MatHub. From then on *Remote desktop* and *Help* in MatHub open here: MatHub says what to open (`POST /api/handoff`, `Authorization: Bearer <key>`; the key is kept only as a hash in `handoff.json`) and gets an address that is good once and for two minutes (`GET /handoff/<code>`, signed in, with the right to connect quickly). A computer MatGate cannot reach is carried through MatHub and its agent (a WebSocket, `TunnelService`). *Help* makes a QuickDesk invitation of the signed-in person and tells MatHub where its program is, so it starts at the computer; the question to the person there stays.
+
   **QuickDesk without an app:** under *Administration → Remote maintenance → QuickDesk erstellen* (or `/desk/quick`) anybody signed in makes an invitation
   and loads the program for Windows or the Mac (Apple Silicon, Intel). There is **one** signed QuickDesk per system; the server only hands it out
   *renamed* – `QuickDesk_<code>.exe`, or a zip with `QuickDesk_<code>.app` –, the code being the server's address and the invitation (base64url of

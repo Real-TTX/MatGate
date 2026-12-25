@@ -178,6 +178,7 @@ builder.Services.AddSingleton<FileShareService>();
 builder.Services.AddHostedService<FileShareReaper>();
 builder.Services.AddSingleton<GuacamoleLauncher>();
 builder.Services.AddSingleton<EphemeralServerStore>();
+builder.Services.AddSingleton<HandoffService>();
 builder.Services.AddSingleton<BrowserFarmClient>();
 builder.Services.AddSingleton<DisplayBridge>();
 builder.Services.AddSingleton<ShellStateStore>();
