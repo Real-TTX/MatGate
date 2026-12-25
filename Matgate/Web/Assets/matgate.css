@@ -87,6 +87,8 @@ html[data-embedded="1"] body { background: transparent; }
   }
   @media (pointer: fine) { :root[data-compact] { --mat-control-h: 28px; --mat-control-h-sm: 26px; --mat-control-h-lg: 34px; } }
   @media (pointer: coarse) { :root { --mg-bar-item: 42px; } }
+  /* An iPad held across: the bar no higher than what a finger needs, the picture of a session gets the rest. */
+  @media (pointer: coarse) and (min-width: 901px) and (max-height: 900px) { :root { --mat-topbar-h: 46px; } }
   /* What only a script brings the focus to (the title of an area that opened) shows no ring. */
   [tabindex="-1"]:focus-visible { box-shadow: none; outline: 0; }
   /* The picture of a session has the keyboard all the time: no ring around it. */
