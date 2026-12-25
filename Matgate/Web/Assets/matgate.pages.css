@@ -127,6 +127,7 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
 .bf-card-head p, .sso-card-head p { font-size: var(--mat-fs-sm); margin: 0; }
 .bf-switch, .sso-switch { min-height: 0; min-width: 0; padding-top: 2px; }
 .bf-card-body, .sso-card-body { border-top: 1px solid var(--mat-border); display: grid; gap: var(--mat-space-3); padding: var(--mat-space-4) var(--mat-card-pad, var(--mat-space-4)); }
+.sso-card > .mat-btn-row { padding: 0 var(--mat-card-pad, var(--mat-space-4)) var(--mat-space-4); }
 .bf-card:not(.is-on) .bf-card-body, .sso-card:not(.is-on) .sso-card-body { display: none; }
 .bf-card-foot { border-top: 1px solid var(--mat-border); padding: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)); }
 .sso-card--plain, .sso-groups { padding: var(--mat-space-3) var(--mat-card-pad, var(--mat-space-4)); }

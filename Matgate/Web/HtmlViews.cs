@@ -4193,7 +4193,8 @@ public sealed partial class HtmlViews
         IReadOnlyList<WorkspaceDefinition> workspaces,
         Guid? openServerId,
         Matgate.Services.ShellStateStore.ShellState? storedTabs = null,
-        Platform.Viewer? viewer = null)
+        Platform.Viewer? viewer = null,
+        ServerEndpoint? once = null)
     {
         // A focused view (/view/ssh, /view/rdp, /view/vnc - Platform/Viewers.cs): this same shell, told to show one kind of
         // connection and none of the gateway around it. The layout reads it for its head; its tabs are its own.
@@ -4224,6 +4225,7 @@ public sealed partial class HtmlViews
         var availableServers = JsonSerializer.Serialize(
             servers.Select(ServerChoicePayload),
             new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var onceServer = JsonSerializer.Serialize(once is null ? null : ServerChoicePayload(once), new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var actionBarServers = JsonSerializer.Serialize(
             (user.ActionBarServerIds ?? []).Select(id => id.ToString()),
             new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -4927,6 +4929,11 @@ public sealed partial class HtmlViews
                 const viewerTerminal = viewer && viewer.terminalServer ? Object.assign({}, viewer.terminalServer, { ephemeral: true }) : null;
                 if (viewerTerminal) {
                     availableServers.push(viewerTerminal);
+                }
+                // A connection made for this once (MatHub handed it over): known here and opened, but not among the saved ones.
+                const onceServer = {{onceServer}};
+                if (onceServer) {
+                    availableServers.push(Object.assign(onceServer, { ephemeral: true }));
                 }
                 // A note of a view over whatever is in front (a session tab that came back may be), not on the start page behind it.
                 // A press or eight seconds take it away.
@@ -5840,12 +5847,10 @@ public sealed partial class HtmlViews
                             sidebarData = data.side;
                         }
                         if (Array.isArray(data.servers)) {
+                            // What is not in the list stays known: the Terminal's connection and those made for this once.
+                            const kept = availableServers.filter(server => server.ephemeral);
                             availableServers.length = 0;
-                            availableServers.push(...data.servers);
-                            // The Terminal's connection is not in the list: it stays known.
-                            if (viewerTerminal) {
-                                availableServers.push(viewerTerminal);
-                            }
+                            availableServers.push(...data.servers, ...kept);
                         }
                         renderServerManager();
                         wireHome2();
