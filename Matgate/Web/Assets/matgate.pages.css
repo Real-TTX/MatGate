@@ -213,3 +213,16 @@ main:has(> .mat-page), main:has(> .adm-layout) { margin: 0; max-width: none; pad
   .mat-card form.settings-form fieldset.settings-group { column-gap: var(--mat-space-4); grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mat-card form.settings-form fieldset.settings-group > :is(.settings-hint, .mat-form__grid) { grid-column: 1 / -1; }
 }
+
+/* A wide but low screen (an iPad held across is 820 high, a laptop's window hardly more): the tabs stand closer to the bar, and a page's title and what
+   it says about itself share one line - the content begins some 55 pixels higher. */
+@media (min-width: 901px) and (max-height: 900px) {
+  .adm-aside { padding-top: var(--mat-space-3); }
+  .adm-page { padding-top: var(--mat-space-4); }
+  .set-layout[data-settings] { padding-top: var(--mat-space-3); }
+  .set-layout[data-settings] .set-aside { margin-bottom: var(--mat-space-4); }
+  main > .mat-page { padding-top: var(--mat-space-4); }
+  .mat-page { gap: var(--mat-space-4); }
+  .mat-page__head .mat-page__title { align-items: baseline; display: flex; flex-wrap: wrap; gap: 0 var(--mat-space-3); }
+  .mat-page__head .mat-page__sub { margin: 0; }
+}
