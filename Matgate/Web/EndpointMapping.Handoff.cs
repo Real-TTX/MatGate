@@ -11,6 +11,8 @@ namespace Matgate.Web;
 //   POST /admin/handoff, …/remove     admin              a new key, no key
 public static partial class EndpointMapping
 {
+    private sealed record HandoffStarted(bool Ok, string? Error);
+
     private static void MapHandoffEndpoints(WebApplication app)
     {
         app.MapPost("/api/handoff", HandoffAsync).AllowAnonymous();
@@ -90,11 +92,17 @@ public static partial class EndpointMapping
         try
         {
             using var client = clients.CreateClient();
-            client.Timeout = TimeSpan.FromSeconds(20);
+            // MatHub fetches the program, the agent starts it: then it answers
+            client.Timeout = TimeSpan.FromSeconds(110);
             using var answer = await client.PostAsJsonAsync(ticket.Callback, new { program = $"{address.GetLeftPart(UriPartial.Path).TrimEnd('/')}/desk/quick/{invite.Code}/{QuickDeskFiles.Windows}" }, context.RequestAborted);
             answer.EnsureSuccessStatusCode();
+            var started = await answer.Content.ReadFromJsonAsync<HandoffStarted>(context.RequestAborted);
+            if (started is not { Ok: true })
+            {
+                return Say("QuickDesk", (de ? $"QuickDesk konnte auf {ticket.Name} nicht gestartet werden: " : $"QuickDesk could not be started on {ticket.Name}: ") + started?.Error);
+            }
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
             logger.LogWarning("The program that asked for a QuickDesk ({Name}) does not answer: {Message}", ticket.Name, exception.Message);
             return Say("QuickDesk", de ? $"QuickDesk konnte auf {ticket.Name} nicht gestartet werden: MatHub antwortet nicht." : $"QuickDesk could not be started on {ticket.Name}: MatHub does not answer.");
