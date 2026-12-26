@@ -323,6 +323,30 @@ public static partial class EndpointMapping
         return copy.ToArray();
     }
 
+    // The file manager of the browser: signed in with the cookie, every writing request with the CSRF header. An app has the same handlers under
+    // /app/api/files with its device token (EndpointMapping.AppFiles.cs). Mapped on its own so that a test can run it without the rest.
+    public static void MapFileEndpoints(this WebApplication app)
+    {
+        app.MapGet("/api/files/{id:guid}/list", ListFilesAsync).RequireAuthorization();
+        app.MapGet("/api/files/{id:guid}/download", DownloadFileAsync).RequireAuthorization();
+        app.MapGet("/api/files/{id:guid}/view", ViewFileAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/zip", CreateZipAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/upload", UploadFileAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/create-file", CreateFileAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/extract", ExtractArchiveAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/mkdir", CreateDirectoryAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/copy", CopyFilesAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/copy-to", CopyFilesToServerAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/move", MoveFilesAsync).RequireAuthorization();
+        // Renaming - a move inside the same folder - and downloading a whole selection as one
+        // archive. Both were missing: the file manager could pack files into a folder but not
+        // hand several of them out, and it could move an entry but not give it another name.
+        app.MapPost("/api/files/{id:guid}/rename", RenameFileAsync).RequireAuthorization();
+        app.MapGet("/api/files/{id:guid}/download-selection", DownloadSelectionAsync).RequireAuthorization();
+        app.MapPost("/api/files/{id:guid}/delete", DeleteFilesAsync).RequireAuthorization();
+        app.MapDelete("/api/files/{id:guid}", DeleteFileAsync).RequireAuthorization();
+    }
+
     public static void MapMatgateEndpoints(this WebApplication app)
     {
         MapAgentEndpoints(app);
@@ -508,24 +532,7 @@ public static partial class EndpointMapping
         app.MapPost("/admin/browser/test", BrowserTestAsync).RequireAuthorization();
         app.MapGet("/files/{id:guid}/view", FileViewerAsync).RequireAuthorization();
         app.MapGet("/api/connections/{id:guid}/sftp-home", SftpHomeDirectoryAsync).RequireAuthorization();
-        app.MapGet("/api/files/{id:guid}/list", ListFilesAsync).RequireAuthorization();
-        app.MapGet("/api/files/{id:guid}/download", DownloadFileAsync).RequireAuthorization();
-        app.MapGet("/api/files/{id:guid}/view", ViewFileAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/zip", CreateZipAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/upload", UploadFileAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/create-file", CreateFileAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/extract", ExtractArchiveAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/mkdir", CreateDirectoryAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/copy", CopyFilesAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/copy-to", CopyFilesToServerAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/move", MoveFilesAsync).RequireAuthorization();
-        // Renaming - a move inside the same folder - and downloading a whole selection as one
-        // archive. Both were missing: the file manager could pack files into a folder but not
-        // hand several of them out, and it could move an entry but not give it another name.
-        app.MapPost("/api/files/{id:guid}/rename", RenameFileAsync).RequireAuthorization();
-        app.MapGet("/api/files/{id:guid}/download-selection", DownloadSelectionAsync).RequireAuthorization();
-        app.MapPost("/api/files/{id:guid}/delete", DeleteFilesAsync).RequireAuthorization();
-        app.MapDelete("/api/files/{id:guid}", DeleteFileAsync).RequireAuthorization();
+        MapFileEndpoints(app);
 
         app.MapGet("/admin", AdminHomeAsync).RequireAuthorization();
         // The list of every user, to search and sort; the tab itself shows one user at a time.
@@ -2808,11 +2815,14 @@ public static partial class EndpointMapping
 
         try
         {
-            return Results.Json(await files.ListAsync(access.Server!, path, context.RequestAborted));
+            var listing = await files.ListAsync(access.Server!, path, context.RequestAborted);
+            return AppDataUser(context) is null
+                ? Results.Json(listing)
+                : Results.Json(new { listing.Path, listing.ParentPath, listing.Entries, access.ReadOnly });
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or InvalidDataException or ExtractionException or NotSupportedException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -2885,12 +2895,17 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null)
+            {
+                return await AppDownloadAsync(context, access.Server!, files, path);
+            }
+
             var download = await files.DownloadAsync(access.Server!, path, context.RequestAborted);
             return Results.File(download.Content, download.ContentType, download.FileName);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3133,7 +3148,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3166,15 +3181,22 @@ public static partial class EndpointMapping
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "The uploaded file is too large.") });
         }
         var uploadedFiles = form.Files.GetFiles("file");
-        if (uploadedFiles.Count == 0 || uploadedFiles.All(file => file.Length == 0))
+        // An app may bring an empty file; from the browser's form an empty part is no file at all.
+        var app = AppDataUser(context) is not null;
+        if (uploadedFiles.Count == 0 || (!app && uploadedFiles.All(file => file.Length == 0)))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "No file selected.") });
         }
 
         try
         {
-            var unzip = IsTruthy(form["unzip"].ToString());
-            foreach (var file in uploadedFiles.Where(file => file.Length > 0))
+            if (app && await AppUploadProblemAsync(context, access.Server!, files, form["path"].ToString(), [.. uploadedFiles.Select(file => file.FileName)], IsTruthy(form["overwrite"].ToString())) is { } problem)
+            {
+                return problem;
+            }
+
+            var unzip = !app && IsTruthy(form["unzip"].ToString());
+            foreach (var file in uploadedFiles.Where(file => app || file.Length > 0))
             {
                 await using var stream = file.OpenReadStream();
                 if (unzip && FileArchiveFormats.IsArchiveFileName(file.FileName))
@@ -3200,7 +3222,7 @@ public static partial class EndpointMapping
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3307,7 +3329,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3332,6 +3354,12 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null
+                && await AppNameProblemAsync(context, access.Server!, files, request.Path, request.Name) is { } problem)
+            {
+                return problem;
+            }
+
             await files.CreateDirectoryAsync(
                 access.Server!,
                 request.Path,
@@ -3341,7 +3369,7 @@ public static partial class EndpointMapping
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3351,7 +3379,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3369,7 +3397,7 @@ public static partial class EndpointMapping
         }
 
         var request = await context.Request.ReadFromJsonAsync<FileBatchTransferRequest>(cancellationToken: context.RequestAborted);
-        var paths = CleanPathList(request?.Paths);
+        var paths = FilePathList(context, request?.Paths);
         if (paths.Count == 0 || string.IsNullOrWhiteSpace(request?.DestinationPath))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
@@ -3377,21 +3405,29 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null
+                && await AppTransferProblemAsync(context, access.Server!, files, paths, request.DestinationPath, overwrite: request.Overwrite == true, move: false) is { } problem)
+            {
+                return problem;
+            }
+
             foreach (var selectedPath in paths)
             {
-                await CopyPathAsync(
-                    access.Server!,
-                    files,
-                    selectedPath,
-                    CombineVirtualPathForEndpoint(request.DestinationPath, FileNameFromVirtualPath(selectedPath)),
-                    context.RequestAborted);
+                var destinationPath = CombineVirtualPathForEndpoint(request.DestinationPath, FileNameFromVirtualPath(selectedPath));
+                if (destinationPath.StartsWith(selectedPath + "/", StringComparison.OrdinalIgnoreCase))
+                {
+                    // It would find its own copy inside itself, again and again.
+                    throw new InvalidOperationException("Ein Ordner kann nicht in sich selbst kopiert werden.");
+                }
+
+                await CopyPathAsync(access.Server!, files, selectedPath, destinationPath, context.RequestAborted);
             }
 
             return Results.Ok(new { ok = true });
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3549,7 +3585,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3567,7 +3603,7 @@ public static partial class EndpointMapping
         }
 
         var request = await context.Request.ReadFromJsonAsync<FileBatchTransferRequest>(cancellationToken: context.RequestAborted);
-        var paths = CleanPathList(request?.Paths);
+        var paths = FilePathList(context, request?.Paths);
         if (paths.Count == 0 || string.IsNullOrWhiteSpace(request?.DestinationPath))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
@@ -3575,6 +3611,12 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null
+                && await AppTransferProblemAsync(context, access.Server!, files, paths, request.DestinationPath, overwrite: false, move: true) is { } problem)
+            {
+                return problem;
+            }
+
             foreach (var selectedPath in paths)
             {
                 var destinationPath = CombineVirtualPathForEndpoint(request.DestinationPath, FileNameFromVirtualPath(selectedPath));
@@ -3601,7 +3643,7 @@ public static partial class EndpointMapping
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3614,7 +3656,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3625,8 +3667,14 @@ public static partial class EndpointMapping
             return access.Result;
         }
 
+        var readOnly = ReadOnlyGuard(context, access);
+        if (readOnly is not null)
+        {
+            return readOnly;
+        }
+
         var request = await context.Request.ReadFromJsonAsync<FileRenameRequest>(cancellationToken: context.RequestAborted);
-        var path = NormalizeVirtualPathForEndpoint(request?.Path);
+        var path = AppDataUser(context) is null ? NormalizeVirtualPathForEndpoint(request?.Path) : AppPath(context, request?.Path);
         var name = (request?.Name ?? "").Trim();
         if (path == "/" || string.IsNullOrWhiteSpace(name))
         {
@@ -3651,13 +3699,29 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null
+                && await AppRenameProblemAsync(context, access.Server!, files, path, name) is { } problem)
+            {
+                return problem;
+            }
+
+            if (string.Equals(path, destinationPath, StringComparison.OrdinalIgnoreCase))
+            {
+                // Only capitals change. Where the server does not tell them apart, both names are the same entry, and deleting the original would
+                // delete the copy: so by way of a third name.
+                var between = destinationPath + ".matgate-" + Guid.NewGuid().ToString("N")[..8];
+                await CopyPathAsync(access.Server!, files, path, between, context.RequestAborted);
+                await files.DeleteAsync(access.Server!, path, context.RequestAborted);
+                path = between;
+            }
+
             await CopyPathAsync(access.Server!, files, path, destinationPath, context.RequestAborted);
             await files.DeleteAsync(access.Server!, path, context.RequestAborted);
             return Results.Ok(new { ok = true, name });
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -3750,7 +3814,7 @@ public static partial class EndpointMapping
         JsonDataStore store,
         IFileGatewayService files)
     {
-        if (!ValidateCsrfHeader(context))
+        if (!ValidateFileCsrf(context))
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "Invalid request") });
         }
@@ -3768,7 +3832,7 @@ public static partial class EndpointMapping
         }
 
         var request = await context.Request.ReadFromJsonAsync<FileBatchRequest>(cancellationToken: context.RequestAborted);
-        var paths = CleanPathList(request?.Paths);
+        var paths = FilePathList(context, request?.Paths);
         if (paths.Count == 0)
         {
             return Results.BadRequest(new { error = HtmlViews.Translate(context, "No file selected.") });
@@ -3776,6 +3840,12 @@ public static partial class EndpointMapping
 
         try
         {
+            if (AppDataUser(context) is not null
+                && await AppMissingAsync(context, access.Server!, files, paths) is { } missing)
+            {
+                return missing;
+            }
+
             foreach (var selectedPath in paths)
             {
                 await files.DeleteAsync(access.Server!, selectedPath, context.RequestAborted);
@@ -3785,7 +3855,7 @@ public static partial class EndpointMapping
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
         {
-            return Results.BadRequest(new { error = ex.Message });
+            return FileFailure(context, ex);
         }
     }
 
@@ -5632,7 +5702,8 @@ public static partial class EndpointMapping
 
     private static async Task<FileServerAccess> RequireFileServerAsync(Guid id, HttpContext context, JsonDataStore store)
     {
-        var user = await RequireUserAsync(context, store);
+        // An app comes with its device token: EndpointMapping.AppFiles.cs found its user before.
+        var user = AppDataUser(context) ?? await RequireUserAsync(context, store);
         if (user is null)
         {
             return new FileServerAccess(null, Results.Unauthorized());
@@ -5641,7 +5712,9 @@ public static partial class EndpointMapping
         var server = await ResolveServerForUserAsync(id, user, context, store);
         if (server is null || !server.IsEnabled || !CanAccessServer(user, server))
         {
-            return new FileServerAccess(null, Results.NotFound(new { error = HtmlViews.Translate(context, "This server is not shared with you.") }));
+            return new FileServerAccess(null, AppDataUser(context) is not null
+                ? AppFileNotShared(context)
+                : Results.NotFound(new { error = HtmlViews.Translate(context, "This server is not shared with you.") }));
         }
 
         if (!ServerEndpoint.IsFileProtocol(server.Protocol))
@@ -5676,6 +5749,11 @@ public static partial class EndpointMapping
     // 403 for a write attempt on a connection the caller only has read-only access to.
     private static IResult? ReadOnlyGuard(HttpContext context, FileServerAccess access)
     {
+        if (access.ReadOnly && AppDataUser(context) is not null)
+        {
+            return AppFileProblem(StatusCodes.Status403Forbidden, "readOnly", HtmlViews.Translate(context, "This connection is read-only for you."));
+        }
+
         return access.ReadOnly
             ? Results.Json(new { error = HtmlViews.Translate(context, "This connection is read-only for you.") }, statusCode: StatusCodes.Status403Forbidden)
             : null;
@@ -5887,6 +5965,13 @@ public static partial class EndpointMapping
             context.User.FindFirstValue("csrf"),
             context.Request.Headers["X-Matgate-Csrf"].ToString());
     }
+
+    // The file endpoints: the browser proves with the header that the request is its page's; an app came with its device token, which no foreign page can send.
+    private static bool ValidateFileCsrf(HttpContext context) => AppDataUser(context) is not null || ValidateCsrfHeader(context);
+
+    // What went wrong with the files: the browser gets the message as it always did, an app a code beside the words (AppFileFailure).
+    private static IResult FileFailure(HttpContext context, Exception exception) =>
+        AppDataUser(context) is not null ? AppFileFailure(context, exception) : Results.BadRequest(new { error = exception.Message });
 
     private static string BuildWorkspacePublicUrl(HttpContext context, Guid id)
     {
@@ -6482,7 +6567,8 @@ public static partial class EndpointMapping
         {
             return await files.ListAsync(server, path, cancellationToken);
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        // SFTP and FTP say with exceptions of their own that this is no folder.
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or Renci.SshNet.Common.SshException or FluentFTP.Exceptions.FtpException)
         {
             return null;
         }
@@ -6503,7 +6589,7 @@ public static partial class EndpointMapping
             {
                 await files.CreateDirectoryAsync(server, currentPath, part, cancellationToken);
             }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException)
+            catch (Exception ex) when (ex is InvalidOperationException or IOException or Renci.SshNet.Common.SshException or FluentFTP.Exceptions.FtpException)
             {
                 // Existing directories are fine; later file operations will surface real failures.
             }
@@ -6759,7 +6845,7 @@ public static partial class EndpointMapping
 
     private sealed record FileZipCreateRequest(string? DestinationPath, string? ArchiveName, IReadOnlyList<string>? Paths);
 
-    private sealed record FileBatchTransferRequest(IReadOnlyList<string>? Paths, string? DestinationPath);
+    private sealed record FileBatchTransferRequest(IReadOnlyList<string>? Paths, string? DestinationPath, bool? Overwrite = null);
 
     private sealed record FileCopyToRequest(IReadOnlyList<string>? Paths, Guid? TargetServerId, string? TargetPath);
 

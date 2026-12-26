@@ -296,33 +296,28 @@ public static partial class RemoteFiles
 
             using var client = CreateSftpClient(server);
             client.Connect();
-            var attributes = client.GetAttributes(remotePath);
-            if (attributes.IsDirectory)
-            {
-                DeleteSftpDirectoryRecursive(client, remotePath);
-            }
-            else
-            {
-                client.DeleteFile(remotePath);
-            }
+            // Found in the listing of its folder and deleted as listed: every call of the client that takes a path follows a symbolic link first, and
+            // would delete what the link leads to - with everything in it.
+            var name = FileNameFromPath(virtualPath);
+            var entry = client.ListDirectory(ParentVirtualPath(remotePath)).FirstOrDefault(candidate => candidate.Name == name)
+                ?? throw new RemoteFileException(RemoteFileFailure.NotFound, "Datei wurde nicht gefunden.");
+            DeleteSftpEntry(client, entry, cancellationToken);
         }, cancellationToken);
     }
 
-    private static void DeleteSftpDirectoryRecursive(SftpClient client, string remotePath)
+    private static void DeleteSftpEntry(SftpClient client, Renci.SshNet.Sftp.ISftpFile entry, CancellationToken cancellationToken)
     {
-        foreach (var entry in client.ListDirectory(remotePath).Where(entry => entry.Name is not "." and not ".."))
+        cancellationToken.ThrowIfCancellationRequested();
+        // A link to a folder is no folder here.
+        if (entry.IsDirectory)
         {
-            if (entry.IsDirectory)
+            foreach (var child in client.ListDirectory(entry.FullName).Where(child => child.Name is not "." and not ".."))
             {
-                DeleteSftpDirectoryRecursive(client, entry.FullName);
-            }
-            else
-            {
-                client.DeleteFile(entry.FullName);
+                DeleteSftpEntry(client, child, cancellationToken);
             }
         }
 
-        client.DeleteDirectory(remotePath);
+        entry.Delete();
     }
 
     private static async Task<FileGatewayListResult> ListFtpAsync(
@@ -331,9 +326,16 @@ public static partial class RemoteFiles
         CancellationToken cancellationToken)
     {
         var virtualPath = NormalizeVirtualPath(path);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, virtualPath);
+        var remotePath = FtpPath(server.FileRootPath, virtualPath);
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
+
+        // Many servers answer a listing of a missing folder with an empty one, and that of a file with the file itself: either would pass for a
+        // folder - and copying or moving a file would make a folder out of it.
+        if (virtualPath != "/" && !await client.DirectoryExists(remotePath, cancellationToken))
+        {
+            throw new RemoteFileException(RemoteFileFailure.NotFound, "Der Ordner wurde nicht gefunden.");
+        }
 
         var listing = await client.GetListing(remotePath, cancellationToken);
         var entries = listing
@@ -358,7 +360,7 @@ public static partial class RemoteFiles
         CancellationToken cancellationToken)
     {
         var virtualPath = NormalizeVirtualPath(path);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, virtualPath);
+        var remotePath = FtpPath(server.FileRootPath, virtualPath);
         var content = new MemoryStream();
 
         using var client = CreateFtpClient(server);
@@ -377,7 +379,7 @@ public static partial class RemoteFiles
     {
         var virtualPath = NormalizeVirtualPath(path);
         EnsureNotRootPath(virtualPath);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, virtualPath);
+        var remotePath = FtpPath(server.FileRootPath, virtualPath);
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
@@ -404,7 +406,7 @@ public static partial class RemoteFiles
     {
         var virtualPath = NormalizeVirtualPath(path);
         EnsureNotRootPath(virtualPath);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, virtualPath);
+        var remotePath = FtpPath(server.FileRootPath, virtualPath);
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
@@ -424,7 +426,7 @@ public static partial class RemoteFiles
         CancellationToken cancellationToken)
     {
         var directory = NormalizeVirtualPath(path);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, CombineVirtualPath(directory, CleanLeafName(fileName)));
+        var remotePath = FtpPath(server.FileRootPath, CombineVirtualPath(directory, CleanLeafName(fileName)));
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
@@ -439,7 +441,7 @@ public static partial class RemoteFiles
         CancellationToken cancellationToken)
     {
         var directory = NormalizeVirtualPath(path);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, CombineVirtualPath(directory, CleanLeafName(fileName)));
+        var remotePath = FtpPath(server.FileRootPath, CombineVirtualPath(directory, CleanLeafName(fileName)));
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
         var parentListing = await client.GetListing(ParentVirtualPath(remotePath), cancellationToken);
@@ -463,13 +465,18 @@ public static partial class RemoteFiles
         string directoryName,
         CancellationToken cancellationToken)
     {
-        var remotePath = ToRemotePosixPath(
+        var remotePath = FtpPath(
             server.FileRootPath,
             CombineVirtualPath(NormalizeVirtualPath(path), CleanLeafName(directoryName)));
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
-        await client.CreateDirectory(remotePath, cancellationToken);
+        // The library says "false" for a folder that was there already as well as for one the server refused.
+        if (!await client.CreateDirectory(remotePath, cancellationToken) && !await client.DirectoryExists(remotePath, cancellationToken))
+        {
+            throw new RemoteFileException(RemoteFileFailure.Denied, "Der Ordner konnte nicht angelegt werden.");
+        }
+
         await client.Disconnect(cancellationToken);
     }
 
@@ -477,7 +484,7 @@ public static partial class RemoteFiles
     {
         var virtualPath = NormalizeVirtualPath(path);
         EnsureNotRootPath(virtualPath);
-        var remotePath = ToRemotePosixPath(server.FileRootPath, virtualPath);
+        var remotePath = FtpPath(server.FileRootPath, virtualPath);
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
@@ -495,6 +502,16 @@ public static partial class RemoteFiles
         }
 
         await client.Disconnect(cancellationToken);
+    }
+
+    // The FTP library decodes "%41" in every path it is given, some of them twice, so such a name would lead to another file ("%41.txt" to "A.txt").
+    // Refused, before the wrong one is replaced or deleted; "100 %.txt" is none of these.
+    private static string FtpPath(string? configuredRoot, string virtualPath)
+    {
+        var path = ToRemotePosixPath(configuredRoot, virtualPath);
+        return Uri.UnescapeDataString(path) == path
+            ? path
+            : throw new InvalidOperationException("Dateien mit diesem Namen (% und zwei Zeichen) gehen ueber FTP nicht.");
     }
 
     private static Task<FileGatewayListResult> ListSmbAsync(
@@ -653,7 +670,7 @@ public static partial class RemoteFiles
 
         if (entry is null)
         {
-            throw new InvalidOperationException("Datei wurde nicht gefunden.");
+            throw new RemoteFileException(RemoteFileFailure.NotFound, "Datei wurde nicht gefunden.");
         }
 
         if (entry.IsDirectory)
@@ -1119,14 +1136,21 @@ public static partial class RemoteFiles
             // The listing includes the folder itself; only its contents are wanted. Compared for
             // equality, not with EndsWith: at the root the folder's own path is empty, and every entry
             // ends with an empty string - which silently emptied the whole listing.
+            var properties = item.Descendants(Dav + "prop").FirstOrDefault();
+            var isDirectory = properties?.Element(Dav + "resourcetype")?.Element(Dav + "collection") is not null;
             if (string.Equals(trimmed, self, StringComparison.Ordinal))
             {
+                // Some servers answer for a file too, slash or not. It must not pass for an empty folder: copying or moving it would make one of it.
+                if (virtualPath != "/" && !item.Descendants(Dav + "collection").Any())
+                {
+                    throw new RemoteFileException(RemoteFileFailure.Other, "Das ist kein Ordner.");
+                }
+
                 continue;
             }
 
-            var properties = item.Descendants(Dav + "prop").FirstOrDefault();
-            var isDirectory = properties?.Element(Dav + "resourcetype")?.Element(Dav + "collection") is not null;
-            var name = Uri.UnescapeDataString(trimmed.Split('/').LastOrDefault() ?? "");
+            // Decoded above, once: a file may be called "100%25".
+            var name = trimmed.Split('/').LastOrDefault() ?? "";
             if (name.Length == 0)
             {
                 continue;
@@ -1259,7 +1283,20 @@ public static partial class RemoteFiles
         if (!response.IsSuccessStatusCode)
         {
             // The status is what a WebDAV server tells us; passing it on beats a generic failure.
-            throw new InvalidOperationException($"WebDAV: {(int)response.StatusCode} {response.ReasonPhrase}");
+            var failure = (int)response.StatusCode switch
+            {
+                401 or 407 => RemoteFileFailure.SignIn,
+                403 => RemoteFileFailure.Denied,
+                404 or 410 => RemoteFileFailure.NotFound,
+                // Making a folder: 405 says something of that name is there, 409 that the folder above it is missing.
+                405 when request.Method.Method == "MKCOL" => RemoteFileFailure.Exists,
+                409 => RemoteFileFailure.NotFound,
+                502 or 503 or 504 => RemoteFileFailure.Unreachable,
+                _ => RemoteFileFailure.Other,
+            };
+            var words = $"WebDAV: {(int)response.StatusCode} {response.ReasonPhrase}";
+            response.Dispose();
+            throw new RemoteFileException(failure, words);
         }
 
         return response;
@@ -1321,7 +1358,15 @@ public static partial class RemoteFiles
     {
         if (status != NTStatus.STATUS_SUCCESS)
         {
-            throw new InvalidOperationException($"{operation} fehlgeschlagen: {status}");
+            var failure = status switch
+            {
+                NTStatus.STATUS_OBJECT_NAME_NOT_FOUND or NTStatus.STATUS_OBJECT_PATH_NOT_FOUND or NTStatus.STATUS_NO_SUCH_FILE
+                    or NTStatus.STATUS_BAD_NETWORK_NAME => RemoteFileFailure.NotFound,
+                NTStatus.STATUS_OBJECT_NAME_COLLISION => RemoteFileFailure.Exists,
+                NTStatus.STATUS_ACCESS_DENIED => RemoteFileFailure.Denied,
+                _ => RemoteFileFailure.Other,
+            };
+            throw new RemoteFileException(failure, $"{operation} fehlgeschlagen: {status}");
         }
     }
 
@@ -1525,14 +1570,14 @@ public static partial class RemoteFiles
             var client = new SMB2Client();
             if (!ConnectSmb(client, server))
             {
-                throw new InvalidOperationException("SMB-Verbindung konnte nicht aufgebaut werden.");
+                throw new RemoteFileException(RemoteFileFailure.Unreachable, "SMB-Verbindung konnte nicht aufgebaut werden.");
             }
 
             var loginStatus = client.Login(server.Domain, server.UserName, server.Password);
             if (loginStatus != NTStatus.STATUS_SUCCESS)
             {
                 client.Disconnect();
-                throw new InvalidOperationException($"SMB-Anmeldung fehlgeschlagen: {loginStatus}");
+                throw new RemoteFileException(RemoteFileFailure.SignIn, $"SMB-Anmeldung fehlgeschlagen: {loginStatus}");
             }
 
             return new SmbSession(client);
