@@ -77,7 +77,7 @@ const GROUPS = [
   {
     name: "Group 15 - stored credentials, the order of things and the way back to it",
     scripts: ["credentials.js", "order-defaults.js", "groups.js", "keybar-keeps-keyboard.js", "tunnel.js",
-      "ssh-key.js"],
+      "ssh-key.js", "handoff.js"],
   },
   {
     // phone-list.js needs the databases that database.js (group 14) makes.

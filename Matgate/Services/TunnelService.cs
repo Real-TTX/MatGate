@@ -19,6 +19,8 @@ namespace Matgate.Services;
 //   the host) is started with the tunnel's configuration and offers the network behind it as a SOCKS5 proxy on
 //   127.0.0.1; a connection goes through that proxy.
 //
+// - MatHub (HandoffService): a computer it handed over and that cannot be reached from here is carried by its agent, over a WebSocket of MatHub.
+//
 // One port per tunnel and target, kept while it is used and closed after a while without; one wireproxy per
 // WireGuard tunnel, started again when its configuration changes.
 public sealed class TunnelService(AgentClientPool agents, JsonDataStore store, ILogger<TunnelService> logger)
@@ -34,6 +36,11 @@ public sealed class TunnelService(AgentClientPool agents, JsonDataStore store, I
     // The connection as its engine has to open it: through the tunnel when it has one, otherwise as it is.
     public async Task<ServerEndpoint> RouteAsync(ServerEndpoint server, CancellationToken cancellationToken)
     {
+        if (server.Relay.Length > 0)
+        {
+            return await RouteRelayAsync(server, cancellationToken);
+        }
+
         if (server.TunnelId is not { } tunnelId || string.IsNullOrWhiteSpace(server.Host) || server.Port is < 1 or > 65535)
         {
             return server;
@@ -49,9 +56,72 @@ public sealed class TunnelService(AgentClientPool agents, JsonDataStore store, I
         return routed;
     }
 
-    private async Task<int> LocalPortAsync(ServerEndpoint tunnel, string host, int port, CancellationToken cancellationToken)
+    // What could be reached a moment ago is not tried again: a page asks for the same connection several times while it opens.
+    private readonly ConcurrentDictionary<Guid, (bool Direct, long At)> _reached = new();
+
+    private async Task<ServerEndpoint> RouteRelayAsync(ServerEndpoint server, CancellationToken cancellationToken)
     {
-        var key = $"{tunnel.Id}|{Fingerprint(tunnel)}|{host.ToLowerInvariant()}|{port}";
+        if (!_reached.TryGetValue(server.Id, out var known) || Environment.TickCount64 - known.At > 60_000)
+        {
+            known = (await AnswersAsync(server.Host, server.Port, cancellationToken), Environment.TickCount64);
+            _reached[server.Id] = known;
+        }
+
+        if (known.Direct)
+        {
+            return server;
+        }
+
+        var routed = server.Clone();
+        routed.Host = IPAddress.Loopback.ToString();
+        routed.Port = await LocalPortAsync($"relay|{server.Id}", local => ThroughRelayAsync(new Uri(server.Relay), local), $"{server.Name} through MatHub", cancellationToken);
+        return routed;
+    }
+
+    private static async Task<bool> AnswersAsync(string host, int port, CancellationToken cancellationToken)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        limit.CancelAfter(TimeSpan.FromSeconds(1.5));
+        try
+        {
+            using var client = new TcpClient();
+            await client.ConnectAsync(host, port, limit.Token);
+            return true;
+        }
+        catch (Exception exception) when (exception is SocketException or OperationCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return false;
+        }
+    }
+
+    private static async Task ThroughRelayAsync(Uri relay, NetworkStream local)
+    {
+        using var socket = new System.Net.WebSockets.ClientWebSocket();
+        using var limit = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await socket.ConnectAsync(relay, limit.Token);
+        }
+        catch (Exception exception) when (exception is System.Net.WebSockets.WebSocketException or OperationCanceledException)
+        {
+            throw new InvalidOperationException("MatHub does not carry the connection: " + exception.Message);
+        }
+
+        await using var remote = System.Net.WebSockets.WebSocketStream.Create(socket, System.Net.WebSockets.WebSocketMessageType.Binary, ownsWebSocket: false);
+        var down = remote.CopyToAsync(local);
+        var up = local.CopyToAsync(remote);
+        await Task.WhenAny(down, up);
+    }
+
+    private Task<int> LocalPortAsync(ServerEndpoint tunnel, string host, int port, CancellationToken cancellationToken) =>
+        LocalPortAsync(
+            $"{tunnel.Id}|{Fingerprint(tunnel)}|{host.ToLowerInvariant()}|{port}",
+            tunnel.Protocol == ServerProtocol.WireGuard ? local => ThroughWireGuardAsync(tunnel, host, port, local) : local => ThroughAgentAsync(tunnel, host, port, local),
+            $"{host}:{port} through {tunnel.Name}",
+            cancellationToken);
+
+    private async Task<int> LocalPortAsync(string key, Func<NetworkStream, Task> carry, string what, CancellationToken cancellationToken)
+    {
         await _gate.WaitAsync(cancellationToken);
         try
         {
@@ -61,10 +131,7 @@ public sealed class TunnelService(AgentClientPool agents, JsonDataStore store, I
                 return existing.Port;
             }
 
-            Func<NetworkStream, Task> carry = tunnel.Protocol == ServerProtocol.WireGuard
-                ? local => ThroughWireGuardAsync(tunnel, host, port, local)
-                : local => ThroughAgentAsync(tunnel, host, port, local);
-            var forwarder = new Forwarder(key, carry, this, $"{host}:{port} through {tunnel.Name}", logger);
+            var forwarder = new Forwarder(key, carry, this, what, logger);
             _forwarders[key] = forwarder;
             return forwarder.Port;
         }
