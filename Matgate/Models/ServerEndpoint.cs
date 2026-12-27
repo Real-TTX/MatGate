@@ -219,6 +219,9 @@ public sealed class ServerEndpoint
         return protocol is ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres;
     }
 
+    // Which connections sign in with an SSH key: SSH and SFTP.
+    public static bool UsesSshKey(ServerProtocol protocol) => protocol is ServerProtocol.Ssh or ServerProtocol.Sftp;
+
     public static bool IsWebsiteProtocol(ServerProtocol protocol)
     {
         return protocol == ServerProtocol.Website;

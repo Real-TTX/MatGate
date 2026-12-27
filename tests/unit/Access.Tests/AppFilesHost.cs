@@ -19,7 +19,7 @@ using Microsoft.Extensions.Logging;
 namespace Matgate.Access.Tests;
 
 // The file endpoints of MatGate on a listener of their own: the browser's (/api/files, cookie and CSRF header) and an app's (/app/api/files, device
-// token), with a data folder that goes with the test. `gateway` decides where the files are; null: MatGate's own (the live tests).
+// token), and the library with writing connections back (/app/api/library, /app/api/connections), with a data folder that goes with the test. `gateway` decides where the files are; null: MatGate's own (the live tests).
 internal sealed class AppFilesHost : IAsyncDisposable
 {
     public const string Csrf = "csrf-of-the-test";
@@ -42,6 +42,11 @@ internal sealed class AppFilesHost : IAsyncDisposable
 
     public JsonDataStore Store => _app.Services.GetRequiredService<JsonDataStore>();
 
+    public WebsiteSiteService Sites => _app.Services.GetRequiredService<WebsiteSiteService>();
+
+    // A file of the data folder, as it is on the disk.
+    public string Stored(string name) => File.ReadAllText(Path.Combine(_folder, name));
+
     public static async Task<AppFilesHost> StartAsync(IFileGatewayService? gateway = null)
     {
         var folder = Path.Combine(Path.GetTempPath(), "matgate-app-files-" + Guid.NewGuid().ToString("N"));
@@ -52,12 +57,17 @@ internal sealed class AppFilesHost : IAsyncDisposable
         builder.Logging.ClearProviders();
         builder.Logging.AddProvider(log);
         builder.Configuration["Matgate:DataDirectory"] = folder;
+        // Passwords are stored encrypted, as in an installation.
+        builder.Configuration["Matgate:SecretKey"] = "secret-key-of-the-test";
         builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie();
         builder.Services.AddAuthorization();
         builder.Services.AddSingleton<SecretProtector>();
         builder.Services.AddSingleton<JsonDataStore>();
         builder.Services.AddSingleton<AgentClientPool>();
         builder.Services.AddSingleton<HtmlViews>();
+        builder.Services.AddSingleton<GuacamoleConfigWriter>();
+        builder.Services.AddSingleton<WebsiteProxyService>();
+        builder.Services.AddSingleton<WebsiteSiteService>();
         builder.Services.AddMatgateDesk();
         if (gateway is null)
         {
@@ -73,6 +83,7 @@ internal sealed class AppFilesHost : IAsyncDisposable
         app.UseAuthorization();
         app.MapFileEndpoints();
         app.MapAppFileEndpoints();
+        app.MapAppLibraryEndpoints();
         app.MapGet("/test/sign-in/{id:guid}", async (Guid id, HttpContext context) =>
         {
             var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id.ToString()), new("csrf", Csrf)], CookieAuthenticationDefaults.AuthenticationScheme);

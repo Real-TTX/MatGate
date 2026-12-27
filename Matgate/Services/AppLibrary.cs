@@ -10,11 +10,12 @@ namespace Matgate.Services;
 // engine - RDP, VNC, SSH, files (SFTP, FTP, SMB, WebDAV), websites and databases (SQL Server, MySQL, PostgreSQL) with at
 // least "Connect" - and their folders, plus the remote desktops (RDP, VNC) they may only
 // watch: those open as a session on MatGate (GET /app/api/screen), which keeps them read-only. Never a password or a
-// key: the app keeps its own, and what is stored here stays here.
+// key, only whether there is one: the app keeps its own, and what is stored here stays here.
 //
 // Writing back (POST/PUT/DELETE /app/api/connections): the same rules as the connection form - create with "Create
 // connections" (private) or "Manage connections" (shared), change with "Edit", delete with "Manage" - and only what
-// a connection IS (name, address, user, folder, notes, keyboard): never a password, a key, a tunnel or a permission.
+// a connection IS (name, address, user, folder, notes, keyboard) and its own password and key, which go in and never
+// come out again: never stored credentials, a tunnel or a permission.
 public static class AppLibrary
 {
     public static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -45,7 +46,9 @@ public static class AppLibrary
         bool CanDelete,
         string Url = "",
         string RootPath = "",
-        string Database = "");
+        string Database = "",
+        bool HasPassword = false,
+        bool HasPrivateKey = false);
 
     public sealed record Library(string Revision, LibraryUser User, IReadOnlyList<LibraryFolder> Folders, IReadOnlyList<LibraryConnection> Connections);
 
@@ -90,7 +93,7 @@ public static class AppLibrary
         server.IsEnabled && server.Protocol == ServerProtocol.Ssh && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
 
     // What this MatGate offers apps beyond the library (GET /app/api/me "features"): an app asks before it offers it.
-    public static readonly IReadOnlyList<string> Features = ["screen", "terminal", "database", "website", "files"];
+    public static readonly IReadOnlyList<string> Features = ["screen", "terminal", "database", "website", "files", "connectionLogin"];
 
     public static bool CanCreate(MatgateUser user, bool shared) =>
         shared ? user.IsAdmin || user.CanManageServers : user.IsAdmin || user.CanCreateServers;
@@ -101,7 +104,7 @@ public static class AppLibrary
     // As in the connection form: "Manage" on it, or a server manager for a shared one.
     public static bool CanDelete(MatgateUser user, ServerEndpoint server) =>
         IsAppProtocol(server.Protocol)
-        && (AccessResolver.Level(user, server) >= AccessLevel.Manage || (server.OwnerUserId is null && user.CanManageServers));
+        && (AccessResolver.Level(user, server) >= AccessLevel.Manage || (server.OwnerUserId is null && server.DeskRegisteredById is null && user.CanManageServers));
 
     public static Library Build(MatgateUser user, IEnumerable<ServerEndpoint> servers)
     {
@@ -154,11 +157,15 @@ public static class AppLibrary
         CanDelete(user, server),
         server.Protocol == ServerProtocol.Website ? server.WebsiteUrl : "",
         server.Protocol is ServerProtocol.Sftp or ServerProtocol.Ftp or ServerProtocol.Smb or ServerProtocol.WebDav ? server.FileRootPath : "",
-        server.Protocol is ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres ? server.DatabaseName : "");
+        server.Protocol is ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres ? server.DatabaseName : "",
+        // The connection's own: with stored credentials the login here is theirs (JsonDataStore.GetServersAsync).
+        server.CredentialId is null && !string.IsNullOrEmpty(server.Password),
+        server.CredentialId is null && !string.IsNullOrEmpty(server.PrivateKey));
 
     // ---- writing back --------------------------------------------------------------------------------------
 
-    // What an app sends to create or change a connection. Null: as it is (a new one: the default).
+    // What an app sends to create or change a connection. Null: as it is (a new one: the default). For the password and
+    // the key, empty removes what is stored.
     public sealed record ConnectionChange(
         string? Name,
         string? Protocol,
@@ -173,7 +180,13 @@ public static class AppLibrary
         bool? Shared,
         string? Url = null,
         string? RootPath = null,
-        string? Database = null);
+        string? Database = null,
+        string? Password = null,
+        string? PrivateKey = null)
+    {
+        // Without its values: a record writes all of them otherwise, and a password belongs in no log.
+        public override string ToString() => nameof(ConnectionChange);
+    }
 
     // A field that is not right: its name and a code the app turns into its own words.
     public sealed record ChangeProblem(string Field, string Error);
@@ -182,6 +195,7 @@ public static class AppLibrary
     public const int MaxHostLength = 253;
     public const int MaxTextLength = 200;
     public const int MaxNotesLength = 4000;
+    public const int MaxPasswordLength = 1024;
 
     public static ServerProtocol? ParseProtocol(string? protocol) => (protocol ?? "").Trim().ToLowerInvariant() switch
     {
@@ -273,9 +287,31 @@ public static class AppLibrary
             return new ChangeProblem("port", "invalid");
         }
 
-        if ((change.UserName ?? "").Length > MaxTextLength || (change.Domain ?? "").Length > MaxTextLength)
+        if ((change.UserName ?? "").Length > MaxTextLength)
         {
             return new ChangeProblem("userName", "too_long");
+        }
+
+        if ((change.Domain ?? "").Length > MaxTextLength)
+        {
+            return new ChangeProblem("domain", "too_long");
+        }
+
+        // A connection with stored credentials has no login of its own (as in the connection form).
+        if (existing?.CredentialId is not null && (change.Password ?? change.PrivateKey) is not null)
+        {
+            return new ChangeProblem(change.Password is not null ? "password" : "privateKey", "credential");
+        }
+
+        if ((change.Password ?? "").Length > MaxPasswordLength)
+        {
+            return new ChangeProblem("password", "too_long");
+        }
+
+        if (change.PrivateKey is { Length: > 0 } key
+            && !(protocol is { } keyProtocol && ServerEndpoint.UsesSshKey(keyProtocol) && PrivateKeyInput.Clean(key).Length > 0))
+        {
+            return new ChangeProblem("privateKey", "invalid");
         }
 
         if ((change.Folder ?? "").Length > MaxTextLength)
@@ -305,7 +341,7 @@ public static class AppLibrary
         return server;
     }
 
-    // Takes over what the change names; nothing else of the connection moves (password, key, tunnel, owner, ...).
+    // Takes over what the change names; nothing else of the connection moves (tunnel, owner, ...).
     public static void Apply(ServerEndpoint server, ConnectionChange change, DateTimeOffset now)
     {
         if (change.Name is not null)
@@ -334,6 +370,17 @@ public static class AppLibrary
             if (change.Domain is not null)
             {
                 server.Domain = server.Protocol is ServerProtocol.Rdp or ServerProtocol.Smb ? change.Domain.Trim() : "";
+            }
+
+            // Not trimmed: a space may be part of it. Empty takes it away.
+            if (change.Password is not null)
+            {
+                server.Password = change.Password;
+            }
+
+            if (change.PrivateKey is not null)
+            {
+                server.PrivateKey = ServerEndpoint.UsesSshKey(server.Protocol) ? PrivateKeyInput.Clean(change.PrivateKey) : "";
             }
         }
 
