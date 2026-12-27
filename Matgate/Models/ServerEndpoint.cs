@@ -116,6 +116,10 @@ public sealed class ServerEndpoint
     // The agent this connection goes through into another network (see TunnelService); null: directly.
     public Guid? TunnelId { get; set; }
 
+    // The WebSocket of MatHub that carries this connection when the host cannot be reached from here (HandoffService). Only ever set on quick connections in memory.
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Relay { get; set; } = "";
+
     // Which protocols can go through a tunnel: those that open one TCP connection to the host and its port.
     // (FTP opens further ones to addresses the server names; WebDAV and websites are addressed by name.)
     public static bool CanTunnel(ServerProtocol protocol) =>
