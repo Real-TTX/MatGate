@@ -17,6 +17,7 @@
   <ItemGroup>
     <!-- Matgate's ScreenSession sets the encoder up through internal members (ScreenQuality.EncoderOptions). -->
     <InternalsVisibleTo Include="Matgate" />
+    <InternalsVisibleTo Include="Access.Tests" />
   </ItemGroup>
 
   <ItemGroup>

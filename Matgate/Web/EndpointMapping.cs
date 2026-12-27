@@ -2992,6 +2992,20 @@ public static partial class EndpointMapping
             {
                 ContentType = await ResolveViewContentTypeAsync(access.Server!, files, path, fileInfo, context.RequestAborted),
             };
+            if (fileInfo.Length < 0)
+            {
+                // A server that does not say how long the file is: all of it, as it comes.
+                if (NeedsViewerSandbox(fileInfo.ContentType))
+                {
+                    context.Response.Headers["Content-Security-Policy"] = "sandbox";
+                }
+
+                context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+                context.Response.Headers["Content-Disposition"] = InlineContentDisposition(fileInfo.FileName);
+                var whole = await files.DownloadAsync(access.Server!, path, context.RequestAborted);
+                return Results.Stream(whole.Content, fileInfo.ContentType);
+            }
+
             var range = ResolveByteRange(context.Request.Headers.Range.ToString(), fileInfo.Length);
             if (!range.IsSatisfiable)
             {
@@ -3425,7 +3439,7 @@ public static partial class EndpointMapping
 
             return Results.Ok(new { ok = true });
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (IsServerFailure(ex))
         {
             return FileFailure(context, ex);
         }
@@ -3617,6 +3631,11 @@ public static partial class EndpointMapping
                 return problem;
             }
 
+            if (await TryListFilesAsync(access.Server!, files, NormalizeVirtualPathForEndpoint(request.DestinationPath), context.RequestAborted) is null)
+            {
+                await EnsureDirectoryPathAsync(access.Server!, files, request.DestinationPath, context.RequestAborted);
+            }
+
             foreach (var selectedPath in paths)
             {
                 var destinationPath = CombineVirtualPathForEndpoint(request.DestinationPath, FileNameFromVirtualPath(selectedPath));
@@ -3630,26 +3649,18 @@ public static partial class EndpointMapping
                     throw new InvalidOperationException("Ein Ordner kann nicht in sich selbst verschoben werden.");
                 }
 
-                await CopyPathAsync(
-                    access.Server!,
-                    files,
-                    selectedPath,
-                    destinationPath,
-                    context.RequestAborted);
-                await files.DeleteAsync(access.Server!, selectedPath, context.RequestAborted);
+                await MovePathAsync(access.Server!, files, selectedPath, destinationPath, replace: AppDataUser(context) is null, context.RequestAborted);
             }
 
             return Results.Ok(new { ok = true });
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (IsServerFailure(ex))
         {
             return FileFailure(context, ex);
         }
     }
 
-    // Renaming is a move inside the same folder. It goes the same way every move goes - copy, then
-    // delete the original - so it works for every protocol behind the file manager without each of
-    // them having to learn a new verb.
+    // Renaming is a move inside the same folder, and goes the same way every move goes (EndpointMapping.FileTree.cs).
     private static async Task<IResult> RenameFileAsync(
         Guid id,
         HttpContext context,
@@ -3705,21 +3716,20 @@ public static partial class EndpointMapping
                 return problem;
             }
 
+            // The browser's file manager replaces a file of that name, an app was told above that there is one.
+            var replace = AppDataUser(context) is null;
             if (string.Equals(path, destinationPath, StringComparison.OrdinalIgnoreCase))
             {
-                // Only capitals change. Where the server does not tell them apart, both names are the same entry, and deleting the original would
-                // delete the copy: so by way of a third name.
-                var between = destinationPath + ".matgate-" + Guid.NewGuid().ToString("N")[..8];
-                await CopyPathAsync(access.Server!, files, path, between, context.RequestAborted);
-                await files.DeleteAsync(access.Server!, path, context.RequestAborted);
-                path = between;
+                await RenameCapitalsAsync(access.Server!, files, path, destinationPath, replace, context.RequestAborted);
+            }
+            else
+            {
+                await MovePathAsync(access.Server!, files, path, destinationPath, replace, context.RequestAborted);
             }
 
-            await CopyPathAsync(access.Server!, files, path, destinationPath, context.RequestAborted);
-            await files.DeleteAsync(access.Server!, path, context.RequestAborted);
             return Results.Ok(new { ok = true, name });
         }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
+        catch (Exception ex) when (IsServerFailure(ex))
         {
             return FileFailure(context, ex);
         }
@@ -6310,106 +6320,23 @@ public static partial class EndpointMapping
         string zipPath,
         CancellationToken cancellationToken)
     {
-        if (await TryListFilesAsync(server, files, sourcePath, cancellationToken) is { } directory)
+        foreach (var item in await ReadTreeAsync(server, files, NormalizeVirtualPathForEndpoint(sourcePath), followLinks: true, cancellationToken))
         {
-            var directoryEntryName = NormalizeZipEntryPath(zipPath, isDirectory: true);
-            if (!string.IsNullOrWhiteSpace(directoryEntryName))
+            var entryPath = item.Relative.Split('/', StringSplitOptions.RemoveEmptyEntries).Aggregate(zipPath, CombineZipEntryPath);
+            if (item.IsFolder)
             {
-                archive.CreateEntry(directoryEntryName, CompressionLevel.NoCompression);
+                var directoryEntryName = NormalizeZipEntryPath(entryPath, isDirectory: true);
+                if (!string.IsNullOrWhiteSpace(directoryEntryName))
+                {
+                    archive.CreateEntry(directoryEntryName, CompressionLevel.NoCompression);
+                }
+
+                continue;
             }
 
-            foreach (var entry in directory.Entries)
-            {
-                await AddPathToZipAsync(
-                    server,
-                    files,
-                    archive,
-                    entry.Path,
-                    CombineZipEntryPath(zipPath, entry.Name),
-                    cancellationToken);
-            }
-
-            return;
-        }
-
-        var fileInfo = await files.GetFileInfoAsync(server, sourcePath, cancellationToken);
-        var zipEntry = archive.CreateEntry(NormalizeZipEntryPath(zipPath, isDirectory: false), CompressionLevel.Fastest);
-        await using var zipStream = zipEntry.Open();
-        await files.CopyRangeAsync(server, sourcePath, zipStream, 0, fileInfo.Length, cancellationToken);
-    }
-
-    private static async Task CopyPathAsync(
-        ServerEndpoint server,
-        IFileGatewayService files,
-        string sourcePath,
-        string destinationPath,
-        CancellationToken cancellationToken)
-    {
-        sourcePath = NormalizeVirtualPathForEndpoint(sourcePath);
-        destinationPath = NormalizeVirtualPathForEndpoint(destinationPath);
-        if (sourcePath == "/" || destinationPath == "/")
-        {
-            throw new InvalidOperationException("Der Root-Pfad kann nicht fuer diese Aktion verwendet werden.");
-        }
-
-        if (await TryListFilesAsync(server, files, sourcePath, cancellationToken) is { } directory)
-        {
-            await EnsureDirectoryPathAsync(server, files, destinationPath, cancellationToken);
-            foreach (var entry in directory.Entries)
-            {
-                await CopyPathAsync(
-                    server,
-                    files,
-                    entry.Path,
-                    CombineVirtualPathForEndpoint(destinationPath, entry.Name),
-                    cancellationToken);
-            }
-
-            return;
-        }
-
-        var fileInfo = await files.GetFileInfoAsync(server, sourcePath, cancellationToken);
-        var destinationDirectory = ParentVirtualPathForEndpoint(destinationPath);
-        await EnsureDirectoryPathAsync(server, files, destinationDirectory, cancellationToken);
-
-        var tempPath = Path.GetTempFileName();
-        try
-        {
-            await using (var tempWrite = new FileStream(
-                tempPath,
-                FileMode.Create,
-                FileAccess.Write,
-                FileShare.None,
-                bufferSize: 128 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan))
-            {
-                await files.CopyRangeAsync(server, sourcePath, tempWrite, 0, fileInfo.Length, cancellationToken);
-            }
-
-            await using var tempRead = new FileStream(
-                tempPath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: 128 * 1024,
-                FileOptions.Asynchronous | FileOptions.SequentialScan);
-            await files.UploadAsync(
-                server,
-                destinationDirectory,
-                tempRead,
-                FileNameFromVirtualPath(destinationPath),
-                cancellationToken);
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(tempPath);
-            }
-            catch
-            {
-                // Temporary cleanup is best effort.
-            }
+            var zipEntry = archive.CreateEntry(NormalizeZipEntryPath(entryPath, isDirectory: false), CompressionLevel.Fastest);
+            await using var zipStream = zipEntry.Open();
+            await ReadWholeFileAsync(server, files, item.Entry.Path, item.Entry.Size, zipStream, cancellationToken);
         }
     }
 
@@ -6430,7 +6357,7 @@ public static partial class EndpointMapping
         string? destinationPath,
         CancellationToken cancellationToken)
     {
-        var fileInfo = await files.GetFileInfoAsync(server, sourcePath, cancellationToken);
+        var source = await FileEntryAsync(server, files, NormalizeVirtualPathForEndpoint(sourcePath), cancellationToken);
         var tempPath = Path.GetTempFileName();
         try
         {
@@ -6442,7 +6369,7 @@ public static partial class EndpointMapping
                 bufferSize: 128 * 1024,
                 FileOptions.Asynchronous | FileOptions.SequentialScan))
             {
-                await files.CopyRangeAsync(server, sourcePath, tempWrite, 0, fileInfo.Length, cancellationToken);
+                await ReadWholeFileAsync(server, files, source.Path, source.Size, tempWrite, cancellationToken);
             }
 
             await using var archiveStream = new FileStream(

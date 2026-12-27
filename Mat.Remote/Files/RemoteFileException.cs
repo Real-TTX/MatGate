@@ -26,7 +26,13 @@ public enum RemoteFileFailure
 /// A failure of <see cref="RemoteFiles"/> whose reason is known. The libraries of SFTP and FTP have exceptions of their own; SMB and WebDAV only
 /// have a status, which this one carries. An InvalidOperationException, as these failures always were, for everyone who only shows the message.
 /// </summary>
-public sealed class RemoteFileException(RemoteFileFailure failure, string message) : InvalidOperationException(message)
+public class RemoteFileException(RemoteFileFailure failure, string message) : InvalidOperationException(message)
 {
     public RemoteFileFailure Failure { get; } = failure;
+}
+
+/// <summary>An answer of a WebDAV server that is no success, with its status.</summary>
+internal sealed class WebDavStatusException(RemoteFileFailure failure, int status, string message) : RemoteFileException(failure, message)
+{
+    public int Status { get; } = status;
 }

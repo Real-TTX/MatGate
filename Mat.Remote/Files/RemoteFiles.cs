@@ -2,6 +2,7 @@ using FluentFTP;
 using Matgate.Models;
 using Matgate.Services;
 using Renci.SshNet;
+using System.Net.Sockets;
 using System.Text;
 using System.Xml.Linq;
 using System.Buffers;
@@ -145,7 +146,10 @@ public static partial class RemoteFiles
                     entry.IsDirectory ? null : entry.Length,
                     entry.LastWriteTimeUtc == default
                         ? null
-                        : new DateTimeOffset(entry.LastWriteTimeUtc, TimeSpan.Zero)))
+                        : new DateTimeOffset(entry.LastWriteTimeUtc, TimeSpan.Zero))
+                {
+                    IsLink = entry.IsSymbolicLink,
+                })
                 .ToList();
 
             return new FileGatewayListResult(virtualPath, ParentVirtualPath(virtualPath), entries);
@@ -337,7 +341,7 @@ public static partial class RemoteFiles
             throw new RemoteFileException(RemoteFileFailure.NotFound, "Der Ordner wurde nicht gefunden.");
         }
 
-        var listing = await client.GetListing(remotePath, cancellationToken);
+        var listing = await FtpListingAsync(client, remotePath, cancellationToken);
         var entries = listing
             .Where(item => item.Name is not "." and not "..")
             .OrderByDescending(item => item.Type == FtpObjectType.Directory)
@@ -346,12 +350,23 @@ public static partial class RemoteFiles
                 item.Name,
                 CombineVirtualPath(virtualPath, item.Name),
                 item.Type == FtpObjectType.Directory,
-                item.Type == FtpObjectType.Directory ? null : item.Size,
-                item.Modified == default ? null : new DateTimeOffset(item.Modified)))
+                item.Type == FtpObjectType.Directory || item.Size < 0 ? null : item.Size,
+                item.Modified == default ? null : new DateTimeOffset(item.Modified))
+            {
+                IsLink = item.Type == FtpObjectType.Link,
+            })
             .ToList();
 
         await client.Disconnect(cancellationToken);
         return new FileGatewayListResult(virtualPath, ParentVirtualPath(virtualPath), entries);
+    }
+
+    // With the names that begin with a dot: a server without MLSD leaves them out unless it is asked for them ("LIST -a"), and what is not listed is
+    // left behind when a folder is copied. A server that does not know "-a" lists nothing for it, so an empty answer is asked for once more.
+    private static async Task<FtpListItem[]> FtpListingAsync(AsyncFtpClient client, string remotePath, CancellationToken cancellationToken)
+    {
+        var listing = await client.GetListing(remotePath, FtpListOption.AllFiles, cancellationToken);
+        return listing.Length > 0 ? listing : await client.GetListing(remotePath, cancellationToken);
     }
 
     private static async Task<FileGatewayDownload> DownloadFtpAsync(
@@ -365,7 +380,11 @@ public static partial class RemoteFiles
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
-        await client.DownloadStream(content, remotePath, token: cancellationToken);
+        if (!await client.DownloadStream(content, remotePath, token: cancellationToken))
+        {
+            throw new EndOfStreamException("Die Datei endet frueher als angekuendigt.");
+        }
+
         await client.Disconnect(cancellationToken);
         content.Position = 0;
 
@@ -444,7 +463,7 @@ public static partial class RemoteFiles
         var remotePath = FtpPath(server.FileRootPath, CombineVirtualPath(directory, CleanLeafName(fileName)));
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
-        var parentListing = await client.GetListing(ParentVirtualPath(remotePath), cancellationToken);
+        var parentListing = await FtpListingAsync(client, ParentVirtualPath(remotePath), cancellationToken);
         var existing = parentListing.FirstOrDefault(candidate =>
             string.Equals(candidate.FullName, remotePath, StringComparison.Ordinal)
             || string.Equals(candidate.Name, FileNameFromPath(remotePath), StringComparison.Ordinal));
@@ -488,13 +507,13 @@ public static partial class RemoteFiles
 
         using var client = CreateFtpClient(server);
         await client.Connect(cancellationToken);
-        var item = (await client.GetListing(ParentVirtualPath(remotePath), cancellationToken))
+        var item = (await FtpListingAsync(client, ParentVirtualPath(remotePath), cancellationToken))
             .FirstOrDefault(candidate => string.Equals(candidate.FullName, remotePath, StringComparison.Ordinal)
                 || string.Equals(candidate.Name, FileNameFromPath(remotePath), StringComparison.Ordinal));
 
         if (item?.Type == FtpObjectType.Directory)
         {
-            await client.DeleteDirectory(remotePath, cancellationToken);
+            await DeleteFtpFolderAsync(client, remotePath, cancellationToken);
         }
         else
         {
@@ -502,6 +521,35 @@ public static partial class RemoteFiles
         }
 
         await client.Disconnect(cancellationToken);
+    }
+
+    // Not the library's DeleteDirectory: that leaves names with a dot in front out - and stops at the folder, with everything else in it gone - and
+    // cannot do links.
+    private static async Task DeleteFtpFolderAsync(AsyncFtpClient client, string remotePath, CancellationToken cancellationToken)
+    {
+        foreach (var item in (await FtpListingAsync(client, remotePath, cancellationToken)).Where(item => item.Name is not "." and not ".."))
+        {
+            var child = remotePath.TrimEnd('/') + "/" + item.Name;
+            if (Uri.UnescapeDataString(child) != child || child.Any(char.IsControl))
+            {
+                throw new InvalidOperationException("Dateien mit diesem Namen (% und zwei Zeichen) gehen ueber FTP nicht.");
+            }
+
+            if (item.Type == FtpObjectType.Directory)
+            {
+                await DeleteFtpFolderAsync(client, child, cancellationToken);
+            }
+            else
+            {
+                await client.DeleteFile(child, cancellationToken);
+            }
+        }
+
+        var reply = await client.Execute("RMD " + remotePath, cancellationToken);
+        if (!reply.Success)
+        {
+            throw new FluentFTP.Exceptions.FtpCommandException(reply);
+        }
     }
 
     // The FTP library decodes "%41" in every path it is given, some of them twice, so such a name would lead to another file ("%41.txt" to "A.txt").
@@ -539,56 +587,23 @@ public static partial class RemoteFiles
             }
 
             using var tree = session.TreeConnect(smbPath.ShareName);
-            object? directoryHandle = null;
-            try
-            {
-                var status = tree.Store.CreateFile(
-                    out directoryHandle,
-                    out _,
-                    smbPath.Path,
-                    AccessMask.GENERIC_READ,
-                    SmbFileAttributes.Directory,
-                    ShareAccess.Read | ShareAccess.Write | ShareAccess.Delete,
-                    CreateDisposition.FILE_OPEN,
-                    CreateOptions.FILE_DIRECTORY_FILE,
-                    null!);
-                CheckSmbStatus(status, "SMB-Ordner oeffnen");
-
-                status = tree.Store.QueryDirectory(
-                    out var directoryEntries,
-                    directoryHandle,
-                    "*",
-                    FileInformationClass.FileDirectoryInformation);
-                if (status != NTStatus.STATUS_SUCCESS && status != NTStatus.STATUS_NO_MORE_FILES)
+            var entries = SmbStore.List(tree.Store, smbPath.Path)
+                .OrderByDescending(item => item.Entry.FileAttributes.HasFlag(SmbFileAttributes.Directory))
+                .ThenBy(item => item.Entry.FileName, StringComparer.CurrentCultureIgnoreCase)
+                .Select(item => new FileGatewayEntry(
+                    item.Entry.FileName,
+                    CombineVirtualPath(virtualPath, item.Entry.FileName),
+                    item.Entry.FileAttributes.HasFlag(SmbFileAttributes.Directory),
+                    item.Entry.FileAttributes.HasFlag(SmbFileAttributes.Directory) ? null : item.Entry.EndOfFile,
+                    item.Entry.LastWriteTime == default
+                        ? null
+                        : new DateTimeOffset(DateTime.SpecifyKind(item.Entry.LastWriteTime, DateTimeKind.Utc)))
                 {
-                    CheckSmbStatus(status, "SMB-Ordner lesen");
-                }
+                    IsLink = item.IsLink,
+                })
+                .ToList();
 
-                directoryEntries ??= [];
-                var entries = directoryEntries
-                    .OfType<FileDirectoryInformation>()
-                    .Where(entry => entry.FileName is not "." and not "..")
-                    .OrderByDescending(entry => entry.FileAttributes.HasFlag(SmbFileAttributes.Directory))
-                    .ThenBy(entry => entry.FileName, StringComparer.CurrentCultureIgnoreCase)
-                    .Select(entry => new FileGatewayEntry(
-                        entry.FileName,
-                        CombineVirtualPath(virtualPath, entry.FileName),
-                        entry.FileAttributes.HasFlag(SmbFileAttributes.Directory),
-                        entry.FileAttributes.HasFlag(SmbFileAttributes.Directory) ? null : entry.EndOfFile,
-                        entry.LastWriteTime == default
-                            ? null
-                            : new DateTimeOffset(DateTime.SpecifyKind(entry.LastWriteTime, DateTimeKind.Utc))))
-                    .ToList();
-
-                return new FileGatewayListResult(virtualPath, ParentVirtualPath(virtualPath), entries);
-            }
-            finally
-            {
-                if (directoryHandle is not null)
-                {
-                    tree.Store.CloseFile(directoryHandle);
-                }
-            }
+            return new FileGatewayListResult(virtualPath, ParentVirtualPath(virtualPath), entries);
         }, cancellationToken);
     }
 
@@ -597,7 +612,7 @@ public static partial class RemoteFiles
         string? path,
         CancellationToken cancellationToken)
     {
-        return Task.Run(() =>
+        return Task.Run(async () =>
         {
             cancellationToken.ThrowIfCancellationRequested();
             var virtualPath = NormalizeVirtualPath(path);
@@ -627,21 +642,7 @@ public static partial class RemoteFiles
                     null!);
                 CheckSmbStatus(status, "SMB-Datei oeffnen");
 
-                long offset = 0;
-                var chunkSize = Math.Min(SmbChunkSize, Math.Max(65536, (int)tree.Store.MaxReadSize));
-                while (true)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    status = tree.Store.ReadFile(out var data, fileHandle, offset, chunkSize);
-                    if (status == NTStatus.STATUS_END_OF_FILE || data is null || data.Length == 0)
-                    {
-                        break;
-                    }
-
-                    CheckSmbStatus(status, "SMB-Datei lesen");
-                    content.Write(data, 0, data.Length);
-                    offset += data.Length;
-                }
+                await SmbStore.ReadAsync(tree.Store, fileHandle!, content, 0, null, SmbReadSize(tree), cancellationToken);
             }
             finally
             {
@@ -721,25 +722,7 @@ public static partial class RemoteFiles
                     null!);
                 CheckSmbStatus(status, "SMB-Datei oeffnen");
 
-                var remaining = length;
-                var currentOffset = offset;
-                var chunkSize = Math.Min(SmbChunkSize, Math.Max(65536, (int)tree.Store.MaxReadSize));
-                while (remaining > 0)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var requested = (int)Math.Min(chunkSize, remaining);
-                    status = tree.Store.ReadFile(out var data, fileHandle, currentOffset, requested);
-                    if (status == NTStatus.STATUS_END_OF_FILE || data is null || data.Length == 0)
-                    {
-                        break;
-                    }
-
-                    CheckSmbStatus(status, "SMB-Datei lesen");
-                    var bytesToWrite = (int)Math.Min(data.Length, remaining);
-                    await output.WriteAsync(data.AsMemory(0, bytesToWrite), cancellationToken);
-                    remaining -= bytesToWrite;
-                    currentOffset += bytesToWrite;
-                }
+                await SmbStore.ReadAsync(tree.Store, fileHandle!, output, offset, length, SmbReadSize(tree), cancellationToken);
             }
             finally
             {
@@ -750,6 +733,8 @@ public static partial class RemoteFiles
             }
         }, cancellationToken);
     }
+
+    private static int SmbReadSize(SmbTree tree) => Math.Min(SmbChunkSize, Math.Max(65536, (int)tree.Store.MaxReadSize));
 
     private static Task UploadSmbAsync(
         FileTarget server,
@@ -799,9 +784,8 @@ public static partial class RemoteFiles
                     }
 
                     var payload = read == buffer.Length ? buffer : buffer[..read];
-                    status = tree.Store.WriteFile(out var bytesWritten, fileHandle, offset, payload);
-                    CheckSmbStatus(status, "SMB-Datei schreiben");
-                    offset += bytesWritten;
+                    SmbStore.Write(tree.Store, fileHandle!, offset, payload);
+                    offset += payload.Length;
                 }
             }
             finally
@@ -926,66 +910,13 @@ public static partial class RemoteFiles
                 throw new InvalidOperationException("Ein SMB-Share kann nicht geloescht werden.");
             }
 
-            IReadOnlyList<FileGatewayEntry>? directoryEntries = null;
-            try
-            {
-                directoryEntries = ListSmbAsync(server, virtualPath, cancellationToken).GetAwaiter().GetResult().Entries;
-            }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException)
-            {
-                // The path is probably a file. The direct delete below will surface real failures.
-            }
-
-            if (directoryEntries is not null)
-            {
-                foreach (var entry in directoryEntries)
-                {
-                    DeleteSmbAsync(server, entry.Path, cancellationToken).GetAwaiter().GetResult();
-                }
-            }
-
             using var session = SmbSession.Connect(server);
             using var tree = session.TreeConnect(smbPath.ShareName);
-            if (!TryDeleteSmbPath(tree.Store, smbPath.Path, isDirectory: false))
-            {
-                CheckSmbStatus(DeleteSmbPath(tree.Store, smbPath.Path, isDirectory: true), "SMB-Ordner loeschen");
-            }
+            SmbStore.Delete(tree.Store, smbPath.Path, cancellationToken);
         }, cancellationToken);
     }
 
-    private static bool TryDeleteSmbPath(SMB2FileStore store, string path, bool isDirectory)
-    {
-        var status = DeleteSmbPath(store, path, isDirectory);
-        return status == NTStatus.STATUS_SUCCESS;
-    }
-
-    private static NTStatus DeleteSmbPath(SMB2FileStore store, string path, bool isDirectory)
-    {
-        object? handle = null;
-        try
-        {
-            var options = isDirectory ? CreateOptions.FILE_DIRECTORY_FILE : CreateOptions.FILE_NON_DIRECTORY_FILE;
-            var status = store.CreateFile(
-                out handle,
-                out _,
-                path,
-                AccessMask.DELETE | AccessMask.SYNCHRONIZE,
-                isDirectory ? SmbFileAttributes.Directory : SmbFileAttributes.Normal,
-                ShareAccess.Delete,
-                CreateDisposition.FILE_OPEN,
-                options | CreateOptions.FILE_DELETE_ON_CLOSE,
-                null!);
-            return status;
-        }
-        finally
-        {
-            if (handle is not null)
-            {
-                store.CloseFile(handle);
-            }
-        }
-    }
-
+    // All of it, or an exception: whoever deletes the original afterwards relies on that.
     public static async Task CopyExactlyAsync(
         Stream input,
         Stream output,
@@ -1004,7 +935,7 @@ public static partial class RemoteFiles
                     cancellationToken);
                 if (read <= 0)
                 {
-                    break;
+                    throw new EndOfStreamException("Die Datei endet frueher als angekuendigt.");
                 }
 
                 await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
@@ -1042,13 +973,10 @@ public static partial class RemoteFiles
     // port decides the scheme. The configured root is prepended to every path, exactly like the other
     // providers treat FileRootPath.
 
-    private static readonly HttpClient WebDavStrict = new(new HttpClientHandler());
+    private static readonly HttpClient WebDavStrict = NewWebDavClient(relaxed: false);
 
-    private static readonly HttpClient WebDavRelaxed = new(new HttpClientHandler
-    {
-        // Only used when the connection is explicitly marked as "ignore certificate".
-        ServerCertificateCustomValidationCallback = (_, _, _, _) => true,
-    });
+    // Only used when the connection is explicitly marked as "ignore certificate".
+    private static readonly HttpClient WebDavRelaxed = NewWebDavClient(relaxed: true);
 
     private static readonly XNamespace Dav = "DAV:";
 
@@ -1057,31 +985,32 @@ public static partial class RemoteFiles
     // WebDAV through a relay or tunnel: the URL (and the certificate's name) stay the server's, the TCP connection goes to the dial address.
     private static HttpClient WebDavThrough(FileTarget server) =>
         WebDavDialed.GetOrAdd((server.ConnectHost, server.ConnectPort, server.IgnoreCertificate), key =>
-        {
-            var handler = new SocketsHttpHandler
+            NewWebDavClient(key.Relaxed, async (_, cancellationToken) =>
             {
-                ConnectCallback = async (_, cancellationToken) =>
+                var socket = new Socket(SocketType.Stream, ProtocolType.Tcp) { NoDelay = true };
+                try
                 {
-                    var socket = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
-                    try
-                    {
-                        await socket.ConnectAsync(key.Host, key.Port, cancellationToken);
-                        return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
-                    }
-                    catch
-                    {
-                        socket.Dispose();
-                        throw;
-                    }
-                },
-            };
-            if (key.Relaxed)
-            {
-                handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
-            }
+                    await socket.ConnectAsync(key.Host, key.Port, cancellationToken);
+                    return new NetworkStream(socket, ownsSocket: true);
+                }
+                catch
+                {
+                    socket.Dispose();
+                    throw;
+                }
+            }));
 
-            return new HttpClient(handler);
-        });
+    // Without a time for the whole request: WebDavSend watches over that (WebDavPatience).
+    internal static HttpClient NewWebDavClient(bool relaxed, Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? connect = null)
+    {
+        var handler = new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(15), ConnectCallback = connect };
+        if (relaxed)
+        {
+            handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
+        }
+
+        return new HttpClient(handler) { Timeout = Timeout.InfiniteTimeSpan };
+    }
 
     // SMB on another port than 445 (a relay, a tunnel): SMBLibrary 1.5 has that only as an internal overload - used when it is there,
     // otherwise only 445 works.
@@ -1118,7 +1047,7 @@ public static partial class RemoteFiles
 
         using var response = await WebDavSend(server, request, cancellationToken);
         var document = XDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-        var self = Uri.UnescapeDataString(WebDavAbsolutePath(server, virtualPath)).TrimEnd('/');
+        var self = WebDavHrefPath(WebDavBaseUri(server) + WebDavAbsolutePath(server, virtualPath));
 
         var entries = new List<FileGatewayEntry>();
         foreach (var item in document.Descendants(Dav + "response"))
@@ -1129,9 +1058,7 @@ public static partial class RemoteFiles
                 continue;
             }
 
-            // Servers answer with either an absolute URL or just a path.
-            var hrefPath = Uri.TryCreate(href, UriKind.Absolute, out var absolute) ? absolute.AbsolutePath : href;
-            var trimmed = Uri.UnescapeDataString(hrefPath).TrimEnd('/');
+            var trimmed = WebDavHrefPath(href);
 
             // The listing includes the folder itself; only its contents are wanted. Compared for
             // equality, not with EndsWith: at the root the folder's own path is empty, and every entry
@@ -1173,6 +1100,20 @@ public static partial class RemoteFiles
                 .ToList());
     }
 
+    // The path an answer names, decoded once (a file may be called "100%25") and without a slash at the end. Servers write either a whole URL or just
+    // the path. Without the Uri class: to it "/dav/a%20b" is a file on this machine on Linux, and it encodes the "%" of such a path a second time.
+    internal static string WebDavHrefPath(string href)
+    {
+        var path = href;
+        if (href.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || href.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        {
+            var slash = href.IndexOf('/', href.IndexOf("://", StringComparison.Ordinal) + 3);
+            path = slash < 0 ? "" : href[slash..];
+        }
+
+        return Uri.UnescapeDataString(path).TrimEnd('/');
+    }
+
     private static async Task<FileGatewayFileInfo> GetWebDavFileInfoAsync(FileTarget server, string? path, CancellationToken cancellationToken)
     {
         var virtualPath = NormalizeVirtualPath(path);
@@ -1182,7 +1123,7 @@ public static partial class RemoteFiles
         return new FileGatewayFileInfo(
             FileNameFromPath(virtualPath),
             ContentTypeFromPath(virtualPath),
-            response.Content.Headers.ContentLength ?? 0);
+            response.Content.Headers.ContentLength ?? FileGatewayFileInfo.UnknownLength);
     }
 
     private static async Task CopyWebDavRangeAsync(
@@ -1197,7 +1138,13 @@ public static partial class RemoteFiles
         request.Headers.Range = new System.Net.Http.Headers.RangeHeaderValue(offset, offset + length - 1);
         using var response = await WebDavSend(server, request, cancellationToken);
         await using var content = await response.Content.ReadAsStreamAsync(cancellationToken);
-        await content.CopyToAsync(output, cancellationToken);
+        if (offset > 0 && response.StatusCode != System.Net.HttpStatusCode.PartialContent)
+        {
+            // A server that does not know ranges sends the file from its beginning.
+            await CopyExactlyAsync(content, Stream.Null, offset, cancellationToken);
+        }
+
+        await CopyExactlyAsync(content, output, length, cancellationToken);
     }
 
     private static async Task<FileGatewayDownload> DownloadWebDavAsync(FileTarget server, string? path, CancellationToken cancellationToken)
@@ -1209,7 +1156,11 @@ public static partial class RemoteFiles
         return new FileGatewayDownload(
             await response.Content.ReadAsStreamAsync(cancellationToken),
             FileNameFromPath(virtualPath),
-            ContentTypeFromPath(virtualPath));
+            ContentTypeFromPath(virtualPath))
+        {
+            // Neither a length nor chunks: then the answer ends where the connection does, for whatever reason.
+            IsEndKnown = response.Content.Headers.ContentLength is not null || response.Headers.TransferEncodingChunked == true || response.Version.Major >= 2,
+        };
     }
 
     private static async Task UploadWebDavAsync(
@@ -1221,8 +1172,7 @@ public static partial class RemoteFiles
     {
         var target = CombineVirtualPath(NormalizeVirtualPath(path), SafeFileName(fileName));
         using var request = WebDavRequest(server, "PUT", target, false);
-        request.Content = new StreamContent(content);
-        using var response = await WebDavSend(server, request, cancellationToken);
+        using var response = await WebDavSend(server, request, cancellationToken, content);
     }
 
     private static async Task CreateWebDavFileAsync(FileTarget server, string? path, string fileName, CancellationToken cancellationToken)
@@ -1276,11 +1226,36 @@ public static partial class RemoteFiles
         return request;
     }
 
-    private static async Task<HttpResponseMessage> WebDavSend(FileTarget server, HttpRequestMessage request, CancellationToken cancellationToken)
+    // Tests take less.
+    internal static WebDavPatience Patience { get; set; } = WebDavPatience.Default;
+
+    private static async Task<HttpResponseMessage> WebDavSend(FileTarget server, HttpRequestMessage request, CancellationToken cancellationToken, Stream? upload = null)
     {
         var client = server.DialHost.Length > 0 ? WebDavThrough(server) : server.IgnoreCertificate ? WebDavRelaxed : WebDavStrict;
-        var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-        if (!response.IsSuccessStatusCode)
+        var limit = Patience.For(request.Method);
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        patience.CancelAfter(limit);
+        if (upload is not null)
+        {
+            request.Content = new StreamContent(new WebDavPatience.WatchedStream(upload, patience, limit));
+            if (upload.CanSeek)
+            {
+                request.Content.Headers.ContentLength = upload.Length - upload.Position;
+            }
+        }
+
+        HttpResponseMessage response;
+        try
+        {
+            response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, patience.Token);
+        }
+        catch (Exception exception) when (patience.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException("Der WebDAV-Server antwortet nicht mehr.", exception);
+        }
+
+        // 207 answers a listing; to anything else it says that a part of it failed.
+        if (!response.IsSuccessStatusCode || ((int)response.StatusCode == 207 && request.Method.Method != "PROPFIND"))
         {
             // The status is what a WebDAV server tells us; passing it on beats a generic failure.
             var failure = (int)response.StatusCode switch
@@ -1291,12 +1266,14 @@ public static partial class RemoteFiles
                 // Making a folder: 405 says something of that name is there, 409 that the folder above it is missing.
                 405 when request.Method.Method == "MKCOL" => RemoteFileFailure.Exists,
                 409 => RemoteFileFailure.NotFound,
+                412 when request.Method.Method == "MOVE" => RemoteFileFailure.Exists,
                 502 or 503 or 504 => RemoteFileFailure.Unreachable,
                 _ => RemoteFileFailure.Other,
             };
-            var words = $"WebDAV: {(int)response.StatusCode} {response.ReasonPhrase}";
+            var status = (int)response.StatusCode;
+            var words = $"WebDAV: {status} {response.ReasonPhrase}";
             response.Dispose();
-            throw new RemoteFileException(failure, words);
+            throw new WebDavStatusException(failure, status, words);
         }
 
         return response;
@@ -1354,21 +1331,7 @@ public static partial class RemoteFiles
         return new AsyncFtpClient(server.ConnectHost, server.UserName, server.Password, server.ConnectPort);
     }
 
-    private static void CheckSmbStatus(NTStatus status, string operation)
-    {
-        if (status != NTStatus.STATUS_SUCCESS)
-        {
-            var failure = status switch
-            {
-                NTStatus.STATUS_OBJECT_NAME_NOT_FOUND or NTStatus.STATUS_OBJECT_PATH_NOT_FOUND or NTStatus.STATUS_NO_SUCH_FILE
-                    or NTStatus.STATUS_BAD_NETWORK_NAME => RemoteFileFailure.NotFound,
-                NTStatus.STATUS_OBJECT_NAME_COLLISION => RemoteFileFailure.Exists,
-                NTStatus.STATUS_ACCESS_DENIED => RemoteFileFailure.Denied,
-                _ => RemoteFileFailure.Other,
-            };
-            throw new RemoteFileException(failure, $"{operation} fehlgeschlagen: {status}");
-        }
-    }
+    private static void CheckSmbStatus(NTStatus status, string operation) => SmbStore.Check(status, operation);
 
     public static string ToRemotePosixPath(string? configuredRoot, string virtualPath)
     {

@@ -221,7 +221,7 @@ public static partial class EndpointMapping
             try
             {
                 var file = await files.GetFileInfoAsync(server, path, cancellationToken);
-                return alike ?? new FileGatewayEntry(name, path, false, file.Length, null);
+                return alike ?? new FileGatewayEntry(name, path, false, file.Length < 0 ? null : file.Length, null);
             }
             catch (Exception ex) when (ex is InvalidOperationException or IOException or SshException or FtpException)
             {

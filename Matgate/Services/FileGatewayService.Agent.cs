@@ -68,7 +68,7 @@ public sealed partial class FileGatewayService
                 cancellationToken: cancellationToken);
             if (response.Payload.Length == 0)
             {
-                break;
+                throw new EndOfStreamException("The file ends earlier than the agent said.");
             }
 
             await output.WriteAsync(response.Payload, cancellationToken);

@@ -15,6 +15,20 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
     // The bytes a download gives before it breaks off.
     public int? BreakAfter { get; set; }
 
+    // Whether the server has a rename of its own; without, a move is a copy and a deletion.
+    public bool CanRename { get; set; }
+
+    // Symbolic links: their path, and the path they lead to.
+    public Dictionary<string, string> Links { get; } = new(StringComparer.Ordinal);
+
+    // Called with the path before a folder is listed or a file is written: to throw, or to do something in between.
+    public Func<string, Task>? BeforeList { get; set; }
+
+    public Func<string, Task>? BeforeUpload { get; set; }
+
+    // The bytes of an upload that are kept, without a word about the rest.
+    public int? KeepOnly { get; set; }
+
     public string OnDisk(ServerEndpoint server, string? path)
     {
         if (Failure is not null)
@@ -22,13 +36,25 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
             throw Failure;
         }
 
-        return Path.GetFullPath(Path.Combine(root, RemoteFiles.ToRemotePosixPath(server.FileRootPath, RemoteFiles.NormalizeVirtualPath(path)).TrimStart('/')));
+        return Path.GetFullPath(Path.Combine(root, RemoteFiles.ToRemotePosixPath(server.FileRootPath, Followed(path)).TrimStart('/')));
     }
 
-    public Task<FileGatewayListResult> ListAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken = default)
+    private string Followed(string? path)
+    {
+        var place = RemoteFiles.NormalizeVirtualPath(path);
+        while (Links.FirstOrDefault(link => (place + "/").StartsWith(link.Key + "/", StringComparison.Ordinal)) is { Key: not null } followed)
+        {
+            place = RemoteFiles.NormalizeVirtualPath(followed.Value + place[followed.Key.Length..]);
+        }
+
+        return place;
+    }
+
+    public async Task<FileGatewayListResult> ListAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken = default)
     {
         var folder = OnDisk(server, path);
         var place = RemoteFiles.NormalizeVirtualPath(path);
+        await (BeforeList?.Invoke(place) ?? Task.CompletedTask);
         if (!Directory.Exists(folder))
         {
             throw new SftpPathNotFoundException("No such file");
@@ -36,8 +62,10 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
 
         var entries = new DirectoryInfo(folder).EnumerateFileSystemInfos()
             .Select(entry => new FileGatewayEntry(entry.Name, RemoteFiles.CombineVirtualPath(place, entry.Name), entry is DirectoryInfo, (entry as FileInfo)?.Length, entry.LastWriteTimeUtc))
+            .Concat(Links.Keys.Where(link => RemoteFiles.ParentVirtualPath(link) == Followed(place)).Select(RemoteFiles.FileNameFromPath)
+                .Select(name => new FileGatewayEntry(name, RemoteFiles.CombineVirtualPath(place, name), false, 7, null) { IsLink = true }))
             .ToList();
-        return Task.FromResult(new FileGatewayListResult(place, RemoteFiles.ParentVirtualPath(place), entries));
+        return new FileGatewayListResult(place, RemoteFiles.ParentVirtualPath(place), entries);
     }
 
     public Task<FileGatewayDownload> DownloadAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken = default)
@@ -63,8 +91,41 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
 
     public async Task UploadAsync(ServerEndpoint server, string? path, Stream content, string fileName, CancellationToken cancellationToken = default)
     {
-        await using var output = File.Create(OnDisk(server, RemoteFiles.CombineVirtualPath(path ?? "/", fileName)));
+        var place = RemoteFiles.CombineVirtualPath(path ?? "/", fileName);
+        await (BeforeUpload?.Invoke(place) ?? Task.CompletedTask);
+        await using var output = File.Create(OnDisk(server, place));
+        if (KeepOnly is { } count)
+        {
+            await RemoteFiles.CopyExactlyAsync(content, output, count, cancellationToken);
+            return;
+        }
+
         await content.CopyToAsync(output, cancellationToken);
+    }
+
+    public Task<bool> RenameAsync(ServerEndpoint server, string? path, string? newPath, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!CanRename)
+        {
+            return Task.FromResult(false);
+        }
+
+        var (source, target) = (OnDisk(server, path), OnDisk(server, newPath));
+        if (Links.Remove(path!, out var leadsTo))
+        {
+            Links[newPath!] = leadsTo;
+        }
+        else if (!string.Equals(source, target, StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || Directory.Exists(target)))
+        {
+            throw new RemoteFileException(RemoteFileFailure.Exists, "exists");
+        }
+        else
+        {
+            Directory.Move(source, target);
+        }
+
+        return Task.FromResult(true);
     }
 
     public Task CreateFileAsync(ServerEndpoint server, string? path, string fileName, CancellationToken cancellationToken = default) =>
@@ -78,6 +139,11 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
 
     public Task DeleteAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken = default)
     {
+        if (Links.Remove(RemoteFiles.NormalizeVirtualPath(path)))
+        {
+            return Task.CompletedTask;
+        }
+
         var entry = OnDisk(server, path);
         if (Directory.Exists(entry))
         {

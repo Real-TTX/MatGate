@@ -2,7 +2,9 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
+using Matgate.Files;
 using Matgate.Models;
+using Matgate.Services;
 using Renci.SshNet;
 using Xunit;
 
@@ -230,6 +232,91 @@ public sealed class LiveAppFilesTests
         Assert.False(string.IsNullOrWhiteSpace(answer.Body!["error"]!.GetValue<string>()));
     }
 
+    // Names with a dot in front, which many FTP servers do not list unasked: they go along, and a folder with them can be deleted.
+    [LiveTheory]
+    [InlineData(ServerProtocol.Sftp, Sftp, "/data")]
+    [InlineData(ServerProtocol.Ftp, Ftp, "/ftp/demo")]
+    [InlineData(ServerProtocol.Smb, Smb, "Data")]
+    [InlineData(ServerProtocol.WebDav, Dav, "")]
+    [InlineData(ServerProtocol.WebDav, DavTls, "")]
+    public async Task A_folder_takes_its_hidden_files_along(ServerProtocol protocol, int port, string root)
+    {
+        await using var app = await Session.OpenAsync(Server(protocol, port, root));
+        var at = $"/{Folder}-{Guid.NewGuid().ToString("N")[..8]}";
+        await app.DoneAsync("mkdir", new { path = "/", name = at[1..] });
+        try
+        {
+            await app.DoneAsync("mkdir", new { path = at, name = "site" });
+            await app.DoneAsync("mkdir", new { path = at + "/site", name = ".git" });
+            foreach (var name in new[] { "/site/start.html", "/site/.versteckt", "/site/.git/.head" })
+            {
+                await app.DoneAsync("upload", AppFilesHost.Upload(at + name[..name.LastIndexOf('/')], name[(name.LastIndexOf('/') + 1)..], Encoding.UTF8.GetBytes(name)));
+            }
+
+            await app.DoneAsync("mkdir", new { path = at, name = "Ziel" });
+            await app.DoneAsync("copy", new { paths = new[] { at + "/site" }, destinationPath = at + "/Ziel" });
+            await app.DoneAsync("rename", new { path = at + "/site", name = "Seite" });
+            foreach (var place in new[] { at + "/Seite", at + "/Ziel/site" })
+            {
+                Assert.Equal<IEnumerable<string>>(new[] { ".git", ".versteckt", "start.html" }, await app.NamesAsync(place));
+                Assert.Equal("/site/.git/.head", Encoding.UTF8.GetString((await app.DownloadAsync(place + "/.git/.head")).Content));
+            }
+
+            await app.DoneAsync("delete", new { paths = new[] { at + "/Seite" } });
+            Assert.Equal<IEnumerable<string>>(new[] { "Ziel" }, await app.NamesAsync(at));
+        }
+        finally
+        {
+            await app.DoneAsync("delete", new { paths = new[] { at } });
+        }
+    }
+
+    // The servers' own rename, without the endpoints around it. WebDAV behind a proxy that ends TLS may refuse it: then false, and nothing changed.
+    [LiveTheory]
+    [InlineData(ServerProtocol.Sftp, Sftp, "/data", true)]
+    [InlineData(ServerProtocol.Ftp, Ftp, "/ftp/demo", true)]
+    [InlineData(ServerProtocol.Smb, Smb, "Data", true)]
+    [InlineData(ServerProtocol.WebDav, Dav, "", true)]
+    [InlineData(ServerProtocol.WebDav, DavTls, "", null)]
+    public async Task A_server_renames_itself_and_replaces_nothing(ServerProtocol protocol, int port, string root, bool? can)
+    {
+        var target = FileTargets.Of(Server(protocol, port, root));
+        var own = $"{Folder}-{Guid.NewGuid().ToString("N")[..8]}";
+        var at = "/" + own;
+        async Task<string[]> NamesAsync(string path) => [.. (await RemoteFiles.ListAsync(target, path)).Entries.Select(entry => entry.Name).Order(StringComparer.Ordinal)];
+        await RemoteFiles.CreateDirectoryAsync(target, "/", own);
+        try
+        {
+            foreach (var name in new[] { "a ä.txt", "b.txt", ".versteckt" })
+            {
+                await RemoteFiles.UploadAsync(target, at, new MemoryStream(Encoding.UTF8.GetBytes(name)), name);
+            }
+
+            await RemoteFiles.CreateDirectoryAsync(target, at, "Ordner 1");
+            await RemoteFiles.UploadAsync(target, at + "/Ordner 1", new MemoryStream([1, 2, 3]), "c.txt");
+
+            foreach (var there in new[] { "/b.txt", "/.versteckt", "/Ordner 1" })
+            {
+                var refused = await Assert.ThrowsAsync<RemoteFileException>(() => RemoteFiles.RenameAsync(target, at + "/a ä.txt", at + there));
+                Assert.Equal(RemoteFileFailure.Exists, refused.Failure);
+            }
+
+            var missing = await Assert.ThrowsAsync<RemoteFileException>(() => RemoteFiles.RenameAsync(target, at + "/fehlt", at + "/x"));
+            Assert.Equal(RemoteFileFailure.NotFound, missing.Failure);
+            Assert.Equal<IEnumerable<string>>(new[] { ".versteckt", "Ordner 1", "a ä.txt", "b.txt" }, await NamesAsync(at));
+
+            var renamed = await RemoteFiles.RenameAsync(target, at + "/a ä.txt", at + "/Ordner 1/A ü.txt");
+            Assert.Equal(can ?? renamed, renamed);
+            Assert.Equal(renamed, await RemoteFiles.RenameAsync(target, at + "/Ordner 1", at + "/ordner 1"));
+            Assert.Equal<IEnumerable<string>>(renamed ? [".versteckt", "b.txt", "ordner 1"] : [".versteckt", "Ordner 1", "a ä.txt", "b.txt"], await NamesAsync(at));
+            Assert.Equal<IEnumerable<string>>(renamed ? ["A ü.txt", "c.txt"] : ["c.txt"], await NamesAsync(at + (renamed ? "/ordner 1" : "/Ordner 1")));
+        }
+        finally
+        {
+            await RemoteFiles.DeleteAsync(target, at);
+        }
+    }
+
     // SFTP: a link reads as what it leads to, and deleting it leaves that alone.
     [LiveTheory]
     [InlineData("/data")]
@@ -260,6 +347,16 @@ public sealed class LiveAppFilesTests
                 client.SymbolicLink($"{root}/{own}/echt", $"{root}/{own}/mit Link/ordnerlink");
                 client.SymbolicLink($"{root}/{own}/echt/a.txt", $"{root}/{own}/mit Link/dateilink");
             }
+
+            // A folder with a link to a folder is not copied - the link could lead to anywhere -, but renamed with the link as it is; so is a link.
+            Assert.Equal((400, (string?)null), Short(await app.PostAsync("copy", new { paths = new[] { $"/{own}/mit Link" }, destinationPath = $"/{own}/echt" })));
+            Assert.Equal<IEnumerable<string>>(new[] { "a.txt", "dateilink" }, await app.NamesAsync($"/{own}/echt"));
+            await app.DoneAsync("rename", new { path = $"/{own}/mit Link", name = "umbenannt" });
+            await app.DoneAsync("rename", new { path = $"/{own}/umbenannt", name = "mit Link" });
+            Assert.Equal<IEnumerable<string>>(new[] { "dateilink", "ordnerlink" }, await app.NamesAsync($"/{own}/mit Link"));
+            await app.DoneAsync("rename", new { path = $"/{own}/ordnerlink", name = "Link 2" });
+            await app.DoneAsync("rename", new { path = $"/{own}/Link 2", name = "ordnerlink" });
+            Assert.Equal<IEnumerable<string>>(new[] { "dateilink", "echt", "mit Link", "ordnerlink" }, await app.NamesAsync("/" + own));
 
             // The links alone, and links in a folder that is deleted.
             await app.DoneAsync("delete", new { paths = new[] { $"/{own}/ordnerlink", $"/{own}/dateilink", $"/{own}/mit Link" } });
