@@ -49,7 +49,7 @@ public static partial class EndpointMapping
         app.MapGet("/app/website/enter", AppWebsiteEnterAsync);
     }
 
-    // The user an app's database request came with (set by AppDatabaseAsync), or null for the browser's own.
+    // The user an app's database or file request came with (set by AppDatabaseAsync and AppFilesAsync), or null for the browser's own.
     private static MatgateUser? AppDataUser(HttpContext context) =>
         context.Items.TryGetValue(AppDataUserKey, out var value) ? value as MatgateUser : null;
 

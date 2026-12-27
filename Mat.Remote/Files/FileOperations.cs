@@ -17,6 +17,9 @@ public interface IFileStore
     Task CreateDirectoryAsync(string folder, string name, CancellationToken cancellationToken);
 
     Task DeleteAsync(string path, CancellationToken cancellationToken);
+
+    /// <summary>The place's own rename or move, which never replaces anything (<see cref="RemoteFileFailure.Exists"/>). False: it has none here.</summary>
+    Task<bool> RenameAsync(string path, string newPath, CancellationToken cancellationToken) => Task.FromResult(false);
 }
 
 /// <summary>A file connection of <see cref="RemoteFiles"/> as an <see cref="IFileStore"/>.</summary>
@@ -35,6 +38,8 @@ public sealed class RemoteFileStore(FileTarget target) : IFileStore
         RemoteFiles.CreateDirectoryAsync(Target, folder, name, cancellationToken);
 
     public Task DeleteAsync(string path, CancellationToken cancellationToken) => RemoteFiles.DeleteAsync(Target, path, cancellationToken);
+
+    public Task<bool> RenameAsync(string path, string newPath, CancellationToken cancellationToken) => RemoteFiles.RenameAsync(Target, path, newPath, cancellationToken);
 }
 
 /// <summary>What a copy or move did: how many files, and what failed (name: reason).</summary>
@@ -42,7 +47,7 @@ public sealed record FileCopyResult(int Copied, IReadOnlyList<string> Failed);
 
 /// <summary>
 /// What the file manager does with a selection - the same for every kind of file connection, as Matgate's file manager does it: copy
-/// (also between two connections; a name that is taken gets " (2)"), move and rename (copy, then delete: one way for every protocol),
+/// (also between two connections; a name that is taken gets " (2)"), move and rename (the server's own rename, else copy, then delete),
 /// delete, pack into a ZIP (to a stream or into the folder), unpack an archive (zip, rar, 7z, tar, gz, …) into a folder.
 /// </summary>
 public static class FileOperations
@@ -52,14 +57,38 @@ public static class FileOperations
 
     private const int MaxDepth = 32;
 
-    public static async Task<FileCopyResult> CopyAsync(
+    public static Task<FileCopyResult> CopyAsync(
         IFileStore source,
         IReadOnlyList<string> paths,
         IFileStore target,
         string targetFolder,
         bool sameStore,
         IProgress<string>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        CopyAsync(source, paths, target, targetFolder, sameStore, originalGoes: false, progress, cancellationToken);
+
+    // A file whose end is not certain may be copied, but its original must not go afterwards.
+    private static async Task<FileGatewayDownload> DownloadWholeAsync(IFileStore store, string path, CancellationToken cancellationToken)
+    {
+        var download = await store.DownloadAsync(path, cancellationToken);
+        if (download.IsEndKnown)
+        {
+            return download;
+        }
+
+        await download.Content.DisposeAsync();
+        throw new IOException("Der Server sagt nicht, wie lang die Datei ist. Das Original bleibt.");
+    }
+
+    private static async Task<FileCopyResult> CopyAsync(
+        IFileStore source,
+        IReadOnlyList<string> paths,
+        IFileStore target,
+        string targetFolder,
+        bool sameStore,
+        bool originalGoes,
+        IProgress<string>? progress,
+        CancellationToken cancellationToken)
     {
         targetFolder = RemoteFiles.NormalizeVirtualPath(targetFolder);
         var copied = 0;
@@ -107,7 +136,7 @@ public static class FileOperations
                 return;
             }
 
-            var download = await source.DownloadAsync(entry.Path, cancellationToken);
+            var download = originalGoes ? await DownloadWholeAsync(source, entry.Path, cancellationToken) : await source.DownloadAsync(entry.Path, cancellationToken);
             await using (download.Content)
             {
                 await target.UploadAsync(intoFolder, download.Content, name, cancellationToken);
@@ -137,7 +166,7 @@ public static class FileOperations
         return new FileCopyResult(copied, failed);
     }
 
-    /// <summary>Moves within one connection (or to another): copy, then delete what was copied without a problem.</summary>
+    /// <summary>Moves within one connection (its own rename) or to another: copy, then delete what was copied without a problem.</summary>
     public static async Task<FileCopyResult> MoveAsync(
         IFileStore source,
         IReadOnlyList<string> paths,
@@ -155,7 +184,29 @@ public static class FileOperations
                 continue; // already there
             }
 
-            var result = await CopyAsync(source, [path], target, targetFolder, sameStore, cancellationToken: cancellationToken);
+            var place = RemoteFiles.CombineVirtualPath(RemoteFiles.NormalizeVirtualPath(targetFolder), RemoteFiles.FileNameFromPath(path));
+            if (sameStore && !place.StartsWith(path + "/", StringComparison.OrdinalIgnoreCase))
+            {
+                try
+                {
+                    if (await source.RenameAsync(path, place, cancellationToken))
+                    {
+                        copied++;
+                        continue;
+                    }
+                }
+                catch (RemoteFileException exception) when (exception.Failure == RemoteFileFailure.Exists)
+                {
+                    // Copied beside it, as "… (2)".
+                }
+                catch (Exception exception) when (exception is InvalidOperationException or IOException)
+                {
+                    failed.Add($"{RemoteFiles.FileNameFromPath(path)}: {exception.Message}");
+                    continue;
+                }
+            }
+
+            var result = await CopyAsync(source, [path], target, targetFolder, sameStore, originalGoes: true, progress: null, cancellationToken);
             copied += result.Copied;
             if (result.Failed.Count > 0)
             {
@@ -169,7 +220,7 @@ public static class FileOperations
         return new FileCopyResult(copied, failed);
     }
 
-    /// <summary>A new name in the same folder (copy under the new name, then delete the old).</summary>
+    /// <summary>A new name in the same folder (the server's own rename, else copy under the new name, then delete the old).</summary>
     public static async Task RenameAsync(IFileStore store, string path, string newName, CancellationToken cancellationToken = default)
     {
         path = RemoteFiles.NormalizeVirtualPath(path);
@@ -189,11 +240,22 @@ public static class FileOperations
         }
 
         var entry = siblings.FirstOrDefault(candidate => candidate.Path == path) ?? throw new InvalidOperationException("Diese Datei gibt es nicht mehr.");
+        if (await store.RenameAsync(path, RemoteFiles.CombineVirtualPath(folder, name), cancellationToken))
+        {
+            return;
+        }
+
+        if (string.Equals(RemoteFiles.FileNameFromPath(path), name, StringComparison.OrdinalIgnoreCase))
+        {
+            // Where capitals do not count both names are this one entry, and deleting the old one would delete everything.
+            throw new InvalidOperationException("Nur Groß- und Kleinschreibung zu ändern geht auf diesem Server nicht.");
+        }
+
         if (entry.IsDirectory)
         {
             await store.CreateDirectoryAsync(folder, name, cancellationToken);
             var into = RemoteFiles.CombineVirtualPath(folder, name);
-            var result = await CopyAsync(store, [.. (await store.ListAsync(path, cancellationToken)).Entries.Select(child => child.Path)], store, into, sameStore: true, cancellationToken: cancellationToken);
+            var result = await CopyAsync(store, [.. (await store.ListAsync(path, cancellationToken)).Entries.Select(child => child.Path)], store, into, sameStore: true, originalGoes: true, progress: null, cancellationToken);
             if (result.Failed.Count > 0)
             {
                 throw new InvalidOperationException(string.Join("; ", result.Failed));
@@ -201,7 +263,7 @@ public static class FileOperations
         }
         else
         {
-            var download = await store.DownloadAsync(path, cancellationToken);
+            var download = await DownloadWholeAsync(store, path, cancellationToken);
             await using (download.Content)
             {
                 await store.UploadAsync(folder, download.Content, name, cancellationToken);

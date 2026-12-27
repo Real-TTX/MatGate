@@ -34,6 +34,8 @@ public static partial class EndpointMapping
         MapAppDeviceEndpoints(app);
         // Databases and websites for an app, the login on MatGate (EndpointMapping.AppData.cs).
         MapAppDataEndpoints(app);
+        // The files of a connection for an app, the login on MatGate (EndpointMapping.AppFiles.cs).
+        MapAppFileEndpoints(app);
     }
 
     // "Allow ThixGate on ANNA-PC?" - for the user signed in in this browser (the cookie sends everyone else to the
