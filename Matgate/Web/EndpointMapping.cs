@@ -6209,15 +6209,9 @@ public static partial class EndpointMapping
         };
     }
 
-    // Which connections sign in with an SSH key: SSH and SFTP.
-    internal static bool UsesSshKey(ServerProtocol protocol) => protocol is ServerProtocol.Ssh or ServerProtocol.Sftp;
+    internal static bool UsesSshKey(ServerProtocol protocol) => ServerEndpoint.UsesSshKey(protocol);
 
-    // A pasted private key: only what looks like one, and no more than any key is long.
-    internal static string CleanPrivateKey(string value)
-    {
-        var key = (value ?? "").Replace("\r\n", "\n").Trim();
-        return key.Length is > 0 and <= 32 * 1024 && SshLogin.LooksLikeKey(key) ? key : "";
-    }
+    internal static string CleanPrivateKey(string value) => ServerEndpoint.CleanPrivateKey(value);
 
     private sealed record WorkspaceAccess(WorkspaceDefinition? Workspace, IResult? Result);
 
