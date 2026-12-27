@@ -309,7 +309,7 @@ public static class AppLibrary
         }
 
         if (change.PrivateKey is { Length: > 0 } key
-            && !(protocol is { } keyProtocol && ServerEndpoint.UsesSshKey(keyProtocol) && ServerEndpoint.CleanPrivateKey(key).Length > 0))
+            && !(protocol is { } keyProtocol && ServerEndpoint.UsesSshKey(keyProtocol) && PrivateKeyInput.Clean(key).Length > 0))
         {
             return new ChangeProblem("privateKey", "invalid");
         }
@@ -380,7 +380,7 @@ public static class AppLibrary
 
             if (change.PrivateKey is not null)
             {
-                server.PrivateKey = ServerEndpoint.UsesSshKey(server.Protocol) ? ServerEndpoint.CleanPrivateKey(change.PrivateKey) : "";
+                server.PrivateKey = ServerEndpoint.UsesSshKey(server.Protocol) ? PrivateKeyInput.Clean(change.PrivateKey) : "";
             }
         }
 

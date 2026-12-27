@@ -222,13 +222,6 @@ public sealed class ServerEndpoint
     // Which connections sign in with an SSH key: SSH and SFTP.
     public static bool UsesSshKey(ServerProtocol protocol) => protocol is ServerProtocol.Ssh or ServerProtocol.Sftp;
 
-    // A pasted private key: only what looks like one, and no more than any key is long.
-    public static string CleanPrivateKey(string? value)
-    {
-        var key = (value ?? "").Replace("\r\n", "\n").Trim();
-        return key.Length is > 0 and <= 32 * 1024 && Matgate.Services.SshLogin.LooksLikeKey(key) ? key : "";
-    }
-
     public static bool IsWebsiteProtocol(ServerProtocol protocol)
     {
         return protocol == ServerProtocol.Website;

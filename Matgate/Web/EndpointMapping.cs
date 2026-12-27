@@ -6211,7 +6211,7 @@ public static partial class EndpointMapping
 
     internal static bool UsesSshKey(ServerProtocol protocol) => ServerEndpoint.UsesSshKey(protocol);
 
-    internal static string CleanPrivateKey(string value) => ServerEndpoint.CleanPrivateKey(value);
+    internal static string CleanPrivateKey(string value) => PrivateKeyInput.Clean(value);
 
     private sealed record WorkspaceAccess(WorkspaceDefinition? Workspace, IResult? Result);
 
