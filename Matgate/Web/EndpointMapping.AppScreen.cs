@@ -195,7 +195,8 @@ public static partial class EndpointMapping
         return Results.Json(AppLibrary.Item(user, server), AppLibrary.JsonOptions, statusCode: StatusCodes.Status201Created);
     }
 
-    // Changes what a connection is - with "Edit" on it. Password, key, tunnel, owner and permissions stay.
+    // Changes what a connection is, its own password and key included - with "Edit" on it. Stored credentials, tunnel,
+    // owner and permissions stay.
     private static async Task<IResult> AppUpdateConnectionAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices, GuacamoleConfigWriter configWriter)
     {
         var (user, device) = await AppUserAsync(context, store, devices);
@@ -226,11 +227,19 @@ public static partial class EndpointMapping
             return AppProblem(StatusCodes.Status400BadRequest, problem.Error, problem.Field);
         }
 
-        ServerEndpoint? updated = null;
+        var changed = false;
+        AppLibrary.ChangeProblem? late = null;
         await store.UpdateServersAsync(servers =>
         {
             var server = servers.FirstOrDefault(candidate => candidate.Id == id);
             if (server is null)
+            {
+                return;
+            }
+
+            // What is stored may have changed since it was read above (stored credentials chosen in the browser).
+            late = AppLibrary.Check(change, server);
+            if (late is not null)
             {
                 return;
             }
@@ -243,9 +252,16 @@ public static partial class EndpointMapping
                 id,
                 server.FolderName,
                 string.Equals(folderBefore, server.FolderName, StringComparison.OrdinalIgnoreCase) ? server.FolderIconKey : "");
-            updated = server.Clone();
+            changed = true;
         }, context.RequestAborted);
 
+        if (late is not null)
+        {
+            return AppProblem(StatusCodes.Status400BadRequest, late.Error, late.Field);
+        }
+
+        // Read again for the answer: what is written back never carries the login of stored credentials.
+        var updated = changed ? await store.FindServerByIdAsync(id, context.RequestAborted) : null;
         if (updated is null)
         {
             return AppProblem(StatusCodes.Status404NotFound, "not_found");

@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Tests for who may do what (AccessResolver: levels, inheritance through folders, folders that stop
-       inheriting) and for the lock on statements of a read-only database connection (ReadOnlySql).
+       inheriting), for the lock on statements of a read-only database connection (ReadOnlySql) and for what an app
+       may do (AppApiTests, AppFilesTests). LiveAppFilesTests runs only with a host in MATGATE_LIVE_FILES.
 
          dotnet test tests/unit/Access.Tests -->
   <PropertyGroup>

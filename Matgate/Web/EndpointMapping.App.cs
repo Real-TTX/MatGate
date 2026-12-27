@@ -17,23 +17,32 @@ public static partial class EndpointMapping
     {
         app.MapGet("/app/authorize", AppAuthorizeAsync).RequireAuthorization();
         app.MapPost("/app/authorize", AppAuthorizeAnswerAsync).RequireAuthorization();
-        app.MapGet("/app/api/me", AppMeAsync);
-        app.MapGet("/app/api/library", AppLibraryAsync);
+        // Who is signed in, the library, and writing connections back (EndpointMapping.AppScreen.cs).
+        MapAppLibraryEndpoints(app);
         app.Map("/app/api/relay/{id:guid}", AppRelayAsync);
         app.MapGet("/app/api/relay/{id:guid}/latency", AppRelayLatencyAsync);
-        // Stage 3 (EndpointMapping.AppScreen.cs): a session on MatGate, and writing connections back.
+        // Stage 3 (EndpointMapping.AppScreen.cs): a session on MatGate.
         app.Map("/app/api/screen/{id:guid}", AppScreenAsync);
         app.MapGet("/app/api/screen/{id:guid}/clip", AppScreenClipAsync);
         // An SSH connection as a terminal on MatGate (EndpointMapping.AppSsh.cs).
         app.Map("/app/api/ssh/{id:guid}/terminal", AppSshTerminalAsync);
-        app.MapPost("/app/api/connections", AppCreateConnectionAsync);
-        app.MapPut("/app/api/connections/{id:guid}", AppUpdateConnectionAsync);
-        app.MapDelete("/app/api/connections/{id:guid}", AppDeleteConnectionAsync);
         app.MapPost("/account/devices/{id:guid}/remove", RemoveAppDeviceAsync).RequireAuthorization();
         // The device sign-in for apps that cannot receive a redirect (MatGate on iPhone and iPad): EndpointMapping.AppDevice.cs.
         MapAppDeviceEndpoints(app);
         // Databases and websites for an app, the login on MatGate (EndpointMapping.AppData.cs).
         MapAppDataEndpoints(app);
+        // The files of a connection for an app, the login on MatGate (EndpointMapping.AppFiles.cs).
+        MapAppFileEndpoints(app);
+    }
+
+    // Apart from the rest, so that a test can serve them alone.
+    public static void MapAppLibraryEndpoints(this WebApplication app)
+    {
+        app.MapGet("/app/api/me", AppMeAsync);
+        app.MapGet("/app/api/library", AppLibraryAsync);
+        app.MapPost("/app/api/connections", AppCreateConnectionAsync);
+        app.MapPut("/app/api/connections/{id:guid}", AppUpdateConnectionAsync);
+        app.MapDelete("/app/api/connections/{id:guid}", AppDeleteConnectionAsync);
     }
 
     // "Allow ThixGate on ANNA-PC?" - for the user signed in in this browser (the cookie sends everyone else to the

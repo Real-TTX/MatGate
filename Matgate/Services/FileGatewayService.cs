@@ -1,6 +1,5 @@
 using Matgate.Files;
 using Matgate.Models;
-using System.Buffers;
 using static Matgate.Files.RemoteFiles;
 
 namespace Matgate.Services;
@@ -43,6 +42,10 @@ public interface IFileGatewayService
         CancellationToken cancellationToken = default);
 
     Task DeleteAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken = default);
+
+    // Another name or folder on the same server, without copying. Never replaces anything (RemoteFileFailure.Exists). False: not possible here, and
+    // nothing has changed.
+    Task<bool> RenameAsync(ServerEndpoint server, string? path, string? newPath, CancellationToken cancellationToken = default);
 }
 
 public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool agents) : IFileGatewayService
@@ -215,6 +218,18 @@ public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool age
         };
     }
 
+    public Task<bool> RenameAsync(ServerEndpoint server, string? path, string? newPath, CancellationToken cancellationToken = default)
+    {
+        EnsureWritable(server);
+        return server.Protocol switch
+        {
+            ServerProtocol.Local => RenameLocalAsync(server, path, newPath, cancellationToken),
+            // The agent has no such request.
+            ServerProtocol.Agent => Task.FromResult(false),
+            _ => RemoteFiles.RenameAsync(FileTargets.Of(server), path, newPath, cancellationToken)
+        };
+    }
+
     // --- The gateway's own file areas -------------------------------------------------------------
     //
     // These live on this machine rather than on a remote host, so they are plain file system calls.
@@ -275,27 +290,7 @@ public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool age
     {
         await using var source = File.OpenRead(ResolveLocalPath(server, path));
         source.Seek(offset, SeekOrigin.Begin);
-
-        var buffer = ArrayPool<byte>.Shared.Rent(81920);
-        try
-        {
-            var remaining = length;
-            while (remaining > 0)
-            {
-                var read = await source.ReadAsync(buffer.AsMemory(0, (int)Math.Min(buffer.Length, remaining)), cancellationToken);
-                if (read <= 0)
-                {
-                    break;
-                }
-
-                await output.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
-                remaining -= read;
-            }
-        }
-        finally
-        {
-            ArrayPool<byte>.Shared.Return(buffer);
-        }
+        await CopyExactlyAsync(source, output, length, cancellationToken);
     }
 
     private static Task<FileGatewayDownload> DownloadLocalAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken)
@@ -344,6 +339,49 @@ public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool age
         cancellationToken.ThrowIfCancellationRequested();
         Directory.CreateDirectory(ResolveLocalPath(server, CombineVirtualPath(NormalizeVirtualPath(path), SafeFileName(directoryName))));
         return Task.CompletedTask;
+    }
+
+    private const int OtherDevice = 18; // EXDEV
+
+    private static Task<bool> RenameLocalAsync(ServerEndpoint server, string? path, string? newPath, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        EnsureNotRootPath(path ?? "/");
+        EnsureNotRootPath(newPath ?? "/");
+        var source = ResolveLocalPath(server, path);
+        var target = ResolveLocalPath(server, newPath);
+        var isDirectory = Directory.Exists(source);
+        if (!isDirectory && !File.Exists(source))
+        {
+            throw new RemoteFileException(RemoteFileFailure.NotFound, "Datei nicht gefunden.");
+        }
+
+        // Only other capitals: what is found under the new name may be the entry itself, so its folder is asked for exactly this name.
+        if (File.Exists(target) || Directory.Exists(target)
+            ? !string.Equals(source, target, StringComparison.OrdinalIgnoreCase)
+                || Directory.EnumerateFileSystemEntries(Path.GetDirectoryName(target)!).Any(entry => string.Equals(entry, target, StringComparison.Ordinal))
+            : false)
+        {
+            throw new RemoteFileException(RemoteFileFailure.Exists, "Es gibt hier bereits einen Eintrag mit diesem Namen.");
+        }
+
+        if (isDirectory)
+        {
+            try
+            {
+                Directory.Move(source, target);
+            }
+            catch (IOException exception) when (OperatingSystem.IsLinux() && exception.HResult == OtherDevice)
+            {
+                return Task.FromResult(false); // Another disk mounted inside the area: only copying gets there.
+            }
+        }
+        else
+        {
+            File.Move(source, target, overwrite: false);
+        }
+
+        return Task.FromResult(true);
     }
 
     private static Task DeleteLocalAsync(ServerEndpoint server, string? path, CancellationToken cancellationToken)
