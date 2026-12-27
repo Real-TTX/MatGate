@@ -129,15 +129,62 @@ public sealed class AppFilesMoveTests : IAsyncLifetime
     }
 
     // The browser's file manager writes over a file of the same name - which may be the very same file by another way.
-    [Fact]
-    public async Task A_file_moved_onto_itself_through_a_link_stays()
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task What_is_moved_onto_itself_through_a_link_stays(bool hidesTimes, bool canRename)
     {
         Put("Ordner/a.txt", "a");
+        Put("Ordner/innen/b.txt", "b");
         _gateway.Links["/Link"] = "/Ordner";
+        (_gateway.HidesTimes, _gateway.CanRename) = (hidesTimes, canRename);
+        var before = Tree();
 
-        Assert.Equal(400, (await SendAsync("move", Move("/Ordner/a.txt", "/Link"), browser: true)).Status);
+        Assert.Equal((200, ""), await SendAsync("move", Move("/Ordner/a.txt", "/Link"), browser: true));
+        Assert.Equal((200, ""), await SendAsync("move", Move("/Ordner/innen", "/Link"), browser: true));
 
-        Assert.Equal("a", File.ReadAllText(OnDisk("Ordner/a.txt")));
+        Assert.Equal(before, Tree());
+        Assert.Equal(("a", "b"), (File.ReadAllText(OnDisk("Ordner/a.txt")), File.ReadAllText(OnDisk("Ordner/innen/b.txt"))));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_file_that_only_looks_like_the_one_it_replaces_replaces_it(bool canRename)
+    {
+        _gateway.CanRename = canRename;
+        Put("a.txt", "neu");
+        Put("Ziel/a.txt", "alt"); // As long, of the same time.
+
+        Assert.Equal((200, ""), await SendAsync("move", Move("/a.txt", "/Ziel"), browser: true));
+
+        Assert.Equal(["Ziel", "Ziel/a.txt"], Tree());
+        Assert.Equal("neu", File.ReadAllText(OnDisk("Ziel/a.txt")));
+    }
+
+    // The server moves it after all while it is copied (a proxy answered "502" for it), or somebody else takes the original away: the copy is all there is.
+    [Fact]
+    public async Task A_copy_whose_original_is_gone_stays()
+    {
+        Put("Ordner/a.txt", "a");
+        Put("Ordner/b.txt", "b");
+        Directory.CreateDirectory(OnDisk("Ziel"));
+        var uploads = 0;
+        _gateway.BeforeUpload = _ =>
+        {
+            if (++uploads == 2)
+            {
+                Directory.Delete(OnDisk("Ordner"), recursive: true);
+            }
+
+            return Task.CompletedTask;
+        };
+
+        await TransferAsync("move", browser: false);
+
+        Assert.Equal(["Ziel", "Ziel/Ordner", "Ziel/Ordner/a.txt", "Ziel/Ordner/b.txt"], Tree());
     }
 
     [Fact]

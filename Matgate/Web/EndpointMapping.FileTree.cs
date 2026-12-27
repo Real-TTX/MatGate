@@ -18,7 +18,8 @@ public static partial class EndpointMapping
 
     // What a file server can answer a request with that is no mistake of ours: SFTP, FTP and HTTP have exceptions of their own.
     private static bool IsServerFailure(Exception exception) =>
-        exception is InvalidOperationException or IOException or SshException or FtpException or HttpRequestException or TimeoutException or UnauthorizedAccessException;
+        exception is InvalidOperationException or IOException or SshException or FtpException or HttpRequestException or TimeoutException
+            or UnauthorizedAccessException or System.Net.Sockets.SocketException;
 
     // An entry of a tree; Relative is its way from the top ("" for the top itself).
     private sealed record TreeEntry(FileGatewayEntry Entry, string Relative, bool IsFolder);
@@ -226,6 +227,28 @@ public static partial class EndpointMapping
         return Entries(before).SetEquals(Entries(after));
     }
 
+    // Whether everything that was read is still there, by name.
+    private static async Task<bool> IsStillThereAsync(ServerEndpoint server, IFileGatewayService files, string path, IReadOnlyList<TreeEntry> tree)
+    {
+        try
+        {
+            var now = (await ReadTreeAsync(server, files, path, followLinks: false, CancellationToken.None)).Select(item => (item.Relative, item.IsFolder)).ToHashSet();
+            return tree.All(item => now.Contains((item.Relative, item.IsFolder)));
+        }
+        catch (Exception exception) when (IsServerFailure(exception))
+        {
+            return false;
+        }
+    }
+
+    // Two paths can be the same entry (a folder that is a link, one folder shared under two names). Then both are listed alike.
+    private static async Task<bool> MayBeSameEntryAsync(ServerEndpoint server, IFileGatewayService files, string path, string other, CancellationToken cancellationToken)
+    {
+        var one = await FileEntryAsync(server, files, path, cancellationToken);
+        var two = await FileEntryAsync(server, files, other, cancellationToken);
+        return one.IsDirectory == two.IsDirectory && one.Size == two.Size && one.ModifiedAt == two.ModifiedAt;
+    }
+
     private static async Task CopyPathAsync(
         ServerEndpoint server, IFileGatewayService files, string sourcePath, string destinationPath, CancellationToken cancellationToken)
     {
@@ -233,9 +256,11 @@ public static partial class EndpointMapping
         await CopyTreeAsync(server, files, await ReadTreeAsync(server, files, sourcePath, followLinks: false, cancellationToken), destinationPath, cancellationToken);
     }
 
-    // `replace`: a file that is there is written over, as the browser's file manager always did; otherwise `exists`.
+    // `replace`: a file that is there is written over, as the browser's file manager always did; otherwise `exists`. `distinct`: what is there is known
+    // not to be the source itself.
     private static async Task MovePathAsync(
-        ServerEndpoint server, IFileGatewayService files, string sourcePath, string destinationPath, bool replace, CancellationToken cancellationToken)
+        ServerEndpoint server, IFileGatewayService files, string sourcePath, string destinationPath, bool replace, CancellationToken cancellationToken,
+        bool distinct = false)
     {
         (sourcePath, destinationPath) = TransferPaths(sourcePath, destinationPath);
         try
@@ -248,6 +273,14 @@ public static partial class EndpointMapping
         catch (RemoteFileException exception) when (replace && exception.Failure == RemoteFileFailure.Exists)
         {
             // Copied over it.
+        }
+
+        if (replace && !distinct && await IsListedAsync(server, files, destinationPath, cancellationToken)
+            && await MayBeSameEntryAsync(server, files, sourcePath, destinationPath, cancellationToken))
+        {
+            // Copied over itself and deleted, it would be gone. Under a third name it shows whether the other one is still there.
+            await MoveByThirdNameAsync(server, files, sourcePath, destinationPath, replace, cancellationToken);
+            return;
         }
 
         var tree = await ReadTreeAsync(server, files, sourcePath, followLinks: false, cancellationToken);
@@ -265,10 +298,14 @@ public static partial class EndpointMapping
         }
         catch when (isNew)
         {
-            // The original is untouched; half a copy beside it helps nobody.
+            // Half a copy beside the original helps nobody. But the original may be gone by now (a server that said it cannot rename and did it all the
+            // same, somebody else): then this is all there is.
             try
             {
-                await files.DeleteAsync(server, destinationPath, CancellationToken.None);
+                if (await IsStillThereAsync(server, files, sourcePath, tree))
+                {
+                    await files.DeleteAsync(server, destinationPath, CancellationToken.None);
+                }
             }
             catch (Exception exception) when (IsServerFailure(exception))
             {
@@ -298,11 +335,21 @@ public static partial class EndpointMapping
             // Two entries after all, and the other one is replaced.
         }
 
+        await MoveByThirdNameAsync(server, files, path, destinationPath, replace, cancellationToken);
+    }
+
+    private static async Task<bool> IsListedAsync(ServerEndpoint server, IFileGatewayService files, string path, CancellationToken cancellationToken) =>
+        await TryListFilesAsync(server, files, ParentVirtualPathForEndpoint(path), cancellationToken) is { } folder
+        && folder.Entries.Any(entry => string.Equals(entry.Path, path, StringComparison.OrdinalIgnoreCase));
+
+    private static async Task MoveByThirdNameAsync(
+        ServerEndpoint server, IFileGatewayService files, string path, string destinationPath, bool replace, CancellationToken cancellationToken)
+    {
         var between = destinationPath + ".matgate-" + Guid.NewGuid().ToString("N")[..8];
         await MovePathAsync(server, files, path, between, replace: false, cancellationToken);
         try
         {
-            await MovePathAsync(server, files, between, destinationPath, replace, CancellationToken.None);
+            await MovePathAsync(server, files, between, destinationPath, replace, CancellationToken.None, distinct: true);
         }
         catch (Exception exception) when (IsServerFailure(exception))
         {

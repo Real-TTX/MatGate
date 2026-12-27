@@ -341,6 +341,8 @@ public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool age
         return Task.CompletedTask;
     }
 
+    private const int OtherDevice = 18; // EXDEV
+
     private static Task<bool> RenameLocalAsync(ServerEndpoint server, string? path, string? newPath, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -365,7 +367,14 @@ public sealed partial class FileGatewayService(Matgate.Agent.AgentClientPool age
 
         if (isDirectory)
         {
-            Directory.Move(source, target);
+            try
+            {
+                Directory.Move(source, target);
+            }
+            catch (IOException exception) when (OperatingSystem.IsLinux() && exception.HResult == OtherDevice)
+            {
+                return Task.FromResult(false); // Another disk mounted inside the area: only copying gets there.
+            }
         }
         else
         {

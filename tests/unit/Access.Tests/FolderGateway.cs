@@ -18,6 +18,9 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
     // Whether the server has a rename of its own; without, a move is a copy and a deletion.
     public bool CanRename { get; set; }
 
+    // The listing says nothing about when a file was changed.
+    public bool HidesTimes { get; set; }
+
     // Symbolic links: their path, and the path they lead to.
     public Dictionary<string, string> Links { get; } = new(StringComparer.Ordinal);
 
@@ -61,7 +64,7 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
         }
 
         var entries = new DirectoryInfo(folder).EnumerateFileSystemInfos()
-            .Select(entry => new FileGatewayEntry(entry.Name, RemoteFiles.CombineVirtualPath(place, entry.Name), entry is DirectoryInfo, (entry as FileInfo)?.Length, entry.LastWriteTimeUtc))
+            .Select(entry => new FileGatewayEntry(entry.Name, RemoteFiles.CombineVirtualPath(place, entry.Name), entry is DirectoryInfo, (entry as FileInfo)?.Length, HidesTimes ? null : entry.LastWriteTimeUtc))
             .Concat(Links.Keys.Where(link => RemoteFiles.ParentVirtualPath(link) == Followed(place)).Select(RemoteFiles.FileNameFromPath)
                 .Select(name => new FileGatewayEntry(name, RemoteFiles.CombineVirtualPath(place, name), false, 7, null) { IsLink = true }))
             .ToList();
@@ -116,7 +119,7 @@ internal sealed class FolderGateway(string root) : IFileGatewayService
         {
             Links[newPath!] = leadsTo;
         }
-        else if (!string.Equals(source, target, StringComparison.OrdinalIgnoreCase) && (File.Exists(target) || Directory.Exists(target)))
+        else if ((source == target || !string.Equals(source, target, StringComparison.OrdinalIgnoreCase)) && (File.Exists(target) || Directory.Exists(target)))
         {
             throw new RemoteFileException(RemoteFileFailure.Exists, "exists");
         }

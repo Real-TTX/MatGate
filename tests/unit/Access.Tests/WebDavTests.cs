@@ -58,6 +58,8 @@ public sealed class WebDavTests
 
         public ConcurrentQueue<string> Requests { get; } = new();
 
+        public ConcurrentQueue<string> Cookies { get; } = new();
+
         public bool CanMove { get; set; }
 
         public bool SaysLengths { get; set; }
@@ -80,6 +82,8 @@ public sealed class WebDavTests
             var path = Uri.UnescapeDataString(context.Features.Get<IHttpRequestFeature>()!.RawTarget).TrimEnd('/');
             var method = context.Request.Method;
             Requests.Enqueue(method + " " + path);
+            Cookies.Enqueue(context.Request.Headers.Cookie.ToString());
+            context.Response.Headers.SetCookie = "session=anna; Path=/";
             if (Status?.Invoke(method + " " + path) is { } status)
             {
                 context.Response.StatusCode = status;
@@ -226,6 +230,20 @@ public sealed class WebDavTests
         Assert.Equal(200, await app.PostAsync("rename", new { path = "/Ä b", name = "ä B" }));
         Assert.Equal("x"u8.ToArray(), dav.Items["/dav/Mein Ordner/ä B/Übersicht 100%25.txt"]);
         Assert.Equal(canMove, !dav.Requests.Any(request => request.StartsWith("PUT", StringComparison.Ordinal)));
+    }
+
+    // The client is one for everybody: the session of one account must not go along with another's request.
+    [Fact]
+    public async Task A_servers_cookie_is_not_kept()
+    {
+        await using var dav = new Server();
+        await using var app = await Session.OpenAsync(dav);
+
+        await app.NamesAsync("/");
+        await app.NamesAsync("/");
+
+        Assert.Equal(2, dav.Cookies.Count);
+        Assert.All(dav.Cookies, Assert.Empty);
     }
 
     // Neither HEAD nor the listing says how long a file is: that is no empty file.

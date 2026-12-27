@@ -365,8 +365,20 @@ public static partial class RemoteFiles
     // left behind when a folder is copied. A server that does not know "-a" lists nothing for it, so an empty answer is asked for once more.
     private static async Task<FtpListItem[]> FtpListingAsync(AsyncFtpClient client, string remotePath, CancellationToken cancellationToken)
     {
-        var listing = await client.GetListing(remotePath, FtpListOption.AllFiles, cancellationToken);
-        return listing.Length > 0 ? listing : await client.GetListing(remotePath, cancellationToken);
+        try
+        {
+            var listing = await client.GetListing(remotePath, FtpListOption.AllFiles, cancellationToken);
+            if (listing.Length > 0)
+            {
+                return listing;
+            }
+        }
+        catch (FluentFTP.Exceptions.FtpCommandException exception) when (exception.CompletionCode?.StartsWith('5') == true)
+        {
+            // Or it refuses the command ("501 Invalid number of arguments").
+        }
+
+        return await client.GetListing(remotePath, cancellationToken);
     }
 
     private static async Task<FileGatewayDownload> DownloadFtpAsync(
@@ -1003,7 +1015,13 @@ public static partial class RemoteFiles
     // Without a time for the whole request: WebDavSend watches over that (WebDavPatience).
     internal static HttpClient NewWebDavClient(bool relaxed, Func<SocketsHttpConnectionContext, CancellationToken, ValueTask<Stream>>? connect = null)
     {
-        var handler = new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(15), ConnectCallback = connect };
+        var handler = new SocketsHttpHandler
+        {
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            ConnectCallback = connect,
+            // One client serves everybody: a cookie of one account's session would go along with the next account's request.
+            UseCookies = false,
+        };
         if (relaxed)
         {
             handler.SslOptions.RemoteCertificateValidationCallback = (_, _, _, _) => true;
@@ -1249,7 +1267,8 @@ public static partial class RemoteFiles
         {
             response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, patience.Token);
         }
-        catch (Exception exception) when (patience.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        // Also the client's own time for connecting, which comes as a cancellation nobody asked for.
+        catch (Exception exception) when ((patience.IsCancellationRequested || exception is OperationCanceledException) && !cancellationToken.IsCancellationRequested)
         {
             throw new TimeoutException("Der WebDAV-Server antwortet nicht mehr.", exception);
         }
