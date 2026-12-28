@@ -118,7 +118,9 @@ there (it only shows one when opened on its own, outside Matgate).
   clipboard).
 - **Several monitors:** the primary monitor unless one is chosen (the list comes primary-first); a choice in the
   bar with a "next monitor" button and Ctrl+Alt+Shift+→/←; the list follows when a monitor comes, goes or
-  changes (`screen.monitors`).
+  changes (`screen.monitors`). **"All screens"** shows them side by side in one picture, placed as on the
+  desktop, and the mouse works on each of them; no resolution is changed meanwhile, and a picture wider than
+  H.264 takes (4096 pixels) is made smaller. An older agent does not offer it.
   Moves carry the picture size they were computed for (`w`/`h`), so they land right after a change of
   resolution too.
 - **Windows:** a list of the machine's windows in the bar (what Alt+Tab offers there) - picking one brings it

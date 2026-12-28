@@ -213,6 +213,26 @@ public sealed class DeskRelayTests
         Assert.True(rig.Registry.TryBeginViewer(host.DeskId));
     }
 
+    [Theory]
+    [InlineData(ScreenFrames.AllMonitors, ScreenFrames.AllMonitors)]
+    [InlineData(1, 1)]
+    [InlineData(-3, null)]
+    public async Task All_monitors_and_a_single_one_reach_the_device_another_negative_number_does_not(int asked, int? named)
+    {
+        using var rig = new Rig();
+        var pair = await SocketPair.CreateAsync();
+        using var _ = pair;
+        var devicePeer = new Peer(pair.Client);
+        var linking = AgentLink.AttachAsync(pair.Server, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, CancellationToken.None);
+        await devicePeer.HelloAsync("BUCH-02");
+        var target = new DeskTarget("555666778", "Buchhaltung", "device", await linking, null, WatchOnly: false);
+        var request = new DeskScreenRequest(Session, DeskApi.PictureH264, "auto", "native", asked, 2560, 0, 0);
+        var (viewer, _) = await rig.ConnectViewerAsync(target, Rig.Viewer(Rig.User("anna")), asked: request);
+        await viewer.SendAsync(DeskOps.Hello);
+        await viewer.ExpectAsync(DeskOps.Accepted);
+        Assert.Equal(named, (int?)(await devicePeer.ExpectAsync("screen.open")).Data!["monitor"]);
+    }
+
     [Fact]
     public async Task The_viewers_mark_reaches_the_device_and_without_a_monitor_asked_for_none_is_named()
     {

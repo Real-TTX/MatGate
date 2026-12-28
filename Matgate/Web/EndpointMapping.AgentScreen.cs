@@ -92,7 +92,7 @@ public static partial class EndpointMapping
                 ["fitHeight"] = int.TryParse(query["fitHeight"], out var fitHeight) ? Math.Clamp(fitHeight, 0, 16384) : 0,
             };
             // A monitor only when the viewer chose one: without it the agent shows the primary monitor (ScreenFrames).
-            if (int.TryParse(query["monitor"], out var monitor) && monitor >= 0)
+            if (int.TryParse(query["monitor"], out var monitor) && monitor is >= 0 or ScreenFrames.AllMonitors)
             {
                 open["monitor"] = monitor;
             }
@@ -417,6 +417,7 @@ public static partial class EndpointMapping
                 resolutionFitPicture = de ? "An Fenster anpassen" : "Fit to window",
                 resolutionPc = de ? "Auflösung des PCs anpassen" : "Adapt the PC's resolution",
                 monitorPrimary = de ? "Hauptbildschirm" : "main",
+                monitorAll = de ? "Alle Bildschirme" : "All screens",
                 monitorNext = de ? "Nächster Bildschirm (Strg+Alt+Umschalt+→)" : "Next monitor (Ctrl+Alt+Shift+→)",
                 selfView = de ? "Sie sehen gerade den PC, an dem Sie sitzen – das Bild zeigt sich selbst. Auflösung und Steuerung sind deshalb aus." : "You are looking at the PC you sit at – the picture shows itself. Resolution and control are off for that reason.",
                 selfControl = de ? "Trotzdem steuern" : "Control anyway",

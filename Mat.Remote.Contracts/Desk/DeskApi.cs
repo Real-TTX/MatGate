@@ -73,7 +73,7 @@ public static class DeskApi
     // (feature "unattended") and the administrator has not switched it off (DeskSettings.QuickDeskUnattended). A viewer shows the button only when this is listed.
     public const string FeatureQuickDeskUnattended = "quickdesk-unattended";
 
-    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan, FeatureInvites, FeatureText];
+    public static readonly IReadOnlyList<string> Features = [FeatureScreen, FeatureClipboard, FeatureAudio, FeatureFiles, FeatureH264, FeatureViewMode, FeaturePcId, FeatureLan, FeatureInvites, FeatureText, FeatureAllMonitors];
 
     // What an agent that is a desk host says about itself in its hello (the key "deskFeatures"): "viewmode" = it knows the modes (desk.hello carries "mode",
     // the host enforces watching, it takes desk.requestControl). The server asks a host without it for "control" only.
@@ -142,6 +142,10 @@ public static class DeskApi
     // the server lists the feature AND the host's DeskSessionFeatures.Text says yes (an older server passes the host's word on, but no text).
     public const string FeatureText = "text";
     public const string HostFeatureText = "text";
+
+    // "allmonitors": the server keeps ScreenFrames.AllMonitors (-2) as the monitor of a saved computer and passes it on in screen.open. Showing all monitors itself does not need the
+    // server: a viewer asks the host for it in screen.config when the host offers it (ScreenFrames.AllMonitorsOffered).
+    public const string FeatureAllMonitors = "allmonitors";
 
     // The systems of a phone or a tablet in QuickRequest.Os (a PC says windows, macos or linux). The server takes any word; these are the ones the viewers name.
     public const string OsIos = "ios";

@@ -22,7 +22,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Matgate.Agent</RootNamespace>
-    <VersionPrefix>0.12.1</VersionPrefix>
+    <VersionPrefix>0.13.0</VersionPrefix>
     <!-- Passes the program's runtime identifier on to Mat.Remote.Screen, which picks PyroWave's library by it. -->
     <IsRidAgnostic>false</IsRidAgnostic>
   </PropertyGroup>
@@ -44,6 +44,7 @@
   <ItemGroup>
     <!-- The agent's own program reaches the internals (the screen's platform, the helper link) - they are not a public surface. -->
     <InternalsVisibleTo Include="matgate-agent" />
+    <InternalsVisibleTo Include="DeskHost.Tests" />
   </ItemGroup>
 
   <ItemGroup>

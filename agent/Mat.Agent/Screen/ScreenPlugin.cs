@@ -235,6 +235,7 @@ public sealed class ScreenPlugin : IAgentScreen
 
         previous?.Stop("taken");
         var monitor = await Task.Run(session.Start);
+        var monitors = MonitorList();
         return new AgentFrame
         {
             Id = request.Id,
@@ -246,7 +247,8 @@ public sealed class ScreenPlugin : IAgentScreen
                 ["monitor"] = monitor.Index,
                 ["width"] = monitor.Width,
                 ["height"] = monitor.Height,
-                ["monitors"] = Monitors(),
+                ["monitors"] = Monitors(monitors),
+                [Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitorsOffered] = AllMonitorsLayout.Offered(monitors),
                 ["microphone"] = MicrophoneState,
                 ["gamepad"] = GamepadState,
                 // "blocked": the system drops mouse and keys (a Mac without "Accessibility") - the viewer says so.
@@ -789,7 +791,14 @@ internal sealed unsafe class ScreenSession
     private long _sent;
     private long _acked;
     private DateTime _lastAck = DateTime.UtcNow;
-    private MonitorInfo _current = new(0, "", 0, 0, 0, 0, true);
+    private volatile MonitorInfo _current = new(0, "", 0, 0, 0, 0, true);
+    // Where each monitor is in the picture while all are shown (its Picture is _current then), else null.
+    private volatile AllMonitorsLayout? _layout;
+    // What the capture was made for: the monitor asked for, and - for all monitors - the list of monitors it was laid out from.
+    private int _openedFor;
+    private string _openedList = "";
+    // All monitors were shown before one window became the picture: shown again after it.
+    private volatile bool _allAfterWindow;
     private IDisposable? _audio;
     private readonly string _microphoneSetting;
     private readonly bool _gamepadsAllowed;
@@ -829,7 +838,7 @@ internal sealed unsafe class ScreenSession
         _microphoneSetting = microphone;
         _gamepadsAllowed = gamepads;
         // Without a monitor asked for (or a negative one): the primary one - not the first a graphics card lists.
-        _monitor = request.Data?["monitor"] is null || request.Int("monitor", 0) < 0 ? PrimaryMonitor() : request.Int("monitor", 0);
+        _monitor = Wanted(request.Int("monitor", -1));
         _selfMark = Mat.Remote.Contracts.Desk.ScreenFrames.IsMark(request.Text(Mat.Remote.Contracts.Desk.ScreenFrames.SelfMark)) ? request.Text(Mat.Remote.Contracts.Desk.ScreenFrames.SelfMark) : null;
         _maxWidth = Math.Clamp(request.Int("maxWidth", 2560), 640, 7680);
         _quality = request.Text("quality") ?? "auto";
@@ -935,6 +944,10 @@ internal sealed unsafe class ScreenSession
         IVideoEncoder? encoder = null;
         byte[] picture = [];
         var scale = 1;
+        // The part of the capture that is the picture, and whether it is made smaller by a factor that is not whole (PictureSize) - for video in the buffer `smaller` first.
+        var (cutWidth, cutHeight) = (0, 0);
+        var shrink = false;
+        byte[] smaller = [];
         var hasPicture = false;
         var refine = 0;
         var lastEncode = DateTime.MinValue;
@@ -987,14 +1000,18 @@ internal sealed unsafe class ScreenSession
                     if (!opened)
                     {
                         opened = true;
-                        _current = source.Monitor;
+                        Show(source);
                         _opened.TrySetResult(source.Monitor);
                     }
-                    else if (encoder is not null && source.Monitor != _current && source.Monitor.Width == _current.Width && source.Monitor.Height == _current.Height)
+                    else if (encoder is not null && source.Monitor.Width == _current.Width && source.Monitor.Height == _current.Height)
                     {
-                        // The same size, but another place (Windows moved the monitor when another one changed) or another monitor: the input follows at once.
-                        _current = source.Monitor;
-                        EmitMonitor(encoder.Width, encoder.Height);
+                        // The same size, but perhaps another place (Windows moved the monitor when another one changed) or another monitor: the input follows at once.
+                        var before = _current;
+                        Show(source);
+                        if (_current != before)
+                        {
+                            EmitMonitor(encoder.Width, encoder.Height);
+                        }
                     }
                 }
 
@@ -1031,6 +1048,13 @@ internal sealed unsafe class ScreenSession
                 {
                     _nextMonitorsCheck = tick + 2000;
                     CheckMonitors();
+                    if (_openedFor == Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors && _monitor == _openedFor && _monitorsFingerprint is { } list && list != _openedList)
+                    {
+                        // One came, went or moved: the picture of all monitors is laid out again.
+                        source.Dispose();
+                        source = null;
+                        continue;
+                    }
                 }
 
                 if (_reconfigure)
@@ -1038,7 +1062,7 @@ internal sealed unsafe class ScreenSession
                     _reconfigure = false;
                     encoder?.Dispose();
                     encoder = null;
-                    if (source.Monitor.Index != _monitor)
+                    if (_monitor == Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors ? _openedFor != _monitor : source.Monitor.Index != _monitor)
                     {
                         RestoreDisplay("another monitor is shown");
                         source.Dispose();
@@ -1077,24 +1101,43 @@ internal sealed unsafe class ScreenSession
 
                 if (encoder is null)
                 {
-                    _current = source.Monitor;
+                    Show(source);
                     // A resolution chosen for the viewer (fitted or picked) is shown as it is; the machine's own one is
                     // halved where it is far larger than the viewer's screen.
-                    // One window is shown pixel for pixel.
+                    // One window is shown pixel for pixel. All monitors, and whatever else is larger than H.264 takes, are made smaller by just what is needed.
                     var shown = _crop;
+                    var all = _layout is not null && shown is null;
+                    (cutWidth, cutHeight) = (shown?.Width ?? _current.Width, shown?.Height ?? _current.Height);
                     int width;
                     int height;
                     while (true)
                     {
                         lan = _pyrowave;
                         tiles = _tiles && !lan;
-                        scale = !tiles && shown is null && _current.Width > (_resolution == "native" ? _maxWidth : Math.Max(_maxWidth, 3840)) ? 2 : 1;
+                        scale = !tiles && !all && shown is null && _current.Width > (_resolution == "native" ? _maxWidth : Math.Max(_maxWidth, 3840)) ? 2 : 1;
                         (width, height) = tiles
-                            ? (shown?.Width ?? _current.Width, shown?.Height ?? _current.Height)
+                            ? (cutWidth, cutHeight)
                             : shown is null ? Nv12.Scaled(_current.Width, _current.Height, scale) : (shown.Width, shown.Height);
+                        shrink = false;
+                        if (all || (!tiles && !lan))
+                        {
+                            var large = tiles || lan;
+                            var fitted = PictureSize.Fit(width, height, large ? PictureSize.LargeSide : PictureSize.H264Side, large ? PictureSize.LargePixels : PictureSize.H264Pixels);
+                            if (fitted.Width < (width & ~1) || fitted.Height < (height & ~1))
+                            {
+                                (width, height) = fitted;
+                                scale = 1;
+                                shrink = true;
+                            }
+                            else if (!tiles)
+                            {
+                                (width, height) = fitted;
+                            }
+                        }
+
                         if (tiles)
                         {
-                            encoder = new TileVideoEncoder(width, height, SendTile);
+                            encoder = new TileVideoEncoder(width, height, SendTile, all ? _layout?.Areas(width, height) : null);
                             break;
                         }
 
@@ -1139,6 +1182,7 @@ internal sealed unsafe class ScreenSession
 
                     _encoderName = encoder.Name;
                     picture = new byte[tiles ? width * height * 4 : Nv12.Size(width, height)];
+                    smaller = shrink && !tiles ? new byte[width * height * 4] : [];
                     hasPicture = false;
                     _keyRequested = true;
                     EmitMonitor(width, height);
@@ -1178,6 +1222,7 @@ internal sealed unsafe class ScreenSession
                     var target = picture;
                     var factor = scale;
                     var (width, height) = (encoder.Width, encoder.Height);
+                    var (partWidth, partHeight, fraction, between) = (cutWidth, cutHeight, shrink, smaller);
                     var area = _crop;
                     var (monitorWidth, monitorHeight) = (source.Monitor.Width, source.Monitor.Height);
                     grab = source.Next(refine > 0 || _keyRequested ? 100 : 250, pointer, (pixels, pitch) =>
@@ -1186,7 +1231,7 @@ internal sealed unsafe class ScreenSession
                         if (area is not null)
                         {
                             // Never beyond the picture that was captured, whatever happened to the window meanwhile.
-                            if (area.Width != width || area.Height != height || area.Left + width > monitorWidth || area.Top + height > monitorHeight)
+                            if (area.Width != partWidth || area.Height != partHeight || area.Left + partWidth > monitorWidth || area.Top + partHeight > monitorHeight)
                             {
                                 return;
                             }
@@ -1194,7 +1239,18 @@ internal sealed unsafe class ScreenSession
                             start += (nint)area.Top * pitch + (nint)area.Left * 4;
                         }
 
-                        if (tiles)
+                        if (fraction)
+                        {
+                            PictureSize.Shrink(start, pitch, partWidth, partHeight, tiles ? target : between, width, height);
+                            if (!tiles)
+                            {
+                                fixed (byte* made = between)
+                                {
+                                    Nv12.FromBgra(made, width * 4, 1, target, width, height);
+                                }
+                            }
+                        }
+                        else if (tiles)
                         {
                             CopyBgra(start, pitch, target, width, height);
                         }
@@ -1280,7 +1336,33 @@ internal sealed unsafe class ScreenSession
 
     private static bool IsCaptureFailure(Exception exception) => ScreenPlatform.Current.IsCaptureFailure(exception);
 
-    private static IScreenSource CreateSource(int monitor) => ScreenPlugin.TestMode ? new TestPattern(monitor) : ScreenPlatform.Current.Source(monitor);
+    private static IScreenSource OpenMonitor(int monitor) => ScreenPlugin.TestMode ? new TestPattern(monitor) : ScreenPlatform.Current.Source(monitor);
+
+    private IScreenSource CreateSource(int monitor)
+    {
+        _openedFor = monitor;
+        if (monitor != Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors)
+        {
+            return OpenMonitor(monitor);
+        }
+
+        var monitors = ScreenPlugin.MonitorList();
+        _openedList = SelfView.Fingerprint(monitors);
+        // Only one left: that one is shown until there are several again (CheckMonitors sees it).
+        return AllMonitorsLayout.Of(monitors) is { } layout
+            ? new AllMonitorsSource(layout, OpenMonitor, IsCaptureFailure, ScreenPlatform.Current.SourceWaits, ScreenPlatform.Current.SourceWaits ? 10 : 25)
+            : OpenMonitor(SelfView.Primary(monitors));
+    }
+
+    // From now on the viewer's mouse moves in the picture of this source.
+    private void Show(IScreenSource source)
+    {
+        _layout = (source as AllMonitorsSource)?.Layout;
+        _current = source.Monitor;
+    }
+
+    // The monitor a viewer asks for: all of them (ScreenFrames.AllMonitors), one, or - any other negative number - the primary one.
+    private static int Wanted(int monitor) => monitor is >= 0 or Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors ? monitor : PrimaryMonitor();
 
     // Fast enough for a mouse that feels like one's own; fewer pictures where data is scarce.
     private static int FramesFor(string quality) => quality switch
@@ -1357,7 +1439,8 @@ internal sealed unsafe class ScreenSession
         var modes = new JsonArray();
         try
         {
-            foreach (var mode in _display.Modes(_current))
+            // All monitors at once keep their resolutions: there is nothing to choose.
+            foreach (var mode in _layout is null ? _display.Modes(_current) : [])
             {
                 modes.Add(Resolution.Text(mode));
             }
@@ -1369,7 +1452,7 @@ internal sealed unsafe class ScreenSession
         string saved;
         try
         {
-            saved = Resolution.Text(_display.Saved(_current));
+            saved = Resolution.Text(_layout is null ? _display.Saved(_current) : (_current.Width, _current.Height));
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
@@ -1402,6 +1485,7 @@ internal sealed unsafe class ScreenSession
             ["monitorTop"] = shown.Top,
             ["primary"] = shown.Primary,
             ["monitors"] = ScreenPlugin.Monitors(monitors),
+            [Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitorsOffered] = AllMonitorsLayout.Offered(monitors),
             ["window"] = area is null ? "" : Interlocked.Read(ref _window).ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["videoWidth"] = videoWidth,
             ["videoHeight"] = videoHeight,
@@ -1439,7 +1523,12 @@ internal sealed unsafe class ScreenSession
         var fingerprint = SelfView.Fingerprint(monitors);
         if (_monitorsFingerprint is not null && fingerprint != _monitorsFingerprint)
         {
-            Emit(Mat.Remote.Contracts.Desk.ScreenFrames.MonitorsEvent, new JsonObject { ["monitors"] = ScreenPlugin.Monitors(monitors), ["monitor"] = _current.Index });
+            Emit(Mat.Remote.Contracts.Desk.ScreenFrames.MonitorsEvent, new JsonObject
+            {
+                ["monitors"] = ScreenPlugin.Monitors(monitors),
+                ["monitor"] = _current.Index,
+                [Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitorsOffered] = AllMonitorsLayout.Offered(monitors),
+            });
         }
 
         _monitorsFingerprint = fingerprint;
@@ -1541,6 +1630,13 @@ internal sealed unsafe class ScreenSession
     // Sets the monitor to what the viewer wants; true when its mode changed. Every change and every putting back is written to the agent's log (monitor, before, after, why).
     private bool ApplyResolution(MonitorInfo monitor)
     {
+        if (monitor.Index == Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors)
+        {
+            // All monitors in one picture stay as they are (one that was changed before is put back when the viewer switches).
+            SetHeld("");
+            return false;
+        }
+
         var now = Environment.TickCount64;
         var resolution = _resolution;
         var automatic = resolution == "auto";
@@ -1726,8 +1822,12 @@ internal sealed unsafe class ScreenSession
 
     public void Configure(AgentFrame frame)
     {
-        var monitor = frame.Int("monitor", _monitor);
-        _monitor = monitor < 0 ? PrimaryMonitor() : monitor;
+        if (frame.Data?["monitor"] is not null)
+        {
+            _monitor = Wanted(frame.Int("monitor", _monitor));
+            _allAfterWindow = false;
+        }
+
         _maxWidth = Math.Clamp(frame.Int("maxWidth", _maxWidth), 640, 7680);
         if (frame.Text("quality") is { } quality && quality != _quality)
         {
@@ -1816,15 +1916,32 @@ internal sealed unsafe class ScreenSession
                 var home = monitors.FirstOrDefault(monitor => x >= monitor.Left && x < monitor.Left + monitor.Width && y >= monitor.Top && y < monitor.Top + monitor.Height);
                 if (home is not null && home.Index != _monitor)
                 {
+                    _allAfterWindow |= _monitor == Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors;
                     _monitor = home.Index;
                     _reconfigure = true;
                 }
             }
 
             Interlocked.Exchange(ref _window, only ? id : 0);
+            if (!only)
+            {
+                ShowAllAgain();
+            }
+
             _wake.Set();
             EmitWindows();
         });
+    }
+
+    // No window is the picture any more: all monitors again, if they were shown before it.
+    private void ShowAllAgain()
+    {
+        if (_allAfterWindow)
+        {
+            _allAfterWindow = false;
+            _monitor = Mat.Remote.Contracts.Desk.ScreenFrames.AllMonitors;
+            _reconfigure = true;
+        }
     }
 
     private void EmitWindows()
@@ -1863,6 +1980,7 @@ internal sealed unsafe class ScreenSession
             {
                 // Closed, minimised or moved off this monitor: the whole screen again, and the viewer is told.
                 Interlocked.CompareExchange(ref _window, 0, id);
+                ShowAllAgain();
                 _input.Run(EmitWindows);
             }
         }
@@ -1946,8 +2064,17 @@ internal sealed unsafe class ScreenSession
                     // The viewer's mouse moves in the picture: the monitor, or the one window that is shown - scaled from the picture size it was computed for (w/h).
                     var area = _crop;
                     var shown = _current;
+                    var layout = _layout;
                     var (left, top, width, height) = area is null ? (0, 0, shown.Width, shown.Height) : (area.Left, area.Top, area.Width, area.Height);
                     var (x, y) = SelfView.Scale(frame.Int("x"), frame.Int("y"), frame.Int(Mat.Remote.Contracts.Desk.ScreenFrames.MoveWidth), frame.Int(Mat.Remote.Contracts.Desk.ScreenFrames.MoveHeight), width, height);
+                    if (area is null && layout is not null && layout.Picture == shown)
+                    {
+                        // All monitors: a point between them (monitors of different heights) is taken to the nearest one.
+                        var (desktopX, desktopY) = layout.ToDesktop(x, y);
+                        _input.MoveTo(desktopX, desktopY);
+                        break;
+                    }
+
                     _input.MoveTo(shown.Left + left + x, shown.Top + top + y);
                     break;
                 case "b":
