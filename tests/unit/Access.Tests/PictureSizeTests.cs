@@ -9,11 +9,11 @@ namespace Matgate.Access.Tests;
 // pixels, zoom included -, unless "as on the machine" is chosen. Nothing is ever larger than a browser decodes.
 public sealed class PictureSizeTests
 {
-    private static ScreenSession Session(bool canResize, string resolution = "auto", int viewWidth = 0, int viewHeight = 0)
+    private static ScreenSession Session(bool canResize, string resolution = "auto", int viewWidth = 0, int viewHeight = 0, string quality = "auto")
     {
         var backend = new AppStage3Tests.FakeBackend(16, 16) { CanResize = canResize };
         return new ScreenSession(
-            new ScreenTarget { Protocol = "vnc", Host = "mac", Session = "picture-size", Resolution = resolution, ViewWidth = viewWidth, ViewHeight = viewHeight },
+            new ScreenTarget { Protocol = "vnc", Host = "mac", Session = "picture-size", Resolution = resolution, ViewWidth = viewWidth, ViewHeight = viewHeight, Quality = quality },
             (_, host) => backend.With(host),
             NullLogger.Instance);
     }
@@ -45,6 +45,19 @@ public sealed class PictureSizeTests
     {
         Assert.Equal((3440, 1440), Session(canResize: true, viewWidth: 1400, viewHeight: 900).PictureSize(3440, 1440));
         Assert.Equal((1352, 1630), Session(canResize: true).PictureSize(1352, 1630));
+    }
+
+    [Fact]
+    public void Ultra_low_halves_each_side_whatever_the_desktop_takes()
+    {
+        Assert.Equal((960, 540), Session(canResize: true, quality: "ultra").PictureSize(1920, 1080));
+        Assert.Equal((960, 540), Session(canResize: true, resolution: "native", quality: "ultra").PictureSize(1920, 1080));
+        Assert.Equal((700, 292), Session(canResize: false, viewWidth: 1400, viewHeight: 900, quality: "ultra").PictureSize(3440, 1440));
+        // Never so small that nothing can be read, and never larger than the desktop.
+        Assert.Equal((320, 240), Session(canResize: true, quality: "ultra").PictureSize(400, 300));
+        Assert.Equal((300, 180), Session(canResize: true, quality: "ultra").PictureSize(300, 180));
+        // Back in another quality the picture is whole again.
+        Assert.Equal((1920, 1080), Session(canResize: true).PictureSize(1920, 1080, 960, 540));
     }
 
     [Fact]

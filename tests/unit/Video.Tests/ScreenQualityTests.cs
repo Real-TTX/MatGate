@@ -86,9 +86,28 @@ public sealed class ScreenQualityTests
     }
 
     [Fact]
+    public void UltraLowIsTheFastestResponseInHalfTheSize()
+    {
+        var ultra = ScreenQuality.From("ultra");
+
+        Assert.Same(ScreenQuality.Ultra, ultra);
+        Assert.Equal("ultra", ultra.Name);
+        Assert.Equal(0.5, ultra.Scale);
+        Assert.Equal(30, ultra.FramesPerSecond);
+        Assert.Equal(2, ultra.MaxInFlight);
+        Assert.False(ultra.Pace);
+        Assert.Equal(16, ultra.RdpColorDepth);
+        Assert.Equal(ScreenQuality.Fastest.RdpPerformanceFlags, ultra.RdpPerformanceFlags);
+        // What a desktop of 1920 x 1080 may take: 675 kbit/s instead of the fastest response's 4500.
+        Assert.Equal(675, ultra.KilobitsPerSecond(960, 540));
+        // Every other level sends the picture as large as it is.
+        Assert.All(new[] { "auto", "medium", "low", "fast" }, name => Assert.Equal(1.0, ScreenQuality.From(name).Scale));
+    }
+
+    [Fact]
     public void OnlyWhatTheEncoderIsMadeWithMakesANewEncoder()
     {
-        ScreenQuality[] levels = [ScreenQuality.Smooth, ScreenQuality.Medium, ScreenQuality.LowData, ScreenQuality.Fastest];
+        ScreenQuality[] levels = [ScreenQuality.Smooth, ScreenQuality.Medium, ScreenQuality.LowData, ScreenQuality.Fastest, ScreenQuality.Ultra];
         foreach (var level in levels)
         {
             foreach (var other in levels)

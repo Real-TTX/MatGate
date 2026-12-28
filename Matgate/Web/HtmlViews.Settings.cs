@@ -787,6 +787,7 @@ public sealed partial class HtmlViews
         ("medium", de ? "Mittel (30 Bilder/s)" : "Medium (30 fps)", de ? "Mittel" : "Medium"),
         ("low", de ? "Wenig Daten (20 Bilder/s)" : "Low data (20 fps)", de ? "Wenig Daten" : "Low data"),
         ("fast", de ? "Schnellste Reaktion (weniger Farben)" : "Fastest response (fewer colours)", de ? "Schnellste Reaktion" : "Fastest response"),
+        ("ultra", de ? "Ultra sparsam (halbe Auflösung)" : "Ultra low (half the resolution)", de ? "Ultra sparsam" : "Ultra low"),
     ];
 
     private static string ScreenQualityOptions(bool de, string? selected)
