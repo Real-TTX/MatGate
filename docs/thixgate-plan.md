@@ -130,7 +130,7 @@ So ist es gebaut (`Matgate/Web/EndpointMapping.AppScreen.cs`, `Services/AppLibra
 
 | Weg | Was |
 |---|---|
-| `GET /app/api/screen/{id}?quality=&resolution=&fitWidth=&fitHeight=` (WebSocket) | eine Sitzung von Matgates eigener Engine (RDP, VNC; auch durch den Tunnel) mit **Matgates** Anmeldung – fehlt sie, fragt Matgate (`screen.auth`) und die Antwort geht an Matgate. Dasselbe Bildschirm-Protokoll wie die Bildschirm-Seite des Browsers, nur das Bild kommt als `screen.tiles`: das geänderte Rechteck als BGRX-Zeilen in zlib, je Stück mit `screen.ack` quittiert (dieselbe Taktung wie H.264). Mit „Nur lesen“ kommt das Bild, aber keine Taste und kein Zeiger geht durch. Noch ohne Zwischenablage und Ton; endet mit dem Socket; protokolliert |
+| `GET /app/api/screen/{id}?quality=&resolution=&fitWidth=&fitHeight=&picture=` (WebSocket) | eine Sitzung von Matgates eigener Engine (RDP, VNC; auch durch den Tunnel) mit **Matgates** Anmeldung – fehlt sie, fragt Matgate (`screen.auth`) und die Antwort geht an Matgate. Dasselbe Bildschirm-Protokoll wie die Bildschirm-Seite des Browsers, nur das Bild kommt als `screen.tiles`: das geänderte Rechteck als BGRX-Zeilen in zlib, je Stück mit `screen.ack` quittiert (dieselbe Taktung wie H.264). Mit `picture=h264` (0.104.1) kommt stattdessen `screen.video` wie im Browser (Annex B, je Bild `seq`, `key`, `width`, `height`, quittiert nach dem Dekodieren); `picture` in `screen.ready` sagt, was es wurde – ohne OpenH264 auf Matgate und bei älteren Matgates bleiben es Kacheln. Mit „Nur lesen“ kommt das Bild, aber keine Taste und kein Zeiger geht durch. Noch ohne Zwischenablage und Ton; endet mit dem Socket; protokolliert |
 | `GET /app/api/screen/{id}/clip?session=&token=&index=` (0.100.0) | eine am entfernten Rechner kopierte Datei, solange sie dort in der Zwischenablage liegt: `session` aus `screen.ready` (`clipFetch` sagt, dass es geht), `token` und Nummer aus `screen.clip` (`kind: files`). Nur für den Benutzer dieser Sitzung, nicht mit „Nur lesen“ |
 | `GET /app/api/ssh/{id}/terminal?cols=&rows=&session=` (WebSocket, 0.75.0) | eine SSH-Verbindung als Terminal auf Matgate für eine App (MatGate auf iPhone/iPad): derselbe Terminal-Draht wie die Browserseite (`/api/ssh/{id}/terminal-socket`) – Binärnachrichten sind die Bytes des Terminals in beide Richtungen, Text-JSON von der App `resize` {cols, rows} und `kill` (Trennen), von Matgate `ready` {attached}, `error` {message}, `exit` {code}. **Matgates** Anmeldung: die gespeicherte, sonst fragt Matgate IM Terminal („login as:“, Passwort). Mit „Nur lesen“ geht keine Taste durch. Die Shell bleibt so lange wie „Weiterlaufen lassen“ des Benutzers, dieselbe `session` holt sie zurück (`attached`, dann das zuletzt Ausgegebene). Geräte-Token statt Cookie, daher ohne Origin-Prüfung; ab „Nur lesen“ (`AppLibrary.CanOpenTerminal`); protokolliert. `GET /app/api/me` nennt dazu `features` (`screen`, `terminal`) |
 | `GET /app/api/db/{id}/databases\|objects\|rows\|table`, `POST …/query\|cancel` (0.80.0) | die Endpunkte des Datenbank-Browsers (`/api/db/{id}/…`) für eine App mit Geräte-Token statt Cookie (ohne CSRF): **Matgates** gespeicherte Anmeldung; ohne eine antwortet Matgate 401 mit `needsLogin` – die App fragt und schickt sie bei jeder Anfrage als `X-Matgate-Db-User`/`X-Matgate-Db-Password` (nie in der Adresse, nirgends gespeichert). Jede andere 401 = abgemeldet. „Nur lesen“ gilt wie im Browser; Abfragen werden protokolliert (`EndpointMapping.AppData.cs`). `features` nennt `database` |
@@ -144,7 +144,7 @@ So ist es gebaut (`Matgate/Web/EndpointMapping.AppScreen.cs`, `Services/AppLibra
 **Warum Kacheln statt H.264:** ThixGate läuft auf Windows und macOS; ein H.264-Decoder wäre je Plattform eigener
 nativer Code (Media Foundation, VideoToolbox), auf dem Mac von hier aus nicht prüfbar. Die Kacheln sind verlustfrei
 (Text sofort scharf), brauchen auf Matgate keine OpenH264-Bibliothek und auf dem Gerät nur .NET. Mehr Daten bei
-bewegten Bildern – H.264 kann als weiteres Format dazukommen (`picture` in `screen.ready` nennt das Format).
+bewegten Bildern – für ein Telefon unterwegs zu viele: MatGate auf iPhone und iPad fragt deshalb seit 0.104.1 nach H.264 (`picture=h264`).
 
 In ThixGate: je Verbindung über Matgate (RDP/VNC) **„Sitzung auf Matgate“** (Gateway-Tab); aus der Matgate-Bibliothek
 gehen Verbindungen mit in Matgate gespeichertem Passwort und „Nur lesen“ von selbst so. Im Tab „Verbindungen“ eines
@@ -181,7 +181,7 @@ In `Mat.Remote` (`ScreenLocal.cs`), nur von ThixGate gesetzt – Matgates Server
 
 ## Stufe 5 – später
 
-- Zwischenablage und Ton auch für die Sitzung auf Matgate; H.264 als zweites Bildformat.
+- H.264 auch für ThixGate (die Sitzung auf Matgate nimmt dort weiter Kacheln).
 - Ereignis-Strom statt Abfragen der Bibliothek.
 - Matgates Datei-Endpunkte auf `FileOperations` umstellen (heute noch eigener Code für Kopieren, ZIP, Entpacken).
 - Websites mit Matgates Anmeldung (Browser-Farm, Proxmox), weitere Protokolle, iPhone/Android über Avalonia.

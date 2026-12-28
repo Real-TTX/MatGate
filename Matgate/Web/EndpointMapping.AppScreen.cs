@@ -3,6 +3,7 @@ using System.Net.WebSockets;
 using System.Text.Json;
 using Matgate.Agent;
 using Matgate.Display;
+using Matgate.Display.Video;
 using Matgate.Models;
 using Matgate.Services;
 
@@ -14,7 +15,8 @@ public static partial class EndpointMapping
 {
     // A remote desktop (RDP, VNC) run by MatGate's own engine for an app: the same screen protocol as the browser's
     // screen page (AgentWire frames: screen.ready, screen.monitor, screen.cursor, screen.auth, screen.ended ...), but
-    // the picture comes as "screen.tiles" - compressed pieces of the screen the app draws itself - instead of H.264.
+    // the picture comes as "screen.tiles" - compressed pieces of the screen the app draws itself - unless the app asks for
+    // H.264 (picture=h264: "screen.video", as the browser gets it; "picture" in screen.ready says which one it is).
     // The login is MatGate's: the stored one, or what the user types when MatGate asks (screen.auth). Read-only
     // for this user: the picture comes, nothing they press goes. The clipboard goes both ways unless watching (screen.clip.*); screen.stats
     // carries hostRtt, how far the remote desktop is from Matgate. Ends with the socket.
@@ -73,7 +75,9 @@ public static partial class EndpointMapping
         var started = DateTimeOffset.UtcNow;
         log.LogInformation("App screen opened: {User} ({App} on {Device}) to {Server} ({Protocol}, {Host}:{Port}){WatchOnly}.",
             user.UserName, device.App, device.Name, stored.Name, stored.Protocol, stored.Host, stored.Port, watchOnly ? ", watching only" : "");
-        var screen = bridge.Open(target, tiles: true);
+        // H.264 for an app that asks for it, as the browser gets it; tiles for every other one and where Matgate has no encoder.
+        var video = query["picture"].ToString() == ScreenSession.VideoFormat && H264Encoder.IsAvailable;
+        var screen = bridge.Open(target, tiles: !video);
         screen.UserId = user.Id;
         screen.OnEvent = app.Post;
         bridge.Live[session] = screen;
@@ -90,7 +94,7 @@ public static partial class EndpointMapping
 
             var opened = await opening;
             opened["watchOnly"] = watchOnly;
-            opened["picture"] = ScreenSession.TileFormat;
+            opened["picture"] = video ? ScreenSession.VideoFormat : ScreenSession.TileFormat;
             // Files copied over there can be fetched (AppScreenClipAsync), with "session" and what "screen.clip" named.
             opened["clipFetch"] = !watchOnly;
             app.Post(new AgentFrame { Kind = "evt", Op = "screen.ready", Data = opened });
