@@ -377,7 +377,7 @@ public sealed class SessionPreferences
     // the data file has no enum converter and would store a number.
     public string ScreenQuality { get; set; } = "";
 
-    public static readonly string[] ScreenQualityChoices = ["", "auto", "medium", "low", "fast"];
+    public static readonly string[] ScreenQualityChoices = ["", "auto", "medium", "low", "fast", "ultra"];
 
     // Trimmed and in lower case; anything unknown means "as last used on this device".
     public static string NormalizeScreenQuality(string? value)
