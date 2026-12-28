@@ -113,6 +113,69 @@ public sealed class AppStage3Tests
         }
     }
 
+    // A phone on a slow connection: a picture may take longer than three seconds. Until 0.104.0 Matgate then took everything as
+    // arrived and sent whole pictures without a pause, faster than any connection takes them, and never listened to the late answers again.
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(false, 7)]
+    public async Task A_viewer_that_answers_late_is_not_flooded_and_catches_up(bool tiles, int most)
+    {
+        if (!tiles && !Matgate.Display.Video.H264Encoder.IsAvailable)
+        {
+            // No libopenh264 on this machine (Windows): the CI has it.
+            return;
+        }
+
+        var backend = new FakeBackend(320, 240);
+        var op = tiles ? "screen.tiles" : "screen.video";
+        var sent = 0;
+        var screen = new ScreenSession(
+            new ScreenTarget { Protocol = "rdp", Host = "h", Session = "test-session-late", Quality = "auto" },
+            (_, host) => backend.With(host),
+            NullLogger.Instance,
+            tiles);
+        screen.OnEvent = frame =>
+        {
+            if (frame.Op == op)
+            {
+                Interlocked.Increment(ref sent);
+            }
+        };
+
+        try
+        {
+            await screen.OpenAsync(CancellationToken.None);
+            var until = Environment.TickCount64 + 5000;
+            while (Environment.TickCount64 < until)
+            {
+                backend.Host!.Dirty(0, 0, 320, 240);
+                await Task.Delay(10);
+            }
+
+            var before = Volatile.Read(ref sent);
+            Assert.InRange(before, 1, most);
+
+            // The answers arrive after all: the next change goes out at once.
+            for (var sequence = 1; sequence <= before; sequence++)
+            {
+                screen.Post("screen.ack", new JsonObject { ["seq"] = sequence }, default);
+            }
+
+            backend.Host!.Dirty(0, 0, 320, 240);
+            var limit = Environment.TickCount64 + 2000;
+            while (Volatile.Read(ref sent) == before && Environment.TickCount64 < limit)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.True(Volatile.Read(ref sent) > before);
+        }
+        finally
+        {
+            await screen.DisposeAsync();
+        }
+    }
+
     [Fact]
     public void Watching_is_enough_for_a_session_on_Matgate_but_not_for_the_relay()
     {

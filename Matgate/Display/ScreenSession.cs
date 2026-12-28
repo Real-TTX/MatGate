@@ -32,7 +32,8 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
     private readonly ScreenAudio _audio;
 
     // The picture as compressed pieces of the screen instead of H.264 (see SendTiles): for an app that draws it
-    // itself and has no H.264 decoder on every platform. Lossless, so text is sharp at once.
+    // itself and has no H.264 decoder on every platform. Lossless, so text is sharp at once - and many times the data
+    // of H.264, too much for a phone on the move (an app that decodes H.264 asks for it: EndpointMapping.AppScreen).
     private readonly bool _tiles;
     private int _tileWidth;
     private int _tileHeight;
@@ -322,12 +323,19 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
     {
         lock (_state)
         {
-            if (sequence > _sent || sequence <= _acked)
+            if (sequence > _sent)
             {
                 return;
             }
 
             var now = Environment.TickCount64;
+            if (sequence <= _acked)
+            {
+                // Given up already, and arrived after all: the viewer is slow, not stuck.
+                _lastAck = now;
+                return;
+            }
+
             if (_sent - sequence < _sentAt.Length)
             {
                 _statRtt += now - _sentAt[sequence % _sentAt.Length];
@@ -701,9 +709,13 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
             // The browser is behind: wait for it instead of piling up pictures it would show late.
             if (_sent - _acked >= quality.MaxInFlight)
             {
-                if (now - _lastAck > 3000)
+                // An app acknowledges every tile over a connection that loses none, so what is missing is still on its way,
+                // however long it takes. A browser's decoder may have dropped a picture: after three seconds it gets a
+                // new one to start from - one, and then the time starts again.
+                if (!_tiles && now - _lastAck > 3000)
                 {
                     _acked = _sent;
+                    _lastAck = now;
                     _keyRequested = true;
                 }
 
@@ -962,8 +974,14 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
             sequence = ++_sent;
             _sentAt[sequence % _sentAt.Length] = now;
             _statFrames++;
+            var spent = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
             _statBytes += packed.Length;
-            _statEncodeMs += Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+            _statEncodeMs += spent;
+            _totalFrames++;
+            _totalBytes += packed.Length;
+            _totalEncodeMs += spent;
+            _pictureWidth = screenWidth;
+            _pictureHeight = screenHeight;
         }
 
         Emit(
@@ -986,6 +1004,9 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
 
     // How a tile is packed (shared with the agent's desk mode and the viewers: Mat.Remote.Contracts.Desk.ScreenTiles).
     public const string TileFormat = Mat.Remote.Contracts.Desk.ScreenTiles.Format;
+
+    // The other picture an app may ask for: "screen.video" as the browser gets it (Annex B).
+    public const string VideoFormat = "h264";
 
     public static byte[] PackTile(ReadOnlySpan<byte> pixels, int stride, int x, int y, int width, int height) =>
         Mat.Remote.Contracts.Desk.ScreenTiles.Pack(pixels, stride, x, y, width, height);
