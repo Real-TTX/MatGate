@@ -10705,7 +10705,7 @@ public sealed partial class HtmlViews
                         if (typeof api.setScale === 'function' && !keepsOwnSize) {
                             resolutionExtra.appendChild(screenScale(api, state, () => resolutionChosen(() => api.focus())));
                         }
-                        // A heading and its choices; as cards of two lines, four of them two by two.
+                        // A heading and its choices; as cards of two lines, four or more of them two by two.
                         const group = (title, items, onPick, cards) => {
                             if (!items || items.length < 2) {
                                 return false;
@@ -10714,7 +10714,7 @@ public sealed partial class HtmlViews
                             resolutionExtra.appendChild(resolutionHeading(title));
                             const row = resolutionChoices(
                                 items.map(item => option(item.label, item.active, () => onPick(item.value), cards ? item : null)),
-                                cards && items.length === 4 ? 2 : undefined);
+                                cards && items.length >= 4 ? 2 : undefined);
                             if (cards) {
                                 row.classList.add('resolution-seg--cards');
                             }

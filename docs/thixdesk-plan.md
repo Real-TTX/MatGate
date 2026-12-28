@@ -114,7 +114,7 @@ Namen und Bedeutung stehen in `Mat.Remote.Contracts/Desk/ScreenFrames.cs`. `Desk
 | Monitorliste (`screen.ready`, `screen.monitors`, `screen.monitor`) | Host → Betrachter | je Eintrag dazu `left`, `top` (negativ links von/über dem Hauptbildschirm). **Index 0 ist der Hauptbildschirm** (Windows: der Ausgang bei 0,0 zuerst, dann die übrigen in DXGI-Reihenfolge); die Liste ist nach Index sortiert, der erste Eintrag ist also der Hauptbildschirm (wie unter X11 und macOS) |
 | `screen.pointer` | Host → Betrachter | Agent: `x`/`y` sind jetzt der **Hotspot** (DXGI liefert die linke obere Ecke der Zeigerform; korrigiert im Agent, der Betrachter zieht den Hotspot wie bisher ab). Matgates RDP-Engine: `{ x, y, server: true }`, wenn der RDP-Server den Zeiger selbst versetzt (Fast-Path-Update 8, Slow-Path `TS_PTRMSGTYPE_POSITION`) – nur der Ort; ob er sichtbar ist, bleibt, was die Sitzung zuletzt gesagt hat (`screen.pointer { visible, local: true }`): ein versteckter Zeiger bleibt versteckt |
 
-**Alle Bildschirme in einem Bild (28.12.2026; Matgate 0.105.0, Mat.Agent 0.13.0, Agent 0.28.0, Mat.Desk.Server 0.14.0):**
+**Alle Bildschirme in einem Bild (28.12.2026; Matgate 0.106.0, Mat.Agent 0.13.0, Agent 0.28.0, Mat.Desk.Server 0.14.0):**
 
 | Rahmen | Richtung | Felder |
 |---|---|---|

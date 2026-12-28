@@ -861,14 +861,17 @@ public static class AgentScreenPage
             // the office network and a phone on the road want different ones -, and a connection opened for
             // the first time starts with the last one chosen. Unless the settings fix one for every new
             // session on every device: then a choice here is for the running session only. The fastest
-            // response is one of MatGate's own engine (RDP, VNC); an agent does not know it.
+            // response and ultra low are of MatGate's own engine (RDP, VNC); an agent does not know them.
             const qualityKey = 'matgate.screen.quality.' + server;
             const qualityFixed = document.body.dataset.qualityDefault || '';
             const qualityOptions = [
                 ['auto', text.qualityHigh, text.qualityHighTitle, text.qualityHighHint],
                 ['medium', text.qualityMedium, text.qualityMediumTitle, text.qualityMediumHint],
                 ['low', text.qualityLow, text.qualityLowTitle, text.qualityLowHint],
-                ...(kind === 'display' ? [['fast', text.qualityFast, text.qualityFastTitle, text.qualityFastHint]] : []),
+                ...(kind === 'display' ? [
+                    ['fast', text.qualityFast, text.qualityFastTitle, text.qualityFastHint],
+                    ['ultra', text.qualityUltra, text.qualityUltraTitle, text.qualityUltraHint],
+                ] : []),
             ];
             const qualityOffered = value => qualityOptions.some(([option]) => option === value);
             const storedQuality = localStorage.getItem(qualityKey) || localStorage.getItem('matgate.screen.quality') || 'auto';
@@ -885,7 +888,7 @@ public static class AgentScreenPage
             qualitySelect.title = text.quality;
             // Every picture as soon as it can be had, in fewer colours. What this page does for it - sound,
             // the mouse, the decoder - follows a change at once, the colours come with the next connection.
-            const fastResponse = () => qualitySelect.value === 'fast';
+            const fastResponse = () => qualitySelect.value === 'fast' || qualitySelect.value === 'ultra';
             qualitySelect.addEventListener('change', () => {
                 if (!qualityFixed) {
                     localStorage.setItem(qualityKey, qualitySelect.value);
@@ -4224,7 +4227,7 @@ public static class AgentScreenPage
             // kept for the computer (localStorage) and are not written there: monitor and resolution as the person's choice (fitUser), quality, sound, full screen. Mode,
             // picture and the exchange switches are the embedding page's (the socket address, the handshake) and only kept. A field left out keeps what is there.
             const qualityFromSettings = { auto: 'auto', high: 'auto', balanced: 'medium', low: 'low' };
-            const qualityToSettings = { auto: 'auto', medium: 'balanced', low: 'low', fast: 'low' };
+            const qualityToSettings = { auto: 'auto', medium: 'balanced', low: 'low', fast: 'low', ultra: 'low' };
             // As DeskConnectionSettings.IsResolution.
             const isResolution = value => {
                 const size = /^(\d{3,5})x(\d{3,5})$/.exec(value);

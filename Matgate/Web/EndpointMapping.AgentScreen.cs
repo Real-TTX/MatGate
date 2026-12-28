@@ -355,6 +355,7 @@ public static partial class EndpointMapping
                 qualityMedium = de ? "Mittel (30 Bilder/s)" : "Medium (30 fps)",
                 qualityLow = de ? "Wenig Daten (20 Bilder/s)" : "Low data (20 fps)",
                 qualityFast = de ? "Schnellste Reaktion (weniger Farben)" : "Fastest response (fewer colours)",
+                qualityUltra = de ? "Ultra sparsam (halbe Auflösung)" : "Ultra low (half the resolution)",
                 // The two lines of each choice in the display dialog.
                 qualityHighTitle = de ? "Flüssig" : "Smooth",
                 qualityHighHint = de ? "60 Bilder/s" : "60 fps",
@@ -364,6 +365,8 @@ public static partial class EndpointMapping
                 qualityLowHint = de ? "20 Bilder/s" : "20 fps",
                 qualityFastTitle = de ? "Schnellste Reaktion" : "Fastest response",
                 qualityFastHint = de ? "weniger Farben" : "fewer colours",
+                qualityUltraTitle = de ? "Ultra sparsam" : "Ultra low",
+                qualityUltraHint = de ? "halbe Auflösung" : "half the resolution",
                 qualityNoteDevice = de ? "Dieses Gerät merkt sich die Wahl für diese Verbindung." : "This device remembers the choice for this connection.",
                 qualityForAll = de ? "Für alle Geräte festlegen ›" : "Set for all devices ›",
                 qualityNoteFixed = de ? "Neue Sitzungen starten mit „{title}“ – festgelegt in den Einstellungen." : "New sessions start with “{title}” – set in Settings.",

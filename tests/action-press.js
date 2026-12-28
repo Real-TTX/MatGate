@@ -104,14 +104,14 @@ const check = (name, got, want) => {
     const tops = [...row.children].map(item => Math.round(item.getBoundingClientRect().top));
     return [row.children.length, new Set(tops).size, document.querySelector("#resolution-options .resolution-fixed-list").hidden];
   }), [3, 1, true]);
-  check("picture quality: four choices in two rows of two, title and a line below, the fastest one last", await page.evaluate(() => {
+  check("picture quality: five choices, title and a line below, ultra low last", await page.evaluate(() => {
     const row = document.querySelector("#resolution-extra .resolution-seg--cards");
     if (!row) return null;
     const items = [...row.children];
     return [items.length, new Set(items.map(i => Math.round(i.getBoundingClientRect().top))).size,
       items.every(i => !!i.querySelector(".resolution-option-title") && !!i.querySelector(".resolution-option-hint")),
-      /Fastest response|Schnellste Reaktion/.test(items[3].textContent), !!document.querySelector("#resolution-extra .resolution-note")];
-  }), [4, 2, true, true, true]);
+      /Ultra low|Ultra sparsam/.test(items[4].textContent), !!document.querySelector("#resolution-extra .resolution-note")];
+  }), [5, 3, true, true, true]);
   await page.click("#resolution-dialog [data-dialog-x]");
   await sleep(300);
   check("the X closes it", await open(), false);

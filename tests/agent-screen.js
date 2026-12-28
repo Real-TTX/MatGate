@@ -110,7 +110,7 @@ let agent;
       // The fastest response (fewer colours) is one of Matgate's own engine for RDP and VNC - not an agent's.
       check("its picture quality: three cards in one row, without the fastest response", await page.evaluate(() => {
         const row = document.querySelector("#resolution-extra .resolution-seg--cards");
-        return row ? [row.children.length, new Set([...row.children].map(i => Math.round(i.getBoundingClientRect().top))).size, /Fastest|Schnellste/.test(row.textContent)] : null;
+        return row ? [row.children.length, new Set([...row.children].map(i => Math.round(i.getBoundingClientRect().top))).size, /Fastest|Schnellste|Ultra/.test(row.textContent)] : null;
       }), [3, 1, false]);
       // The machine's modes are behind a button.
       await page.evaluate(() => document.querySelector("[data-fixed-sizes]").click());

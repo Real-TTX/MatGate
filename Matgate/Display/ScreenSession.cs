@@ -595,6 +595,7 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
     // larger), and where the desktop cannot take the window's size (a Mac, many VNC servers) no larger than what the
     // window shows of it: its device pixels, zoom included. More would be encoded, sent and thrown away by the
     // browser - on a large desktop that is most of the time a picture takes. "As on the machine" keeps every pixel.
+    // The quality may ask for a smaller one still (ScreenQuality.Scale), whatever the desktop takes.
     // The size of the picture there is now is kept while the new one would differ by less than a few per cent: a
     // window that is a little larger is no reason for a new picture.
     public (int Width, int Height) PictureSize(int width, int height, int currentWidth = 0, int currentHeight = 0)
@@ -605,11 +606,16 @@ public sealed class ScreenSession : IScreenHost, IAsyncDisposable
         }
 
         var factor = Math.Min(1.0, Math.Min(MaxWidth / (double)width, MaxHeight / (double)height));
+        var least = Math.Min(1.0, Math.Max(MinWidth / (double)width, MinHeight / (double)height));
         if (!_backend.CanResize && _resolution != "native" && _viewWidth > 0 && _viewHeight > 0)
         {
             var view = Math.Min(_viewWidth / (double)width, _viewHeight / (double)height);
-            var least = Math.Min(1.0, Math.Max(MinWidth / (double)width, MinHeight / (double)height));
             factor = Math.Min(factor, Math.Max(view, least));
+        }
+
+        if (_quality.Scale < 1.0)
+        {
+            factor = Math.Min(factor, Math.Max(factor * _quality.Scale, least));
         }
 
         if (factor >= 1.0)
