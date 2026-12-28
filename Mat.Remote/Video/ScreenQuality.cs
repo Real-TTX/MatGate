@@ -4,13 +4,13 @@ namespace Matgate.Display.Video;
 // how many pictures a second and how many bits for them, how many pictures may be on their way to the browser,
 // how large a burst the connection may take at once, how fine a still picture gets - and what the remote
 // desktop is asked for when the session connects. The three levels the dialog always had keep their numbers
-// exactly; "fast" gives up colours and sharpness for time.
+// exactly; "fast" gives up colours and sharpness for time, "ultra" half of the resolution as well.
 //
 // It lives with the video part because that is what most of it steers, and so that the tests of that part
 // (tests/unit/Video.Tests) see it.
 public sealed record ScreenQuality
 {
-    // What the page sends: "auto", "medium", "low" or "fast".
+    // What the page sends: "auto", "medium", "low", "fast" or "ultra".
     public required string Name { get; init; }
 
     public int FramesPerSecond { get; init; } = 60;
@@ -33,6 +33,9 @@ public sealed record ScreenQuality
     // (H264Encoder.SuggestedInterval). Without it every picture goes out at the frame rate, as coarse as it
     // has to be.
     public bool Pace { get; init; } = true;
+
+    // How large the picture is encoded, as a share of each side (ScreenSession.PictureSize).
+    public double Scale { get; init; } = 1.0;
 
     // RDP, asked for when the session connects: bits a pixel, and what the desktop may spend on looks (the
     // performance flags of the Client Info: 0x180 is font smoothing and desktop composition on).
@@ -67,12 +70,24 @@ public sealed record ScreenQuality
         RdpPerformanceFlags = 0x6F,
     };
 
+    // "Ultra low": the fastest response for a line that carries next to nothing. Half of each side - a quarter of the
+    // pixels -, thirty pictures a second and a lower ceiling: about a sixth of what the fastest response may send.
+    public static readonly ScreenQuality Ultra = Fastest with
+    {
+        Name = "ultra",
+        FramesPerSecond = 30,
+        BitratePerFullHd = 2700,
+        MinQp = 28,
+        Scale = 0.5,
+    };
+
     // The level of a value the page sent; anything unknown is "auto", as it always was.
     public static ScreenQuality From(string? name) => name switch
     {
         "medium" => Medium,
         "low" => LowData,
         "fast" => Fastest,
+        "ultra" => Ultra,
         _ => Smooth,
     };
 

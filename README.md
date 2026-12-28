@@ -187,6 +187,7 @@ volumes:
 - **Already open?** If you open a connection that already has a session somewhere, MatGate asks whether to
   *bring it here* or start a *new session*, so the same Windows user is not signed in twice.
 - **Fastest response** quality: fewer colours (16 bit) and short buffers for the lowest latency.
+- **Ultra low** quality for a very slow line: like the fastest response, with half the resolution and 30 pictures a second.
 - **Pop a session out** into a window of its own and hand it back with one click, handy on several monitors.
 - **Real fullscreen** (safe-area aware on iPhone), clipboard sync and a compact status bar - a dot for the state, frames a second, latency (coloured) and data rate; a click shows frame time, picture, encoder and MatGate's own latency and a graph of the last minute (frames a second, latency, data rate; a small line of it in the bar), and switches the numbers into the picture - small (one line), medium (two) or large (two and the graph). It can be switched off under *Settings → Sessions*.
 - **A scale instead of a resolution**: fit to window at 50 %, 100 %, 150 %, …
