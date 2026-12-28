@@ -49,7 +49,7 @@ public sealed record DeskConnectionSettings
     // "control" | "view"
     public string? Mode { get; init; }
 
-    // Monitor index (0 = the main screen).
+    // Monitor index (0 = the main screen), or ScreenFrames.AllMonitors (-2) for all in one picture - to a server only where it lists DeskApi.FeatureAllMonitors, an older one refuses it.
     public int? Monitor { get; init; }
 
     // "native" | "auto" | "<w>x<h>"
@@ -110,7 +110,7 @@ public sealed record DeskConnectionSettings
             return "mode";
         }
 
-        if (Monitor is < 0 or > 32)
+        if (Monitor is (< 0 or > 32) and not ScreenFrames.AllMonitors)
         {
             return "monitor";
         }

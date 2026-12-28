@@ -279,6 +279,8 @@ internal sealed class MacScreenPlatform : ScreenPlatform
 
     public override bool HelperMisplaced() => Mac.ConsoleUser() != _consoleAtStart;
 
+    public override bool SourceWaits => false;
+
     public override IReadOnlyList<MonitorInfo> Monitors() => MacMonitors.List().Select(monitor => monitor.Info).ToList();
 
     public override IScreenSource Source(int monitor) => new MacCapture(monitor);

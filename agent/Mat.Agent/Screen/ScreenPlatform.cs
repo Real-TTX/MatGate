@@ -50,6 +50,9 @@ internal abstract class ScreenPlatform
 
     public abstract IScreenSource Source(int monitor);
 
+    // A source asked with a timeout wakes up as soon as its monitor changed; false where it only looks again and again (each look costs a whole picture).
+    public virtual bool SourceWaits => true;
+
     public abstract IVideoEncoder Encoder(int width, int height, int framesPerSecond, int bitrate, Action<byte[], bool> output);
 
     public abstract IInputSink Input();

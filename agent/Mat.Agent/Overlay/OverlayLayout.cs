@@ -82,6 +82,13 @@ public static class OverlayLayout
 
         if (captured is { Width: > 0, Height: > 0 } where)
         {
+            // All monitors in one picture: the bar is on the primary one, the others get the hint - they are seen as well.
+            var whole = screens.Where(screen => screen.Bounds.Intersect(where) == screen.Bounds).ToList();
+            if (whole.Count > 1)
+            {
+                return whole.FirstOrDefault(screen => screen.Primary) ?? whole[0];
+            }
+
             var best = screens.OrderByDescending(screen => screen.Bounds.Intersect(where).Area).First();
             if (best.Bounds.Intersect(where).Area > 0)
             {

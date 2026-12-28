@@ -552,7 +552,7 @@ public sealed class DeskRelay(DeskRegistry registry, DeskSettingsStore settings,
                 ["fitWidth"] = request.FitWidth,
                 ["fitHeight"] = request.FitHeight,
             };
-            if (request.Monitor >= 0)
+            if (request.Monitor is >= 0 or ScreenFrames.AllMonitors)
             {
                 data["monitor"] = request.Monitor;
             }

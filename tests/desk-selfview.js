@@ -9,6 +9,7 @@
 //     before screen.ready, and again after the socket was opened anew;
 //   - every move says for which picture size it was computed (w/h), the size kept with the point, not the one when it goes out;
 //   - the monitor: the primary one unless chosen, a picker with a "next" button and Ctrl+Alt+Shift+arrow, the list kept up to date (screen.monitors);
+//   - all monitors in one picture: a choice where the machine offers it, without a resolution to choose, remembered, and not for an older machine;
 //   - a remote desktop that moves its pointer by itself (screen.pointer server) gets it drawn there until the mouse moves again - unless the session hid it.
 //
 // Needs no Matgate and no agent: the page is taken from Matgate/Agent/AgentScreenPage.cs, served by Playwright under a made-up loopback address, its socket played by the test.
@@ -349,6 +350,41 @@ const TWO = [
     check("screen.monitors: the picker has three", await s.page.evaluate(() => document.getElementById("monitor").options.length), 3);
     await s.send("screen.monitors", { monitor: 0, monitors: ONE });
     check("one monitor left: nothing to choose", [await monitors(s.page), await s.page.locator("#monitor-next").isVisible()], [[], false]);
+    await s.context.close();
+  }
+  {
+    // All monitors in one picture: offered only where the machine says it can ("allMonitors"), the last choice, kept like the others.
+    const ALL = { width: 2880, height: 1024, monitorWidth: 2880, monitorHeight: 1024, monitorLeft: -1280, monitorTop: 0, monitor: -2, modes: [], monitors: TWO, allMonitors: true };
+    let s = await open({ ready: { monitors: TWO, allMonitors: true } });
+    check("all monitors: offered after the single ones", await monitors(s.page), ["0", "1", "-2"]);
+    check("all monitors: named", await s.page.evaluate(() => document.getElementById("monitor").options[2].textContent), "Alle Bildschirme");
+    s.got.length = 0;
+    await choose(s.page, "monitor", "-2");
+    check("all monitors: asked for", s.sent("screen.config").map(f => f.data.monitor), [-2]);
+    check("all monitors: kept as the person's choice", await s.page.evaluate(server => localStorage.getItem("matgate.screen.monitor.v2." + server), SERVER), "-2");
+    await s.send("screen.monitor", ALL);
+    check("all monitors: shown as chosen", await s.page.evaluate(() => document.getElementById("monitor").value), "-2");
+    await s.page.click("#display-button");
+    check("all monitors: no resolution to choose", await s.page.locator("#display-resolution").count(), 0);
+    await s.page.click("#display-button");
+    await s.useInput();
+    const move = s.sent("screen.input").filter(f => f.data.t === "m").pop();
+    check("all monitors: the mouse moves in the whole picture", [move.data.w, move.data.h], [2880, 1024]);
+    s.got.length = 0;
+    await s.page.click("#monitor-next");
+    check("all monitors: next goes to the first one", s.sent("screen.config").map(f => f.data.monitor), [0]);
+    await s.send("screen.monitors", { monitor: 0, monitors: ONE, allMonitors: false });
+    check("all monitors: gone with the second monitor", await s.page.evaluate(() => [...document.getElementById("monitor").options].map(o => o.value)), ["0"]);
+    await s.context.close();
+
+    // Remembered: with the socket, and said once more to a machine that opened another one (a server that did not pass it on).
+    s = await open({ ready: { monitors: TWO, allMonitors: true }, stored: { ["matgate.screen.monitor.v2." + SERVER]: "-2" } });
+    check("all monitors, remembered: goes with the socket", s.query().get("monitor"), "-2");
+    check("all monitors, remembered: asked for again", s.sent("screen.config").filter(f => typeof f.data.monitor === "number").map(f => f.data.monitor), [-2]);
+    await s.context.close();
+    // A machine that does not know it: the primary one, nothing asked for, nothing offered.
+    s = await open({ ready: { monitors: TWO }, stored: { ["matgate.screen.monitor.v2." + SERVER]: "-2" } });
+    check("all monitors, older machine: not offered, not asked for", [await monitors(s.page), s.sent("screen.config").some(f => typeof f.data.monitor === "number")], [["0", "1"], false]);
     await s.context.close();
   }
 

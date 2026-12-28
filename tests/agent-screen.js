@@ -217,7 +217,7 @@ let agent;
   check("the monitor keeps its own size in the list of monitors", await view.evaluate(() => document.querySelector("#monitor option").textContent.replace(/ · .*/, "")), "1: 1280×720");
 
   // --- Two monitors: a choice, and switching shows the other one. The primary one says so.
-  check("two monitors: the choice is offered", await view.evaluate(() => [...document.querySelectorAll("#monitor option")].map(o => o.textContent.replace(/ · .*/, ""))), ["1: 1280×720", "2: 800×600"]);
+  check("two monitors: the choice is offered", await view.evaluate(() => [...document.querySelectorAll("#monitor option")].map(o => o.textContent.replace(/ · .*/, ""))), ["1: 1280×720", "2: 800×600", await view.evaluate(() => document.documentElement.lang === "de") ? "Alle Bildschirme" : "All screens"]);
   check("the primary one is named", await view.evaluate(() => / · (Hauptbildschirm|main)$/.test(document.querySelector("#monitor option").textContent)), true);
   await choose(view, "monitor", "1");
   for (let i = 0; i < 20 && (await picture()).width !== 800; i++) { await sleep(300); }

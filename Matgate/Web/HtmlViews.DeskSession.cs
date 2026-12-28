@@ -70,6 +70,7 @@ public sealed partial class HtmlViews
             tools = de ? "Werkzeuge der Sitzung" : "Tools of the session",
             view = de ? "Ansicht" : "View",
             monitors = de ? "Monitore" : "Monitors",
+            monitorsAll = de ? "Alle" : "All",
             monitor = de ? "Monitor" : "Monitor",
             zoomOut = de ? "Kleiner" : "Smaller",
             zoomIn = de ? "Größer" : "Larger",
@@ -405,8 +406,10 @@ public sealed partial class HtmlViews
                     }
                     const box = card('desk-monitors', deskText.monitors);
                     list.forEach((item, index) => {
-                        const button = createTabActionButton('', `${deskText.monitor} ${item.label}`, () => deskSession().api?.setMonitor(item.value), item.active ? 'active' : '', true);
-                        button.textContent = String(index + 1);
+                        // "-2": all monitors in one picture.
+                        const all = item.value === '-2';
+                        const button = createTabActionButton('', all ? item.label : `${deskText.monitor} ${item.label}`, () => deskSession().api?.setMonitor(item.value), item.active ? 'active' : '', true);
+                        button.textContent = all ? deskText.monitorsAll : String(index + 1);
                         button.dataset.monitor = item.value;
                         button.setAttribute('aria-pressed', item.active ? 'true' : 'false');
                         button.addEventListener('mousedown', event => event.preventDefault());

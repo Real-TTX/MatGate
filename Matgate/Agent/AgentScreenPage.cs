@@ -1029,6 +1029,11 @@ public static class AgentScreenPage
             // over both. The stored choice is what is left.
             let settingsMonitor = null;
             let personMonitor = null;
+            // All monitors in one picture (ScreenFrames.AllMonitors): one more choice where the machine offers it ("allMonitors" beside its list), kept like the others.
+            const ALL_MONITORS = -2;
+            let allMonitors = false;
+            const isMonitor = value => /^([0-9]+|-2)$/.test(String(value));
+            const showsAll = () => Number(monitorSelect.value) === ALL_MONITORS;
             const chosenMonitor = () => personMonitor !== null ? String(personMonitor) : settingsMonitor !== null ? String(settingsMonitor) : localStorage.getItem(monitorKey);
             const chooseMonitor = value => {
                 personMonitor = Number(value);
@@ -1036,11 +1041,15 @@ public static class AgentScreenPage
                 monitorSelect.value = String(value);
                 send('screen.config', { monitor: Number(value) });
             };
-            const fillMonitors = (list, current) => {
+            const fillMonitors = (list, current, all) => {
                 monitorList = list || [];
+                allMonitors = all === true && monitorList.length > 1;
                 monitorSelect.replaceChildren(...monitorList.map(item => new Option(
                     `${item.index + 1}: ${item.width}×${item.height}` + (item.primary ? ' · ' + say('monitorPrimary', 'Hauptbildschirm', 'main') : ''),
                     item.index, false, item.index === current)));
+                if (allMonitors || current === ALL_MONITORS) {
+                    monitorSelect.add(new Option(say('monitorAll', 'Alle Bildschirme', 'All screens'), String(ALL_MONITORS), false, current === ALL_MONITORS));
+                }
                 const several = monitorList.length > 1;
                 monitorSelect.classList.toggle('hidden', !several);
                 monitorNext.classList.toggle('hidden', !several);
@@ -1048,6 +1057,11 @@ public static class AgentScreenPage
             };
             const nextMonitor = step => {
                 if (monitorList.length < 2) {
+                    return;
+                }
+                if (showsAll()) {
+                    // From all of them to a single one: the first, or the last.
+                    chooseMonitor(monitorList[step > 0 ? 0 : monitorList.length - 1].index);
                     return;
                 }
                 const at = Math.max(0, monitorList.findIndex(item => String(item.index) === monitorSelect.value));
@@ -1320,7 +1334,7 @@ public static class AgentScreenPage
                 });
                 // A monitor only when the person chose one; otherwise the machine shows its primary monitor.
                 const chosen = chosenMonitor();
-                if (chosen !== null && /^[0-9]+$/.test(chosen)) {
+                if (chosen !== null && isMonitor(chosen)) {
                     query.set('monitor', chosen);
                 }
                 else if (selfTarget !== null) {
@@ -1578,7 +1592,11 @@ public static class AgentScreenPage
                         setStatus(inputBlocked ? text.noInput : text.connected, inputBlocked);
                         remote.width = data.width;
                         remote.height = data.height;
-                        fillMonitors(data.monitors, data.monitor);
+                        fillMonitors(data.monitors, data.monitor, data.allMonitors);
+                        if (allMonitors && Number(chosenMonitor()) === ALL_MONITORS && data.monitor !== ALL_MONITORS) {
+                            // A server between here and the machine did not pass "all" on when the screen opened: said once more on the way every server passes.
+                            send('screen.config', { monitor: ALL_MONITORS });
+                        }
                         if (selfMark) {
                             // Not every server passes the mark on when the screen opens (MatDesk's own viewer, for one): said once more on the way every server passes.
                             markTitle();
@@ -1612,7 +1630,7 @@ public static class AgentScreenPage
                         // The monitor's entry shows its size as it is now - the whole list where the machine sends it.
                         // (While one window is the picture, width and height are that window's.)
                         if (data.monitors) {
-                            fillMonitors(data.monitors, data.monitor);
+                            fillMonitors(data.monitors, data.monitor, data.allMonitors);
                         }
                         else {
                             [...monitorSelect.options].filter(option => Number(option.value) === data.monitor)
@@ -1644,7 +1662,7 @@ public static class AgentScreenPage
                         notifyShell();
                         break;
                     case 'screen.monitors':
-                        fillMonitors(data.monitors, typeof data.monitor === 'number' ? data.monitor : Number(monitorSelect.value));
+                        fillMonitors(data.monitors, typeof data.monitor === 'number' ? data.monitor : Number(monitorSelect.value), data.allMonitors);
                         selfAway(typeof data.monitor === 'number' ? data.monitor : Number(monitorSelect.value));
                         notifyShell();
                         break;
@@ -4006,7 +4024,8 @@ public static class AgentScreenPage
                     scale,
                     fit: fitSize(),
                     // False where the machine keeps its own size (a Mac): no sizes to choose, the picture follows the window.
-                    resizable,
+                    // Nor while all its monitors are shown: they keep theirs.
+                    resizable: resizable && !showsAll(),
                     keyboardResize,
                     keyboardInset,
                     perf: perfOn,
@@ -4248,10 +4267,10 @@ public static class AgentScreenPage
                 appliedSettings = { ...(appliedSettings || {}), ...settings };
                 window.__screen.settings = appliedSettings;
                 const late = {};
-                if (Number.isInteger(settings.monitor) && settings.monitor >= 0) {
+                if (Number.isInteger(settings.monitor) && isMonitor(settings.monitor)) {
                     settingsMonitor = settings.monitor;
                     personMonitor = null;
-                    if (monitorList.some(item => item.index === settings.monitor)) {
+                    if (monitorList.some(item => item.index === settings.monitor) || (allMonitors && settings.monitor === ALL_MONITORS)) {
                         monitorSelect.value = String(settings.monitor);
                     }
                     late.monitor = settings.monitor;
@@ -4320,8 +4339,8 @@ public static class AgentScreenPage
                 const settings = { resolution, quality: qualityToSettings[qualitySelect.value] || 'auto', sound: !!soundWanted };
                 // The monitor chosen (in this page or by the settings), else the one shown.
                 const chosen = chosenMonitor();
-                const monitor = chosen !== null && /^[0-9]+$/.test(chosen) ? Number(chosen) : monitorList.length ? Number(monitorSelect.value) : NaN;
-                return Number.isInteger(monitor) && monitor >= 0 ? { monitor, ...settings } : settings;
+                const monitor = chosen !== null && isMonitor(chosen) ? Number(chosen) : monitorList.length ? Number(monitorSelect.value) : NaN;
+                return Number.isInteger(monitor) && isMonitor(monitor) ? { monitor, ...settings } : settings;
             };
 
             // "Für diesen Computer merken": only where the page around this one says what to do with it (window.__screen.onRememberSettings = settings => ...; it may return a
@@ -4758,7 +4777,7 @@ public static class AgentScreenPage
                 const focused = body.contains(document.activeElement) ? document.activeElement.dataset.value : null;
                 const parts = [];
                 // The size: fitted to the window, the machine's own, or one of its modes from a list.
-                if (resizable) {
+                if (resizable && !showsAll()) {
                     const sizes = [...resolutionSelect.options].filter(option => /^\d/.test(option.value));
                     const fixed = /^\d/.test(resolution);
                     const size = part(text.resolution || say('resolution', 'Auflösung', 'Resolution'));
@@ -4796,6 +4815,9 @@ public static class AgentScreenPage
                     const monitors = part(text.monitor || say('monitor', 'Monitor', 'Monitor'));
                     monitors.id = 'display-monitor';
                     monitors.append(segments(monitors.textContent, [...monitorSelect.options].map(option => {
+                        if (option.value === String(ALL_MONITORS)) {
+                            return { value: option.value, label: option.textContent };
+                        }
                         const [label, ...rest] = option.textContent.split(': ');
                         return { value: option.value, label: say('monitor', 'Monitor', 'Monitor') + ' ' + label, hint: rest.join(': ') };
                     }), monitorSelect.value, value => choose(monitorSelect, value), true));

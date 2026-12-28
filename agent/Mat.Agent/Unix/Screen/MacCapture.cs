@@ -46,6 +46,10 @@ internal static unsafe class MacMonitors
             throw new InvalidOperationException("The Mac names no monitor with a size.");
         }
 
+        // The places in pixels: with a Retina display beside another one, points times each one's own scale would lay one over the other - and a click on the one would land on the other.
+        var places = MonitorArrangement.InPixels(list.Select(monitor => new MonitorArrangement.Placed(monitor.Points.X, monitor.Points.Y, monitor.Points.Width, monitor.Points.Height, monitor.Scale,
+            monitor.Info.Width, monitor.Info.Height, monitor.Info.Primary)).ToList());
+        list = list.Select((monitor, index) => monitor with { Info = monitor.Info with { Left = places[index].Left, Top = places[index].Top } }).ToList();
         return list.OrderByDescending(monitor => monitor.Info.Primary).Select((monitor, index) => monitor with { Info = monitor.Info with { Index = index } }).ToList();
     }
 }
