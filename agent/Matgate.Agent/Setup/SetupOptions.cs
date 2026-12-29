@@ -45,6 +45,9 @@ public sealed class SetupOptions
     // The screen in MatGate (desktop, sound, clipboard).
     public bool Screen { get; set; } = true;
 
+    // macOS: the setup's window asks for the screen's permissions itself, the service it starts does not (once).
+    public bool WindowAsks { get; set; }
+
     // The tunnel into this machine's network (see AgentConfig.Tunnel).
     public bool Tunnel { get; set; }
 

@@ -296,6 +296,43 @@ jobs:
           echo "$one" | grep -q 'certificate root = H"'
           [ "$one" = "$two" ]
 
+      # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
+      # sudo. What it starts inherits a blocked SIGCHLD - the setup then waited 30 seconds for every tool and lost the
+      # agent's signature (Mat.Agent's MacSignals). With an administrator made for this throwaway Mac.
+      - name: Installed the way the window does (macOS)
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          note() { local text="$2"; text="${text//'%'/%25}"; text="${text//$'\r'/}"; text="${text//$'\n'/%0A}"; echo "::notice title=$1::$text"; }
+          password="$(openssl rand -hex 16)"; echo "::add-mask::$password"
+          sudo sysadminctl -addUser mgsetup -password "$password" -admin >/dev/null 2>&1
+          elevated() { osascript -e "do shell script \"$1\" user name \"mgsetup\" password \"$password\" with administrator privileges"; }
+          installed=/usr/local/lib/matgate-agent/matgate-agent
+          run() {
+            local from=$SECONDS
+            out="$(elevated "'$1' setup --port 7612 --no-tunnel 2>&1")" || true
+            took=$((SECONDS - from))
+            signature="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
+            owner="$(stat -f '%Su:%Sg' "$installed")"
+            note "$2: $took s" "$(printf '%s\n' "$out" "$signature" "owner $owner")"
+          }
+          # BASELINE
+          curl -fsSL -o /tmp/before https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64; chmod +x /tmp/before
+          run /tmp/before "before"; sudo "$installed" uninstall || true
+          # BASELINE END
+          run "$PWD/publish/matgate-agent-${{ matrix.rid }}" "installed as the window does"
+          session="$("$installed" mac-permissions --try 2>&1)" || true
+          tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true
+          note "in the person's session" "$(printf '%s\n' "$session" "tray: $tray")"
+          sudo "$installed" uninstall || true
+          sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
+          [ "$took" -lt 25 ]
+          echo "$signature" | grep -q 'certificate'
+          [ "$owner" = "root:wheel" ]
+          echo "$session" | grep -q "said: ("
+          echo "$tray" | grep -q "running"
+
       # The sign-in window itself cannot be reached on a runner (somebody is always signed in). What can be tried
       # is the way there (Unix/Screen/MacLoginWindow.cs): "login-window" waiting as macOS starts it there, the
       # service's request as root, the helper connecting back and ending when let go - and nobody else may ask.
