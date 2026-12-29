@@ -2,11 +2,9 @@ using System.Runtime.InteropServices;
 
 namespace Matgate.Agent;
 
-// macOS runs what the setup window asks an administrator for through AppleScript ("do shell script ... with administrator
-// privileges"), and a program started that way does not hear when its own child processes end: the signal for it (SIGCHLD)
-// comes blocked or ignored, and both are inherited. .NET waits for exactly that signal - every tool the setup called
-// (security, codesign, launchctl) then seemed to run forever and was given up after 30 seconds: the installation took minutes,
-// and the agent's own signature failed, which is what keeps macOS' permissions over an update.
+// Whether a program hears that its child processes end (SIGCHLD) is inherited: started by something that blocks or ignores the
+// signal, .NET waits for it in vain - every tool the setup calls (security, codesign, launchctl) then seems to run forever and is
+// given up after 30 seconds. A Mac set up through its window showed exactly that.
 //
 // Called first thing in the program, before anything starts a process or uses the console (that is when .NET sets up its signals).
 public static class MacSignals

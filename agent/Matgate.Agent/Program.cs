@@ -36,7 +36,7 @@ using Matgate.Agent.Ui;
 //   matgate-agent icon <file> [size] [--mac]  the agent's mark as a PNG (--mac: the icon of the Mac's app)
 //   matgate-agent --version
 #if AGENT_UNIX
-// Before anything else: started through macOS' password dialog, this program would not notice its child processes end.
+// Before anything else: started by something that blocks the signal, this program would not notice its child processes end.
 Matgate.Agent.MacSignals.HearChildren();
 #endif
 // A Mac started from Finder may add a "-psn_..." of its own: that is no command.

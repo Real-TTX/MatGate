@@ -192,14 +192,15 @@ internal static class MacSigning
     // What it was called with is not logged - the keychain's password is among it.
     private static (int Code, string Output, string Errors) Tool(string program, params string[] arguments)
     {
-        var info = new ProcessStartInfo(program) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
+        // Started through macOS' password question (the setup window) this is root, but still in the session of the person at the
+        // Mac - and there codesign finds no key in root's keychain ("no identity found"). In root's own context it does.
+        var info = new ProcessStartInfo("/bin/launchctl") { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        foreach (var argument in (string[])["asuser", "0", program, .. arguments])
         {
             info.ArgumentList.Add(argument);
         }
 
-        // The keychain search list lives in the home folder. Started through macOS' password question that is still the home of the
-        // person at the Mac, and a service has none at all: root's own, always the same one.
+        // The keychain search list lives in the home folder, and that is still the person's: theirs stays as it is.
         info.Environment["HOME"] = "/var/root";
         info.Environment["USER"] = info.Environment["LOGNAME"] = "root";
 

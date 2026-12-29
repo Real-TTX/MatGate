@@ -297,8 +297,9 @@ jobs:
           [ "$one" = "$two" ]
 
       # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
-      # sudo. What it starts inherits a blocked SIGCHLD - the setup then waited 30 seconds for every tool and lost the
-      # agent's signature (Mat.Agent's MacSignals). With an administrator made for this throwaway Mac.
+      # sudo: root, but in the person's session, where codesign found no key (MacSigning). And with SIGCHLD blocked, which
+      # once cost 30 seconds for every tool (MacSignals). With an administrator made for this throwaway Mac.
+      # Then once more as a job of launchd: the way an update signs itself.
       - name: Installed the way the window does (macOS)
         if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
         timeout-minutes: 6
@@ -311,29 +312,28 @@ jobs:
           installed=/usr/local/lib/matgate-agent/matgate-agent
           run() {
             local from=$SECONDS
-            out="$(elevated "'$1' setup --port 7612 --no-tunnel 2>&1")" || true
+            out="$(elevated "/usr/bin/perl /tmp/blocked.pl '$1' setup --port 7612 --no-tunnel 2>&1")" || true
             took=$((SECONDS - from)); out="$(printf '%s' "$out" | tr '\r' '\n')"
             signature="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
             owner="$(stat -f '%Su:%Sg' "$installed")"
             note "$2: $took s" "$(printf '%s\n' "$out" "$signature" "owner $owner")"
           }
-          # DIAGNOSE
-          agent="$PWD/publish/matgate-agent-${{ matrix.rid }}"
-          curl -fsSL -o /tmp/before https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64; chmod +x /tmp/before
-          note "elevated context" "$(elevated "id; echo HOME=\$HOME USER=\$USER; launchctl managername; launchctl manageruid; ps -o pid,blocked,ignored,command -p \$\$; security list-keychains -d user; ls -ln ~/Library/Preferences/com.apple.security*" 2>&1 | tr '\r' '\n')"
-          variant() { local o; o="$(elevated "$2 setup --port 7612 --no-tunnel 2>&1" | tr '\r' '\n' | grep -i 'sign')"; note "variant $1" "$o"; sudo "$installed" uninstall >/dev/null 2>&1; }
-          variant "old, home" "env HOME=/var/root USER=root LOGNAME=root /tmp/before" || true
-          variant "old, asuser 0" "launchctl asuser 0 /tmp/before" || true
-          variant "old, sudo" "sudo -H /tmp/before" || true
-          # DIAGNOSE END
+          echo 'use POSIX; sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGCHLD)); exec @ARGV;' > /tmp/blocked.pl
           run "$PWD/publish/matgate-agent-${{ matrix.rid }}" "installed as the window does"
           session="$("$installed" mac-permissions --try 2>&1)" || true
           tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true
           note "in the person's session" "$(printf '%s\n' "$session" "tray: $tray")"
+          cp "$PWD/publish/matgate-agent-${{ matrix.rid }}" /tmp/matgate-agent-job
+          sudo launchctl submit -l matgate-ci-setup -o /tmp/job.txt -e /tmp/job.txt -- /bin/sh -c '/tmp/matgate-agent-job setup --port 7612 --no-tunnel; echo "done $?"; sleep 600'
+          for i in $(seq 1 40); do grep -q '^done' /tmp/job.txt 2>/dev/null && break; sleep 1; done
+          sudo launchctl remove matgate-ci-setup
+          job="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
+          note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$job")"
           sudo "$installed" uninstall || true
           sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
           [ "$took" -lt 25 ]
           echo "$signature" | grep -q 'certificate'
+          [ "$job" = "$signature" ]
           [ "$owner" = "root:wheel" ]
           echo "$session" | grep -q "said: ("
           echo "$tray" | grep -q "running"
