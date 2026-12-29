@@ -513,20 +513,21 @@ internal static unsafe class Mac
     // [[Class alloc] init]
     public static nint New(string type) => Call(Call(objc_getClass(type), "alloc"), "init");
 
-    [DllImport("libc", EntryPoint = "stat")]
-    private static extern int Stat(string path, byte* description);
+    [DllImport("/System/Library/Frameworks/SystemConfiguration.framework/SystemConfiguration")]
+    private static extern nint SCDynamicStoreCopyConsoleUser(nint store, out uint user, nint group);
 
-    // Who owns the console: the person signed in at the screen - root while the sign-in window is shown.
+    // The person signed in at the screen; 0 while the sign-in window is shown, or nobody is there. As macOS itself says it: the
+    // owner of /dev/console is root also when a second sign-in window waits in the background (switching users, screen sharing)
+    // while somebody works at the screen - the agent then showed that window and asked for its permissions there, where nobody saw it.
     public static int ConsoleUser()
     {
-        var description = stackalloc byte[512];
-        if (Stat("/dev/console", description) != 0)
+        var name = SCDynamicStoreCopyConsoleUser(0, out var user, 0);
+        if (name == 0)
         {
-            return -1;
+            return 0;
         }
 
-        // The owner's place in struct stat: after device, mode, links and a 64-bit file number on Apple's
-        // processors; after device, a 32-bit file number, mode and links in the old layout "stat" still has on Intel.
-        return *(int*)(description + (RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? 16 : 12));
+        CFRelease(name);
+        return (int)user;
     }
 }
