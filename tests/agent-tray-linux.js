@@ -197,6 +197,17 @@ wait
   check("a stopped agent", await until(state, "Gestoppt"), "Gestoppt");
   check("only starting is offered", entries().filter(entry => entry.text.startsWith("Dienst") && entry.enabled).map(entry => entry.text), ["Dienst starten …"]);
   picture("5-stopped");
+
+  // An agent that starts makes its socket and opens it to everybody a moment later: whoever is refused in between goes
+  // on looking (the start from the menu below shows it).
+  const shown = icons();
+  fs.rmSync("/tmp/matgate-agent-status", { force: true });
+  const closed = require("net").createServer().listen("/tmp/matgate-agent-status");
+  await sleep(200);
+  fs.chmodSync("/tmp/matgate-agent-status", 0o600);
+  await sleep(6000);
+  closed.close();
+  check("refused by an agent that starts, the icon stays", icons(), shown);
   click("Dienst starten …");
   check("started from the menu", await until(active, "active"), "active");
   check("and it runs", await until(state, "Läuft"), "Läuft");

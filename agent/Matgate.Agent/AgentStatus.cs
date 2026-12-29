@@ -1,4 +1,5 @@
 using System.IO.Pipes;
+using System.Net.Sockets;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -103,7 +104,7 @@ public static class AgentStatus
                 {
                     return;
                 }
-                catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+                catch (Exception exception) when (exception is IOException or SocketException or UnauthorizedAccessException)
                 {
                     await Task.Delay(1000, stopping).ContinueWith(_ => { });
                 }
@@ -165,7 +166,10 @@ public static class AgentStatus
             using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(2));
             return JsonSerializer.Deserialize<Snapshot>(reader.ReadToEndAsync(patience.Token).GetAwaiter().GetResult());
         }
-        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException or IOException or JsonException or UnauthorizedAccessException)
+        // SocketException (Linux, macOS): an agent that starts makes its socket and opens it to everybody a moment later. Whoever
+        // asks in between is refused, and .NET passes that on as it is. Not caught, it ended the icon after a restart from its
+        // menu, or the timer it looks with: the icon then showed the old state for good.
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException or IOException or SocketException or JsonException or UnauthorizedAccessException)
         {
             return null;
         }

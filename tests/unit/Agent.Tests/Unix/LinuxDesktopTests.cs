@@ -1,9 +1,10 @@
+using System.Net.Sockets;
 using Matgate.Agent.Setup;
 using Xunit;
 
 namespace Matgate.Agent.Tests.Unix;
 
-// Not compiled on Windows, as Matgate.Agent's own Unix folder is not. The icon in a real desktop, the service and its restart: tests/agent-tray-linux.sh.
+// Not compiled on Windows, as Matgate.Agent's own Unix folder is not. The icon in a real desktop, the service and its restart: tests/agent-tray-linux.js.
 public sealed class LinuxDesktopTests
 {
     [Fact]
@@ -30,6 +31,26 @@ public sealed class LinuxDesktopTests
         using var picture = typeof(LinuxDesktop).Assembly.GetManifestResourceStream("matgate-agent.png");
         Assert.NotNull(picture);
         Assert.Equal(0x89, picture.ReadByte());
+    }
+
+    // An agent that starts makes its socket and opens it to everybody a moment later. (Root may always, so it proves nothing there.)
+    [Fact]
+    public void An_agent_that_nobody_may_ask_yet_counts_as_silent()
+    {
+        const int port = 47488;
+        File.Delete(AgentStatus.PipeName(port));
+        using var agent = new Socket(AddressFamily.Unix, SocketType.Stream, ProtocolType.Unspecified);
+        agent.Bind(new UnixDomainSocketEndPoint(AgentStatus.PipeName(port)));
+        agent.Listen();
+        File.SetUnixFileMode(AgentStatus.PipeName(port), UnixFileMode.None);
+        try
+        {
+            Assert.Null(AgentStatus.Query(port));
+        }
+        finally
+        {
+            File.Delete(AgentStatus.PipeName(port));
+        }
     }
 
     // loginctl's list: the sign-in screen (class greeter) and root get no icon, somebody with two sessions gets one.
