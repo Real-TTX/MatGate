@@ -504,7 +504,7 @@ internal sealed class AgentSetup
         var mac = screen && Mac && result.Listening;
         if (mac)
         {
-            Window.Steps[^1].Text = "Erst die Freigaben, dann diese Werte in MatGate als Verbindung vom Typ „Agent“ eintragen.";
+            Window.Steps[^1].Text = "Erst freigeben, dann diese Werte in MatGate als „Agent“ eintragen.";
             _details.Children.Add(PermissionCard());
             foreach (var field in ConnectionDetails.Fields(result.Token, result.Fingerprint, result.Port, warn: false))
             {
