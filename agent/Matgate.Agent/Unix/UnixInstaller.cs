@@ -208,6 +208,12 @@ public static class UnixInstaller
         }
 
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("The program does not know where it is.");
+        if (Mac)
+        {
+            // Left by an older version that was taken away on the server: it would remove this one, too.
+            Run(_ => { }, "launchctl", "remove", SelfUninstall.MacJob);
+        }
+
         Stop(log);
         LinuxDesktop.MakeFolder(ProgramFolder);
         // On a Mac also the installed program itself, run again: an older version left it without the Mac's own signature.
@@ -382,6 +388,11 @@ public static class UnixInstaller
         if (!Mac && options.Tray)
         {
             LinuxDesktop.StartTrays();
+        }
+        else if (options.Tray && Environment.GetEnvironmentVariable("SUDO_UID") is { Length: > 0 } person)
+        {
+            // From a terminal; the setup window starts it itself.
+            MacSession.StartTray(person);
         }
 
         log(listening ? $"The agent runs and waits for Matgate on port {config.Port}." : $"Installed, but the agent does not answer on port {config.Port} yet - see {Path.Combine(DataFolder, "agent.log")}.");
