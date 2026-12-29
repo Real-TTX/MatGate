@@ -30,6 +30,29 @@ internal sealed class LogWindow : MatWindow
     }
 }
 
+// A Mac: the two permissions the screen needs, opened from the icon's menu while one is missing. An agent that came as an update, or
+// whose setup was closed too early, has no other place that asks.
+internal sealed class MacPermissionWindow : MatWindow
+{
+    public MacPermissionWindow(Func<(bool Screen, bool Input)?> ask)
+    {
+        Width = 630;
+        Height = 430;
+        CanResize = false;
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        Title = $"{AgentInstall.DisplayName} – Freigaben";
+        var body = new StackPanel { Margin = new Thickness(28, 22, 28, 20) };
+        body.Children.Add(new TextBlock { Text = "Damit MatGate diesen Mac zeigen und bedienen kann, beides in den Systemeinstellungen einschalten:", TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 16) });
+        body.Children.Add(new MacPermissionCard(ask, finder: true));
+        var close = new Button { Content = "Schließen", IsCancel = true, IsDefault = true };
+        close.Click += (_, _) => Close();
+        Content = MatDialogChrome.Compose(
+            MatDialogChrome.Header(AgentMark.Picture(96), AgentInstall.DisplayName, "Freigaben"),
+            new ScrollViewer { Content = body },
+            MatDialogChrome.Footer(MatDialogChrome.VersionText(AgentVersion.Number, AgentVersion.Channel), close));
+    }
+}
+
 // Where the desktop has no way to ask for an administrator (no polkit, a rule that says no): how it goes in a terminal.
 internal sealed class TerminalWindow : MatWindow
 {

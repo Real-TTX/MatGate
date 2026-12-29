@@ -239,7 +239,9 @@ setup prints host, port, connection password and the certificate's fingerprint f
   **macOS asks a person for two permissions**, for the program `/usr/local/lib/matgate-agent/matgate-agent`:
   **Screen & System Audio Recording** (picture and sound; "Screen Recording" before macOS 15) and
   **Accessibility** (mouse, keys, windows). The setup window asks for them (`Unix/MacSession.cs`); set up in a terminal,
-  the agent asks right after it starts, on the screen of whoever is signed in - switch them on under System Settings > Privacy & Security. Without the first one
+  the agent asks right after it starts, on the screen of whoever is signed in - switch them on under System Settings > Privacy & Security.
+  While one is missing, the icon in the menu bar says "Freigabe fehlt" and its menu opens a window with both, the way to their place
+  there and the file in Finder, to drag into a list that does not name the agent. Without the first one
   Matgate shows the way there instead of a picture; without the second the picture comes and Matgate says
   that mouse and keys are blocked. **The permissions stay over updates:** macOS binds them to the program's
   signature, and the agent signs itself on each Mac with a certificate of its own - made at the first
