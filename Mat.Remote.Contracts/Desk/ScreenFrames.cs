@@ -51,6 +51,15 @@ public static class ScreenFrames
     // host -> viewer: { session, monitors } - the list changed (a monitor came, went or changed its resolution). Also part of every screen.monitor.
     public const string MonitorsEvent = "screen.monitors";
 
+    // All monitors in one picture ("Alle Bildschirme"): the value of "monitor" a viewer asks for in screen.open and screen.config, and a host names in screen.monitor/screen.monitors
+    // while it shows them. The picture is the smallest rectangle around all monitors (monitorLeft/monitorTop: its place on the desktop, black where no monitor is), the mouse moves
+    // in it, and the resolution of the monitors stays as it is ("modes" is empty). A host that does not know it reads it as every negative number: the primary monitor.
+    public const int AllMonitors = -2;
+
+    // host -> viewer, beside every "monitors" (screen.ready, screen.monitor, screen.monitors): true when the host can show all of them in one picture - it knows how, and there are at
+    // least two. A viewer offers "Alle Bildschirme" only then; a viewer that does not know it never asks, and so never sees a "monitor" of -2.
+    public const string AllMonitorsOffered = "allMonitors";
+
     // ---- which Windows session is shown --------------------------------------------------------------------------------------------------------------------------
 
     // host -> viewer, in screen.monitor: the Windows session the picture is of (a number; absent on other systems) and its kind - "console" (the PC's own monitor) or

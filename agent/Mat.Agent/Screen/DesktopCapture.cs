@@ -56,6 +56,9 @@ public sealed unsafe class DesktopCapture : IScreenSource
     private ID3D11DeviceContext? _context;
     private IDXGIOutputDuplication? _duplication;
     private ID3D11Texture2D? _staging;
+    // How far the monitor is turned (0, 90, 180 or 270 degrees clockwise), and its picture turned the right way.
+    private int _turn;
+    private byte[] _turned = [];
     private byte[] _shape = new byte[64 * 64 * 4];
     private int _pointerX;
     private int _pointerY;
@@ -154,19 +157,15 @@ public sealed unsafe class DesktopCapture : IScreenSource
                 using var output1 = output.QueryInterface<IDXGIOutput1>();
                 _duplication = output1.DuplicateOutput(_device);
                 var mode = _duplication.Description.ModeDescription;
-                Monitor = info with { Width = (int)mode.Width, Height = (int)mode.Height };
-                _staging = _device!.CreateTexture2D(new Texture2DDescription
+                _turn = _duplication.Description.Rotation switch
                 {
-                    Width = mode.Width,
-                    Height = mode.Height,
-                    MipLevels = 1,
-                    ArraySize = 1,
-                    Format = Format.B8G8R8A8_UNorm,
-                    SampleDescription = new SampleDescription(1, 0),
-                    Usage = ResourceUsage.Staging,
-                    CPUAccessFlags = CpuAccessFlags.Read,
-                    BindFlags = BindFlags.None,
-                });
+                    ModeRotation.Rotate90 => 90,
+                    ModeRotation.Rotate180 => 180,
+                    ModeRotation.Rotate270 => 270,
+                    _ => 0,
+                };
+                // A turned monitor (portrait) is as large as the desktop has it; its pictures come unturned (Turned).
+                Monitor = _turn == 0 ? info with { Width = (int)mode.Width, Height = (int)mode.Height } : info;
                 found = true;
                 return true;
             });
@@ -232,6 +231,7 @@ public sealed unsafe class DesktopCapture : IScreenSource
             if (info.LastPresentTime != 0)
             {
                 using var texture = resource.QueryInterface<ID3D11Texture2D>();
+                Staging(texture.Description);
                 _context!.CopyResource(_staging, texture);
                 changed = true;
             }
@@ -250,7 +250,24 @@ public sealed unsafe class DesktopCapture : IScreenSource
         var map = _context!.Map(_staging!, 0, MapMode.Read, Vortice.Direct3D11.MapFlags.None);
         try
         {
-            image(map.DataPointer, (int)map.RowPitch);
+            if (_turn == 0)
+            {
+                image(map.DataPointer, (int)map.RowPitch);
+            }
+            else
+            {
+                var pitch = Monitor.Width * 4;
+                if (_turned.Length != pitch * Monitor.Height)
+                {
+                    _turned = new byte[pitch * Monitor.Height];
+                }
+
+                PictureTurn.Turn((byte*)map.DataPointer, (int)map.RowPitch, _turn, _turned, Monitor.Width, Monitor.Height);
+                fixed (byte* turned = _turned)
+                {
+                    image((nint)turned, pitch);
+                }
+            }
         }
         finally
         {
@@ -258,6 +275,29 @@ public sealed unsafe class DesktopCapture : IScreenSource
         }
 
         return Grab.Image;
+    }
+
+    // The texture the processor can read, as large as the pictures come.
+    private void Staging(Texture2DDescription picture)
+    {
+        var (width, height) = _turn is 90 or 270 ? (Monitor.Height, Monitor.Width) : (Monitor.Width, Monitor.Height);
+        if ((int)picture.Width != width || (int)picture.Height != height)
+        {
+            throw new InvalidOperationException($"The monitor's picture is {picture.Width}x{picture.Height}, not {width}x{height}.");
+        }
+
+        _staging ??= _device!.CreateTexture2D(new Texture2DDescription
+        {
+            Width = picture.Width,
+            Height = picture.Height,
+            MipLevels = 1,
+            ArraySize = 1,
+            Format = Format.B8G8R8A8_UNorm,
+            SampleDescription = new SampleDescription(1, 0),
+            Usage = ResourceUsage.Staging,
+            CPUAccessFlags = CpuAccessFlags.Read,
+            BindFlags = BindFlags.None,
+        });
     }
 
     private void ReadPointerShape(int size, PointerState pointer)
@@ -389,6 +429,38 @@ public static class MonitorOrder
     // The positions of a list in the order of their index (PrimaryFirst's result): where to go first, second, ...
     public static IReadOnlyList<int> ByIndex(IReadOnlyList<int> indices) =>
         Enumerable.Range(0, indices.Count).OrderBy(position => indices[position]).ToList();
+}
+
+// The picture of a turned monitor: DXGI hands it over as the panel has it, the desktop (and the mouse) is turned.
+internal static unsafe class PictureTurn
+{
+    // `degrees` clockwise; width and height are those of the turned picture, whose rows have no gaps.
+    public static void Turn(byte* source, int pitch, int degrees, byte[] target, int width, int height)
+    {
+        var from = (nint)source;
+        fixed (byte* pinned = target)
+        {
+            var to = (nint)pinned;
+            Parallel.For(0, (height + 31) / 32, block =>
+            {
+                for (var y = block * 32; y < Math.Min(height, (block + 1) * 32); y++)
+                {
+                    var line = (uint*)to + ((long)y * width);
+                    for (var x = 0; x < width; x++)
+                    {
+                        var (column, row) = degrees switch
+                        {
+                            90 => (y, width - 1 - x),
+                            180 => (width - 1 - x, height - 1 - y),
+                            270 => (height - 1 - y, x),
+                            _ => (x, y),
+                        };
+                        line[x] = *(uint*)((byte*)from + ((long)row * pitch) + (column * 4L));
+                    }
+                }
+            });
+        }
+    }
 }
 
 public static class PointerSpot

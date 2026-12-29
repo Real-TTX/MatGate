@@ -118,7 +118,9 @@ there (it only shows one when opened on its own, outside Matgate).
   clipboard).
 - **Several monitors:** the primary monitor unless one is chosen (the list comes primary-first); a choice in the
   bar with a "next monitor" button and Ctrl+Alt+Shift+→/←; the list follows when a monitor comes, goes or
-  changes (`screen.monitors`).
+  changes (`screen.monitors`). **"All screens"** shows them side by side in one picture, placed as on the
+  desktop, and the mouse works on each of them; no resolution is changed meanwhile, and a picture wider than
+  H.264 takes (4096 pixels) is made smaller. An older agent does not offer it.
   Moves carry the picture size they were computed for (`w`/`h`), so they land right after a change of
   resolution too.
 - **Windows:** a list of the machine's windows in the bar (what Alt+Tab offers there) - picking one brings it
@@ -171,6 +173,10 @@ The same agent, as the system's own service - the way it is a LocalSystem servic
 with the machine, before and without anyone signing in. It offers the **shared folders**, **programs in a
 terminal** and the **screen** (see "The screen on Linux" and "The screen on a Mac" below - no Mac has been
 operated through the Mac's yet).
+
+**A first setup on a Mac** asks two pages - what Matgate may see, and Matgate's address if this Mac is behind a router - and
+an administrator's password. Its last page shows the two permissions the screen needs, opens their place in System Settings and
+ticks them once they are given. Everything else (port, user, updates, icon, logo) has a default; open the setup again to change it.
 
 **On a Mac with a window (optional):** `matgate-agent-osx-arm64.dmg` (Apple chip) or `matgate-agent-osx-x64.dmg`
 (Intel) from the same release - open it and double-click **Matgate Agent**: the setup window (install, change
@@ -232,8 +238,8 @@ setup prints host, port, connection password and the certificate's fingerprint f
   next time it shows the sign-in window - right after installing, after the next restart or sign-out.
   **macOS asks a person for two permissions**, for the program `/usr/local/lib/matgate-agent/matgate-agent`:
   **Screen & System Audio Recording** (picture and sound; "Screen Recording" before macOS 15) and
-  **Accessibility** (mouse, keys, windows). The agent asks for both right after it starts, on the screen of
-  whoever is signed in - switch them on under System Settings > Privacy & Security. Without the first one
+  **Accessibility** (mouse, keys, windows). The setup window asks for them (`Unix/MacSession.cs`); set up in a terminal,
+  the agent asks right after it starts, on the screen of whoever is signed in - switch them on under System Settings > Privacy & Security. Without the first one
   Matgate shows the way there instead of a picture; without the second the picture comes and Matgate says
   that mouse and keys are blocked. **The permissions stay over updates:** macOS binds them to the program's
   signature, and the agent signs itself on each Mac with a certificate of its own - made at the first
@@ -257,7 +263,8 @@ setup prints host, port, connection password and the certificate's fingerprint f
   `matgate-agent.previous`), and the service manager starts the agent again.
 - **The same program as on Windows** (`agent/Matgate.Agent`), with the same windows: started without
   arguments on a desktop it opens the setup window (it asks for an administrator's password when it
-  installs - through polkit on Linux, the system's own dialog on macOS); `matgate-agent tray` is the icon in
+  installs, and before it shows the settings of an agent that is set up already - through polkit on Linux, the
+  system's own dialog on macOS); `matgate-agent tray` is the icon in
   the notification area, started for whoever signs in. On a machine without a desktop the commands above
   do everything.
 - Tested on Linux (a container of the test stack, `tests/agent-linux.js`). **macOS is built by the CI and
@@ -267,8 +274,18 @@ setup prints host, port, connection password and the certificate's fingerprint f
 
 ![Setup](../docs/images/agent-setup-welcome.png)
 
-Download `matgate-agent.exe` (the link is on the Agent connection form in Matgate, or the release
-`agent-latest` on GitHub), double-click it and confirm the administrator prompt. The setup asks for:
+| Your computer | Download |
+|---|---|
+| 🪟 **Windows** | [matgate-agent.exe](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent.exe) |
+| 🍎 **Mac with an Apple chip** (M1 or newer) | [matgate-agent-osx-arm64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg) |
+| 🍎 **Mac with Intel** | [matgate-agent-osx-x64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-x64.dmg) |
+| 🐧 **Linux x64** | [matgate-agent-linux-x64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-x64) |
+| 🐧 **Linux ARM64** | [matgate-agent-linux-arm64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-arm64) |
+
+[All files](https://github.com/Real-TTX/MatGate/releases/tag/agent-latest). The links are also on the Agent connection form in Matgate. For a Mac or Linux see
+[Linux and macOS](#-linux-and-macos).
+
+On Windows, double-click `matgate-agent.exe` and confirm the administrator prompt. The setup asks for:
 
 - **Port** (default 7488) and whether other computers may reach it (one Windows firewall rule,
   "Matgate Agent").
@@ -346,6 +363,27 @@ A left click opens *Info*, the right click the menu:
 There is no uninstall in the menu (Settings > Apps does that). The icon only looks at the agent through the
 local pipe `matgate-agent-status`, which carries no secret; `matgate-agent status` shows the same in a
 console. Stopping or restarting the agent leaves every icon running.
+
+### On Linux
+
+The icon is a StatusNotifierItem: KDE Plasma, Xfce, Cinnamon and Ubuntu's GNOME show it, a plain GNOME
+needs the extension *AppIndicator*. The menu, its texts and the states are the ones above. What is Linux' own:
+
+- **Start.** The setup starts the icon at once for everybody signed in at a desktop, and
+  `/etc/xdg/autostart/matgate-agent-tray.desktop` at every sign-in. One icon per person: another start only opens Info.
+- **Without an icon.** *MatGate Agent* in the menu of the applications opens the same Info, and *Dienst neu starten …* is
+  in the context menu of that entry (`/usr/local/share/applications/matgate-agent.desktop`). The agent itself does not
+  notice whether anything shows an icon. Without a desktop: `matgate-agent status`.
+- **Start, stop, restart** run `systemctl … matgate-agent` as the person at the desktop. systemd and polkit decide, as for
+  every other service, and ask for an administrator's password; the agent gives nobody a right they do not have. Where
+  the desktop cannot ask, a window names the command for a terminal.
+- **Log-Ordner öffnen** shows the end of `agent.log` in a window, after an administrator's password: the folder is root's.
+- **Removing** the agent, or setting it up without the icon, ends the icons that run within a few seconds.
+
+`tests/agent-tray-linux.js` checks this on a real systemd, with polkit and Xfce's panel (job *Tray on a Linux desktop* in
+`agent.yml`, its pictures are the artifact `tray-linux`).
+
+### After an update
 
 After an update the icon starts again from the new program by itself. On a Mac it waits with that while the
 display sleeps, because no window can start then (`MatDisplay`): the icon that runs stays, and the new one comes a

@@ -1,4 +1,5 @@
 using System.Net.Http.Json;
+using System.Net.WebSockets;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
@@ -42,6 +43,8 @@ internal sealed class AppFilesHost : IAsyncDisposable
 
     public JsonDataStore Store => _app.Services.GetRequiredService<JsonDataStore>();
 
+    public AgentClientPool Agents => _app.Services.GetRequiredService<AgentClientPool>();
+
     public WebsiteSiteService Sites => _app.Services.GetRequiredService<WebsiteSiteService>();
 
     // A file of the data folder, as it is on the disk.
@@ -79,11 +82,14 @@ internal sealed class AppFilesHost : IAsyncDisposable
         }
 
         var app = builder.Build();
+        app.UseWebSockets();
         app.UseAuthentication();
         app.UseAuthorization();
         app.MapFileEndpoints();
         app.MapAppFileEndpoints();
         app.MapAppLibraryEndpoints();
+        app.MapAppAgentEndpoints();
+        app.Map("/api/agent/attach", EndpointMapping.AgentAttachAsync);
         app.MapGet("/test/sign-in/{id:guid}", async (Guid id, HttpContext context) =>
         {
             var identity = new ClaimsIdentity([new(ClaimTypes.NameIdentifier, id.ToString()), new("csrf", Csrf)], CookieAuthenticationDefaults.AuthenticationScheme);
@@ -102,6 +108,15 @@ internal sealed class AppFilesHost : IAsyncDisposable
         var now = DateTimeOffset.UtcNow;
         var code = devices.CreateCode(user.Id, app, "Test iPhone", Redirect, challenge, now);
         return devices.AddDevice(devices.RedeemCode(code, verifier, Redirect, now)!, "127.0.0.1", now).Token;
+    }
+
+    // A WebSocket of this host: an app's (its device token) or an agent's (its own token).
+    public async Task<ClientWebSocket> SocketAsync(string path, string token)
+    {
+        var socket = new ClientWebSocket();
+        socket.Options.SetRequestHeader("Authorization", "Bearer " + token);
+        await socket.ConnectAsync(new Uri(new UriBuilder(new Uri(Http.BaseAddress!, path)) { Scheme = "ws" }.ToString()), CancellationToken.None);
+        return socket;
     }
 
     // The cookie of this user's browser.

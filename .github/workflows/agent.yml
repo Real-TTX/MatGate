@@ -34,6 +34,7 @@ on:
       - "native/pyrowave/**"
       - "Mat.Desk.Server/Wire/AgentWire.cs"
       - "tests/unit/Agent.Tests/**"
+      - "tests/agent-tray-linux.js"
       - ".github/workflows/agent.yml"
   workflow_dispatch:
 
@@ -42,9 +43,11 @@ permissions:
 
 # One release, one writer at a time: two runs replacing the same assets at once (a push to main and its tag)
 # left the release without its exe.
+# A pull request releases nothing and has a queue of its own (GitHub lets one run wait per group and drops the one before it, so
+# two pull requests ended each other); its newer commit replaces the older run.
 concurrency:
-  group: agent-release
-  cancel-in-progress: false
+  group: agent-release${{ github.event_name == 'pull_request' && format('-{0}', github.ref) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
@@ -293,8 +296,64 @@ jobs:
           set -e
           [ ! -e /Library/LaunchAgents/com.matgate.agent.loginwindow.plist ]
           echo "$lint" | grep -q ": OK"
-          echo "$one" | grep -q 'certificate root = H"'
+          echo "$one" | grep -Eq 'certificate (root|leaf) = H"'
           [ "$one" = "$two" ]
+
+      # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
+      # sudo: root, but in the person's session, where codesign found no key (MacSigning). And with SIGCHLD blocked, which
+      # once cost 30 seconds for every tool (MacSignals). With an administrator made for this throwaway Mac.
+      # Then once more as a job of launchd: the way an update signs itself.
+      - name: Installed the way the window does (macOS)
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          note() { local text="$2"; text="${text//'%'/%25}"; text="${text//$'\r'/}"; text="${text//$'\n'/%0A}"; echo "::notice title=$1::$text"; }
+          password="$(openssl rand -hex 16)"; echo "::add-mask::$password"
+          sudo sysadminctl -addUser mgsetup -password "$password" -admin >/dev/null 2>&1
+          elevated() { osascript -e "do shell script \"$1\" user name \"mgsetup\" password \"$password\" with administrator privileges"; }
+          installed=/usr/local/lib/matgate-agent/matgate-agent
+          run() {
+            local from=$SECONDS
+            out="$(elevated "/usr/bin/perl /tmp/blocked.pl '$1' setup --port 7612 --no-tunnel 2>&1")" || true
+            took=$((SECONDS - from)); out="$(printf '%s' "$out" | tr '\r' '\n')"
+            signature="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
+            owner="$(stat -f '%Su:%Sg' "$installed")"
+            note "$2: $took s" "$(printf '%s\n' "$out" "$signature" "owner $owner")"
+          }
+          echo 'use POSIX; sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGCHLD)); exec @ARGV;' > /tmp/blocked.pl
+          run "$PWD/publish/matgate-agent-${{ matrix.rid }}" "installed as the window does"
+          session="$("$installed" mac-permissions --try 2>&1)" || true
+          tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true
+          note "in the person's session" "$(printf '%s\n' "$session" "tray: $tray")"
+          cp "$PWD/publish/matgate-agent-${{ matrix.rid }}" /tmp/matgate-agent-job
+          job=/Library/LaunchDaemons/matgate-ci-setup.plist
+          sudo plutil -create xml1 $job
+          sudo plutil -insert Label -string matgate-ci-setup $job
+          sudo plutil -insert RunAtLoad -bool true $job
+          sudo plutil -insert StandardOutPath -string /tmp/job.txt $job
+          sudo plutil -insert ProgramArguments -json '["/bin/sh", "-c", "/tmp/matgate-agent-job setup --port 7612 --no-tunnel 2>&1; echo done $?"]' $job
+          sudo chown root:wheel $job; sudo chmod 644 $job
+          sudo launchctl bootstrap system $job || true
+          for i in $(seq 1 40); do grep -q '^done' /tmp/job.txt 2>/dev/null && break; sleep 1; done
+          sudo launchctl bootout system/matgate-ci-setup || true; sudo rm -f $job
+          update="$(codesign -d -r- "$installed" 2>&1 | grep designated)" || true
+          note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
+          # Removed by itself, all of it: the program, the settings, and the keychain in them.
+          code=0; removed="$(sudo "$installed" uninstall 2>&1)" || code=$?
+          left="$(ls -d /usr/local/lib/matgate-agent "/Library/Application Support/Matgate Agent" /Library/Launch*/com.matgate.agent* 2>/dev/null)" || true
+          left="$left$(sudo HOME=/var/root security list-keychains -d user | grep matgate)" || true
+          note "removed" "$(printf '%s\n' "$removed" "exit $code" "left: $left")"
+          sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
+          [ "$code" = 0 ]
+          [ -z "$left" ]
+          [ "$took" -lt 25 ]
+          echo "$signature" | grep -q 'certificate'
+          [ "$update" = "$signature" ]
+          grep -q '^done 0' /tmp/job.txt
+          [ "$owner" = "root:wheel" ]
+          echo "$session" | grep -q "said: ("
+          echo "$tray" | grep -q "running"
 
       # The sign-in window itself cannot be reached on a runner (somebody is always signed in). What can be tried
       # is the way there (Unix/Screen/MacLoginWindow.cs): "login-window" waiting as macOS starts it there, the
@@ -332,11 +391,47 @@ jobs:
           name: matgate-agent-${{ matrix.rid }}
           path: publish/*
 
+  # The icon on a desktop, the program of this run: systemd, polkit and Xfce's notification area on a throwaway machine.
+  tray-linux:
+    name: Tray on a Linux desktop
+    needs: unix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the program
+        uses: actions/download-artifact@v4
+        with:
+          name: matgate-agent-linux-x64
+          path: agent-program
+
+      - name: A desktop
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            xvfb openbox xfce4-panel dbus-user-session dbus-x11 polkitd pkexec xdotool imagemagick x11-utils x11-xserver-utils \
+            desktop-file-utils libglib2.0-bin adwaita-icon-theme fonts-dejavu-core libice6 libsm6 >/dev/null
+
+      - name: The icon
+        run: |
+          chmod +x agent-program/matgate-agent-linux-x64
+          sudo "$(which node)" tests/agent-tray-linux.js agent-program/matgate-agent-linux-x64 tray-linux
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tray-linux
+          path: tray-linux/*.png
+
   release:
     name: Rolling release agent-latest
     # Only main fills the rolling release; a tag build is the same code and would race it.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [windows, unix]
+    needs: [windows, unix, tray-linux]
     runs-on: ubuntu-latest
 
     steps:
@@ -355,7 +450,7 @@ jobs:
           ls -la release
           version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' release/matgate-agent.json)"
           gh release view agent-latest >/dev/null 2>&1 || \
-            gh release create agent-latest --title "MatGate agent (latest)" --prerelease \
+            gh release create agent-latest --title "MatGate Agent for Windows, macOS and Linux" \
               --notes "The newest agent from main."
           # The programs first, then what names them: a manifest never points at a file that is not there yet.
           gh release upload agent-latest release/matgate-agent.exe release/matgate-agent.exe.sha256 --clobber
@@ -367,10 +462,40 @@ jobs:
             if [ -f "$image" ]; then gh release upload agent-latest "$image" --clobber; else echo "not built: $image"; fi
           done
           gh release upload agent-latest release/*.json --clobber
-          gh release edit agent-latest --title "MatGate agent (latest)" --notes "MatGate agent ${version} (${GITHUB_SHA::7}).
+          gh release edit agent-latest --title "MatGate Agent for Windows, macOS and Linux" --notes "The program for a computer you want to reach through [MatGate](https://github.com/Real-TTX/MatGate): its screen, files and terminals.
 
-          **Windows:** download matgate-agent.exe, double-click it and press Install. Uninstall: Settings > Apps > Installed apps > MatGate Agent.
+          | Your computer | Download |
+          |---|---|
+          | 🪟 **Windows** | [matgate-agent.exe](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent.exe) |
+          | 🍎 **Mac with an Apple chip** (M1 or newer) | [matgate-agent-osx-arm64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg) |
+          | 🍎 **Mac with Intel** | [matgate-agent-osx-x64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-x64.dmg) |
+          | 🐧 **Linux x64** | [matgate-agent-linux-x64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-x64) |
+          | 🐧 **Linux ARM64** | [matgate-agent-linux-arm64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-arm64) |
 
-          **macOS with a window** (optional): download matgate-agent-osx-arm64.dmg (Apple chip) or matgate-agent-osx-x64.dmg (Intel), open it and double-click MatGate Agent. The app is not notarised by Apple: the first time, macOS refuses it - System Settings > Privacy & Security > Open Anyway. Afterwards allow matgate-agent under Screen & System Audio Recording and Accessibility (macOS asks). Uninstall: MatGate Agent entfernen from the same disk image.
+          ## Installing it
 
-          **Linux and macOS** (as the system's service): download the program for the machine (matgate-agent-linux-x64, -linux-arm64, -osx-arm64, -osx-x64), then \`chmod +x matgate-agent-* && sudo ./matgate-agent-* setup\`. Uninstall: \`sudo matgate-agent uninstall\` (the program is in /opt/matgate-agent, on macOS in /usr/local/lib/matgate-agent)."
+          **Windows:** double-click the file and press **Install**.
+
+          **Mac, the short way:** paste this into **Terminal**. It opens the setup window, without the question about an unknown developer:
+
+          \`\`\`sh
+          curl -fsSL -o /tmp/matgate-agent \"https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-\$(uname -m | sed s/x86_64/x64/)\" && chmod +x /tmp/matgate-agent && /tmp/matgate-agent
+          \`\`\`
+
+          **Mac, with the disk image:** double-click **MatGate Agent**. The first time, macOS refuses it, because it is not notarised by Apple: go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+          Either way, allow \`matgate-agent\` at the end under **Screen & System Audio Recording** and **Accessibility**.
+
+          **Linux:** in the folder of the download, run \`chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup\`.
+
+          At the end the setup shows host, port, token and fingerprint. Enter them in MatGate as a new connection of the type **Agent**.
+
+          ## Uninstalling it
+
+          - **Windows:** Settings > Apps > Installed apps > MatGate Agent
+          - **Mac:** **MatGate Agent entfernen** on the same disk image
+          - **Linux:** \`sudo matgate-agent uninstall\`
+
+          On a Mac without a window, use \`matgate-agent-osx-arm64\` or \`matgate-agent-osx-x64\` in a terminal, the same way as on Linux. The \`.json\` and \`.sha256\` files are for MatGate's own updates.
+
+          [Agent documentation](https://github.com/Real-TTX/MatGate/blob/main/agent/README.md) · Version ${version} (${GITHUB_SHA::7})"

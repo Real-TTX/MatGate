@@ -279,6 +279,8 @@ internal sealed class MacScreenPlatform : ScreenPlatform
 
     public override bool HelperMisplaced() => Mac.ConsoleUser() != _consoleAtStart;
 
+    public override bool SourceWaits => false;
+
     public override IReadOnlyList<MonitorInfo> Monitors() => MacMonitors.List().Select(monitor => monitor.Info).ToList();
 
     public override IScreenSource Source(int monitor) => new MacCapture(monitor);
@@ -414,8 +416,86 @@ internal static class MacPermissions
         }
     }
 
-    public static int Run()
+    // "mac-permissions --watch": what the setup window has launchd start in the session of the person at the Mac. Asks for one
+    // permission after the other and says, a line each time it changes, which are there - until both are, or nobody looks any more.
+    // The state comes from a process of its own each time: macOS tells a running one what it was allowed when it started.
+    private static int Watch()
     {
+        var clock = Stopwatch.StartNew();
+        var askedForInput = false;
+        var said = "";
+        if (Mac.CGPreflightScreenCaptureAccess() == 0)
+        {
+            Mac.CGRequestScreenCaptureAccess();
+        }
+
+        while (clock.Elapsed < TimeSpan.FromMinutes(20))
+        {
+            var state = AskFresh();
+            if (state.Length > 0 && state != said)
+            {
+                Console.WriteLine(state);
+                Console.Out.Flush();
+                said = state;
+            }
+
+            var now = Parse(said);
+            if (now is { Screen: true, Input: true })
+            {
+                return 0;
+            }
+
+            // The second question once the first is answered - or when it is left alone for a while.
+            if (!askedForInput && now is { Input: false } && (now.Value.Screen || clock.Elapsed > TimeSpan.FromSeconds(45)))
+            {
+                askedForInput = true;
+                Mac.Trusted(ask: true);
+            }
+
+            Thread.Sleep(1000);
+        }
+
+        return 0;
+    }
+
+    private static string AskFresh()
+    {
+        using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["mac-permissions", "--state"]) { UseShellExecute = false, RedirectStandardOutput = true });
+        if (process is null)
+        {
+            return "";
+        }
+
+        var said = process.StandardOutput.ReadToEndAsync();
+        if (!process.WaitForExit(10000))
+        {
+            process.Kill();
+            return "";
+        }
+
+        return said.Result.Trim();
+    }
+
+    // The last whole line of what "--watch" or "--state" said.
+    public static (bool Screen, bool Input)? Parse(string said)
+    {
+        var line = said.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).LastOrDefault(line => line.StartsWith("screen recording ", StringComparison.Ordinal));
+        return line is null ? null : (line.Contains("screen recording yes", StringComparison.Ordinal), line.Contains("accessibility yes", StringComparison.Ordinal));
+    }
+
+    public static int Run(string[] args)
+    {
+        if (args.Contains("--state"))
+        {
+            Console.WriteLine(State());
+            return 0;
+        }
+
+        if (args.Contains("--watch"))
+        {
+            return Watch();
+        }
+
         var before = State();
         Ask();
         Console.WriteLine(before == State() ? "permissions: " + before : "permissions: " + before + " -> " + State());

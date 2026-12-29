@@ -123,6 +123,33 @@ public static class UnixInstaller
     [System.Runtime.InteropServices.DllImport("libc")]
     private static extern uint getuid();
 
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern int chown(string path, uint owner, uint group);
+
+    internal static uint UserId => getuid();
+
+    // Left by a setup whose window asks for the screen's permissions; good for the one start of the service that follows.
+    private static string WindowAsksPath => Path.Combine(DataFolder, "window-asks");
+
+    public static bool WindowAsksNow()
+    {
+        try
+        {
+            if (!Mac || !File.Exists(WindowAsksPath))
+            {
+                return false;
+            }
+
+            var fresh = DateTime.UtcNow - File.GetLastWriteTimeUtc(WindowAsksPath) < TimeSpan.FromMinutes(5);
+            File.Delete(WindowAsksPath);
+            return fresh;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     // What is installed, as far as whoever asks may see it: the settings are root's, so the icon of a signed-in
     // user knows that the agent is installed and little more (the rest comes from the agent's status).
     public static SetupOptions? FindExisting()
@@ -177,7 +204,7 @@ public static class UnixInstaller
 
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("The program does not know where it is.");
         Stop(log);
-        Directory.CreateDirectory(ProgramFolder);
+        LinuxDesktop.MakeFolder(ProgramFolder);
         // On a Mac also the installed program itself, run again: an older version left it without the Mac's own signature.
         if (Mac || !string.Equals(Path.GetFullPath(source), InstalledProgram, StringComparison.Ordinal))
         {
@@ -192,6 +219,12 @@ public static class UnixInstaller
                 RemoveQuarantine(incoming);
                 // Signed with this Mac's own certificate: what macOS allows the agent stays allowed for its updates.
                 MacSigning.Sign(incoming, log);
+            }
+
+            // A copy on a Mac keeps the owner of the file it comes from: whoever downloaded it could then replace the program root runs.
+            if (chown(incoming, 0, 0) != 0)
+            {
+                throw new InvalidOperationException("The program could not be given to root (error " + System.Runtime.InteropServices.Marshal.GetLastPInvokeError() + ").");
             }
 
             File.Move(incoming, InstalledProgram, overwrite: true);
@@ -282,16 +315,29 @@ public static class UnixInstaller
         var certificate = AgentCertificate.LoadOrCreate(config, DataFolder);
         var fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
 
+        if (Mac && options.WindowAsks)
+        {
+            File.WriteAllText(WindowAsksPath, "");
+        }
+
         File.WriteAllText(UnitPath, Mac ? LaunchDaemon() : SystemdUnit());
         try
         {
             if (options.Tray)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(TrayAutostartPath)!);
-                File.WriteAllText(TrayAutostartPath, Mac ? TrayLaunchAgent() : TrayDesktopEntry());
+                if (Mac)
+                {
+                    File.WriteAllText(TrayAutostartPath, TrayLaunchAgent());
+                }
+                else
+                {
+                    LinuxDesktop.WriteReadable(TrayAutostartPath, LinuxDesktop.AutostartEntry());
+                }
             }
             else
             {
+                // An icon that runs sees it and ends.
                 Remove(TrayAutostartPath);
             }
         }
@@ -313,17 +359,26 @@ public static class UnixInstaller
                 Remove(LoginWindowAgentPath);
             }
 
-            Run(log, "launchctl", "bootstrap", "system", UnitPath);
-            Run(log, "launchctl", "kickstart", "-k", "system/" + LaunchLabel);
+            // Starts it too (RunAtLoad). One launchd has not quite let go of yet is refused: once more a moment later.
+            for (var attempt = 0; attempt < 5 && !Run(attempt < 4 ? _ => { } : log, "launchctl", "bootstrap", "system", UnitPath); attempt++)
+            {
+                Thread.Sleep(1000);
+            }
         }
         else
         {
+            LinuxDesktop.WriteMenuEntry();
             Run(log, "systemctl", "daemon-reload");
             Run(log, "systemctl", "enable", "--now", ServiceName);
         }
 
         WriteRemovalScript(options, log);
         var listening = WaitForAgent(config.Port);
+        if (!Mac && options.Tray)
+        {
+            LinuxDesktop.StartTrays();
+        }
+
         log(listening ? $"The agent runs and waits for Matgate on port {config.Port}." : $"Installed, but the agent does not answer on port {config.Port} yet - see {Path.Combine(DataFolder, "agent.log")}.");
         return new SetupResult(config.Token, fingerprint, config.Port, listening);
     }
@@ -345,16 +400,8 @@ public static class UnixInstaller
         }
         if (!Mac)
         {
+            Remove(LinuxDesktop.MenuEntryPath);
             Run(log, "systemctl", "daemon-reload");
-        }
-
-        // The program may be this very file: on these systems a running program's file can be removed.
-        try
-        {
-            Directory.Delete(ProgramFolder, recursive: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
-        {
         }
 
         if (!keepSettings)
@@ -370,6 +417,17 @@ public static class UnixInstaller
         }
 
         log(keepSettings ? $"Removed. The settings stay in {DataFolder}: a later installation takes the same token." : "Removed, with its settings.");
+
+        // Last of all, after everything that is said: the program may be this very file. A running program's file can be removed on
+        // these systems, but .NET opens it again for every part of itself it has not needed yet - and then failed half way, with the
+        // settings and the keychain still there.
+        try
+        {
+            Directory.Delete(ProgramFolder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+        }
     }
 
     public static bool Start(Action<string> log) => Mac
@@ -408,7 +466,7 @@ public static class UnixInstaller
         [Install]
         WantedBy=multi-user.target
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static string LaunchDaemon() => $"""
         <?xml version="1.0" encoding="UTF-8"?>
@@ -428,18 +486,6 @@ public static class UnixInstaller
             <key>ProcessType</key><string>Interactive</string>
         </dict>
         </plist>
-
-        """;
-
-    private static string TrayDesktopEntry() => $"""
-        [Desktop Entry]
-        Type=Application
-        Name=Matgate Agent
-        Comment=The Matgate agent's icon in the notification area
-        Exec={InstalledProgram} tray
-        Terminal=false
-        NoDisplay=true
-        X-GNOME-Autostart-enabled=true
 
         """;
 
@@ -490,14 +536,30 @@ public static class UnixInstaller
         return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    // What the installed program says it is (four parts): an older one makes the setup window an update.
+    // What the installed program said it is, and the file that said so.
+    private static ((DateTime, long) File, string Version) _asked;
+
+    // What the installed program says it is (four parts): an older one makes the setup window an update. Asked once per
+    // program file: the icon looks every two seconds.
     private static string InstalledVersion()
     {
-        if (!File.Exists(InstalledProgram))
+        var file = new FileInfo(InstalledProgram);
+        if (!file.Exists)
         {
             return "";
         }
 
+        var stamp = (file.LastWriteTimeUtc, file.Length);
+        if (_asked.File != stamp)
+        {
+            _asked = (stamp, AskVersion());
+        }
+
+        return _asked.Version;
+    }
+
+    private static string AskVersion()
+    {
         try
         {
             var info = new ProcessStartInfo(InstalledProgram, "--version") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };

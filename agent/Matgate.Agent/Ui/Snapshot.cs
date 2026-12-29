@@ -149,6 +149,9 @@ internal static class Snapshot
         setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
         Shot("setup-welcome-mac", setup.Window);
         setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
+        setup.Window.GoTo(MatSetupStepKind.Options);
+        Shot("setup-content-mac", setup.Window);
+        setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
         setup.Window.Show();
         setup.Window.RunAsync().GetAwaiter();
         Settle();
@@ -169,6 +172,14 @@ internal static class Snapshot
         (state, detail) = AgentTray.StateOf(null, SampleInstalled(version), false, false, false);
         Shot("tray-info-stopped", AgentTray.InfoWindow(state, detail, null, SampleInstalled(version), () => { }, () => { }));
         Shot("tray-connection", new ConnectionWindow(SampleToken, SampleFingerprint, 7488));
+
+        // Linux and macOS: the log, and what is said where the desktop cannot ask for an administrator.
+        Shot("tray-log", new LogWindow($"""
+            2026-11-12 09:12:00 Matgate agent {version} (linux-x64)
+            2026-11-12 09:12:00   listening on:  0.0.0.0:7488
+            2026-11-12 09:14:21 MatGate connected from 192.0.2.10
+            """));
+        Shot("tray-terminal", new TerminalWindow("sudo systemctl restart matgate-agent"));
         return count;
     }
 

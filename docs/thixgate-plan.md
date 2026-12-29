@@ -186,6 +186,41 @@ In `Mat.Remote` (`ScreenLocal.cs`), nur von ThixGate gesetzt – Matgates Server
 - Matgates Datei-Endpunkte auf `FileOperations` umstellen (heute noch eigener Code für Kopieren, ZIP, Entpacken).
 - Websites mit Matgates Anmeldung (Browser-Farm, Proxmox), weitere Protokolle, iPhone/Android über Avalonia.
 
+## Stufe 6 – MatGate Agent in der App (Matgate 0.107.0)
+
+Anlass (29.12.2026): „Warum kann ich über die Desktop App nicht drauf zugreifen? Und warum kann ich da mit einem Button nicht die
+Installation starten von dem Agent?“
+
+**Öffnen.** Verbindungen vom Typ „Agent“ stehen wie alle anderen in Baum und Liste. Ein Doppelklick öffnet das Erste, was der Agent
+diesem Benutzer anbietet: **Bildschirm**, sonst **Dateien**, sonst **Terminal**. Die übrigen Dienste stehen daneben als Knopf und in der
+Leiste der Sitzung. Alles läuft durch MatGate; die App baut nie selbst eine Verbindung zum Agenten auf.
+
+| Weg | Was |
+|---|---|
+| `GET /app/api/library?agents=1` | die Bibliothek samt Agenten. Ohne `agents=1` fehlen sie: ältere Apps zeigten sonst etwas, das sie nicht öffnen |
+| `GET /app/api/agent/{id}` | `online`, Rechnername, System, Version und `services` (`kind` screen, files, terminal; `id`, `title`, `watchOnly`) in der Reihenfolge, in der die App sie öffnet. Nicht erreichbar: `offline` = `notConnected` (meldet sich selbst, tut es gerade nicht) oder `unreachable` |
+| `/app/api/agent/{id}/screen?picture=&quality=&resolution=…` (WebSocket) | der Bildschirm im Protokoll der Stufe 3 (`tiles` oder `h264`); `…/screen/clip` holt eine dort kopierte Datei |
+| `/app/api/agent/{id}/terminal?plugin=&session=&cols=&rows=` (WebSocket) | ein Programm des Agenten: Ausgabe und Tasten binär, `resize` und `kill` als JSON – wie im Browser |
+| `/app/api/files/{id}/…` | die Dateien, wie bei jeder Datei-Verbindung |
+
+**Rechte** entscheidet MatGate wie im Browser: „Nur lesen“ sieht nur den Bildschirm; Steuern und Terminal brauchen
+`AccessResolver.CanUseAgentTerminal`; wer auf einen Ordner beschränkt ist, bekommt nur die Dateien. Das Token und das Passwort eines
+Agenten gehen nie an die App.
+
+**Installieren.** Ein Knopf „Agent installieren“ bei einem Server, der es kann (`agent` in `features` von `GET /app/api/me`) und an dem der
+Benutzer Verbindungen anlegen darf. Danach ist nichts abzutippen:
+
+1. Die App erzeugt ein Token und legt die Verbindung an (`POST /app/api/connections`, `protocol: agent`, `password` = Token, ohne Adresse).
+   Sie gehört dem Benutzer allein; freigeben kann er sie in MatGate.
+2. Sie lädt den Agenten aus `agent-latest`, prüft ihn (`AgentPackage`) und startet `setup` mit Administratorrechten (`ElevatedAgent`). Das Token
+   liegt nur in einer Datei, die der Agent nach dem Lesen löscht.
+3. Der Agent meldet sich selbst bei MatGate (`/api/agent/attach`). Er hört nur auf 127.0.0.1: kein offener Port, kein Fingerabdruck.
+4. Die App wartet, bis er da ist. Geht etwas schief, löscht sie die Verbindung wieder.
+
+Ein Agent, der schon da ist, wird nie überschrieben. „Agent entfernen“ gibt es nur für den, den die App selbst eingerichtet hat.
+
+**Ältere Server** kennen `agents=1` nicht und melden kein `agent`: Die App zeigt dann weder Agenten noch den Knopf.
+
 ## Offene Entscheidungen
 
 - ~~`Mat.Remote` als Submodul oder NuGet-Paket?~~ Submodul.

@@ -175,10 +175,15 @@ whose screen, files and terminals you want to reach through MatGate.
 
 **Windows:** double-click the file and press **Install**.
 
-**Mac:**
-1. Open the disk image and double-click **MatGate Agent**.
-2. The first time, macOS refuses the app, because it is not notarised by Apple. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
-3. When macOS asks, allow `matgate-agent` under **Screen & System Audio Recording** and **Accessibility**.
+**Mac, the short way:** paste this into **Terminal**. It opens the setup window, without the question about an unknown developer:
+
+```sh
+curl -fsSL -o /tmp/matgate-agent "https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-$(uname -m | sed s/x86_64/x64/)" && chmod +x /tmp/matgate-agent && /tmp/matgate-agent
+```
+
+**Mac, with the disk image:** double-click **MatGate Agent**. The first time, macOS refuses it, because it is not notarised by Apple: go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+Either way, allow `matgate-agent` at the end under **Screen & System Audio Recording** and **Accessibility**.
 
 **Linux:** in the folder of the download, run `chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup`.
 
@@ -324,7 +329,8 @@ needed). [→ Download](#-download-the-agent) · [→ Agent documentation](agent
   you may work in – without passwords – and connects to them **through MatGate** with its own engine. A remote
   desktop whose password only MatGate knows, or that you may only watch, runs **as a session on MatGate** and its
   picture goes to the app. With the rights to, the app also creates, changes and deletes connections here; a password
-  or key goes in with them, but never comes out again. Each device is listed under *Settings → Security → Devices* and signed out there with one click.
+  or key goes in with them, but never comes out again. **Agents** are there too: their screen, files and terminals open in the app, always
+  through MatGate, and a button sets the agent up on the computer the app runs on (it connects itself, nothing to copy). Each device is listed under *Settings → Security → Devices* and signed out there with one click.
 - **Remote maintenance for MatDesk and QuickDesk** (the *Desk-API v1*, [docs/thixdesk-plan.md](docs/thixdesk-plan.md)): a customer
   starts a small program that needs no installation (QuickDesk) and shows an ID; a supporter signs in with the app
   MatDesk (the same browser sign-in as ThixGate, client_id=thixdesk), sees the waiting machines – the ones that started with

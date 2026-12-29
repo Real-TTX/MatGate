@@ -9,8 +9,9 @@ namespace Matgate.Services;
 // What an app gets as its library (GET /app/api/library): the connections this user may work in with the app's own
 // engine - RDP, VNC, SSH, files (SFTP, FTP, SMB, WebDAV), websites and databases (SQL Server, MySQL, PostgreSQL) with at
 // least "Connect" - and their folders, plus the remote desktops (RDP, VNC) they may only
-// watch: those open as a session on MatGate (GET /app/api/screen), which keeps them read-only. Never a password or a
-// key, only whether there is one: the app keeps its own, and what is stored here stays here.
+// watch: those open as a session on MatGate (GET /app/api/screen), which keeps them read-only. An app that asks for them
+// also gets the MatGate agents (GET /app/api/agent): their sessions run through MatGate. Never a password, a key or an
+// agent's token, only whether there is one: the app keeps its own, and what is stored here stays here.
 //
 // Writing back (POST/PUT/DELETE /app/api/connections): the same rules as the connection form - create with "Create
 // connections" (private) or "Manage connections" (shared), change with "Edit", delete with "Manage" - and only what
@@ -52,16 +53,17 @@ public static class AppLibrary
 
     public sealed record Library(string Revision, LibraryUser User, IReadOnlyList<LibraryFolder> Folders, IReadOnlyList<LibraryConnection> Connections);
 
-    // The protocols an app opens on its own, with its own engine and login.
+    // The protocols an app opens: with its own engine and login, or (an agent) through MatGate.
     public static bool IsAppProtocol(ServerProtocol protocol) =>
         protocol is ServerProtocol.Rdp or ServerProtocol.Vnc or ServerProtocol.Ssh
             or ServerProtocol.Sftp or ServerProtocol.Ftp or ServerProtocol.Smb or ServerProtocol.WebDav
             or ServerProtocol.Website
-            or ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres;
+            or ServerProtocol.MsSql or ServerProtocol.MySql or ServerProtocol.Postgres
+            or ServerProtocol.Agent;
 
     // The protocols the relay carries (one TCP connection to host and port): all of them but FTP, which opens further
-    // connections for its data.
-    public static bool IsRelayProtocol(ServerProtocol protocol) => IsAppProtocol(protocol) && protocol != ServerProtocol.Ftp;
+    // connections for its data, and an agent, whose token only MatGate has.
+    public static bool IsRelayProtocol(ServerProtocol protocol) => IsAppProtocol(protocol) && protocol is not (ServerProtocol.Ftp or ServerProtocol.Agent);
 
     // Where the relay of a connection goes: host and port - for a website those of its address.
     public static (string Host, int Port) RelayTarget(ServerEndpoint server)
@@ -92,8 +94,14 @@ public static class AppLibrary
     public static bool CanOpenTerminal(MatgateUser user, ServerEndpoint server) =>
         server.IsEnabled && server.Protocol == ServerProtocol.Ssh && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
 
+    // May this user open this agent from an app (GET /app/api/agent/{id})? Watching is enough: what else they may there is
+    // EndpointMapping.AppAgentServices'.
+    public static bool CanOpenAgent(MatgateUser user, ServerEndpoint server) =>
+        server.IsEnabled && server.Protocol == ServerProtocol.Agent && AccessResolver.Level(user, server) >= AccessLevel.ReadOnly;
+
     // What this MatGate offers apps beyond the library (GET /app/api/me "features"): an app asks before it offers it.
-    public static readonly IReadOnlyList<string> Features = ["screen", "terminal", "database", "website", "files", "connectionLogin"];
+    // "agent": agents in the library (agents=1), their sessions, and creating one (protocol "agent").
+    public static readonly IReadOnlyList<string> Features = ["screen", "terminal", "database", "website", "files", "connectionLogin", "agent"];
 
     public static bool CanCreate(MatgateUser user, bool shared) =>
         shared ? user.IsAdmin || user.CanManageServers : user.IsAdmin || user.CanCreateServers;
@@ -106,10 +114,10 @@ public static class AppLibrary
         IsAppProtocol(server.Protocol)
         && (AccessResolver.Level(user, server) >= AccessLevel.Manage || (server.OwnerUserId is null && server.DeskRegisteredById is null && user.CanManageServers));
 
-    public static Library Build(MatgateUser user, IEnumerable<ServerEndpoint> servers)
+    public static Library Build(MatgateUser user, IEnumerable<ServerEndpoint> servers, bool agents = false)
     {
         var connections = servers
-            .Where(server => CanUse(user, server) || CanWatch(user, server))
+            .Where(server => server.Protocol == ServerProtocol.Agent ? agents && CanOpenAgent(user, server) : CanUse(user, server) || CanWatch(user, server))
             .OrderBy(server => server.FolderName, StringComparer.OrdinalIgnoreCase)
             .ThenBy(server => server.Name, StringComparer.OrdinalIgnoreCase)
             .Select(server => Item(user, server))
@@ -197,6 +205,9 @@ public static class AppLibrary
     public const int MaxNotesLength = 4000;
     public const int MaxPasswordLength = 1024;
 
+    // A shorter one no agent can show (EndpointMapping.AgentAttachAsync).
+    public const int MinAgentTokenLength = 16;
+
     public static ServerProtocol? ParseProtocol(string? protocol) => (protocol ?? "").Trim().ToLowerInvariant() switch
     {
         "rdp" => ServerProtocol.Rdp,
@@ -210,6 +221,7 @@ public static class AppLibrary
         "mssql" => ServerProtocol.MsSql,
         "mysql" => ServerProtocol.MySql,
         "postgres" => ServerProtocol.Postgres,
+        "agent" => ServerProtocol.Agent,
         _ => null,
     };
 
@@ -224,6 +236,7 @@ public static class AppLibrary
         ServerProtocol.MsSql => 1433,
         ServerProtocol.MySql => 3306,
         ServerProtocol.Postgres => 5432,
+        ServerProtocol.Agent => 7488,
         _ => 3389,
     };
 
@@ -272,9 +285,15 @@ public static class AppLibrary
             host = new Uri(ServerEndpoint.CleanWebsiteUrl(change.Url, existing?.WebsiteUrl ?? "")).Host;
         }
 
-        if (host.Length == 0)
+        // An agent without an address connects to MatGate itself (/api/agent/attach); its token is how MatGate knows it.
+        if (host.Length == 0 && protocol != ServerProtocol.Agent)
         {
             return new ChangeProblem("host", "required");
+        }
+
+        if (protocol == ServerProtocol.Agent && (existing is null || change.Password is not null) && (change.Password ?? "").Trim().Length < MinAgentTokenLength)
+        {
+            return new ChangeProblem("password", string.IsNullOrWhiteSpace(change.Password) ? "required" : "invalid");
         }
 
         if (host.Length > MaxHostLength || host.Any(character => char.IsWhiteSpace(character) || char.IsControl(character)))
