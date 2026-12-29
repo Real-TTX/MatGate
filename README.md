@@ -175,10 +175,15 @@ whose screen, files and terminals you want to reach through MatGate.
 
 **Windows:** double-click the file and press **Install**.
 
-**Mac:**
-1. Open the disk image and double-click **MatGate Agent**.
-2. The first time, macOS refuses the app, because it is not notarised by Apple. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
-3. When macOS asks, allow `matgate-agent` under **Screen & System Audio Recording** and **Accessibility**.
+**Mac, the short way:** paste this into **Terminal**. It opens the setup window, without the question about an unknown developer:
+
+```sh
+curl -fsSL -o /tmp/matgate-agent "https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-$(uname -m | sed s/x86_64/x64/)" && chmod +x /tmp/matgate-agent && /tmp/matgate-agent
+```
+
+**Mac, with the disk image:** double-click **MatGate Agent**. The first time, macOS refuses it, because it is not notarised by Apple: go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+Either way, allow `matgate-agent` at the end under **Screen & System Audio Recording** and **Accessibility**.
 
 **Linux:** in the folder of the download, run `chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup`.
 

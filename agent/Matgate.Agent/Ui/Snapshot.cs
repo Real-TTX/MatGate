@@ -149,6 +149,9 @@ internal static class Snapshot
         setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
         Shot("setup-welcome-mac", setup.Window);
         setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
+        setup.Window.GoTo(MatSetupStepKind.Options);
+        Shot("setup-content-mac", setup.Window);
+        setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
         setup.Window.Show();
         setup.Window.RunAsync().GetAwaiter();
         Settle();

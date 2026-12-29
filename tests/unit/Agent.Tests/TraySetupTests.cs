@@ -38,6 +38,9 @@ public sealed class TraySetupTests
         // Null is "stays as it is": the address and the logo.
         Assert.Null(kept.MatgateUrl);
         Assert.Null(kept.Logo);
+        // Who asks for the permissions of a Mac is no setting: the window that updates says it, or the service asks as well.
+        Assert.False(kept.WindowAsks);
+        Assert.True(Installed().Unchanged(windowAsks: true).WindowAsks);
     }
 
     // "settings-json", read by the window: everything it shows comes across.

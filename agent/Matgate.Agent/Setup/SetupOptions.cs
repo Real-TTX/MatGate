@@ -45,6 +45,9 @@ public sealed class SetupOptions
     // The screen in MatGate (desktop, sound, clipboard).
     public bool Screen { get; set; } = true;
 
+    // macOS: the setup's window asks for the screen's permissions itself, the service it starts does not (once).
+    public bool WindowAsks { get; set; }
+
     // The tunnel into this machine's network (see AgentConfig.Tunnel).
     public bool Tunnel { get; set; }
 
@@ -99,12 +102,13 @@ public sealed class SetupOptions
     // An update: whatever is set stays as it is (--keep-settings on the command line of the elevated setup).
     public bool KeepSettings { get; set; }
 
-    // What an update of this installation is told: everything as it is.
-    public SetupOptions Unchanged() => new()
+    // What an update of this installation is told: everything as it is. Who asks for the permissions of a Mac is no setting, the
+    // window that updates says it.
+    public SetupOptions Unchanged(bool windowAsks = false) => new()
     {
         Port = Port, OpenFirewall = OpenFirewall, Mode = Mode, Account = Account, Password = "", RunAs = RunAs,
         Roots = Roots, Claude = Claude, PowerShell = PowerShell, Shell = Shell, Screen = Screen,
-        Tunnel = Tunnel, MatgateUrl = null, AutoUpdate = AutoUpdate, Tray = Tray, Logo = null, KeepSettings = true,
+        Tunnel = Tunnel, MatgateUrl = null, AutoUpdate = AutoUpdate, Tray = Tray, Logo = null, KeepSettings = true, WindowAsks = windowAsks,
     };
 }
 

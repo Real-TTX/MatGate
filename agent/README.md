@@ -174,6 +174,10 @@ with the machine, before and without anyone signing in. It offers the **shared f
 terminal** and the **screen** (see "The screen on Linux" and "The screen on a Mac" below - no Mac has been
 operated through the Mac's yet).
 
+**A first setup on a Mac** asks two pages - what Matgate may see, and Matgate's address if this Mac is behind a router - and
+an administrator's password. Its last page shows the two permissions the screen needs, opens their place in System Settings and
+ticks them once they are given. Everything else (port, user, updates, icon, logo) has a default; open the setup again to change it.
+
 **On a Mac with a window (optional):** `matgate-agent-osx-arm64.dmg` (Apple chip) or `matgate-agent-osx-x64.dmg`
 (Intel) from the same release - open it and double-click **Matgate Agent**: the setup window (install, change
 the settings, update). **Matgate Agent entfernen** on the same disk image removes it again. The app is not
@@ -234,8 +238,8 @@ setup prints host, port, connection password and the certificate's fingerprint f
   next time it shows the sign-in window - right after installing, after the next restart or sign-out.
   **macOS asks a person for two permissions**, for the program `/usr/local/lib/matgate-agent/matgate-agent`:
   **Screen & System Audio Recording** (picture and sound; "Screen Recording" before macOS 15) and
-  **Accessibility** (mouse, keys, windows). The agent asks for both right after it starts, on the screen of
-  whoever is signed in - switch them on under System Settings > Privacy & Security. Without the first one
+  **Accessibility** (mouse, keys, windows). The setup window asks for them (`Unix/MacSession.cs`); set up in a terminal,
+  the agent asks right after it starts, on the screen of whoever is signed in - switch them on under System Settings > Privacy & Security. Without the first one
   Matgate shows the way there instead of a picture; without the second the picture comes and Matgate says
   that mouse and keys are blocked. **The permissions stay over updates:** macOS binds them to the program's
   signature, and the agent signs itself on each Mac with a certificate of its own - made at the first
