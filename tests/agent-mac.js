@@ -56,6 +56,7 @@ const removal = () => root("launchctl", "print", "system/com.matgate.agent.remov
   const icon = () => run("pgrep", "-u", String(os.userInfo().uid), "-f", "matgate-agent tray").code === 0;
   check("the icon runs", await until(icon, true, 15), true);
   check("nothing of root's is left of the downloaded file either", await until(owners, [], 5), []);
+  check("which starts for the person, too", run(PROGRAM, "--version").code, 0);
   root("sh", "-c", `chown root "${UNPACKED}"; chown -R root "${UNPACKED}/matgate-agent/"*`);
   run("pkill", "-f", "matgate-agent tray");
   check("one version's files are root's: the agent does not start", starts() !== 0, true);
