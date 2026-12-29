@@ -270,7 +270,29 @@ wait
   // ---- removed ----
   check("uninstall", root(`${AGENT} uninstall`).code, 0);
   check("the icon ends with it", await until(icons, []), []);
-  check("nothing is left", [MENU_ENTRY, AUTOSTART, "/opt/matgate-agent", "/etc/matgate-agent", "/etc/systemd/system/matgate-agent.service"].filter(file => fs.existsSync(file)), []);
+  const left = () => [MENU_ENTRY, AUTOSTART, "/opt/matgate-agent", "/etc/matgate-agent", "/etc/systemd/system/matgate-agent.service"].filter(file => fs.existsSync(file));
+  check("nothing is left", left(), []);
+
+  // ---- removed in the window: it runs from the program that goes meanwhile, and has its last page still to show ----
+  check("set up once more", setup("/tmp/matgate-agent-next", "--port 7600").code, 0);
+  fs.appendFileSync(RULE, `polkit.addRule(function (action, subject) {
+  if (action.id == "org.freedesktop.policykit.exec" && action.lookup("program") == "${AGENT}" && subject.user == "${PERSON}") { return polkit.Result.YES; }
+});
+`);
+  await sleep(1000);
+  anna(`rm -f /tmp/removal.txt; setsid -f bash -c "${AGENT} uninstall --gui; echo exit \\$?" >/tmp/removal.txt 2>&1`);
+  const removal = () => anna("xdotool search --onlyvisible --name '^MatGate Agent' 2>/dev/null").out.split("\n").filter(Boolean);
+  check("the window for removing it", (await until(removal, all => all.length === 1)).length, 1);
+  await sleep(1500);
+  picture("7-remove");
+  anna(`timeout 5 xdotool windowactivate --sync ${removal()[0]} key Return`);
+  check("only the settings are left", await until(left, ["/etc/matgate-agent"]), ["/etc/matgate-agent"]);
+  await sleep(2000);
+  picture("8-removed");
+  anna(`timeout 5 xdotool windowactivate --sync ${removal()[0]} key Return`);
+  const said = () => fs.existsSync("/tmp/removal.txt") ? fs.readFileSync("/tmp/removal.txt", "utf8").trim() : "";
+  check("the window ends in good order", await until(said, "exit 0", 10), "exit 0");
+  root("rm -rf /etc/matgate-agent /tmp/removal.txt");
 
   finish();
 })();
