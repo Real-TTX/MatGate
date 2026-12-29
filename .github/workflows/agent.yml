@@ -341,7 +341,7 @@ jobs:
           note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
           # Removed by itself, all of it: the program, the settings, and the keychain in them.
           code=0; removed="$(sudo "$installed" uninstall 2>&1)" || code=$?
-          left="$(ls -d /usr/local/lib/matgate-agent "/Library/Application Support/Matgate Agent" /Library/Launch*/com.matgate.* 2>/dev/null)" || true
+          left="$(ls -d /usr/local/lib/matgate-agent "/Library/Application Support/Matgate Agent" /Library/Launch*/com.matgate.agent* 2>/dev/null)" || true
           left="$left$(sudo HOME=/var/root security list-keychains -d user | grep matgate)" || true
           note "removed" "$(printf '%s\n' "$removed" "exit $code" "left: $left")"
           sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
