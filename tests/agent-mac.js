@@ -77,6 +77,11 @@ const removal = () => root("launchctl", "print", "system/com.matgate.agent.remov
   matgate.destroy();
   check("uninstall", root(AGENT, "uninstall").code, 0);
 
+  check("the icon ends with it", await until(icon, false, 15), false);
+  check("set up again before the next sign-in", setup().code, 0);
+  check("the icon runs again", await until(icon, true, 15), true);
+  root(AGENT, "uninstall");
+
   // ---- taken away on the server ----
   const secret = path.join(os.tmpdir(), "matgate-agent-token");
   const desk = () => { fs.writeFileSync(secret, "a-token-for-this-test-only"); return setup("--desk", "--matgate-url", "https://matgate.invalid", "--token-file", secret).code; };

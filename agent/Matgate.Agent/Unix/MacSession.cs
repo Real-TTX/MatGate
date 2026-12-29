@@ -26,8 +26,13 @@ internal sealed class MacSession : IDisposable
     {
         if (File.Exists(UnixInstaller.TrayAutostartPath))
         {
-            // One that runs already (an update, changed settings) is refused here and restarts itself from the new program.
-            Launchctl("bootstrap", person is null ? Session : "gui/" + person, UnixInstaller.TrayAutostartPath);
+            // Refused when this session knows the job already: one that runs (an update, changed settings) restarts itself from the
+            // new program and is left alone by kickstart; one that ended with an agent removed since the sign-in is started by it.
+            var session = person is null ? Session : "gui/" + person;
+            if (!Launchctl("bootstrap", session, UnixInstaller.TrayAutostartPath))
+            {
+                Launchctl("kickstart", session + "/" + UnixInstaller.TrayLabel);
+            }
         }
     }
 
