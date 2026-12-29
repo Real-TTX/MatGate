@@ -316,7 +316,7 @@ jobs:
       # Then once more as a job of launchd: the way an update signs itself.
       - name: Installed the way the window does (macOS)
         if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
-        timeout-minutes: 6
+        timeout-minutes: 8
         shell: bash
         run: |
           note() { local text="$2"; text="${text//'%'/%25}"; text="${text//$'\r'/}"; text="${text//$'\n'/%0A}"; echo "::notice title=$1::$text"; }
@@ -350,6 +350,22 @@ jobs:
           sudo launchctl bootout system/matgate-ci-setup || true; sudo rm -f $job
           update="$(codesign -d -r- "$installed" 2>&1 | grep designated)" || true
           note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
+          # The icon comes back after an update, also when macOS refuses the first start of the new file (Unix/MacTrayKeeper.cs).
+          # Another signature on the same program makes it another file for macOS; it is put in place in one step, as an update does.
+          icon="gui/$(id -u)/com.matgate.agent.tray"
+          pid() { launchctl print "$icon" 2>/dev/null | awk '$1 == "pid" && !n++ { print $3 }' || true; }
+          # The setup above replaced the file too: first the icon has to have been the same one for ten seconds.
+          before=""; same=0; seen=""; after=""
+          for i in $(seq 1 60); do
+            now="$(pid)"; if [ -n "$now" ] && [ "$now" = "$before" ]; then same=$((same + 1)); else same=0; fi
+            before="$now"; [ "$same" -ge 10 ] && break; sleep 1
+          done
+          sudo cp "$installed" "$installed.new"; sudo codesign --force --sign - --identifier com.matgate.agent "$installed.new"; sudo mv -f "$installed.new" "$installed"
+          for i in $(seq 1 60); do
+            seen="$seen$(launchctl print "$icon" 2>/dev/null | grep -o 'OS_REASON_CODESIGNING' || true)"
+            after="$(pid)"; [ -n "$after" ] && [ "$after" != "$before" ] && break; sleep 1
+          done
+          note "the icon after an update" "before: ${before:-none}, after: ${after:-none} ($i s), refused by macOS: $([ -n "$seen" ] && echo yes || echo no)"
           # Removed by itself, all of it: the program, the settings, and the keychain in them.
           code=0; removed="$(sudo "$installed" uninstall 2>&1)" || code=$?
           left="$(ls -d /usr/local/lib/matgate-agent "/Library/Application Support/Matgate Agent" /Library/Launch*/com.matgate.agent* 2>/dev/null)" || true
@@ -365,6 +381,9 @@ jobs:
           [ "$owner" = "root:wheel" ]
           echo "$session" | grep -q "said: ("
           echo "$tray" | grep -q "running"
+          [ -n "$before" ]
+          [ -n "$after" ]
+          [ "$after" != "$before" ]
 
       # The sign-in window itself cannot be reached on a runner (somebody is always signed in). What can be tried
       # is the way there (Unix/Screen/MacLoginWindow.cs): "login-window" waiting as macOS starts it there, the
