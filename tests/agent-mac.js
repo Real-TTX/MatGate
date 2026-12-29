@@ -44,10 +44,9 @@ const removal = () => root("launchctl", "print", "system/com.matgate.agent.remov
   check("the setup with sudo, by a person who never ran the agent", setup("--no-tray").code, 0);
   check("the agent starts for the person", await until(starts, 0, 15), 0);
   check("nothing of root's is left in the home folder", owners(), []);
-  check("nor anything that was moved aside", run("sh", "-c", `ls -a ~ ~/.net ~/.net/matgate-agent | grep -c '[.]root-'`).out, "0");
 
   // A person who ran another version before: only this version's folder is root's. And one who has files of other programs there, and the icon.
-  fs.mkdirSync(path.join(UNPACKED, "another-program"));
+  root("mkdir", "-p", path.join(UNPACKED, "another-program"));
   check("set up once more, with the icon", setup().code, 0);
   const icon = () => run("pgrep", "-u", String(os.userInfo().uid), "-f", "matgate-agent tray").code === 0;
   check("the icon runs", await until(icon, true, 15), true);

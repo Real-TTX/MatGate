@@ -7,28 +7,31 @@ namespace Matgate.Agent;
 // not start for the person any more ("Failure processing application bundle", exit 160): no icon, no window.
 //
 // So the service looks for such folders when it starts - every setup and every update starts it - and takes them out of the way;
-// the person's next start unpacks anew, and the icon that could not start is started. The home folder is the person's, and a root
-// that works in it by path could be led elsewhere by a link. Therefore:
-// - ~/.net, where other programs keep their files too, is given to the person as it is: the script stands in the folder, has
-//   checked where it stands, and changes the owner of just that.
-// - The agent's own folders are moved aside with the person's rights (they lie in the person's folder, so they may), and root
-//   deletes only what then carries a name nobody knew before.
+// the person's next start unpacks anew, and the icon that could not start is started.
+//
+// The home folder is the person's, and a root that works in it by path could be led elsewhere by a link. So the script goes into
+// a folder, looks where it really stands, and touches only what lies right there: whatever happens to the path meanwhile, it
+// stays in that folder. ~/.net itself, where other programs keep their files too, is only given back to the person.
 internal static class MacHomes
 {
     private const string Script = """
-        mark="$1"; tray="$2"; plist="$3"
+        tray="$1"; plist="$2"
+        enter() { cd -P "$1" 2>/dev/null && [ "$(/bin/pwd -P)" = "$1" ]; }
         roots() { [ -d "$1" ] && [ ! -L "$1" ] && [ "$(/usr/bin/stat -f %u "$1")" = 0 ]; }
         for home in /Users/*; do
           home="$(cd -P "$home" 2>/dev/null && /bin/pwd -P)" || continue
           owner="$(/usr/bin/stat -f %u "$home")" && [ "$owner" -ge 500 ] || continue
-          net="$home/.net"; found=
-          if roots "$net"; then
-            (cd -P "$net" && [ "$(/bin/pwd -P)" = "$net" ] && roots . && /usr/sbin/chown "$owner" .) && found=1
+          enter "$home/.net" || continue
+          found=
+          roots . && /usr/sbin/chown "$owner" . && found=1
+          if roots ./matgate-agent; then
+            /bin/rm -rf ./matgate-agent && found=1
+          elif enter "$home/.net/matgate-agent"; then
+            for folder in ./*; do
+              roots "$folder" && /bin/rm -rf "$folder" && found=1
+            done
           fi
-          for folder in "$net/matgate-agent" "$net/matgate-agent"/*; do
-            roots "$folder" || continue
-            /usr/bin/sudo -n -u "#$owner" /bin/mv "$folder" "$folder.$mark" && /bin/rm -rf "$folder.$mark" && found=1
-          done
+          cd /
           [ -n "$found" ] || continue
           echo "$home"
           [ -f "$plist" ] || continue
@@ -45,7 +48,7 @@ internal static class MacHomes
 
         try
         {
-            var info = new ProcessStartInfo("/bin/sh", ["-c", Script.ReplaceLineEndings("\n"), "sh", "root-" + Guid.NewGuid().ToString("N"), UnixInstaller.TrayLabel, UnixInstaller.TrayAutostartPath]) { UseShellExecute = false, RedirectStandardOutput = true, WorkingDirectory = "/" };
+            var info = new ProcessStartInfo("/bin/sh", ["-c", Script.ReplaceLineEndings("\n"), "sh", UnixInstaller.TrayLabel, UnixInstaller.TrayAutostartPath]) { UseShellExecute = false, RedirectStandardOutput = true, WorkingDirectory = "/" };
             using var process = Process.Start(info)!;
             foreach (var home in process.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries))
             {
