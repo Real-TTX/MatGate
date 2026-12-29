@@ -46,12 +46,19 @@ const removal = () => root("launchctl", "print", "system/com.matgate.agent.remov
   check("nothing of root's is left in the home folder", owners(), []);
   check("nor anything that was moved aside", run("sh", "-c", `ls -a ~ ~/.net ~/.net/matgate-agent | grep -c '[.]root-'`).out, "0");
 
-  // A person who ran another version before: only this version's folder is root's.
-  root("sh", "-c", `chown -R root "${UNPACKED}/matgate-agent/"*`);
+  // A person who ran another version before: only this version's folder is root's. And one who has files of other programs there, and the icon.
+  fs.mkdirSync(path.join(UNPACKED, "another-program"));
+  check("set up once more, with the icon", setup().code, 0);
+  const icon = () => run("pgrep", "-u", String(os.userInfo().uid), "-f", "matgate-agent tray").code === 0;
+  check("the icon runs", await until(icon, true, 15), true);
+  root("sh", "-c", `chown root "${UNPACKED}"; chown -R root "${UNPACKED}/matgate-agent/"*`);
+  run("pkill", "-f", "matgate-agent tray");
   check("one version's files are root's: the agent does not start", starts() !== 0, true);
   root("launchctl", "kickstart", "-k", "system/com.matgate.agent");
   check("the service heals it when it starts", await until(starts, 0, 15), 0);
   check("and leaves nothing behind", owners(), []);
+  check("other programs' files are still there", fs.existsSync(path.join(UNPACKED, "another-program")), true);
+  check("the icon is there again", await until(icon, true, 15), true);
 
   // ---- a restart while Matgate is connected ----
   await until(async () => { try { (await connect(PORT, token())).destroy(); return true; } catch { return false; } }, true, 15);

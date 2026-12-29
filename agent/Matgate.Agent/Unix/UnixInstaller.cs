@@ -96,7 +96,7 @@ public static class UnixInstaller
     // folder, macOS as a LaunchAgent of the signed-in session.
     public static string TrayAutostartPath => Mac ? $"/Library/LaunchAgents/{TrayLabel}.plist" : "/etc/xdg/autostart/matgate-agent-tray.desktop";
 
-    private const string TrayLabel = LaunchLabel + ".tray";
+    internal const string TrayLabel = LaunchLabel + ".tray";
 
     // macOS: the icon starts again as the job of launchd that it is; false when it is none (started by hand) or launchd does not do it. A second process started here would not do: launchd
     // ends it together with the job (one process group). Nor does execv: the process keeps its number, and the menu bar of macOS 27 then shows no icon for it.
