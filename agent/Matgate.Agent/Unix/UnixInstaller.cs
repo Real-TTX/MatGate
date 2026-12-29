@@ -203,6 +203,12 @@ public static class UnixInstaller
         }
 
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("The program does not know where it is.");
+        if (Mac)
+        {
+            // Left by an older version that was taken away on the server: it would remove this one, too.
+            Run(_ => { }, "launchctl", "remove", SelfUninstall.MacJob);
+        }
+
         Stop(log);
         LinuxDesktop.MakeFolder(ProgramFolder);
         // On a Mac also the installed program itself, run again: an older version left it without the Mac's own signature.
