@@ -324,16 +324,24 @@ jobs:
           tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true
           note "in the person's session" "$(printf '%s\n' "$session" "tray: $tray")"
           cp "$PWD/publish/matgate-agent-${{ matrix.rid }}" /tmp/matgate-agent-job
-          sudo launchctl submit -l matgate-ci-setup -o /tmp/job.txt -e /tmp/job.txt -- /bin/sh -c '/tmp/matgate-agent-job setup --port 7612 --no-tunnel; echo "done $?"; sleep 600'
+          job=/Library/LaunchDaemons/matgate-ci-setup.plist
+          sudo plutil -create xml1 $job
+          sudo plutil -insert Label -string matgate-ci-setup $job
+          sudo plutil -insert RunAtLoad -bool true $job
+          sudo plutil -insert StandardOutPath -string /tmp/job.txt $job
+          sudo plutil -insert ProgramArguments -json '["/bin/sh", "-c", "/tmp/matgate-agent-job setup --port 7612 --no-tunnel 2>&1; echo done $?"]' $job
+          sudo chown root:wheel $job; sudo chmod 644 $job
+          sudo launchctl bootstrap system $job || true
           for i in $(seq 1 40); do grep -q '^done' /tmp/job.txt 2>/dev/null && break; sleep 1; done
-          sudo launchctl remove matgate-ci-setup
-          job="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
-          note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$job")"
+          sudo launchctl bootout system/matgate-ci-setup || true; sudo rm -f $job
+          update="$(codesign -d -r- "$installed" 2>&1 | grep designated)" || true
+          note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
           sudo "$installed" uninstall || true
           sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
           [ "$took" -lt 25 ]
           echo "$signature" | grep -q 'certificate'
-          [ "$job" = "$signature" ]
+          [ "$update" = "$signature" ]
+          grep -q '^done 0' /tmp/job.txt
           [ "$owner" = "root:wheel" ]
           echo "$session" | grep -q "said: ("
           echo "$tray" | grep -q "running"
