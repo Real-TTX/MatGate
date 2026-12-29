@@ -570,7 +570,7 @@ Anmeldebildschirm. Etappen:
 
 ### Etappe 4 - erster Stand (Agent 0.14.0): Bildschirm auf macOS - auf keinem Mac bedient
 
-- `Unix/Screen/Mac*.cs`: `MacCapture` (`CGDisplayCreateImage`, Vergleich mit dem Bild davor; Monitore in
+- `Unix/Screen/Mac*.cs`: `MacCapture` (seit 0.29.6 ein durchgehender Strom von ScreenCaptureKit, `MacScreenStream`: bei einzelnen Bildern fragt macOS ab 15 bei jedem nach; Monitore in
   Pixeln mit dem Faktor zu macOS' Punkten; der Zeiger als gezeichneter Pfeil, weil seine echte Form nur über
   AppKit zu haben ist), `VideoToolboxEncoder` (VTCompressionSession, NV12 hinein, AVCC nach Annex B, vor
   Schlüsselbildern SPS/PPS aus der Formatbeschreibung), `MacInput` (CGEvent: Tabelle Scancode → virtuelle

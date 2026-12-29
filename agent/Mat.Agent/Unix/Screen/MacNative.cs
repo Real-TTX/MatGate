@@ -421,10 +421,25 @@ internal static unsafe class Mac
     public static extern int CVPixelBufferUnlockBaseAddress(nint buffer, ulong flags);
 
     [DllImport(CoreVideo)]
+    public static extern nint CVPixelBufferGetBaseAddress(nint buffer);
+
+    [DllImport(CoreVideo)]
+    public static extern nuint CVPixelBufferGetBytesPerRow(nint buffer);
+
+    [DllImport(CoreVideo)]
+    public static extern nuint CVPixelBufferGetWidth(nint buffer);
+
+    [DllImport(CoreVideo)]
+    public static extern nuint CVPixelBufferGetHeight(nint buffer);
+
+    [DllImport(CoreVideo)]
     public static extern nint CVPixelBufferGetBaseAddressOfPlane(nint buffer, nuint plane);
 
     [DllImport(CoreVideo)]
     public static extern nuint CVPixelBufferGetBytesPerRowOfPlane(nint buffer, nuint plane);
+
+    [DllImport(CoreMedia)]
+    public static extern nint CMSampleBufferGetImageBuffer(nint sample);
 
     [DllImport(CoreMedia)]
     public static extern nint CMSampleBufferGetDataBuffer(nint sample);
