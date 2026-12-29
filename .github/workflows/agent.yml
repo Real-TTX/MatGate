@@ -35,6 +35,8 @@ on:
       - "Mat.Desk.Server/Wire/AgentWire.cs"
       - "tests/unit/Agent.Tests/**"
       - "tests/agent-tray-linux.js"
+      - "tests/agent-mac.js"
+      - "tests/agent-connect.js"
       - ".github/workflows/agent.yml"
   workflow_dispatch:
 
@@ -313,6 +315,12 @@ jobs:
           echo "$lint" | grep -q ": OK"
           echo "$one" | grep -Eq 'certificate (root|leaf) = H"'
           [ "$one" = "$two" ]
+
+      # What only a real Mac shows: a setup with sudo, a restart while Matgate is connected, a removal the server asks for.
+      - name: Set up with sudo, restarted, taken away (macOS)
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
+        timeout-minutes: 5
+        run: node tests/agent-mac.js publish/matgate-agent-${{ matrix.rid }}
 
       # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
       # sudo: root, but in the person's session, where codesign found no key (MacSigning). And with SIGCHLD blocked, which
