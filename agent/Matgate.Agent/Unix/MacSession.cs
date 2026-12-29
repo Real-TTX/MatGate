@@ -21,12 +21,13 @@ internal sealed class MacSession : IDisposable
 
     private static string Session => "gui/" + UnixInstaller.UserId;
 
-    public static void StartTray()
+    // person: whose session, when root starts it (a setup with sudo); without one the own.
+    public static void StartTray(string? person = null)
     {
         if (File.Exists(UnixInstaller.TrayAutostartPath))
         {
             // One that runs already (an update, changed settings) is refused here and restarts itself from the new program.
-            Launchctl("bootstrap", Session, UnixInstaller.TrayAutostartPath);
+            Launchctl("bootstrap", person is null ? Session : "gui/" + person, UnixInstaller.TrayAutostartPath);
         }
     }
 

@@ -384,6 +384,11 @@ public static class UnixInstaller
         {
             LinuxDesktop.StartTrays();
         }
+        else if (options.Tray && Environment.GetEnvironmentVariable("SUDO_UID") is { Length: > 0 } person)
+        {
+            // From a terminal; the setup window starts it itself.
+            MacSession.StartTray(person);
+        }
 
         log(listening ? $"The agent runs and waits for Matgate on port {config.Port}." : $"Installed, but the agent does not answer on port {config.Port} yet - see {Path.Combine(DataFolder, "agent.log")}.");
         return new SetupResult(config.Token, fingerprint, config.Port, listening);

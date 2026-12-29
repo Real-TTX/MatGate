@@ -32,25 +32,30 @@ const until = async (read, wanted, seconds) => {
     await sleep(500);
   }
 };
-const setup = (...options) => root(PROGRAM, "setup", "--port", String(PORT), "--no-tunnel", "--no-screen", ...options);
+const setupWith = (program, ...options) => root(program, "setup", "--port", String(PORT), "--no-tunnel", "--no-screen", ...options);
+const setup = (...options) => setupWith(PROGRAM, ...options);
 const token = () => JSON.parse(root("cat", CONFIG).out.replace(/^\uFEFF/, "")).Token;
 const starts = () => run(AGENT, "--version").code;
 // As root: the person may not look into such a folder, and find then says nothing of it.
-const owners = () => root("find", UNPACKED, path.join(UNPACKED, "matgate-agent"), "-maxdepth", "1", "-uid", "0").out.split("\n").filter(line => line.startsWith("/") && !line.includes("No such file"));
+const owners = () => root("sh", "-c", `find "${UNPACKED}" -maxdepth 2 -uid 0 -path "*/.net*" 2>/dev/null`).out.split("\n").filter(line => line.startsWith("/"));
 const removal = () => root("launchctl", "print", "system/com.matgate.agent.remove").code === 0;
 
 (async () => {
   // ---- set up with sudo, which leaves HOME as it is ----
   root("rm", "-rf", UNPACKED);
-  check("the setup with sudo, by a person who never ran the agent", setup("--no-tray").code, 0);
+  // .NET names the folder after the file: once like the installed program, once as it is downloaded (below).
+  const same = path.join(os.tmpdir(), "matgate-agent");
+  fs.copyFileSync(PROGRAM, same);
+  check("the setup with sudo, by a person who never ran the agent", setupWith(same, "--no-tray").code, 0);
   check("the agent starts for the person", await until(starts, 0, 15), 0);
-  check("nothing of root's is left in the home folder", owners(), []);
+  check("nothing of root's is left in the home folder", await until(owners, [], 5), []);
 
   // A person who ran another version before: only this version's folder is root's. And one who has files of other programs there, and the icon.
-  root("mkdir", "-p", path.join(UNPACKED, "another-program"));
+  root("sh", "-c", `mkdir -p "${UNPACKED}/another-program"; chown ${os.userInfo().uid} "${UNPACKED}/another-program"`);
   check("set up once more, with the icon", setup().code, 0);
   const icon = () => run("pgrep", "-u", String(os.userInfo().uid), "-f", "matgate-agent tray").code === 0;
   check("the icon runs", await until(icon, true, 15), true);
+  check("nothing of root's is left of the downloaded file either", await until(owners, [], 5), []);
   root("sh", "-c", `chown root "${UNPACKED}"; chown -R root "${UNPACKED}/matgate-agent/"*`);
   run("pkill", "-f", "matgate-agent tray");
   check("one version's files are root's: the agent does not start", starts() !== 0, true);
