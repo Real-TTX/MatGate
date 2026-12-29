@@ -841,6 +841,10 @@ static async Task RunAgentAsync(string[] args, string version)
     {
         LinuxDesktop.WriteMenuEntry();
     }
+    else if (AgentStatus.Installed)
+    {
+        _ = Task.Run(() => MacHomes.FreeUnpackedFiles(AgentLog.Write));
+    }
 
     AgentStatus.Mode = AgentStatus.Installed ? "service" : "user";
 #endif
@@ -965,7 +969,9 @@ static async Task RunAgentAsync(string[] args, string version)
 
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
         AgentLog.Write($"Matgate connected from {context.Connection.RemoteIpAddress}");
-        await new Connection(socket, config, version, Offer()).RunAsync(context.RequestAborted);
+        // It ends with the agent, too: a stop or a restart otherwise waited 30 seconds for the connection Matgate keeps open.
+        using var ends = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, app.Lifetime.ApplicationStopping);
+        await new Connection(socket, config, version, Offer()).RunAsync(ends.Token);
 
         AgentLog.Write("Matgate disconnected");
     });

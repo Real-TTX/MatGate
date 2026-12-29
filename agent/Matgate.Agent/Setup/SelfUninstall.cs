@@ -9,6 +9,13 @@ namespace Matgate.Agent.Setup;
 // does not belong to the service - on Windows a copy of the program in the temporary folder (it deletes itself afterwards), on macOS a job of launchd, on Linux a transient systemd unit.
 internal static class SelfUninstall
 {
+    // The job of launchd (macOS). launchd keeps what is submitted going: it started the removal again every few seconds, until the
+    // next restart of the Mac - and an agent that an app had set up anew in the meantime went with it. So the job ends itself.
+    public const string MacJob = "com.matgate.agent.remove";
+
+    public static IReadOnlyList<string> MacArguments(string installed) =>
+        ["submit", "-l", MacJob, "--", "/bin/sh", "-c", $"\"$0\" uninstall --desk; exec /bin/launchctl remove {MacJob}", installed];
+
     // Starts the removal; false when it could not be started (the agent then stays, dead, and the person can remove it in the list of programs).
     public static bool Start(Action<string> log)
     {
@@ -32,7 +39,7 @@ internal static class SelfUninstall
 
             var installed = AgentInstall.InstalledProgram;
             var info = OperatingSystem.IsMacOS()
-                ? new ProcessStartInfo("/bin/launchctl") { ArgumentList = { "submit", "-l", "com.matgate.agent.remove", "--", installed, "uninstall", "--desk" } }
+                ? new ProcessStartInfo("/bin/launchctl", MacArguments(installed))
                 : new ProcessStartInfo("systemd-run") { ArgumentList = { "--no-block", "--unit=matgate-agent-remove", installed, "uninstall", "--desk" } };
             info.UseShellExecute = false;
             info.CreateNoWindow = true;

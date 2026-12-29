@@ -8,6 +8,7 @@
 const { spawnSync } = require("child_process");
 const fs = require("fs");
 const path = require("path");
+const { connect } = require("./agent-connect");
 const PROGRAM = path.resolve(process.argv[2]);
 const PICTURES = path.resolve(process.argv[3] || "tray-linux");
 const AGENT = "/opt/matgate-agent/matgate-agent";
@@ -191,6 +192,18 @@ wait
   check("its status answers", JSON.parse(anna(`${AGENT} status`).out || "{}").Port, 7600);
   check("the icon stayed", icons(), same);
   check("nothing had to be said", windows(), []);
+
+  // As usual, Matgate is connected: the restart does not wait for that connection.
+  const matgate = await connect(7600, JSON.parse(root("cat /etc/matgate-agent/matgate-agent.json").out.replace(/^\uFEFF/, "")).Token);
+  await sleep(500);
+  running = service();
+  const from = Date.now();
+  click("Dienst neu starten …");
+  await until(service, pid => pid !== running && pid !== "0", 45);
+  const seconds = Math.round((Date.now() - from) / 1000);
+  check(`the restart while Matgate is connected (${seconds} s)`, seconds < 8, true);
+  matgate.destroy();
+  check("the agent runs after it", await until(state, "Läuft"), "Läuft");
 
   // ---- stopped behind its back, started from the menu ----
   root("systemctl stop matgate-agent");
