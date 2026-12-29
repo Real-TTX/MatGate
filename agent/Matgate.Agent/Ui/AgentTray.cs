@@ -86,7 +86,7 @@ internal sealed class AgentTray
         };
         Look();
         Describe();
-        _tray = new MatTray(app, _menu, AgentMark.Picture(128));
+        _tray = new MatTray(app, _menu, OperatingSystem.IsMacOS() ? AgentMark.MenuBar(128) : AgentMark.Picture(128));
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
 #if AGENT_UNIX

@@ -76,6 +76,24 @@ internal static class AgentMark
             GradientStops = { new GradientStop(From, 0), new GradientStop(To, 1) },
         };
         context.DrawRectangle(gradient, null, new RoundedRect(new Rect(0, 0, size, size), 14 * scale));
+        context.DrawGeometry(Brushes.White, null, Gate(scale));
+        return bitmap;
+    }
+
+    // For the menu bar of a Mac, which reads a picture by its opacity only and paints it itself: the square with the gate cut out of
+    // it. The mark above is opaque all over and would be a plain square there.
+    public static RenderTargetBitmap MenuBar(int size)
+    {
+        var bitmap = new RenderTargetBitmap(new PixelSize(size, size), new Vector(96, 96));
+        using var context = bitmap.CreateDrawingContext();
+        var scale = size / 64.0;
+        var square = new RectangleGeometry(new Rect(0, 0, size, size), 14 * scale, 14 * scale);
+        context.DrawGeometry(Brushes.Black, null, new CombinedGeometry(GeometryCombineMode.Exclude, square, Gate(scale)));
+        return bitmap;
+    }
+
+    private static StreamGeometry Gate(double scale)
+    {
         var gate = new StreamGeometry();
         using (var path = gate.Open())
         {
@@ -89,8 +107,7 @@ internal static class AgentMark
             path.EndFigure(isClosed: true);
         }
 
-        context.DrawGeometry(Brushes.White, null, gate);
-        return bitmap;
+        return gate;
     }
 
     public static WindowIcon Icon()

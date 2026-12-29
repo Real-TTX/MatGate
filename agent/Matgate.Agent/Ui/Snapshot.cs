@@ -96,6 +96,35 @@ internal static class Snapshot
         return 0;
     }
 
+    // The icon in the menu bar of a Mac in its states (running, a permission missing, stopped, not set up), painted as macOS does it:
+    // one colour wherever the picture is opaque. In the size of the menu bar (18 points on a Retina display) and four times that.
+    private static void MenuBar(string file, bool dark)
+    {
+        using var mark = AgentMark.MenuBar(128);
+        using var canvas = new Avalonia.Media.Imaging.RenderTargetBitmap(new PixelSize(760, 180), new Vector(96, 96));
+        using (var context = canvas.CreateDrawingContext())
+        {
+            context.FillRectangle(dark ? Avalonia.Media.Brushes.Black : Avalonia.Media.Brushes.WhiteSmoke, new Rect(0, 0, 760, 180));
+            var x = 20;
+            foreach (var state in new[] { MatState.Running, MatState.Waiting, MatState.Stopped, MatState.NotSetUp })
+            {
+                using var icon = MatTrayIcons.Draw(mark, state, template: true);
+                foreach (var place in new[] { new Rect(x, 18, 144, 144), new Rect(x + 146, 18, 36, 36) })
+                {
+                    using (context.PushOpacityMask(new Avalonia.Media.ImageBrush(icon), place))
+                    {
+                        context.FillRectangle(dark ? Avalonia.Media.Brushes.White : Avalonia.Media.Brushes.Black, place);
+                    }
+                }
+
+                x += 185;
+            }
+        }
+
+        canvas.Save(file);
+        Console.WriteLine($"{Path.GetFileName(file)}: {canvas.PixelSize.Width}x{canvas.PixelSize.Height}");
+    }
+
     private static int Render(string folder, string theme)
     {
         var count = 0;
@@ -123,6 +152,8 @@ internal static class Snapshot
         }
 
         var version = AgentVersion.Number;
+        MenuBar(Path.Combine(folder, $"menu-bar-{theme}.png"), theme == "dark");
+        count++;
 
         // The setup: every question, the progress, the last page.
         var setup = AgentSetup.Create(uninstall: false, installed: null, NoInstall, NoUninstall);
