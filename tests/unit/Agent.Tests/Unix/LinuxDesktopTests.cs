@@ -12,10 +12,10 @@ public sealed class LinuxDesktopTests
     {
         var entry = LinuxDesktop.MenuEntry();
         Assert.StartsWith("[Desktop Entry]\n", entry);
-        Assert.Contains("\nExec=/opt/matgate-agent/matgate-agent tray --info\n", entry);
+        Assert.Contains($"\nExec={UnixInstaller.InstalledProgram} tray --info\n", entry);
         Assert.Contains("\nActions=restart;\n", entry);
         Assert.Contains("\n[Desktop Action restart]\n", entry);
-        Assert.Contains("\nExec=/opt/matgate-agent/matgate-agent tray --restart\n", entry);
+        Assert.Contains($"\nExec={UnixInstaller.InstalledProgram} tray --restart\n", entry);
         Assert.EndsWith("--restart\n", entry);
         // A carriage return would become part of a value, wherever the program was built.
         Assert.DoesNotContain('\r', entry + LinuxDesktop.AutostartEntry());
@@ -23,7 +23,7 @@ public sealed class LinuxDesktopTests
 
     [Fact]
     public void The_autostart_entry_starts_the_icon_without_a_window() =>
-        Assert.Contains("\nExec=/opt/matgate-agent/matgate-agent tray\n", LinuxDesktop.AutostartEntry());
+        Assert.Contains($"\nExec={UnixInstaller.InstalledProgram} tray\n", LinuxDesktop.AutostartEntry());
 
     [Fact]
     public void The_menu_entry_has_its_picture_in_the_program()
@@ -35,6 +35,7 @@ public sealed class LinuxDesktopTests
 
     // An agent that starts makes its socket and opens it to everybody a moment later. (Root may always, so it proves nothing there.)
     [Fact]
+    [System.Runtime.Versioning.UnsupportedOSPlatform("windows")]
     public void An_agent_that_nobody_may_ask_yet_counts_as_silent()
     {
         const int port = 47488;
