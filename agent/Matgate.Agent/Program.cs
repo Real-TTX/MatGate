@@ -940,6 +940,13 @@ static async Task RunAgentAsync(string[] args, string version)
     var app = builder.Build();
     app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 
+#if AGENT_UNIX
+    if (AgentStatus.Installed && OperatingSystem.IsMacOS() && AgentInstall.IsElevated)
+    {
+        _ = Task.Run(() => MacTrayKeeper.RunAsync(app.Lifetime.ApplicationStopping));
+    }
+#endif
+
     app.Map("/matgate", async context =>
     {
         // The token is compared in constant time, and a wrong one gets nothing back but the status.
