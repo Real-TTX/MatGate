@@ -329,7 +329,8 @@ needed). [→ Download](#-download-the-agent) · [→ Agent documentation](agent
   you may work in – without passwords – and connects to them **through MatGate** with its own engine. A remote
   desktop whose password only MatGate knows, or that you may only watch, runs **as a session on MatGate** and its
   picture goes to the app. With the rights to, the app also creates, changes and deletes connections here; a password
-  or key goes in with them, but never comes out again. Each device is listed under *Settings → Security → Devices* and signed out there with one click.
+  or key goes in with them, but never comes out again. **Agents** are there too: their screen, files and terminals open in the app, always
+  through MatGate, and a button sets the agent up on the computer the app runs on (it connects itself, nothing to copy). Each device is listed under *Settings → Security → Devices* and signed out there with one click.
 - **Remote maintenance for MatDesk and QuickDesk** (the *Desk-API v1*, [docs/thixdesk-plan.md](docs/thixdesk-plan.md)): a customer
   starts a small program that needs no installation (QuickDesk) and shows an ID; a supporter signs in with the app
   MatDesk (the same browser sign-in as ThixGate, client_id=thixdesk), sees the waiting machines – the ones that started with

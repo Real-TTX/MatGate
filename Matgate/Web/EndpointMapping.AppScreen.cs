@@ -264,6 +264,12 @@ public static partial class EndpointMapping
             return AppProblem(StatusCodes.Status400BadRequest, late.Error, late.Field);
         }
 
+        if (existing.Protocol == ServerProtocol.Agent && !string.IsNullOrEmpty(change.Password))
+        {
+            // The old token no longer counts: the agent with the new one connects itself.
+            context.RequestServices.GetRequiredService<AgentClientPool>().DetachAll(id);
+        }
+
         // Read again for the answer: what is written back never carries the login of stored credentials.
         var updated = changed ? await store.FindServerByIdAsync(id, context.RequestAborted) : null;
         if (updated is null)
@@ -313,6 +319,12 @@ public static partial class EndpointMapping
             }
         }, context.RequestAborted);
         await store.UpdateGrantsAsync(grants => grants.RemoveAll(grant => grant.Targets(AccessTargetKind.Server, id)), context.RequestAborted);
+        if (existing.Protocol == ServerProtocol.Agent)
+        {
+            // Its open connection goes with it: the token counts no more.
+            context.RequestServices.GetRequiredService<AgentClientPool>().DetachAll(id);
+        }
+
         websiteProxy.ForgetServer(id);
         context.RequestServices.GetRequiredService<WebsiteSiteService>().ForgetServer(id);
         await configWriter.SynchronizeAsync(context.RequestAborted);

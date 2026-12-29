@@ -333,9 +333,7 @@ public static partial class EndpointMapping
             return;
         }
 
-        var query = context.Request.Query;
-        var plugin = query["plugin"].ToString();
-        var session = query["session"].ToString();
+        var session = context.Request.Query["session"].ToString();
         if (!SessionIdPattern.IsMatch(session))
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -343,11 +341,20 @@ public static partial class EndpointMapping
         }
 
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        await ServeAgentTerminalAsync(socket, server!, session, context, agents);
+    }
+
+    // The terminal itself, for the browser's page and for an app (EndpointMapping.AppAgent.cs): opens the program on the machine, or finds the one
+    // that still runs there, and passes keys and output until the socket closes.
+    private static async Task ServeAgentTerminalAsync(WebSocket socket, ServerEndpoint server, string session, HttpContext context, AgentClientPool agents)
+    {
+        var query = context.Request.Query;
+        var plugin = query["plugin"].ToString();
         var browser = new BrowserTerminal(socket);
         AgentLink link;
         try
         {
-            link = await agents.GetAsync(server!, context.RequestAborted);
+            link = await agents.GetAsync(server, context.RequestAborted);
             if (!link.Hello.Plugins.Any(candidate => candidate.Kind == "terminal" && candidate.Id == plugin))
             {
                 throw new InvalidOperationException("The agent does not offer this program.");

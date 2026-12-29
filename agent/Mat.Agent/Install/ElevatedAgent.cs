@@ -42,7 +42,15 @@ public static class ElevatedAgent
 
     public const string DeclinedText = "Die Rückfrage nach Administratorrechten wurde abgelehnt – ohne sie lässt sich der Agent nicht als Dienst einrichten oder entfernen.";
 
+    public const string DeclinedTextEnglish = "The question for administrator rights was declined – without them the agent cannot be set up or removed as a service.";
+
+    public const string TimeoutTextEnglish = "The setup did not answer within five minutes (was the question for administrator rights overlooked?).";
+
     public const string TimeoutText = "Das Einrichten hat nicht in fünf Minuten geantwortet (wurde die Rückfrage nach Administratorrechten übersehen?).";
+
+    private const string StartText = "Das Einrichten konnte nicht gestartet werden.";
+
+    private const string StartTextEnglish = "The setup could not be started.";
 
     private const string ExitMarker = "__exit=";
 
@@ -73,23 +81,23 @@ public static class ElevatedAgent
                 info.ArgumentList.Add(argument);
             }
 
-            using var process = Process.Start(info) ?? throw new AgentSetupException("Das Einrichten konnte nicht gestartet werden.");
+            using var process = Process.Start(info) ?? throw new AgentSetupException(StartText, StartTextEnglish);
             await process.WaitForExitAsync(limit.Token);
             return process.ExitCode;
         }
         catch (Win32Exception exception) when (exception.NativeErrorCode == 1223 || exception.Message.Contains("canceled", StringComparison.OrdinalIgnoreCase))
         {
             // ERROR_CANCELLED: the question was answered with "Nein".
-            throw new AgentElevationDeclinedException(DeclinedText);
+            throw new AgentElevationDeclinedException(DeclinedText, DeclinedTextEnglish);
         }
         catch (Win32Exception exception)
         {
             log?.Invoke($"Elevated start of the agent failed: {exception.Message}");
-            throw new AgentSetupException("Das Einrichten mit Administratorrechten konnte nicht gestartet werden.");
+            throw new AgentSetupException("Das Einrichten mit Administratorrechten konnte nicht gestartet werden.", "The setup with administrator rights could not be started.");
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new AgentSetupException(TimeoutText);
+            throw new AgentSetupException(TimeoutText, TimeoutTextEnglish);
         }
     }
 
@@ -103,21 +111,21 @@ public static class ElevatedAgent
         Process? process = null;
         try
         {
-            process = Process.Start(MacStartInfo(MacShellCommand(program, arguments, expectedSha256), administrator)) ?? throw new AgentSetupException("Das Einrichten konnte nicht gestartet werden.");
+            process = Process.Start(MacStartInfo(MacShellCommand(program, arguments, expectedSha256), administrator)) ?? throw new AgentSetupException(StartText, StartTextEnglish);
             var output = process.StandardOutput.ReadToEndAsync(limit.Token);
             var errors = process.StandardError.ReadToEndAsync(limit.Token);
             await process.WaitForExitAsync(limit.Token);
             var parsed = ParseMacResult(await output, await errors, process.ExitCode);
             if (parsed.Declined)
             {
-                throw new AgentElevationDeclinedException(DeclinedText);
+                throw new AgentElevationDeclinedException(DeclinedText, DeclinedTextEnglish);
             }
 
             return parsed.Exit;
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            throw new AgentSetupException(TimeoutText);
+            throw new AgentSetupException(TimeoutText, TimeoutTextEnglish);
         }
         finally
         {

@@ -264,11 +264,14 @@ public sealed class AppConnectionsTests : IAsyncLifetime
         Refused(await SendAsync(HttpMethod.Delete, "/app/api/connections/" + _rdp.Id, token: _host.Token(_chef)), 404, "not_found", null);
         Assert.NotNull(await _host.Store.FindServerByIdAsync(_rdp.Id));
 
-        // What an app registered is an agent, and those are not the app library's at all.
+        // What an app registered is an agent, with the same rules: nothing for a server manager nobody named, and "Manage" on it deletes it.
         await _host.Store.UpdateServersAsync(servers => servers.Single(server => server.Id == _rdp.Id).Protocol = ServerProtocol.Agent);
+        Refused(await SendAsync(HttpMethod.Delete, "/app/api/connections/" + _rdp.Id, token: _host.Token(_chef)), 404, "not_found", null);
+        Refused(await PutAsync(_rdp.Id, new { password = "kurz" }), 400, "invalid", "password");
+        Refused(await SendAsync(HttpMethod.Delete, "/app/api/connections/" + _rdp.Id), 403, "forbidden", null);
         await GrantAsync(_rdp.Id, AccessLevel.Manage);
-        Refused(await PutAsync(_rdp.Id, new { password = Secret }), 404, "not_found", null);
-        Refused(await SendAsync(HttpMethod.Delete, "/app/api/connections/" + _rdp.Id), 404, "not_found", null);
+        Assert.Equal(204, (await SendAsync(HttpMethod.Delete, "/app/api/connections/" + _rdp.Id)).Status);
+        Assert.Null(await _host.Store.FindServerByIdAsync(_rdp.Id));
     }
 
     [Fact]
