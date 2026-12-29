@@ -32,6 +32,15 @@ internal sealed class AgentTray
     private SetupOptions? _installed;
     private MatState _state = MatState.NotSetUp;
     private string _detail = "";
+    // What a person sees of it: the state, or on a Mac that a permission is missing.
+    private MatState _shownState = MatState.NotSetUp;
+    private string _shownDetail = "";
+    // A Mac whose screen is set up: what macOS allows the agent; null when it is not known, or does not matter.
+    private (bool Screen, bool Input)? _allowed = null;
+#if AGENT_UNIX
+    private DateTime _askAllowedAt = DateTime.MinValue;
+    private MacPermissionWindow? _permissions;
+#endif
     private DateTime _waitUntil = DateTime.UtcNow + StartGrace;
 
     // The program file as it was when this process started: an update puts a new one there, and the icon then starts again from it -
@@ -272,6 +281,9 @@ internal sealed class AgentTray
     private void Refresh()
     {
         Look();
+#if AGENT_UNIX
+        AskAllowed();
+#endif
         // The notice on the PC follows every look at the agent (every two seconds); the rest of the icon is redrawn every fourth second as before.
         _overlay.Update(_status);
         if (++_ticks % 2 != 0)
@@ -312,10 +324,18 @@ internal sealed class AgentTray
         var running = asksService ? AgentInstall.ServiceRunning() : null;
         var starting = DateTime.UtcNow < _waitUntil && !(OperatingSystem.IsLinux() && running == false);
         (_state, _detail) = StateOf(_status, _installed, asksService ? AgentInstall.ServiceBusy() : null, running, starting);
-        _menu.State = _state;
+        (_shownState, _shownDetail) = WithPermissions(_state, _detail, _allowed);
+        _menu.State = _shownState;
         _menu.TooltipText = _status is null ? null : $"Port {_status.Port}";
         _menu.ClearOwn();
         var isSetUp = _installed is not null || File.Exists(AgentInstall.InstalledProgram);
+#if AGENT_UNIX
+        if (PermissionItem(_allowed) is { } allow)
+        {
+            _menu.AddOwn(allow, ShowPermissions);
+        }
+
+#endif
         if (isSetUp)
         {
             _menu.AddOwn("Verbindungsdaten …", ShowConnectionDetails);
@@ -328,6 +348,81 @@ internal sealed class AgentTray
         _menu.AddService(MatServiceAction.Stop, () => Control("stop"), enabled: isSetUp && up);
         _menu.AddService(MatServiceAction.Restart, () => Control("restart"), enabled: isSetUp && up);
     }
+
+    // The item of the menu for what is missing; null when nothing is.
+    internal static string? PermissionItem((bool Screen, bool Input)? allowed) => allowed switch
+    {
+        { Screen: false } => "Bildschirm freigeben …",
+        { Input: false } => "Maus und Tastatur freigeben …",
+        _ => null,
+    };
+
+    // An agent that runs but may not show or steer this Mac needs attention: amber, with where to go. Every other state says more.
+    internal static (MatState State, string Detail) WithPermissions(MatState state, string detail, (bool Screen, bool Input)? allowed) =>
+        state.Kind != MatStateKind.Running || PermissionItem(allowed) is not { } item
+            ? (state, detail)
+            : (MatState.Custom("Freigabe fehlt", "--mat-warning", MatStateMark.Ring),
+                (allowed is { Screen: false } ? "MatGate kann den Bildschirm noch nicht zeigen." : "MatGate kann Maus und Tastatur noch nicht bedienen.") + $" „{item}“ im Menü.");
+
+#if AGENT_UNIX
+    // Asked by a process of its own, in the background: often while something is missing, rarely once all is there. macOS answers for
+    // the program responsible for the process, so only an icon that launchd started knows it.
+    private void AskAllowed()
+    {
+        if (!OperatingSystem.IsMacOS() || !UnixInstaller.IsTrayJob || DateTime.UtcNow < _askAllowedAt)
+        {
+            return;
+        }
+
+        if (!UnixInstaller.ScreenIsSetUp)
+        {
+            _allowed = null;
+            return;
+        }
+
+        _askAllowedAt = DateTime.MaxValue;
+        _ = Task.Run(() =>
+        {
+            try
+            {
+                return Matgate.Agent.Unix.Screen.MacPermissions.Parse(Matgate.Agent.Unix.Screen.MacPermissions.Fresh());
+            }
+            catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+            {
+                // The moment an update replaces the program.
+                return null;
+            }
+        }).ContinueWith(done => Dispatcher.UIThread.Post(() =>
+        {
+            _allowed = done.Result ?? _allowed;
+            _askAllowedAt = DateTime.UtcNow + (_allowed is { Screen: true, Input: true } ? TimeSpan.FromMinutes(10) : TimeSpan.FromSeconds(20));
+        }));
+    }
+
+    private void ShowPermissions()
+    {
+        if (_permissions is null)
+        {
+            // It asks macOS for what is missing, which also puts the agent into the lists there.
+            var session = new MacSession();
+            session.WatchPermissions();
+            _permissions = new MacPermissionWindow(session.Permissions);
+            _permissions.Closed += (_, _) =>
+            {
+                _permissions = null;
+                session.Dispose();
+                // The menu follows at once.
+                if (_askAllowedAt != DateTime.MaxValue)
+                {
+                    _askAllowedAt = DateTime.MinValue;
+                }
+            };
+        }
+
+        _permissions.Show();
+        _permissions.BringToFront();
+    }
+#endif
 
     // Amber is a start or a stop under way - a service that is starting or stopping, or a start that was asked for a moment ago.
     internal static (MatState State, string Detail) StateOf(AgentStatus.Snapshot? status, SetupOptions? installed, bool? serviceBusy, bool? serviceRunning, bool starting)
@@ -498,7 +593,7 @@ internal sealed class AgentTray
     {
         if (_info is null)
         {
-            _info = InfoWindow(_state, _detail, _status, _installed, ShowConnectionDetails, ShowLog);
+            _info = InfoWindow(_shownState, _shownDetail, _status, _installed, ShowConnectionDetails, ShowLog);
             _info.Closed += (_, _) => _info = null;
         }
 
@@ -510,11 +605,11 @@ internal sealed class AgentTray
     // Drawn again every few seconds while Info is open.
     private void FillInfo(MatInfoWindow window)
     {
-        window.StateDot.State = _state;
+        window.StateDot.State = _shownState;
         window.Facts.Facts = Facts(_status, _installed);
         if (window.Body.Children.Count > 1 && window.Body.Children[1] is TextBlock sentence)
         {
-            sentence.Text = _detail;
+            sentence.Text = _shownDetail;
         }
     }
 
