@@ -17,9 +17,9 @@ One Docker stack. No cloud. No client to install.
 [![License: MIT](https://img.shields.io/badge/license-MIT-22c55e)](LICENSE)
 
 **[Quick start](#-quick-start)** ·
+**[Download the agent](#-download-the-agent)** ·
 **[Features](#-features)** ·
 **[Screenshots](#-screenshots)** ·
-**[Agent](agent/README.md)** ·
 **[Configuration](#%EF%B8%8F-configuration)**
 
 <br/>
@@ -160,6 +160,34 @@ volumes:
 
 ---
 
+## 📥 Download the agent
+
+MatGate itself runs in Docker and opens in the browser. The **agent** is optional: install it on a computer
+whose screen, files and terminals you want to reach through MatGate.
+
+| Your computer | Download |
+|---|---|
+| 🪟 **Windows** | [matgate-agent.exe](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent.exe) |
+| 🍎 **Mac with an Apple chip** (M1 or newer) | [matgate-agent-osx-arm64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg) |
+| 🍎 **Mac with Intel** | [matgate-agent-osx-x64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-x64.dmg) |
+| 🐧 **Linux x64** | [matgate-agent-linux-x64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-x64) |
+| 🐧 **Linux ARM64** | [matgate-agent-linux-arm64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-arm64) |
+
+**Windows:** double-click the file and press **Install**.
+
+**Mac:**
+1. Open the disk image and double-click **MatGate Agent**.
+2. The first time, macOS refuses the app, because it is not notarised by Apple. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
+3. When macOS asks, allow `matgate-agent` under **Screen & System Audio Recording** and **Accessibility**.
+
+**Linux:** in the folder of the download, run `chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup`.
+
+At the end the setup shows host, port, token and fingerprint. Enter them in MatGate as a new connection of the type **Agent**.
+
+The Mac's screen is a first version. [All files](https://github.com/Real-TTX/MatGate/releases/tag/agent-latest) · [Agent documentation](agent/README.md)
+
+---
+
 ## ✨ Features
 
 ### 🖥️ Remote sessions
@@ -219,7 +247,7 @@ volumes:
 ### 🛰️ The MatGate agent
 
 A small program on a machine that MatGate connects to, or that connects to MatGate (no open port
-needed). [→ Agent documentation](agent/README.md)
+needed). [→ Download](#-download-the-agent) · [→ Agent documentation](agent/README.md)
 
 - **The real screen** of a Windows or Linux machine (sign-in screen included) and a first version for macOS.
 - **Microphone and game controllers** from the browser on Windows (Xbox 360 controller with rumble).
