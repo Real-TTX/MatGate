@@ -59,7 +59,6 @@ internal static unsafe class MacMonitors
 internal sealed unsafe class MacCapture : IScreenSource
 {
     private static readonly byte[] Arrow = MakeArrow();
-    private static int _asked;
     private readonly MacMonitor _monitor;
     private byte[] _previous = [];
     private bool _shapeSent;
@@ -70,13 +69,8 @@ internal sealed unsafe class MacCapture : IScreenSource
     {
         if (Mac.CGPreflightScreenCaptureAccess() == 0)
         {
-            // Asks once in the life of this process: whoever takes the permission away while somebody looks is not asked again with
-            // every attempt to go on (the screen tries twice a second).
-            if (Interlocked.Exchange(ref _asked, 1) == 0)
-            {
-                Mac.CGRequestScreenCaptureAccess();
-            }
-
+            // Asks once: macOS shows where the permission is given.
+            Mac.CGRequestScreenCaptureAccess();
             throw new InvalidOperationException("macOS does not let the agent see the screen: allow it under System Settings > Privacy & Security > Screen Recording.");
         }
 
