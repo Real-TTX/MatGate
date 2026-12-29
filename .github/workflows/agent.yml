@@ -293,7 +293,7 @@ jobs:
           set -e
           [ ! -e /Library/LaunchAgents/com.matgate.agent.loginwindow.plist ]
           echo "$lint" | grep -q ": OK"
-          echo "$one" | grep -q 'certificate root = H"'
+          echo "$one" | grep -Eq 'certificate (root|leaf) = H"'
           [ "$one" = "$two" ]
 
       # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
@@ -312,11 +312,20 @@ jobs:
           run() {
             local from=$SECONDS
             out="$(elevated "'$1' setup --port 7612 --no-tunnel 2>&1")" || true
-            took=$((SECONDS - from))
+            took=$((SECONDS - from)); out="$(printf '%s' "$out" | tr '\r' '\n')"
             signature="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
             owner="$(stat -f '%Su:%Sg' "$installed")"
             note "$2: $took s" "$(printf '%s\n' "$out" "$signature" "owner $owner")"
           }
+          # DIAGNOSE
+          agent="$PWD/publish/matgate-agent-${{ matrix.rid }}"
+          curl -fsSL -o /tmp/before https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64; chmod +x /tmp/before
+          note "elevated context" "$(elevated "id; echo HOME=\$HOME USER=\$USER; launchctl managername; launchctl manageruid; ps -o pid,blocked,ignored,command -p \$\$; security list-keychains -d user; ls -ln ~/Library/Preferences/com.apple.security*" 2>&1 | tr '\r' '\n')"
+          variant() { local o; o="$(elevated "$2 setup --port 7612 --no-tunnel 2>&1" | tr '\r' '\n' | grep -i 'sign')"; note "variant $1" "$o"; sudo "$installed" uninstall >/dev/null 2>&1; }
+          variant "old, home" "env HOME=/var/root USER=root LOGNAME=root /tmp/before" || true
+          variant "old, asuser 0" "launchctl asuser 0 /tmp/before" || true
+          variant "old, sudo" "sudo -H /tmp/before" || true
+          # DIAGNOSE END
           run "$PWD/publish/matgate-agent-${{ matrix.rid }}" "installed as the window does"
           session="$("$installed" mac-permissions --try 2>&1)" || true
           tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true

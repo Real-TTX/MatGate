@@ -198,6 +198,11 @@ internal static class MacSigning
             info.ArgumentList.Add(argument);
         }
 
+        // The keychain search list lives in the home folder. Started through macOS' password question that is still the home of the
+        // person at the Mac, and a service has none at all: root's own, always the same one.
+        info.Environment["HOME"] = "/var/root";
+        info.Environment["USER"] = info.Environment["LOGNAME"] = "root";
+
         using var process = Process.Start(info) ?? throw new InvalidOperationException(Path.GetFileName(program) + " did not start.");
         process.StandardInput.Close();
         var output = process.StandardOutput.ReadToEndAsync();
