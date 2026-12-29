@@ -339,8 +339,14 @@ jobs:
           sudo launchctl bootout system/matgate-ci-setup || true; sudo rm -f $job
           update="$(codesign -d -r- "$installed" 2>&1 | grep designated)" || true
           note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
-          sudo "$installed" uninstall || true
+          # Removed by itself, all of it: the program, the settings, and the keychain in them.
+          code=0; removed="$(sudo "$installed" uninstall 2>&1)" || code=$?
+          left="$(ls -d /usr/local/lib/matgate-agent "/Library/Application Support/Matgate Agent" /Library/Launch*/com.matgate.agent* 2>/dev/null)" || true
+          left="$left$(sudo HOME=/var/root security list-keychains -d user | grep matgate)" || true
+          note "removed" "$(printf '%s\n' "$removed" "exit $code" "left: $left")"
           sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
+          [ "$code" = 0 ]
+          [ -z "$left" ]
           [ "$took" -lt 25 ]
           echo "$signature" | grep -q 'certificate'
           [ "$update" = "$signature" ]
@@ -406,7 +412,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            xvfb openbox xfce4-panel dbus-user-session dbus-x11 polkitd xdotool imagemagick x11-utils x11-xserver-utils \
+            xvfb openbox xfce4-panel dbus-user-session dbus-x11 polkitd pkexec xdotool imagemagick x11-utils x11-xserver-utils \
             desktop-file-utils libglib2.0-bin adwaita-icon-theme fonts-dejavu-core libice6 libsm6 >/dev/null
 
       - name: The icon

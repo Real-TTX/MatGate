@@ -404,15 +404,6 @@ public static class UnixInstaller
             Run(log, "systemctl", "daemon-reload");
         }
 
-        // The program may be this very file: on these systems a running program's file can be removed.
-        try
-        {
-            Directory.Delete(ProgramFolder, recursive: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
-        {
-        }
-
         if (!keepSettings)
         {
             try
@@ -426,6 +417,17 @@ public static class UnixInstaller
         }
 
         log(keepSettings ? $"Removed. The settings stay in {DataFolder}: a later installation takes the same token." : "Removed, with its settings.");
+
+        // Last of all, after everything that is said: the program may be this very file. A running program's file can be removed on
+        // these systems, but .NET opens it again for every part of itself it has not needed yet - and then failed half way, with the
+        // settings and the keychain still there.
+        try
+        {
+            Directory.Delete(ProgramFolder, recursive: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or DirectoryNotFoundException)
+        {
+        }
     }
 
     public static bool Start(Action<string> log) => Mac
