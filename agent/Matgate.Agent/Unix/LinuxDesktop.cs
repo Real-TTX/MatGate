@@ -191,6 +191,9 @@ internal static class LinuxDesktop
 
     // ---- the service -----------------------------------------------------------------------------------------
 
+    // systemd's word for the service (active, activating, inactive, failed ...), for everybody to ask. "" without systemd.
+    internal static string ServiceState() => Output("systemctl", "show", UnixInstaller.ServiceName + ".service", "--property=ActiveState", "--value").Trim();
+
     // start, stop or restart, asked by whoever is signed in: systemd has polkit decide, and polkit asks for a password in a
     // window of the desktop - or says no.
     public static Asked Control(string command)

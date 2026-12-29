@@ -88,9 +88,14 @@ internal static class AgentInstall
 
     public static bool Restart(Action<string> log) => UnixInstaller.Restart(log);
 
-    public static bool? ServiceBusy() => null;
+    // Null: not known (macOS; a Linux without systemd).
+    public static bool? ServiceBusy() => OperatingSystem.IsLinux() && LinuxDesktop.ServiceState() is { Length: > 0 } state
+        ? state is "activating" or "deactivating" or "reloading"
+        : null;
 
-    public static bool? ServiceRunning() => null;
+    public static bool? ServiceRunning() => OperatingSystem.IsLinux() && LinuxDesktop.ServiceState() is { Length: > 0 } state
+        ? state is not ("inactive" or "failed")
+        : null;
 
     public static string ModeText(SetupOptions installed) => "als Dienst des Systems";
 

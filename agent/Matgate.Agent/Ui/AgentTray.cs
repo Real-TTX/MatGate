@@ -80,6 +80,19 @@ internal sealed class AgentTray
         _tray = new MatTray(app, _menu, AgentMark.Picture(128));
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
+#if AGENT_UNIX
+        if (OperatingSystem.IsLinux())
+        {
+            TrayHost.Watch(() =>
+            {
+                foreach (var icon in Avalonia.Controls.TrayIcon.GetIcons(app) ?? [])
+                {
+                    icon.IsVisible = false;
+                    icon.IsVisible = true;
+                }
+            });
+        }
+#endif
     }
 
     // "Einrichten …": the setup window. On Windows it needs administrator rights to open at all; on Linux and
@@ -294,7 +307,11 @@ internal sealed class AgentTray
     // The state, the one sentence that explains it (TRAY-02, TRAY-05) and what the menu offers for it.
     private void Describe()
     {
-        (_state, _detail) = StateOf(_status, _installed, AgentInstall.ServiceBusy(), AgentInstall.ServiceRunning(), DateTime.UtcNow < _waitUntil);
+        // Linux: systemd is asked only when the agent does not answer, and what it says ends the waiting.
+        var asksService = !OperatingSystem.IsLinux() || _status is null;
+        var running = asksService ? AgentInstall.ServiceRunning() : null;
+        var starting = DateTime.UtcNow < _waitUntil && !(OperatingSystem.IsLinux() && running == false);
+        (_state, _detail) = StateOf(_status, _installed, asksService ? AgentInstall.ServiceBusy() : null, running, starting);
         _menu.State = _state;
         _menu.TooltipText = _status is null ? null : $"Port {_status.Port}";
         _menu.ClearOwn();
