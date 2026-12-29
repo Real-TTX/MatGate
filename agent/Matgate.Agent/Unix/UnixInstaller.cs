@@ -98,12 +98,17 @@ public static class UnixInstaller
 
     internal const string TrayLabel = LaunchLabel + ".tray";
 
+    // launchd names the job in the environment of what it starts.
+    public static bool IsTrayJob => Mac && Environment.GetEnvironmentVariable("XPC_SERVICE_NAME") == TrayLabel;
+
+    // macOS: whether the screen is part of this installation. The settings are root's; the agent for the sign-in window is there exactly then, and everybody can see it.
+    public static bool ScreenIsSetUp => File.Exists(LoginWindowAgentPath);
+
     // macOS: the icon starts again as the job of launchd that it is; false when it is none (started by hand) or launchd does not do it. A second process started here would not do: launchd
     // ends it together with the job (one process group). Nor does execv: the process keeps its number, and the menu bar of macOS 27 then shows no icon for it.
     public static bool RestartTrayJob()
     {
-        // launchd names the job in the environment of what it starts.
-        if (!Mac || Environment.GetEnvironmentVariable("XPC_SERVICE_NAME") != TrayLabel)
+        if (!IsTrayJob)
         {
             return false;
         }

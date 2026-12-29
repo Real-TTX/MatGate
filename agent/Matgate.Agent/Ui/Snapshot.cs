@@ -173,6 +173,14 @@ internal static class Snapshot
         Shot("tray-info-stopped", AgentTray.InfoWindow(state, detail, null, SampleInstalled(version), () => { }, () => { }));
         Shot("tray-connection", new ConnectionWindow(SampleToken, SampleFingerprint, 7488));
 
+        // A Mac whose screen is not allowed yet: what Info says, and the window its menu opens.
+        (state, detail) = AgentTray.StateOf(running, SampleInstalled(version), false, true, false);
+        (state, detail) = AgentTray.WithPermissions(state, detail, (false, false));
+        Shot("tray-info-permissions", AgentTray.InfoWindow(state, detail, running, SampleInstalled(version), () => { }, () => { }));
+        Shot("tray-permissions", new MacPermissionWindow(() => (false, false)));
+        Shot("tray-permissions-half", new MacPermissionWindow(() => (true, false)));
+        Shot("tray-permissions-done", new MacPermissionWindow(() => (true, true)));
+
         // Linux and macOS: the log, and what is said where the desktop cannot ask for an administrator.
         Shot("tray-log", new LogWindow($"""
             2026-11-12 09:12:00 Matgate agent {version} (linux-x64)
