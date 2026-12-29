@@ -158,12 +158,14 @@ public static class AgentStatus
     {
         try
         {
-            using var client = new NamedPipeClientStream(".", name, PipeDirection.In);
+            using var client = new NamedPipeClientStream(".", name, PipeDirection.In, PipeOptions.Asynchronous);
             client.Connect(500);
             using var reader = new StreamReader(client, Encoding.UTF8);
-            return JsonSerializer.Deserialize<Snapshot>(reader.ReadToEnd());
+            // The icon asks on the thread of its windows: whatever answers there and then says nothing must not hold it.
+            using var patience = new CancellationTokenSource(TimeSpan.FromSeconds(2));
+            return JsonSerializer.Deserialize<Snapshot>(reader.ReadToEndAsync(patience.Token).GetAwaiter().GetResult());
         }
-        catch (Exception exception) when (exception is TimeoutException or IOException or JsonException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is TimeoutException or OperationCanceledException or IOException or JsonException or UnauthorizedAccessException)
         {
             return null;
         }
