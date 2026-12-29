@@ -35,7 +35,8 @@ const until = async (read, wanted, seconds) => {
 const setup = (...options) => root(PROGRAM, "setup", "--port", String(PORT), "--no-tunnel", "--no-screen", ...options);
 const token = () => JSON.parse(root("cat", CONFIG).out.replace(/^\uFEFF/, "")).Token;
 const starts = () => run(AGENT, "--version").code;
-const owners = () => run("find", UNPACKED, path.join(UNPACKED, "matgate-agent"), "-maxdepth", "1", "-uid", "0").out.split("\n").filter(line => line.startsWith("/") && !line.includes("No such file"));
+// As root: the person may not look into such a folder, and find then says nothing of it.
+const owners = () => root("find", UNPACKED, path.join(UNPACKED, "matgate-agent"), "-maxdepth", "1", "-uid", "0").out.split("\n").filter(line => line.startsWith("/") && !line.includes("No such file"));
 const removal = () => root("launchctl", "print", "system/com.matgate.agent.remove").code === 0;
 
 (async () => {
