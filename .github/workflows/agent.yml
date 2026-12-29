@@ -271,6 +271,17 @@ jobs:
           note "from a LaunchDaemon: launchctl asuser, as root" "$(cat /tmp/probe-root.txt 2>&1)"
           note "from a LaunchDaemon: launchctl asuser, as the user" "$(cat /tmp/probe-user.txt 2>&1)"
 
+      # Whom the agent takes for the person at the screen is whom macOS says: with another answer it shows the sign-in window
+      # and asks for its permissions there, where nobody sees it.
+      - name: Who is at the screen (macOS)
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
+        timeout-minutes: 3
+        shell: bash
+        run: |
+          console="$(echo 'show State:/Users/ConsoleUser' | scutil | awk '$1 == "UID" { print $3 }')"; echo "macOS says: ${console:-nobody}"
+          said="$(perl -e 'alarm 90; exec @ARGV' ./publish/matgate-agent-${{ matrix.rid }} screen-probe 2>&1 | grep '^console:')"; echo "$said"
+          case "$said" in "console:  user ${console:-0},"*) ;; *) exit 1 ;; esac
+
       # The agent signs itself on each Mac with a certificate of its own (Unix/MacSigning.cs), so macOS keeps
       # its permissions over an update. Installed for real, twice - the second time from another file, as an
       # update would be: the signature names the same certificate both times, and the program still starts.
