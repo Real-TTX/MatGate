@@ -33,6 +33,8 @@ public static partial class EndpointMapping
         MapAppDataEndpoints(app);
         // The files of a connection for an app, the login on MatGate (EndpointMapping.AppFiles.cs).
         MapAppFileEndpoints(app);
+        // The machine of a MatGate agent: what it offers, its screen, its terminals (EndpointMapping.AppAgent.cs).
+        MapAppAgentEndpoints(app);
     }
 
     // Apart from the rest, so that a test can serve them alone.
@@ -157,6 +159,7 @@ public static partial class EndpointMapping
     }
 
     // The library, with its revision as ETag: an app that asks again with If-None-Match gets 304 while nothing changed.
+    // Agent connections are in it only for an app that says it knows them (agents=1): older ones would show something they cannot open.
     private static async Task<IResult> AppLibraryAsync(HttpContext context, JsonDataStore store, AppDeviceStore devices)
     {
         var (user, _) = await AppUserAsync(context, store, devices);
@@ -165,7 +168,7 @@ public static partial class EndpointMapping
             return Results.Unauthorized();
         }
 
-        var library = AppLibrary.Build(user, await store.GetServersAsync(context.RequestAborted));
+        var library = AppLibrary.Build(user, await store.GetServersAsync(context.RequestAborted), agents: context.Request.Query["agents"] == "1");
         var etag = "\"" + library.Revision + "\"";
         context.Response.Headers.ETag = etag;
         context.Response.Headers.CacheControl = "no-store";
@@ -202,7 +205,7 @@ public static partial class EndpointMapping
 
     // The relay: a WebSocket over which MatGate opens one TCP connection to the host and port of exactly this
     // connection (a website: those of its address) - no other address, so it is no open proxy. Every protocol of the
-    // app library but FTP (its data goes over further connections). It needs "Connect" on the connection (AppLibrary.CanUse);
+    // app library but FTP (its data goes over further connections) and an agent (its token stays here). It needs "Connect" on the connection (AppLibrary.CanUse);
     // through a tunnel when the connection goes through one. The app runs its own engine over it, with its own login.
     private static async Task AppRelayAsync(Guid id, HttpContext context, JsonDataStore store, AppDeviceStore devices)
     {

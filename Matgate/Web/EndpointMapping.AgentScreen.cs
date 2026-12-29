@@ -53,8 +53,7 @@ public static partial class EndpointMapping
             return;
         }
 
-        var query = context.Request.Query;
-        var session = query["session"].ToString();
+        var session = context.Request.Query["session"].ToString();
         if (!SessionIdPattern.IsMatch(session))
         {
             context.Response.StatusCode = StatusCodes.Status400BadRequest;
@@ -62,11 +61,20 @@ public static partial class EndpointMapping
         }
 
         using var socket = await context.WebSockets.AcceptWebSocketAsync();
+        await ServeAgentScreenAsync(socket, server!, session, watchOnly, context, agents);
+    }
+
+    // The session itself, for the browser's page and for an app (EndpointMapping.AppAgent.cs): asks the agent for its screen with what the
+    // request's query wants and passes frames both ways until the socket closes. `picture`: the form of picture an app decodes ("tiles", "h264"),
+    // null for the browser's video.
+    private static async Task ServeAgentScreenAsync(WebSocket socket, ServerEndpoint server, string session, bool watchOnly, HttpContext context, AgentClientPool agents, string? picture = null)
+    {
+        var query = context.Request.Query;
         await using var browser = new BrowserScreen(socket);
         AgentLink link;
         try
         {
-            link = await agents.GetAsync(server!, context.RequestAborted);
+            link = await agents.GetAsync(server, context.RequestAborted);
             if (!link.Hello.Plugins.Any(candidate => candidate.Kind == "screen"))
             {
                 throw new InvalidOperationException("This agent does not share its screen.");
@@ -103,8 +111,22 @@ public static partial class EndpointMapping
                 open[ScreenFrames.SelfMark] = query[ScreenFrames.SelfMark].ToString();
             }
 
+            if (picture is not null)
+            {
+                open["picture"] = picture;
+            }
+
             var opened = await link.RequestAsync("screen.open", open, cancellationToken: context.RequestAborted);
-            browser.Post(new AgentFrame { Kind = "evt", Op = "screen.ready", Data = opened.Data });
+            var ready = opened.Data ?? [];
+            if (picture is not null)
+            {
+                // An app reads these here, as from a session of MatGate's own engine (AppScreenAsync).
+                ready["session"] = session;
+                ready["watchOnly"] = watchOnly;
+                ready["clipFetch"] = !watchOnly;
+            }
+
+            browser.Post(new AgentFrame { Kind = "evt", Op = "screen.ready", Data = ready });
             if (watchOnly)
             {
                 // Somebody who may only watch this connection: the page says so (the pill "Nur ansehen") - the same mode a desk session knows.
@@ -197,9 +219,20 @@ public static partial class EndpointMapping
     private static async Task AgentScreenClipAsync(Guid id, HttpContext context, JsonDataStore store, AgentClientPool agents)
     {
         var (server, result, user) = await RequireAgentAsync(id, context, store);
+        if (result is not null || !CanUseAgentTerminal(user!, server!))
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        await SendAgentClipAsync(server!, context, agents);
+    }
+
+    private static async Task SendAgentClipAsync(ServerEndpoint server, HttpContext context, AgentClientPool agents)
+    {
         var query = context.Request.Query;
         var session = query["session"].ToString();
-        if (result is not null || !CanUseAgentTerminal(user!, server!) || !SessionIdPattern.IsMatch(session) || !int.TryParse(query["index"], out var index))
+        if (!SessionIdPattern.IsMatch(session) || !int.TryParse(query["index"], out var index))
         {
             context.Response.StatusCode = StatusCodes.Status403Forbidden;
             return;
@@ -210,7 +243,7 @@ public static partial class EndpointMapping
         AgentFrame first;
         try
         {
-            link = await agents.GetAsync(server!, context.RequestAborted);
+            link = await agents.GetAsync(server, context.RequestAborted);
             first = await link.RequestAsync("screen.clip.read", request, cancellationToken: context.RequestAborted);
         }
         catch (InvalidOperationException exception)

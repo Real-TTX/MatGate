@@ -5,11 +5,14 @@ using System.Text.Json.Nodes;
 
 namespace Matgate.Agent.Install;
 
-// What an app tells a person when the agent cannot be set up: in words, as the person reads it. The message is the person's to see.
-public class AgentSetupException(string message) : Exception(message);
+// What an app tells a person when the agent cannot be set up: in words, as the person reads it. The message is the person's to see, in German; English for an app that speaks both.
+public class AgentSetupException(string message, string? english = null) : Exception(message)
+{
+    public string English { get; } = english ?? message;
+}
 
 // The question for administrator rights was declined (UAC: "Nein", the macOS password window closed): nothing was installed. QuickDesk tells the supporter "cancelled".
-public sealed class AgentElevationDeclinedException(string message) : AgentSetupException(message);
+public sealed class AgentElevationDeclinedException(string message, string? english = null) : AgentSetupException(message, english);
 
 // The MatGate agent program as it was loaded and checked: where it is, which version, for which system, and its sha256. The file is HELD open (nobody else may write, rename or delete it)
 // from the check - made through this very handle - until this object is disposed: so it cannot be swapped between the check and the start with administrator rights. On macOS such a
@@ -71,7 +74,7 @@ public static class AgentPackage
     // per version below it); userAgent: what the app calls itself towards the release.
     public static async Task<AgentProgram> EnsureAsync(string folder, string minimumVersion, string userAgent, Action<string>? log, CancellationToken cancellationToken)
     {
-        var platform = Platform ?? throw new AgentSetupException("Für dieses System gibt es keinen MatGate-Agent (Windows x64, macOS).");
+        var platform = Platform ?? throw new AgentSetupException("Für dieses System gibt es keinen MatGate-Agent (Windows x64, macOS).", "There is no MatGate agent for this system (Windows x64, macOS).");
         var feed = Feed;
         using var http = HandlerForTests is { } handler ? new HttpClient(handler(), disposeHandler: true) : new HttpClient();
         http.Timeout = TimeSpan.FromMinutes(5);
@@ -81,7 +84,8 @@ public static class AgentPackage
             var manifest = await ReadManifestAsync(http, feed, platform, cancellationToken);
             if (!IsNewEnough(manifest.Version, minimumVersion))
             {
-                throw new AgentSetupException($"Der MatGate-Agent in der Veröffentlichung ist die Version {manifest.Version}; hier braucht es mindestens {minimumVersion}. Bitte später noch einmal versuchen.");
+                throw new AgentSetupException($"Der MatGate-Agent in der Veröffentlichung ist die Version {manifest.Version}; hier braucht es mindestens {minimumVersion}. Bitte später noch einmal versuchen.",
+                    $"The published MatGate agent is version {manifest.Version}; at least {minimumVersion} is needed here. Please try again later.");
             }
 
             var versionFolder = Path.Combine(folder, "agent", manifest.Version);
@@ -97,7 +101,7 @@ public static class AgentPackage
             {
                 if (response.Content.Headers.ContentLength is { } length && length != manifest.Size)
                 {
-                    throw new AgentSetupException("Der MatGate-Agent in der Veröffentlichung wird gerade ausgetauscht – bitte gleich noch einmal versuchen.");
+                    throw new AgentSetupException("Der MatGate-Agent in der Veröffentlichung wird gerade ausgetauscht – bitte gleich noch einmal versuchen.", "The published MatGate agent is being replaced right now – please try again in a moment.");
                 }
 
                 await using var target = File.Create(partial);
@@ -116,7 +120,8 @@ public static class AgentPackage
             if (loaded is null)
             {
                 File.Delete(path);
-                throw new AgentSetupException("Der geladene MatGate-Agent passt nicht zu seiner Prüfsumme (die Veröffentlichung wird vielleicht gerade ausgetauscht) – bitte gleich noch einmal versuchen.");
+                throw new AgentSetupException("Der geladene MatGate-Agent passt nicht zu seiner Prüfsumme (die Veröffentlichung wird vielleicht gerade ausgetauscht) – bitte gleich noch einmal versuchen.",
+                    "The MatGate agent that was loaded does not match its checksum (perhaps it is being replaced right now) – please try again in a moment.");
             }
 
             log?.Invoke($"MatGate agent {manifest.Version} ({platform}) loaded from {feed}.");
@@ -126,7 +131,8 @@ public static class AgentPackage
         {
             cancellationToken.ThrowIfCancellationRequested();
             log?.Invoke($"MatGate agent from {feed}: {exception.GetType().Name}: {exception.Message}");
-            throw new AgentSetupException("Der MatGate-Agent konnte nicht geladen werden (die Veröffentlichung ist nicht erreichbar oder die Datei nicht schreibbar).");
+            throw new AgentSetupException("Der MatGate-Agent konnte nicht geladen werden (die Veröffentlichung ist nicht erreichbar oder die Datei nicht schreibbar).",
+                "The MatGate agent could not be loaded (the release is not reachable or the file cannot be written).");
         }
     }
 
@@ -141,7 +147,7 @@ public static class AgentPackage
         var size = json?["size"]?.GetValue<long>() ?? 0;
         if (!Version.TryParse(version, out _) || sha256.Length != 64 || size <= 0 || size > MaxBytes)
         {
-            throw new AgentSetupException("Die Veröffentlichung des MatGate-Agents ist nicht lesbar (kein gültiges Manifest).");
+            throw new AgentSetupException("Die Veröffentlichung des MatGate-Agents ist nicht lesbar (kein gültiges Manifest).", "The release of the MatGate agent cannot be read (no valid manifest).");
         }
 
         return new Manifest(version, sha256, size);

@@ -216,11 +216,13 @@ public sealed class AppStage3Tests
         // A server manager deletes shared connections, as in the form.
         Assert.True(AppLibrary.CanDelete(UserWith(AccessLevel.Edit, server, manage: true), server));
 
-        // Websites, files and databases are the app's too now; Matgate's own kinds (agents) are not.
+        // Websites, files, databases and agents are the app's too now; MatGate's own kinds (a tunnel) are not.
         var website = new ServerEndpoint { Name = "Site", Protocol = ServerProtocol.Website, Host = "site" };
         Assert.True(AppLibrary.CanEdit(UserWith(AccessLevel.Manage, website), website));
         var agent = new ServerEndpoint { Name = "Agent", Protocol = ServerProtocol.Agent, Host = "agent" };
-        Assert.False(AppLibrary.CanEdit(UserWith(AccessLevel.Manage, agent), agent));
+        Assert.True(AppLibrary.CanEdit(UserWith(AccessLevel.Manage, agent), agent));
+        var tunnel = new ServerEndpoint { Name = "Tunnel", Protocol = ServerProtocol.WireGuard, Host = "tunnel" };
+        Assert.False(AppLibrary.CanEdit(UserWith(AccessLevel.Manage, tunnel), tunnel));
     }
 
     [Fact]
@@ -249,6 +251,8 @@ public sealed class AppStage3Tests
 
         // FTP opens further connections for its data: the relay does not carry it, everything else it does.
         Assert.False(AppLibrary.IsRelayProtocol(ServerProtocol.Ftp));
+        // Nor an agent: only MatGate has its token.
+        Assert.False(AppLibrary.IsRelayProtocol(ServerProtocol.Agent));
         Assert.True(AppLibrary.IsRelayProtocol(ServerProtocol.Smb));
         Assert.True(AppLibrary.IsRelayProtocol(ServerProtocol.Postgres));
     }
@@ -281,7 +285,9 @@ public sealed class AppStage3Tests
     [InlineData(null, "h", "rdp", "name", "required")]
     [InlineData("n", " ", "rdp", "host", "required")]
     [InlineData("n", "a b", "rdp", "host", "invalid")]
-    [InlineData("n", "h", "agent", "protocol", "protocol")]
+    [InlineData("n", "h", "wireguard", "protocol", "protocol")]
+    [InlineData("n", "h", "agent", "password", "required")]
+    [InlineData("n", "", "agent", "password", "required")]
     public void A_new_connection_needs_a_name_a_host_and_an_app_protocol(string? name, string host, string protocol, string field, string error)
     {
         var problem = AppLibrary.Check(new AppLibrary.ConnectionChange(name, protocol, host, null, null, null, null, null, null, null, null), null);
