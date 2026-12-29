@@ -522,8 +522,11 @@ Anmeldebildschirm. Etappen:
   Fenster als Bilder unter Windows und Linux angesehen; das Tray-Symbol startet unter Windows.
 - **Nicht geprüft:** die Fenster *in Bedienung* (Klicks, Ordnerwahl, UAC-Lauf des Setups, Deinstallation
   über das Fenster) - nur ihr Aussehen und die Arbeit dahinter über die Kommandozeile; Tray und Setup
-  unter einem echten Linux-Desktop (pkexec, StatusNotifier) und unter macOS überhaupt. macOS hat noch kein
+  unter macOS überhaupt. macOS hat noch kein
   `.app`/dmg (Vorlage: `../ThixClip/scripts/package-macos.sh`).
+- **Tray unter Linux, nachgezogen (0.29):** Symbol gleich nach dem Setup, Eintrag im Anwendungsmenü (für GNOME ohne
+  Infobereich), Neustart über `systemctl` und polkit, Log im Fenster, Ende beim Entfernen. Geprüft auf echtem
+  systemd mit Xfce (`tests/agent-tray-linux.js`, Auftrag „Tray on a Linux desktop“). Ungeprüft: KDE und GNOME.
 - **Falle:** `AgentLog.AttachToParentConsole` rief unter Linux `kernel32` - nur in einem Terminal (dort
   ist die Ausgabe nicht umgeleitet), also genau beim Start eines Programms über `as-user`.
 

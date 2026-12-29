@@ -38,6 +38,10 @@ internal sealed class AgentTray
     // otherwise it would show the old version until the next sign-in.
     private readonly (DateTime, long) _startedFrom;
 
+    // Linux and macOS: whether this icon was one that starts at sign-in, and runs from the installed program (EndsItself).
+    private readonly bool _startsAtSignIn = StartsAtSignIn;
+    private readonly bool _isInstalled = string.Equals(Environment.ProcessPath, AgentInstall.InstalledProgram, StringComparison.Ordinal);
+
     // A tray never runs as SYSTEM (Run refuses: the screen helper starts it with the person's own token, and an older tray of SYSTEM that restarts after an update ends at once). Should
     // one get this far all the same, it opens nothing - no Explorer, no setup - on the person's desktop.
 #if AGENT_WINDOWS
@@ -69,19 +73,26 @@ internal sealed class AgentTray
             Open = ShowInfo,
             Info = ShowInfo,
             SetUp = OpenSetup,
-            LogFolder = () =>
-            {
-                if (!AsSystem)
-                {
-                    AgentInstall.OpenFolder(AgentInstall.DataFolder);
-                }
-            },
+            LogFolder = ShowLog,
         };
         Look();
         Describe();
         _tray = new MatTray(app, _menu, AgentMark.Picture(128));
         _timer.Tick += (_, _) => Refresh();
         _timer.Start();
+#if AGENT_UNIX
+        if (OperatingSystem.IsLinux())
+        {
+            TrayHost.Watch(() =>
+            {
+                foreach (var icon in Avalonia.Controls.TrayIcon.GetIcons(app) ?? [])
+                {
+                    icon.IsVisible = false;
+                    icon.IsVisible = true;
+                }
+            });
+        }
+#endif
     }
 
     // "Einrichten …": the setup window. On Windows it needs administrator rights to open at all; on Linux and
@@ -121,9 +132,31 @@ internal sealed class AgentTray
             return 0;
         }
 
-        using var single = new MatSingleInstance(Matgate.Agent.Desk.DeskNoticeKeeper.TrayProduct);
+#if AGENT_UNIX
+        var screen = TrayPlace.Screen(Environment.GetEnvironmentVariable("DISPLAY"));
+#else
+        string? screen = null;
+#endif
+        using var single = new MatSingleInstance(Matgate.Agent.Desk.DeskNoticeKeeper.TrayProduct, screen);
         var ensure = args.Contains(Matgate.Agent.Desk.DeskNoticeKeeper.EnsureArgument);
-        if (!single.TryClaim(ensure ? [Matgate.Agent.Desk.DeskNoticeKeeper.Ensure] : ["info"]))
+        var restartService = args.Contains(RestartArgument);
+        string[] wish = ensure ? [Matgate.Agent.Desk.DeskNoticeKeeper.Ensure] : [restartService ? RestartWish : "info"];
+#if AGENT_UNIX
+        if (!AgentApp.HasDisplay)
+        {
+            Console.WriteLine("The icon needs a desktop. \"matgate-agent status\" shows the state here.");
+            return 2;
+        }
+
+        if (!TrayPlace.Take(TrayPlace.Folder(), screen, out var place))
+        {
+            single.Knock(wish, TimeSpan.FromSeconds(5));
+            return 0;
+        }
+
+        using var held = place;
+#endif
+        if (!single.TryClaim(wish))
         {
             return 0;
         }
@@ -134,7 +167,19 @@ internal sealed class AgentTray
         // above), never the agent itself.
         MatDisplay.WaitUntilOn(args);
         var restart = false;
-        var code = AgentApp.Run((app, lifetime) =>
+        int code;
+        try
+        {
+            code = AgentApp.Run(Start);
+        }
+        catch (Exception exception) when (OperatingSystem.IsLinux() && exception.Message.Contains("XOpenDisplay", StringComparison.Ordinal))
+        {
+            // Avalonia's own words for it: DISPLAY names a screen nobody shows (any more).
+            Console.WriteLine($"The icon cannot reach the desktop (DISPLAY={Environment.GetEnvironmentVariable("DISPLAY")}).");
+            return 2;
+        }
+
+        void Start(AgentApp app, IClassicDesktopStyleApplicationLifetime lifetime)
         {
             var tray = new AgentTray(app, lifetime, startedFrom);
             single.SecondStart += (_, started) =>
@@ -142,19 +187,26 @@ internal sealed class AgentTray
                 // The helper only asks whether a tray runs: no window for that.
                 if (!started.Contains(Matgate.Agent.Desk.DeskNoticeKeeper.Ensure))
                 {
-                    Dispatcher.UIThread.Post(tray.ShowInfo);
+                    Dispatcher.UIThread.Post(() => tray.Open(started.Contains(RestartWish)));
                 }
             };
+            if (restartService || args.Contains(InfoArgument))
+            {
+                Dispatcher.UIThread.Post(() => tray.Open(restartService));
+            }
+
             tray.RestartRequested += () =>
             {
                 restart = true;
                 lifetime.Shutdown();
             };
-        });
+        }
+
         if (restart)
         {
             single.Dispose();
 #if AGENT_UNIX
+            held?.Dispose();
             if (UnixInstaller.RestartTrayJob())
             {
                 return code;
@@ -165,6 +217,31 @@ internal sealed class AgentTray
 
         return code;
     }
+
+    // The entry in the menu of the applications (Linux): Info even when no icon ran yet, and its "Dienst neu starten ..." - with
+    // Info, which shows the state afterwards where the desktop shows no icon.
+    private const string InfoArgument = "--info";
+    private const string RestartArgument = "--restart";
+    private const string RestartWish = "restart";
+
+    private void Open(bool restartService)
+    {
+        ShowInfo();
+        if (restartService)
+        {
+            Control("restart");
+        }
+    }
+
+    // Linux and macOS: nobody ends the icons of the signed-in people when the agent is removed, or set up without one. They see it.
+    internal static bool EndsItself(bool startedAtSignIn, bool startsAtSignIn, bool programThere) =>
+        !programThere || (startedAtSignIn && !startsAtSignIn);
+
+#if AGENT_UNIX
+    private static bool StartsAtSignIn => File.Exists(UnixInstaller.TrayAutostartPath);
+#else
+    private static bool StartsAtSignIn => true;
+#endif
 
     private event Action? RestartRequested;
 
@@ -202,6 +279,12 @@ internal sealed class AgentTray
             return;
         }
 
+        if (!OperatingSystem.IsWindows() && EndsItself(_startsAtSignIn, StartsAtSignIn, !_isInstalled || File.Exists(AgentInstall.InstalledProgram)))
+        {
+            _lifetime.Shutdown();
+            return;
+        }
+
         Describe();
         if (_state.Kind == MatStateKind.Running)
         {
@@ -224,7 +307,11 @@ internal sealed class AgentTray
     // The state, the one sentence that explains it (TRAY-02, TRAY-05) and what the menu offers for it.
     private void Describe()
     {
-        (_state, _detail) = StateOf(_status, _installed, AgentInstall.ServiceBusy(), AgentInstall.ServiceRunning(), DateTime.UtcNow < _waitUntil);
+        // Linux: systemd is asked only when the agent does not answer, and what it says ends the waiting.
+        var asksService = !OperatingSystem.IsLinux() || _status is null;
+        var running = asksService ? AgentInstall.ServiceRunning() : null;
+        var starting = DateTime.UtcNow < _waitUntil && !(OperatingSystem.IsLinux() && running == false);
+        (_state, _detail) = StateOf(_status, _installed, asksService ? AgentInstall.ServiceBusy() : null, running, starting);
         _menu.State = _state;
         _menu.TooltipText = _status is null ? null : $"Port {_status.Port}";
         _menu.ClearOwn();
@@ -278,14 +365,81 @@ internal sealed class AgentTray
     private void Control(string command)
     {
         // Asked in the background: the question for administrator rights must not hold the icon.
-        _ = Task.Run(() => AgentInstall.RunElevated([command])).ContinueWith(done =>
+        _ = Task.Run(() => Ask(command)).ContinueWith(done =>
         {
-            if (done.Result && command != "stop")
+            if (done.Result == Asked.Done && command != "stop")
             {
                 _waitUntil = DateTime.UtcNow + StartGrace;
             }
 
-            Dispatcher.UIThread.Post(Refresh);
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (done.Result == Asked.NotPossible)
+                {
+                    ShowTerminal(OperatingSystem.IsLinux() ? $"sudo systemctl {command} matgate-agent" : $"sudo {AgentInstall.InstalledProgram} {command}");
+                }
+
+                Refresh();
+            });
+        });
+
+        static Asked Ask(string command)
+        {
+#if AGENT_UNIX
+            if (OperatingSystem.IsLinux())
+            {
+                return LinuxDesktop.Control(command);
+            }
+#endif
+            return AgentInstall.Ask([command]);
+        }
+    }
+
+    private static void ShowTerminal(string command)
+    {
+        var window = new TerminalWindow(command);
+        window.Show();
+        window.BringToFront();
+    }
+
+    // Windows: the folder. Linux and macOS: only root may look into it, so the end of the log is read with an administrator's
+    // rights and shown here.
+    private static void ShowLog()
+    {
+        if (AsSystem)
+        {
+            return;
+        }
+
+        if (OperatingSystem.IsWindows() || AgentInstall.IsElevated)
+        {
+            AgentInstall.OpenFolder(AgentInstall.DataFolder);
+            return;
+        }
+
+        _ = Task.Run(() =>
+        {
+            var lines = new List<string>();
+            var asked = AgentInstall.Ask(["log"], output: line =>
+            {
+                lock (lines)
+                {
+                    lines.Add(line);
+                }
+            });
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (asked == Asked.Done)
+                {
+                    var window = new LogWindow(string.Join('\n', lines));
+                    window.Show();
+                    window.BringToFront();
+                }
+                else if (asked == Asked.NotPossible)
+                {
+                    ShowTerminal($"sudo tail -n 200 \"{Path.Combine(AgentInstall.DataFolder, "agent.log")}\"");
+                }
+            });
         });
     }
 
@@ -331,6 +485,12 @@ internal sealed class AgentTray
         });
         // The agent has nothing to open but what MatGate needs to reach it.
         window.OpenButton.Content = "Verbindungsdaten";
+        if (OperatingSystem.IsLinux())
+        {
+            // The fonts there are wider: the version stays readable next to the three buttons.
+            window.Width = 690;
+        }
+
         return window;
     }
 
@@ -338,7 +498,7 @@ internal sealed class AgentTray
     {
         if (_info is null)
         {
-            _info = InfoWindow(_state, _detail, _status, _installed, ShowConnectionDetails, () => AgentInstall.OpenFolder(AgentInstall.DataFolder));
+            _info = InfoWindow(_state, _detail, _status, _installed, ShowConnectionDetails, ShowLog);
             _info.Closed += (_, _) => _info = null;
         }
 
@@ -390,7 +550,7 @@ internal sealed class AgentTray
         _ = Task.Run(() =>
         {
             SetupResult? values = null;
-            AgentInstall.RunElevated(["connection-json"], wait: true, line =>
+            var asked = AgentInstall.Ask(["connection-json"], wait: true, line =>
             {
                 if (line.StartsWith("RESULT ", StringComparison.Ordinal))
                 {
@@ -400,6 +560,10 @@ internal sealed class AgentTray
             if (values is { } read)
             {
                 Dispatcher.UIThread.Post(() => Show(new ConnectionWindow(read.Token, read.Fingerprint, read.Port)));
+            }
+            else if (asked == Asked.NotPossible)
+            {
+                Dispatcher.UIThread.Post(() => ShowTerminal($"sudo {AgentInstall.InstalledProgram} connection-info"));
             }
         });
 

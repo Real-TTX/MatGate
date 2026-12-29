@@ -16,6 +16,11 @@
     <RootNamespace>Matgate.Agent.Tests</RootNamespace>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(AgentForWindows)' == 'true'">
+    <!-- As in Matgate.Agent: the parts for Linux and macOS are not in the program Windows builds. -->
+    <Compile Remove="Unix\**" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\..\agent\Matgate.Agent\Matgate.Agent.csproj" />
     <!-- Named here too, with the property Matgate.Agent hands on: without it the library is built a second time at the same moment, and the two builds trip over each other's files. -->

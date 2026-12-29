@@ -204,7 +204,7 @@ public static class UnixInstaller
 
         var source = Environment.ProcessPath ?? throw new InvalidOperationException("The program does not know where it is.");
         Stop(log);
-        Directory.CreateDirectory(ProgramFolder);
+        LinuxDesktop.MakeFolder(ProgramFolder);
         // On a Mac also the installed program itself, run again: an older version left it without the Mac's own signature.
         if (Mac || !string.Equals(Path.GetFullPath(source), InstalledProgram, StringComparison.Ordinal))
         {
@@ -326,10 +326,18 @@ public static class UnixInstaller
             if (options.Tray)
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(TrayAutostartPath)!);
-                File.WriteAllText(TrayAutostartPath, Mac ? TrayLaunchAgent() : TrayDesktopEntry());
+                if (Mac)
+                {
+                    File.WriteAllText(TrayAutostartPath, TrayLaunchAgent());
+                }
+                else
+                {
+                    LinuxDesktop.WriteReadable(TrayAutostartPath, LinuxDesktop.AutostartEntry());
+                }
             }
             else
             {
+                // An icon that runs sees it and ends.
                 Remove(TrayAutostartPath);
             }
         }
@@ -359,12 +367,18 @@ public static class UnixInstaller
         }
         else
         {
+            LinuxDesktop.WriteMenuEntry();
             Run(log, "systemctl", "daemon-reload");
             Run(log, "systemctl", "enable", "--now", ServiceName);
         }
 
         WriteRemovalScript(options, log);
         var listening = WaitForAgent(config.Port);
+        if (!Mac && options.Tray)
+        {
+            LinuxDesktop.StartTrays();
+        }
+
         log(listening ? $"The agent runs and waits for Matgate on port {config.Port}." : $"Installed, but the agent does not answer on port {config.Port} yet - see {Path.Combine(DataFolder, "agent.log")}.");
         return new SetupResult(config.Token, fingerprint, config.Port, listening);
     }
@@ -386,6 +400,7 @@ public static class UnixInstaller
         }
         if (!Mac)
         {
+            Remove(LinuxDesktop.MenuEntryPath);
             Run(log, "systemctl", "daemon-reload");
         }
 
@@ -449,7 +464,7 @@ public static class UnixInstaller
         [Install]
         WantedBy=multi-user.target
 
-        """;
+        """.ReplaceLineEndings("\n");
 
     private static string LaunchDaemon() => $"""
         <?xml version="1.0" encoding="UTF-8"?>
@@ -469,18 +484,6 @@ public static class UnixInstaller
             <key>ProcessType</key><string>Interactive</string>
         </dict>
         </plist>
-
-        """;
-
-    private static string TrayDesktopEntry() => $"""
-        [Desktop Entry]
-        Type=Application
-        Name=Matgate Agent
-        Comment=The Matgate agent's icon in the notification area
-        Exec={InstalledProgram} tray
-        Terminal=false
-        NoDisplay=true
-        X-GNOME-Autostart-enabled=true
 
         """;
 
@@ -531,14 +534,30 @@ public static class UnixInstaller
         return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     }
 
-    // What the installed program says it is (four parts): an older one makes the setup window an update.
+    // What the installed program said it is, and the file that said so.
+    private static ((DateTime, long) File, string Version) _asked;
+
+    // What the installed program says it is (four parts): an older one makes the setup window an update. Asked once per
+    // program file: the icon looks every two seconds.
     private static string InstalledVersion()
     {
-        if (!File.Exists(InstalledProgram))
+        var file = new FileInfo(InstalledProgram);
+        if (!file.Exists)
         {
             return "";
         }
 
+        var stamp = (file.LastWriteTimeUtc, file.Length);
+        if (_asked.File != stamp)
+        {
+            _asked = (stamp, AskVersion());
+        }
+
+        return _asked.Version;
+    }
+
+    private static string AskVersion()
+    {
         try
         {
             var info = new ProcessStartInfo(InstalledProgram, "--version") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };

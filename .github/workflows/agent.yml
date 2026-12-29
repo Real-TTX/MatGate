@@ -34,6 +34,7 @@ on:
       - "native/pyrowave/**"
       - "Mat.Desk.Server/Wire/AgentWire.cs"
       - "tests/unit/Agent.Tests/**"
+      - "tests/agent-tray-linux.js"
       - ".github/workflows/agent.yml"
   workflow_dispatch:
 
@@ -42,9 +43,11 @@ permissions:
 
 # One release, one writer at a time: two runs replacing the same assets at once (a push to main and its tag)
 # left the release without its exe.
+# A pull request releases nothing and has a queue of its own (GitHub lets one run wait per group and drops the one before it, so
+# two pull requests ended each other); its newer commit replaces the older run.
 concurrency:
-  group: agent-release
-  cancel-in-progress: false
+  group: agent-release${{ github.event_name == 'pull_request' && format('-{0}', github.ref) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
@@ -382,11 +385,47 @@ jobs:
           name: matgate-agent-${{ matrix.rid }}
           path: publish/*
 
+  # The icon on a desktop, the program of this run: systemd, polkit and Xfce's notification area on a throwaway machine.
+  tray-linux:
+    name: Tray on a Linux desktop
+    needs: unix
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download the program
+        uses: actions/download-artifact@v4
+        with:
+          name: matgate-agent-linux-x64
+          path: agent-program
+
+      - name: A desktop
+        run: |
+          sudo apt-get update -qq
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            xvfb openbox xfce4-panel dbus-user-session dbus-x11 polkitd xdotool imagemagick x11-utils x11-xserver-utils \
+            desktop-file-utils libglib2.0-bin adwaita-icon-theme fonts-dejavu-core libice6 libsm6 >/dev/null
+
+      - name: The icon
+        run: |
+          chmod +x agent-program/matgate-agent-linux-x64
+          sudo "$(which node)" tests/agent-tray-linux.js agent-program/matgate-agent-linux-x64 tray-linux
+
+      - name: Upload the pictures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tray-linux
+          path: tray-linux/*.png
+
   release:
     name: Rolling release agent-latest
     # Only main fills the rolling release; a tag build is the same code and would race it.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [windows, unix]
+    needs: [windows, unix, tray-linux]
     runs-on: ubuntu-latest
 
     steps:

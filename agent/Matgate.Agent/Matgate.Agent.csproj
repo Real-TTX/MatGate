@@ -26,7 +26,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>matgate-agent</AssemblyName>
     <RootNamespace>Matgate.Agent</RootNamespace>
-    <VersionPrefix>0.28.1</VersionPrefix>
+    <VersionPrefix>0.29.0</VersionPrefix>
     <AvaloniaVersion>11.3.22</AvaloniaVersion>
     <!-- The windows are built in code; bindings in MatDesktop's templates resolve as its own project compiles them. -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
@@ -85,6 +85,8 @@
   <ItemGroup Condition="'$(AgentForWindows)' != 'true'">
     <Compile Remove="ConPty.cs;PtyLauncher.cs;UpdatePlugin.cs" />
     <Compile Remove="Setup\Installer.cs;Setup\WindowsNative.cs" />
+    <!-- The icon of the entry in a Linux desktop's menu (the picture of matgate-agent.ico). -->
+    <EmbeddedResource Include="..\linux\matgate-agent.png" LogicalName="matgate-agent.png" />
   </ItemGroup>
 
   <ItemGroup>

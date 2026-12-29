@@ -2,6 +2,15 @@ using System.Diagnostics;
 
 namespace Matgate.Agent.Setup;
 
+// What came of asking for something that takes an administrator: it was done, whoever was asked said no, or this machine has no
+// way to ask (or it did not work) - which is then said, with how it goes in a terminal.
+internal enum Asked
+{
+    Done,
+    Declined,
+    NotPossible,
+}
+
 // The installation, whatever the system: where the agent lives, what is installed, installing and removing
 // it, starting and stopping it, and doing any of that with the rights it needs. The windows and the
 // commands ask here; Windows' and Unix' own installers do the work.
@@ -79,9 +88,14 @@ internal static class AgentInstall
 
     public static bool Restart(Action<string> log) => UnixInstaller.Restart(log);
 
-    public static bool? ServiceBusy() => null;
+    // Null: not known (macOS; a Linux without systemd).
+    public static bool? ServiceBusy() => OperatingSystem.IsLinux() && LinuxDesktop.ServiceState() is { Length: > 0 } state
+        ? state is "activating" or "deactivating" or "reloading"
+        : null;
 
-    public static bool? ServiceRunning() => null;
+    public static bool? ServiceRunning() => OperatingSystem.IsLinux() && LinuxDesktop.ServiceState() is { Length: > 0 } state
+        ? state is not ("inactive" or "failed")
+        : null;
 
     public static string ModeText(SetupOptions installed) => "als Dienst des Systems";
 
@@ -95,7 +109,10 @@ internal static class AgentInstall
     // polkit (pkexec), macOS through its own password dialog. `output` gets what the command prints (not on
     // Windows, where the elevated program has no console of ours). False when the question was declined or
     // the command failed. `self`: this very program, not the installed one - a setup brings the program it is.
-    public static bool RunElevated(IReadOnlyList<string> arguments, bool wait = true, Action<string>? output = null, bool self = false)
+    public static bool RunElevated(IReadOnlyList<string> arguments, bool wait = true, Action<string>? output = null, bool self = false) =>
+        Ask(arguments, wait, output, self) == Asked.Done;
+
+    public static Asked Ask(IReadOnlyList<string> arguments, bool wait = true, Action<string>? output = null, bool self = false)
     {
         var program = self ? Environment.ProcessPath! : Program;
         try
@@ -127,7 +144,7 @@ internal static class AgentInstall
             using var process = Process.Start(info);
             if (process is null)
             {
-                return false;
+                return Asked.NotPossible;
             }
 
             if (info.RedirectStandardOutput)
@@ -140,17 +157,18 @@ internal static class AgentInstall
 
             if (!wait)
             {
-                return true;
+                return Asked.Done;
             }
 
             process.WaitForExit();
-            return process.ExitCode == 0;
+            // 127 is pkexec's own word for "nobody there to ask" (126: the question was closed).
+            return process.ExitCode == 0 ? Asked.Done : info.FileName == "pkexec" && process.ExitCode == 127 ? Asked.NotPossible : Asked.Declined;
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException or FileNotFoundException)
         {
             // Declined, or the system has no way to ask (no pkexec): the caller says what to do by hand.
             output?.Invoke(exception.Message);
-            return false;
+            return OperatingSystem.IsWindows() ? Asked.Declined : Asked.NotPossible;
         }
     }
 
@@ -188,6 +206,12 @@ internal static class AgentInstall
     // The options as the command line of "setup" takes them - for a setup that runs in a second, elevated process.
     public static List<string> SetupArguments(SetupOptions options)
     {
+        if (options.KeepSettings)
+        {
+            // The settings are the elevated process' to read; this one knows none of them.
+            return ["setup", "--keep-settings"];
+        }
+
         var arguments = new List<string> { "setup", "--port", options.Port.ToString(System.Globalization.CultureInfo.InvariantCulture) };
         foreach (var root in options.Roots)
         {
@@ -214,7 +238,8 @@ internal static class AgentInstall
         }
         else
         {
-            if (options.RunAs is { Length: > 0 } user) { arguments.Add("--user"); arguments.Add(user); }
+            // Empty is root, and said: without it the elevated setup would take whoever asked for it.
+            if (options.RunAs is { } user) { arguments.Add("--user"); arguments.Add(user.Length > 0 ? user : "root"); }
             if (options.Shell) { arguments.Add("--shell"); }
         }
 
