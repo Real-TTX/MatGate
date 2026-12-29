@@ -293,8 +293,58 @@ jobs:
           set -e
           [ ! -e /Library/LaunchAgents/com.matgate.agent.loginwindow.plist ]
           echo "$lint" | grep -q ": OK"
-          echo "$one" | grep -q 'certificate root = H"'
+          echo "$one" | grep -Eq 'certificate (root|leaf) = H"'
           [ "$one" = "$two" ]
+
+      # The way the setup window installs: macOS' own password question (AppleScript's "with administrator privileges"), not
+      # sudo: root, but in the person's session, where codesign found no key (MacSigning). And with SIGCHLD blocked, which
+      # once cost 30 seconds for every tool (MacSignals). With an administrator made for this throwaway Mac.
+      # Then once more as a job of launchd: the way an update signs itself.
+      - name: Installed the way the window does (macOS)
+        if: matrix.run && runner.os == 'macOS' && runner.environment == 'github-hosted'
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          note() { local text="$2"; text="${text//'%'/%25}"; text="${text//$'\r'/}"; text="${text//$'\n'/%0A}"; echo "::notice title=$1::$text"; }
+          password="$(openssl rand -hex 16)"; echo "::add-mask::$password"
+          sudo sysadminctl -addUser mgsetup -password "$password" -admin >/dev/null 2>&1
+          elevated() { osascript -e "do shell script \"$1\" user name \"mgsetup\" password \"$password\" with administrator privileges"; }
+          installed=/usr/local/lib/matgate-agent/matgate-agent
+          run() {
+            local from=$SECONDS
+            out="$(elevated "/usr/bin/perl /tmp/blocked.pl '$1' setup --port 7612 --no-tunnel 2>&1")" || true
+            took=$((SECONDS - from)); out="$(printf '%s' "$out" | tr '\r' '\n')"
+            signature="$(codesign -d -r- "$installed" 2>&1 | grep designated)"
+            owner="$(stat -f '%Su:%Sg' "$installed")"
+            note "$2: $took s" "$(printf '%s\n' "$out" "$signature" "owner $owner")"
+          }
+          echo 'use POSIX; sigprocmask(SIG_BLOCK, POSIX::SigSet->new(SIGCHLD)); exec @ARGV;' > /tmp/blocked.pl
+          run "$PWD/publish/matgate-agent-${{ matrix.rid }}" "installed as the window does"
+          session="$("$installed" mac-permissions --try 2>&1)" || true
+          tray="$(launchctl print "gui/$(id -u)/com.matgate.agent.tray" 2>&1 | grep -m1 'state =')" || true
+          note "in the person's session" "$(printf '%s\n' "$session" "tray: $tray")"
+          cp "$PWD/publish/matgate-agent-${{ matrix.rid }}" /tmp/matgate-agent-job
+          job=/Library/LaunchDaemons/matgate-ci-setup.plist
+          sudo plutil -create xml1 $job
+          sudo plutil -insert Label -string matgate-ci-setup $job
+          sudo plutil -insert RunAtLoad -bool true $job
+          sudo plutil -insert StandardOutPath -string /tmp/job.txt $job
+          sudo plutil -insert ProgramArguments -json '["/bin/sh", "-c", "/tmp/matgate-agent-job setup --port 7612 --no-tunnel 2>&1; echo done $?"]' $job
+          sudo chown root:wheel $job; sudo chmod 644 $job
+          sudo launchctl bootstrap system $job || true
+          for i in $(seq 1 40); do grep -q '^done' /tmp/job.txt 2>/dev/null && break; sleep 1; done
+          sudo launchctl bootout system/matgate-ci-setup || true; sudo rm -f $job
+          update="$(codesign -d -r- "$installed" 2>&1 | grep designated)" || true
+          note "installed by launchd" "$(printf '%s\n' "$(grep -i 'sign\|^done' /tmp/job.txt)" "$update")"
+          sudo "$installed" uninstall || true
+          sudo sysadminctl -deleteUser mgsetup >/dev/null 2>&1 || true
+          [ "$took" -lt 25 ]
+          echo "$signature" | grep -q 'certificate'
+          [ "$update" = "$signature" ]
+          grep -q '^done 0' /tmp/job.txt
+          [ "$owner" = "root:wheel" ]
+          echo "$session" | grep -q "said: ("
+          echo "$tray" | grep -q "running"
 
       # The sign-in window itself cannot be reached on a runner (somebody is always signed in). What can be tried
       # is the way there (Unix/Screen/MacLoginWindow.cs): "login-window" waiting as macOS starts it there, the
@@ -381,10 +431,15 @@ jobs:
 
           **Windows:** double-click the file and press **Install**.
 
-          **Mac:**
-          1. Open the disk image and double-click **MatGate Agent**.
-          2. The first time, macOS refuses the app, because it is not notarised by Apple. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
-          3. When macOS asks, allow \`matgate-agent\` under **Screen & System Audio Recording** and **Accessibility**.
+          **Mac, the short way:** paste this into **Terminal**. It opens the setup window, without the question about an unknown developer:
+
+          \`\`\`sh
+          curl -fsSL -o /tmp/matgate-agent \"https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-\$(uname -m | sed s/x86_64/x64/)\" && chmod +x /tmp/matgate-agent && /tmp/matgate-agent
+          \`\`\`
+
+          **Mac, with the disk image:** double-click **MatGate Agent**. The first time, macOS refuses it, because it is not notarised by Apple: go to **System Settings > Privacy & Security** and click **Open Anyway**.
+
+          Either way, allow \`matgate-agent\` at the end under **Screen & System Audio Recording** and **Accessibility**.
 
           **Linux:** in the folder of the download, run \`chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup\`.
 

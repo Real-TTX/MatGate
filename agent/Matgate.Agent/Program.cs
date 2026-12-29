@@ -35,6 +35,10 @@ using Matgate.Agent.Ui;
 //                                      share this screen through a desk server (ThixDesk, QuickDesk), ID and password on the console
 //   matgate-agent icon <file> [size] [--mac]  the agent's mark as a PNG (--mac: the icon of the Mac's app)
 //   matgate-agent --version
+#if AGENT_UNIX
+// Before anything else: started by something that blocks the signal, this program would not notice its child processes end.
+Matgate.Agent.MacSignals.HearChildren();
+#endif
 // A Mac started from Finder may add a "-psn_..." of its own: that is no command.
 args = args.Where(argument => !argument.StartsWith("-psn_", StringComparison.Ordinal)).ToArray();
 var command = args.FirstOrDefault() ?? "";
@@ -131,10 +135,13 @@ try
         case "screen-probe":
             // Says which screen the agent would show, and captures and encodes a little of it.
             return Matgate.Agent.Unix.Screen.UnixScreenProbe.Run(args);
+        case "mac-permissions" when args.Contains("--try"):
+            // What the setup window does after installing, for the CI: the icon, and what the installed agent says of its permissions.
+            return OperatingSystem.IsMacOS() ? MacSession.Try() : 2;
         case "mac-permissions":
             // What the service starts in the session of whoever is signed in at a Mac: asks for the permissions
             // the screen needs - never by hand.
-            return OperatingSystem.IsMacOS() ? Matgate.Agent.Unix.Screen.MacPermissions.Run() : 2;
+            return OperatingSystem.IsMacOS() ? Matgate.Agent.Unix.Screen.MacPermissions.Run(args) : 2;
         case "login-window":
             // What macOS starts at a Mac's sign-in window (a LaunchAgent of that window's session): starts the
             // screen's helper there when the service asks - never by hand.
@@ -280,6 +287,12 @@ static SetupResult InstallFromWindow(SetupOptions options, Action<string> log)
     var lines = new List<string>();
     var arguments = AgentInstall.SetupArguments(options);
     arguments.Add("--result-json");
+    if (OperatingSystem.IsMacOS() && options.Screen)
+    {
+        // The window asks for the screen's permissions (MacSession), so the service does not ask a second time.
+        arguments.Add("--window-asks");
+    }
+
     // This very program does the setup - an older one that is installed would install itself again.
     var ok = AgentInstall.RunElevated(arguments, wait: true, self: true, output: line =>
     {
@@ -299,6 +312,13 @@ static SetupResult InstallFromWindow(SetupOptions options, Action<string> log)
             ? lines[^1]
             : "Das Setup braucht die Rechte eines Administrators und hat sie nicht bekommen. In einem Terminal geht es so: sudo ./matgate-agent setup");
     }
+
+#if AGENT_UNIX
+    if (OperatingSystem.IsMacOS())
+    {
+        MacSession.StartTray();
+    }
+#endif
 
     return result;
 }
@@ -335,6 +355,7 @@ static int RunSetup(string[] args)
             case "--port": options.Port = int.Parse(Next()); break;
             case "--firewall": options.OpenFirewall = true; break;
             case "--no-firewall": options.OpenFirewall = false; break;
+            case "--window-asks": options.WindowAsks = true; break;
             case "--mode":
                 // "system": a LocalSystem service - the screen also at the sign-in screen, programs as the signed-in user.
                 var mode = Next();
@@ -748,8 +769,14 @@ static async Task RunAgentAsync(string[] args, string version)
     }
     else if (config.Screen && screen.IsAvailable && !Matgate.Agent.Screen.ScreenPlugin.TestMode)
     {
-        // A Mac asks the person at it for what the screen needs, now rather than when somebody first looks.
-        Matgate.Agent.Screen.ScreenPlatform.Current.Prepare();
+        // A Mac asks the person at it for what the screen needs, now rather than when somebody first looks - unless the setup's
+        // window does that right now.
+#if AGENT_UNIX
+        if (!UnixInstaller.WindowAsksNow())
+#endif
+        {
+            Matgate.Agent.Screen.ScreenPlatform.Current.Prepare();
+        }
     }
 
     AgentStatus.OpenTerminals = () => terminals.Count;

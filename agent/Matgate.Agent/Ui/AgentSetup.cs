@@ -80,6 +80,13 @@ internal sealed class AgentSetup
             [
                 MatSetupStep.Welcome(string.Empty, new Notice("Token und Zertifikat bleiben - die Verbindung in MatGate bleibt gültig. Offene Terminals werden beendet.")),
             ],
+            // A Mac's first setup asks only what cannot wait. Port, user, updates, icon and logo have good answers already; opened
+            // again, the setup shows them all.
+            _ when Mac && installed is null =>
+            [
+                MatSetupStep.Welcome("Der MatGate Agent macht diesen Mac in MatGate erreichbar: Bildschirm, Ordner und Programme.", setup.MacStart()),
+                setup.ContentStep(),
+            ],
             _ =>
             [
                 MatSetupStep.Welcome(
@@ -155,9 +162,24 @@ internal sealed class AgentSetup
     private Notice WelcomeNote() => new(_windows && !Machine.SampleMac
         ? $"Das Programm kommt nach {InstallFolders.Program}, die Einstellungen nach {InstallFolders.Data}. Für die Installation braucht es einmal Administratorrechte."
         : $"Das Programm kommt nach {InstallFolders.Program}, die Einstellungen nach {InstallFolders.Data}. Der Agent läuft als Dienst des Systems; dafür fragt das Setup einmal nach dem Passwort eines Administrators."
-            + (OperatingSystem.IsMacOS() || Machine.SampleMac
+            + (Mac
                 ? " Für den Bildschirm fragt macOS danach nach zwei Freigaben für „matgate-agent“: Bildschirm- & Systemaudioaufnahme (Bild und Ton) und Bedienungshilfen (Maus und Tastatur)."
                 : ""));
+
+    private static bool Mac => Machine.SampleMac || (OperatingSystem.IsMacOS() && !Machine.Sample);
+
+    private StackPanel MacStart()
+    {
+        var start = new StackPanel { Spacing = 14 };
+        start.Children.Add(new Notice("macOS fragt gleich nach dem Passwort eines Administrators. Danach führt das Setup durch zwei Freigaben für den Bildschirm."));
+        start.Children.Add(new MatFormField
+        {
+            Label = "MatGate-Adresse (optional)",
+            Hint = "Nur nötig, wenn MatGate diesen Mac nicht direkt erreicht, etwa hinter einem Router.",
+            Content = _matgateUrl,
+        });
+        return start;
+    }
 
     private MatSetupStep ConnectionStep()
     {
@@ -475,19 +497,44 @@ internal sealed class AgentSetup
         : $"Entfernt werden der Dienst, das Symbol im Infobereich und das Programm in {InstallFolders.Program}. Die Verbindung in MatGate bleibt bestehen, bis sie dort gelöscht wird.";
 
     // The last page: whether the agent answers, and what MatGate needs - ready to copy (AGENT-02). On a Mac with
-    // the screen on, also that macOS asks for its two permissions now (the page has room for one sentence more,
-    // not for more: the welcome page says what they are).
+    // the screen on, first the two permissions macOS wants for it.
     internal void ShowDetails(SetupResult result, bool screen = false)
     {
         _details.Children.Clear();
-        var mac = screen && (OperatingSystem.IsMacOS() || Machine.SampleMac);
+        var mac = screen && Mac && result.Listening;
+        if (mac)
+        {
+            Window.Steps[^1].Text = "Erst freigeben, dann diese Werte in MatGate als „Agent“ eintragen.";
+            _details.Children.Add(PermissionCard());
+            foreach (var field in ConnectionDetails.Fields(result.Token, result.Fingerprint, result.Port, warn: false))
+            {
+                _details.Children.Add(field);
+            }
+
+            return;
+        }
+
         _details.Children.Add(result.Listening
-            ? new Notice(mac ? $"Läuft auf Port {result.Port}. macOS fragt gleich nach zwei Freigaben: erlauben." : $"Der Agent läuft und wartet auf Port {result.Port} auf MatGate.", "Success")
+            ? new Notice($"Der Agent läuft und wartet auf Port {result.Port} auf MatGate.", "Success")
             : new Notice($"Installiert, aber der Agent antwortet noch nicht auf Port {result.Port}. Das Log liegt in {InstallFolders.Data}.", "Warning"));
         foreach (var field in ConnectionDetails.Fields(result.Token, result.Fingerprint, result.Port))
         {
             _details.Children.Add(field);
         }
+    }
+
+    private MacPermissionCard PermissionCard()
+    {
+#if AGENT_UNIX
+        if (!Machine.Sample)
+        {
+            var session = new MacSession();
+            session.WatchPermissions();
+            Window.Closed += (_, _) => session.Dispose();
+            return new MacPermissionCard(session.Permissions);
+        }
+#endif
+        return new MacPermissionCard(() => (true, false));
     }
 }
 
@@ -495,13 +542,18 @@ internal sealed class AgentSetup
 // the only key to this machine (AGENT-02, AGENT-03).
 internal static class ConnectionDetails
 {
-    public static IEnumerable<Control> Fields(string token, string fingerprint, int port)
+    public static IEnumerable<Control> Fields(string token, string fingerprint, int port, bool warn = true)
     {
         yield return new MatCopyField("Host", Machine.Name);
         yield return new MatCopyField("Port", port.ToString(System.Globalization.CultureInfo.InvariantCulture));
         // "Token" is what the field is called in Matgate's connection form.
         yield return new MatCopyField("Token", token);
         yield return new MatCopyField("Zertifikat (SHA-256)", fingerprint);
+        if (!warn)
+        {
+            yield break;
+        }
+
         yield return new Notice("Das Token ist der einzige Schlüssel zu diesem Rechner – nur in MatGate eintragen.", "Warning") { Margin = new Thickness(0, 8, 0, 0) };
     }
 }

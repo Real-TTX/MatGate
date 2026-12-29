@@ -123,6 +123,33 @@ public static class UnixInstaller
     [System.Runtime.InteropServices.DllImport("libc")]
     private static extern uint getuid();
 
+    [System.Runtime.InteropServices.DllImport("libc", SetLastError = true)]
+    private static extern int chown(string path, uint owner, uint group);
+
+    internal static uint UserId => getuid();
+
+    // Left by a setup whose window asks for the screen's permissions; good for the one start of the service that follows.
+    private static string WindowAsksPath => Path.Combine(DataFolder, "window-asks");
+
+    public static bool WindowAsksNow()
+    {
+        try
+        {
+            if (!Mac || !File.Exists(WindowAsksPath))
+            {
+                return false;
+            }
+
+            var fresh = DateTime.UtcNow - File.GetLastWriteTimeUtc(WindowAsksPath) < TimeSpan.FromMinutes(5);
+            File.Delete(WindowAsksPath);
+            return fresh;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
     // What is installed, as far as whoever asks may see it: the settings are root's, so the icon of a signed-in
     // user knows that the agent is installed and little more (the rest comes from the agent's status).
     public static SetupOptions? FindExisting()
@@ -192,6 +219,12 @@ public static class UnixInstaller
                 RemoveQuarantine(incoming);
                 // Signed with this Mac's own certificate: what macOS allows the agent stays allowed for its updates.
                 MacSigning.Sign(incoming, log);
+            }
+
+            // A copy on a Mac keeps the owner of the file it comes from: whoever downloaded it could then replace the program root runs.
+            if (chown(incoming, 0, 0) != 0)
+            {
+                throw new InvalidOperationException("The program could not be given to root (error " + System.Runtime.InteropServices.Marshal.GetLastPInvokeError() + ").");
             }
 
             File.Move(incoming, InstalledProgram, overwrite: true);
@@ -282,6 +315,11 @@ public static class UnixInstaller
         var certificate = AgentCertificate.LoadOrCreate(config, DataFolder);
         var fingerprint = certificate.GetCertHashString(HashAlgorithmName.SHA256);
 
+        if (Mac && options.WindowAsks)
+        {
+            File.WriteAllText(WindowAsksPath, "");
+        }
+
         File.WriteAllText(UnitPath, Mac ? LaunchDaemon() : SystemdUnit());
         try
         {
@@ -313,8 +351,11 @@ public static class UnixInstaller
                 Remove(LoginWindowAgentPath);
             }
 
-            Run(log, "launchctl", "bootstrap", "system", UnitPath);
-            Run(log, "launchctl", "kickstart", "-k", "system/" + LaunchLabel);
+            // Starts it too (RunAtLoad). One launchd has not quite let go of yet is refused: once more a moment later.
+            for (var attempt = 0; attempt < 5 && !Run(attempt < 4 ? _ => { } : log, "launchctl", "bootstrap", "system", UnitPath); attempt++)
+            {
+                Thread.Sleep(1000);
+            }
         }
         else
         {
