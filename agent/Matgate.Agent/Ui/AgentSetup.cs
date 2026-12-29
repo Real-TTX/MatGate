@@ -63,8 +63,7 @@ internal sealed class AgentSetup
         var version = AgentVersion.Number;
         // An older version installed: an update, which asks nothing and keeps every setting (SETUP-06). The same
         // version: the questions again, with what is set - that is how the settings are changed later.
-        var isUpdate = !uninstall && installed is not null
-            && Version.TryParse(installed.Version, out var has) && Version.TryParse(version, out var brings) && has < brings;
+        var isUpdate = !uninstall && installed is not null && IsUpdate(installed);
         var mode = uninstall ? MatSetupMode.Uninstall : isUpdate ? MatSetupMode.Update : MatSetupMode.Setup;
         setup.Fill();
 
@@ -109,7 +108,7 @@ internal sealed class AgentSetup
                     return;
                 }
 
-                var options = isUpdate ? setup.Unchanged() : setup.Collect(run.Options);
+                var options = isUpdate ? installed!.Unchanged() : setup.Collect(run.Options);
                 var result = await Task.Run(() => install(options, Report));
                 setup.Result = result;
                 setup.ShowDetails(result, options.Screen);
@@ -124,6 +123,9 @@ internal sealed class AgentSetup
         setup.Window = window;
         return setup;
     }
+
+    internal static bool IsUpdate(SetupOptions installed) =>
+        Version.TryParse(installed.Version, out var has) && Version.TryParse(AgentVersion.Number, out var brings) && has < brings;
 
     // ---- what is asked ---------------------------------------------------------------------------------------
 
@@ -154,7 +156,10 @@ internal sealed class AgentSetup
 
     private Notice WelcomeNote() => new(_windows && !Machine.SampleMac
         ? $"Das Programm kommt nach {InstallFolders.Program}, die Einstellungen nach {InstallFolders.Data}. Für die Installation braucht es einmal Administratorrechte."
-        : $"Das Programm kommt nach {InstallFolders.Program}, die Einstellungen nach {InstallFolders.Data}. Der Agent läuft als Dienst des Systems; dafür fragt das Setup einmal nach dem Passwort eines Administrators."
+        : $"Das Programm kommt nach {InstallFolders.Program}, die Einstellungen nach {InstallFolders.Data}. "
+            + (_installed is not null && !AgentInstall.IsElevated && !Machine.Sample
+                ? "Zum Speichern fragt das Setup noch einmal nach dem Passwort eines Administrators."
+                : "Der Agent läuft als Dienst des Systems; dafür fragt das Setup einmal nach dem Passwort eines Administrators.")
             + (OperatingSystem.IsMacOS() || Machine.SampleMac
                 ? " Für den Bildschirm fragt macOS danach nach zwei Freigaben für „matgate-agent“: Bildschirm- & Systemaudioaufnahme (Bild und Ton) und Bedienungshilfen (Maus und Tastatur)."
                 : ""));
@@ -456,18 +461,6 @@ internal sealed class AgentSetup
             Logo = _logoChanged ? _logo : null,
         };
         return options;
-    }
-
-    // An update changes nothing that was set.
-    private SetupOptions Unchanged()
-    {
-        var has = _installed!;
-        return new SetupOptions
-        {
-            Port = has.Port, OpenFirewall = has.OpenFirewall, Mode = has.Mode, Account = has.Account, Password = "", RunAs = has.RunAs,
-            Roots = has.Roots, Claude = has.Claude, PowerShell = has.PowerShell, Shell = has.Shell, Screen = has.Screen,
-            Tunnel = has.Tunnel, MatgateUrl = null, AutoUpdate = has.AutoUpdate, Tray = has.Tray, Logo = null,
-        };
     }
 
     private string RemovedText() => _windows

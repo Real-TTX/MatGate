@@ -259,7 +259,8 @@ setup prints host, port, connection password and the certificate's fingerprint f
   `matgate-agent.previous`), and the service manager starts the agent again.
 - **The same program as on Windows** (`agent/Matgate.Agent`), with the same windows: started without
   arguments on a desktop it opens the setup window (it asks for an administrator's password when it
-  installs - through polkit on Linux, the system's own dialog on macOS); `matgate-agent tray` is the icon in
+  installs, and before it shows the settings of an agent that is set up already - through polkit on Linux, the
+  system's own dialog on macOS); `matgate-agent tray` is the icon in
   the notification area, started for whoever signs in. On a machine without a desktop the commands above
   do everything.
 - Tested on Linux (a container of the test stack, `tests/agent-linux.js`). **macOS is built by the CI and
@@ -358,6 +359,27 @@ A left click opens *Info*, the right click the menu:
 There is no uninstall in the menu (Settings > Apps does that). The icon only looks at the agent through the
 local pipe `matgate-agent-status`, which carries no secret; `matgate-agent status` shows the same in a
 console. Stopping or restarting the agent leaves every icon running.
+
+### On Linux
+
+The icon is a StatusNotifierItem: KDE Plasma, Xfce, Cinnamon and Ubuntu's GNOME show it, a plain GNOME
+needs the extension *AppIndicator*. The menu, its texts and the states are the ones above. What is Linux' own:
+
+- **Start.** The setup starts the icon at once for everybody signed in at a desktop, and
+  `/etc/xdg/autostart/matgate-agent-tray.desktop` at every sign-in. One icon per person: another start only opens Info.
+- **Without an icon.** *MatGate Agent* in the menu of the applications opens the same Info, and *Dienst neu starten …* is
+  in the context menu of that entry (`/usr/local/share/applications/matgate-agent.desktop`). The agent itself does not
+  notice whether anything shows an icon. Without a desktop: `matgate-agent status`.
+- **Start, stop, restart** run `systemctl … matgate-agent` as the person at the desktop. systemd and polkit decide, as for
+  every other service, and ask for an administrator's password; the agent gives nobody a right they do not have. Where
+  the desktop cannot ask, a window names the command for a terminal.
+- **Log-Ordner öffnen** shows the end of `agent.log` in a window, after an administrator's password: the folder is root's.
+- **Removing** the agent, or setting it up without the icon, ends the icons that run within a few seconds.
+
+`tests/agent-tray-linux.js` checks this on a real systemd, with polkit and Xfce's panel (job *Tray on a Linux desktop* in
+`agent.yml`, its pictures are the artifact `tray-linux`).
+
+### After an update
 
 After an update the icon starts again from the new program by itself. On a Mac it waits with that while the
 display sleeps, because no window can start then (`MatDisplay`): the icon that runs stays, and the new one comes a

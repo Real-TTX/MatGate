@@ -95,6 +95,17 @@ public sealed class SetupOptions
 
     // Filled from an existing installation only.
     public string Version { get; set; } = "";
+
+    // An update: whatever is set stays as it is (--keep-settings on the command line of the elevated setup).
+    public bool KeepSettings { get; set; }
+
+    // What an update of this installation is told: everything as it is.
+    public SetupOptions Unchanged() => new()
+    {
+        Port = Port, OpenFirewall = OpenFirewall, Mode = Mode, Account = Account, Password = "", RunAs = RunAs,
+        Roots = Roots, Claude = Claude, PowerShell = PowerShell, Shell = Shell, Screen = Screen,
+        Tunnel = Tunnel, MatgateUrl = null, AutoUpdate = AutoUpdate, Tray = Tray, Logo = null, KeepSettings = true,
+    };
 }
 
 // What a finished setup hands back: what MatGate needs to connect, and whether the agent answers.

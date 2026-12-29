@@ -27,9 +27,11 @@ using Matgate.Agent.Ui;
 //                              [--password pw] [--powershell]
 //                Linux, macOS: [--user name] [--shell]
 //   matgate-agent uninstall [--keep-config] [--gui] [--desk]
-//   matgate-agent tray                 the icon in the notification area (started at sign-in)
+//   matgate-agent tray [--info|--restart]   the icon in the notification area (started at sign-in); --info: and its window (the
+//                                      entry in a Linux desktop's menu), --restart: that and a restart of the service
 //   matgate-agent start|stop|restart   the service or the logon task (administrator rights; what the tray asks for)
 //   matgate-agent status [--port n]    what the tray sees
+//   matgate-agent log                  the end of the agent's log (administrator rights; what the tray shows on Linux and macOS)
 //   matgate-agent snapshot <dir>       every window as a picture, from sample data
 //   matgate-agent desk --server <url> [--invite code] [--name PC]
 //                                      share this screen through a desk server (ThixDesk, QuickDesk), ID and password on the console
@@ -93,6 +95,12 @@ try
         case "connection-json":
             // The same values for a program to read (the tray on Linux and macOS, which asks with an administrator's rights).
             return PrintConnection();
+        case "settings-json":
+            // What is set, for the setup's window on Linux and macOS: it runs as the person, the settings are root's.
+            Console.WriteLine("RESULT " + System.Text.Json.JsonSerializer.Serialize(AgentInstall.FindExisting()));
+            return 0;
+        case "log":
+            return PrintLog();
         case "start":
             // The tray's "Dienst starten ..." (elevated): the service, or the logon task.
             return AgentInstall.Start(Console.WriteLine) ? 0 : 1;
@@ -257,14 +265,45 @@ static int RunSetupWindow(bool uninstall)
         return AgentInstall.RunElevated(uninstall ? ["uninstall", "--gui"] : [], wait: false) ? 0 : 1;
     }
 
+    var installed = AgentInstall.FindExisting();
+    if (!uninstall && !AgentInstall.IsElevated && installed is not null && !AgentSetup.IsUpdate(installed))
+    {
+        // The window changes the settings, so it has to know them - as on Windows, an administrator is asked first. (An update
+        // asks nothing and changes nothing: SetupOptions.KeepSettings.)
+        if (ReadSettings() is not { } settings)
+        {
+            return 1;
+        }
+
+        installed = settings;
+    }
+
     // A window of its own in the Dock - the setup is what the Mac's app opens.
     return AgentApp.Run(dock: true, start: (_, lifetime) =>
     {
-        var setup = AgentSetup.Create(uninstall, AgentInstall.FindExisting(), InstallFromWindow, UninstallFromWindow);
+        var setup = AgentSetup.Create(uninstall, installed, InstallFromWindow, UninstallFromWindow);
         setup.Window.Finished += (_, _) => lifetime.Shutdown();
         setup.Window.Show();
         setup.Window.Activate();
     });
+}
+
+// Null: the question was closed, or the desktop cannot ask.
+static SetupOptions? ReadSettings()
+{
+    SetupOptions? settings = null;
+    AgentInstall.RunElevated(["settings-json"], self: true, output: line =>
+    {
+        if (line.StartsWith("RESULT ", StringComparison.Ordinal))
+        {
+            settings = System.Text.Json.JsonSerializer.Deserialize<SetupOptions>(line[7..]);
+        }
+        else if (!string.IsNullOrWhiteSpace(line))
+        {
+            Console.WriteLine(line);
+        }
+    });
+    return settings;
 }
 
 static SetupResult InstallFromWindow(SetupOptions options, Action<string> log)
@@ -299,6 +338,13 @@ static SetupResult InstallFromWindow(SetupOptions options, Action<string> log)
             ? lines[^1]
             : "Das Setup braucht die Rechte eines Administrators und hat sie nicht bekommen. In einem Terminal geht es so: sudo ./matgate-agent setup");
     }
+
+#if AGENT_UNIX
+    if (OperatingSystem.IsLinux())
+    {
+        LinuxDesktop.StartTray();
+    }
+#endif
 
     return result;
 }
@@ -358,6 +404,7 @@ static int RunSetup(string[] args)
             case "--logo": options.Logo = Path.GetFullPath(Next()); break;
             case "--no-logo": options.Logo = ""; break;
             case "--no-tray": options.Tray = false; break;
+            case "--keep-settings": options.KeepSettings = true; break;
             case "--desk":
                 // The device an app (ThixDesk) sets up for a desk server: the screen of this machine and nothing else, as a service of the system, connected to the
                 // server (--matgate-url) with the token the server made (--token-file). Nothing listens for anybody but this machine, and no firewall rule is made.
@@ -422,6 +469,11 @@ static int RunSetup(string[] args)
                 break;
             default: throw new InvalidOperationException($"Unknown option {args[i]}.");
         }
+    }
+
+    if (options.KeepSettings && AgentInstall.IsElevated)
+    {
+        options = AgentInstall.FindExisting()?.Unchanged() ?? options;
     }
 
     if (options.Desk)
@@ -683,6 +735,27 @@ static int PrintConnection()
     }
 }
 
+// The last lines of the log. The line with a new token (written only by an agent nobody set up) stays out: a log is what people send around.
+static int PrintLog()
+{
+    try
+    {
+        using var file = new FileStream(Path.Combine(AgentInstall.DataFolder, "agent.log"), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var reader = new StreamReader(file);
+        foreach (var line in reader.ReadToEnd().Split('\n').Where(line => !line.Contains("  token: ", StringComparison.Ordinal)).TakeLast(400))
+        {
+            Console.WriteLine(line.TrimEnd('\r'));
+        }
+
+        return 0;
+    }
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+    {
+        Console.WriteLine(exception is UnauthorizedAccessException ? "The log is for administrators." : "There is no log yet.");
+        return 1;
+    }
+}
+
 static async Task RunAgentAsync(string[] args, string version)
 {
     var configPath = Environment.GetEnvironmentVariable("MATGATE_AGENT_CONFIG");
@@ -738,6 +811,11 @@ static async Task RunAgentAsync(string[] args, string version)
 #else
     var terminals = new TerminalPlugin(config, files, new UnixPtyStarter(config));
     IAgentUpdates updates = new UnixUpdates(configPath);
+    if (AgentStatus.Installed && OperatingSystem.IsLinux())
+    {
+        LinuxDesktop.WriteMenuEntry();
+    }
+
     AgentStatus.Mode = AgentStatus.Installed ? "service" : "user";
 #endif
     IAgentScreen screen = new Matgate.Agent.Screen.ScreenPlugin(config);
