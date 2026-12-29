@@ -54,14 +54,16 @@ internal static unsafe class MacMonitors
     }
 }
 
-// One monitor of a Mac as pictures: asked for again and again and compared with the one before (what macOS
-// offers for "tell me when something changed" needs Objective-C blocks; this needs nothing).
+// One monitor of a Mac as pictures, from the stream of its display (MacScreenStream says why a stream).
 internal sealed unsafe class MacCapture : IScreenSource
 {
     private static readonly byte[] Arrow = MakeArrow();
     private readonly MacMonitor _monitor;
-    private byte[] _previous = [];
+    private readonly MacScreenStream _stream;
+    private long _seen;
+    private long _sizeCheckedAt;
     private bool _shapeSent;
+    private bool _disposed;
     private int _pointerX = int.MinValue;
     private int _pointerY = int.MinValue;
 
@@ -76,15 +78,36 @@ internal sealed unsafe class MacCapture : IScreenSource
 
         var monitors = MacMonitors.List();
         _monitor = monitors[Math.Clamp(monitor, 0, monitors.Count - 1)];
-        // The size is the picture's own - whatever the mode says.
-        var image = Mac.CGDisplayCreateImage(_monitor.Id);
-        if (image == 0)
+        if (!MacScreenKit.IsAvailable)
         {
-            throw new InvalidOperationException("macOS gave no picture of the screen.");
+            throw new InvalidOperationException("This Mac has no ScreenCaptureKit - its screen needs macOS 13 or later.");
         }
 
-        Monitor = _monitor.Info with { Width = (int)Mac.CGImageGetWidth(image), Height = (int)Mac.CGImageGetHeight(image) };
-        Mac.CFRelease(image);
+        Monitor = _monitor.Info;
+        _stream = MacScreenStream.Open(_monitor.Id, Monitor.Width, Monitor.Height);
+        try
+        {
+            // The first picture in this size (one of the size before may still be there): only then the screen can be shown.
+            var deadline = Environment.TickCount64 + 5000;
+            long seen = 0;
+            for (var there = false; !there;)
+            {
+                var left = deadline - Environment.TickCount64;
+                if (left <= 0)
+                {
+                    throw new InvalidOperationException("macOS gave no picture of the screen. If the Mac asks whether its screen may be recorded, click Allow there and connect again.");
+                }
+
+                var before = seen;
+                _stream.Take(ref seen, (int)left, (_, _, width, height) => there = (width, height) == (Monitor.Width, Monitor.Height));
+                _seen = before;
+            }
+        }
+        catch
+        {
+            _stream.Release();
+            throw;
+        }
     }
 
     public MonitorInfo Monitor { get; }
@@ -92,65 +115,38 @@ internal sealed unsafe class MacCapture : IScreenSource
     public Grab Next(int timeout, PointerState pointer, Action<nint, int> image)
     {
         var deadline = Environment.TickCount64 + timeout;
-        var moved = false;
         while (true)
         {
-            moved |= UpdatePointer(pointer);
-            var picture = Mac.CGDisplayCreateImage(_monitor.Id);
-            if (picture == 0)
+            var moved = UpdatePointer(pointer);
+            var now = Environment.TickCount64;
+            if (now - _sizeCheckedAt >= 250)
             {
-                throw new InvalidOperationException("macOS gave no picture of the screen.");
+                // The stream goes on in its own size when the monitor changes its mode.
+                _sizeCheckedAt = now;
+                if (!MacMonitors.List().Any(monitor => monitor.Id == _monitor.Id && monitor.Info.Width == Monitor.Width && monitor.Info.Height == Monitor.Height))
+                {
+                    return Grab.Lost;
+                }
             }
 
-            nint data = 0;
-            try
+            var shown = false;
+            var left = deadline - now;
+            _stream.Take(ref _seen, moved ? 0 : (int)Math.Clamp(left, 0, 15), (pixels, pitch, width, height) =>
             {
-                if ((int)Mac.CGImageGetWidth(picture) != Monitor.Width || (int)Mac.CGImageGetHeight(picture) != Monitor.Height || Mac.CGImageGetBitsPerPixel(picture) != 32)
+                if ((width, height) == (Monitor.Width, Monitor.Height))
                 {
-                    return Grab.Lost;
+                    image(pixels, pitch);
+                    shown = true;
                 }
-
-                data = Mac.CGDataProviderCopyData(Mac.CGImageGetDataProvider(picture));
-                if (data == 0)
-                {
-                    throw new InvalidOperationException("macOS gave no picture of the screen.");
-                }
-
-                var pitch = (int)Mac.CGImageGetBytesPerRow(picture);
-                var now = new ReadOnlySpan<byte>((void*)Mac.CFDataGetBytePtr(data), (int)Math.Min(Mac.CFDataGetLength(data), (long)pitch * Monitor.Height));
-                if (now.Length < (pitch * (Monitor.Height - 1)) + (Monitor.Width * 4))
-                {
-                    return Grab.Lost;
-                }
-
-                if (_previous.Length != now.Length)
-                {
-                    _previous = new byte[now.Length];
-                }
-                else if (now.SequenceEqual(_previous))
-                {
-                    var left = deadline - Environment.TickCount64;
-                    if (left <= 0 || moved)
-                    {
-                        return moved ? Grab.PointerOnly : Grab.Nothing;
-                    }
-
-                    Thread.Sleep((int)Math.Min(left, 25));
-                    continue;
-                }
-
-                now.CopyTo(_previous);
-                image(Mac.CFDataGetBytePtr(data), pitch);
+            });
+            if (shown)
+            {
                 return Grab.Image;
             }
-            finally
-            {
-                if (data != 0)
-                {
-                    Mac.CFRelease(data);
-                }
 
-                Mac.CFRelease(picture);
+            if (moved || left <= 0)
+            {
+                return moved ? Grab.PointerOnly : Grab.Nothing;
             }
         }
     }
@@ -218,6 +214,11 @@ internal sealed unsafe class MacCapture : IScreenSource
 
     public void Dispose()
     {
+        if (!_disposed)
+        {
+            _disposed = true;
+            _stream.Release();
+        }
     }
 }
 
