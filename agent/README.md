@@ -269,8 +269,18 @@ setup prints host, port, connection password and the certificate's fingerprint f
 
 ![Setup](../docs/images/agent-setup-welcome.png)
 
-Download `matgate-agent.exe` (the link is on the Agent connection form in Matgate, or the release
-`agent-latest` on GitHub), double-click it and confirm the administrator prompt. The setup asks for:
+| Your computer | Download |
+|---|---|
+| 🪟 **Windows** | [matgate-agent.exe](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent.exe) |
+| 🍎 **Mac with an Apple chip** (M1 or newer) | [matgate-agent-osx-arm64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg) |
+| 🍎 **Mac with Intel** | [matgate-agent-osx-x64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-x64.dmg) |
+| 🐧 **Linux x64** | [matgate-agent-linux-x64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-x64) |
+| 🐧 **Linux ARM64** | [matgate-agent-linux-arm64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-arm64) |
+
+[All files](https://github.com/Real-TTX/MatGate/releases/tag/agent-latest). The links are also on the Agent connection form in Matgate. For a Mac or Linux see
+[Linux and macOS](#-linux-and-macos).
+
+On Windows, double-click `matgate-agent.exe` and confirm the administrator prompt. The setup asks for:
 
 - **Port** (default 7488) and whether other computers may reach it (one Windows firewall rule,
   "Matgate Agent").
