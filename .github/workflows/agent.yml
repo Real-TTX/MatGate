@@ -43,9 +43,11 @@ permissions:
 
 # One release, one writer at a time: two runs replacing the same assets at once (a push to main and its tag)
 # left the release without its exe.
+# A pull request releases nothing and has a queue of its own (GitHub lets one run wait per group and drops the one before it, so
+# two pull requests ended each other); its newer commit replaces the older run.
 concurrency:
-  group: agent-release
-  cancel-in-progress: false
+  group: agent-release${{ github.event_name == 'pull_request' && format('-{0}', github.ref) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   windows:
