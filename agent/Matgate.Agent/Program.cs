@@ -80,7 +80,12 @@ try
             return OnWindowThread(() => AgentTray.Run(args));
         case "connection-info":
             // The values for Matgate in a window of their own - what the tray opens with administrator rights where
-            // the settings are not the signed-in user's to read.
+            // the settings are not the signed-in user's to read. In a terminal without a desktop: as text.
+            if (!AgentApp.HasDisplay)
+            {
+                return PrintConnection(asText: true);
+            }
+
             return OnWindowThread(() => AgentApp.Run((_, lifetime) =>
             {
                 if (ConnectionWindow.TryCreate(out var notReadable) is not { } window)
@@ -712,7 +717,7 @@ static int RunUninstall(string[] args)
     return code;
 }
 
-static int PrintConnection()
+static int PrintConnection(bool asText = false)
 {
     try
     {
@@ -725,7 +730,10 @@ static int PrintConnection()
 
         var config = AgentConfig.LoadOrCreate(path, out _);
         var certificate = AgentCertificate.LoadOrCreate(config, Path.GetDirectoryName(path)!);
-        Console.WriteLine("RESULT " + System.Text.Json.JsonSerializer.Serialize(new SetupResult(config.Token, certificate.GetCertHashString(HashAlgorithmName.SHA256), config.Port, true)));
+        var result = new SetupResult(config.Token, certificate.GetCertHashString(HashAlgorithmName.SHA256), config.Port, true);
+        Console.WriteLine(asText
+            ? $"host:                  {Environment.MachineName}\nport:                  {result.Port}\npassword (token):      {result.Token}\ncertificate (SHA-256): {result.Fingerprint}"
+            : "RESULT " + System.Text.Json.JsonSerializer.Serialize(result));
         return 0;
     }
     catch (UnauthorizedAccessException)

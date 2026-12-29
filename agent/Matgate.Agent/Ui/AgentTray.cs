@@ -119,7 +119,12 @@ internal sealed class AgentTray
             return 0;
         }
 
-        using var single = new MatSingleInstance(Matgate.Agent.Desk.DeskNoticeKeeper.TrayProduct);
+#if AGENT_UNIX
+        var screen = TrayPlace.Screen(Environment.GetEnvironmentVariable("DISPLAY"));
+#else
+        string? screen = null;
+#endif
+        using var single = new MatSingleInstance(Matgate.Agent.Desk.DeskNoticeKeeper.TrayProduct, screen);
         var ensure = args.Contains(Matgate.Agent.Desk.DeskNoticeKeeper.EnsureArgument);
         var restartService = args.Contains(RestartArgument);
         string[] wish = ensure ? [Matgate.Agent.Desk.DeskNoticeKeeper.Ensure] : [restartService ? RestartWish : "info"];
@@ -130,7 +135,7 @@ internal sealed class AgentTray
             return 2;
         }
 
-        if (!TrayPlace.Take(TrayPlace.Folder(), out var place))
+        if (!TrayPlace.Take(TrayPlace.Folder(), screen, out var place))
         {
             single.Knock(wish, TimeSpan.FromSeconds(5));
             return 0;
@@ -541,7 +546,7 @@ internal sealed class AgentTray
             }
             else if (asked == Asked.NotPossible)
             {
-                Dispatcher.UIThread.Post(() => ShowTerminal($"sudo {AgentInstall.InstalledProgram} connection-json"));
+                Dispatcher.UIThread.Post(() => ShowTerminal($"sudo {AgentInstall.InstalledProgram} connection-info"));
             }
         });
 

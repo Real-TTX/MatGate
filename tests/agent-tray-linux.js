@@ -19,7 +19,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const failures = [];
 const check = (name, got, want) => {
   const ok = JSON.stringify(got) === JSON.stringify(want);
-  console.log((ok ? "ok   " : "FAIL ") + name + "  got=" + JSON.stringify(got) + (ok ? "" : " want=" + JSON.stringify(want)));
+  console.log(String(Math.round(process.uptime())).padStart(4) + " s  " + (ok ? "ok   " : "FAIL ") + name + "  got=" + JSON.stringify(got) + (ok ? "" : " want=" + JSON.stringify(want)));
   if (!ok) failures.push(name);
 };
 const root = command => {
@@ -29,7 +29,7 @@ const root = command => {
 let uid;
 const anna = (command, environment = "DISPLAY=:7") => {
   const ran = spawnSync("runuser", ["-u", PERSON, "--", "env", "-u", "DISPLAY", ...environment.split(" ").filter(Boolean), "HOME=/home/" + PERSON, "LANG=C.UTF-8",
-    `XDG_RUNTIME_DIR=/run/user/${uid}`, `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus`, "bash", "-c", command], { encoding: "utf8", timeout: 60000, cwd: "/tmp" });
+    `XDG_RUNTIME_DIR=/run/user/${uid}`, `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/${uid}/bus`, "bash", "-c", command], { encoding: "utf8", timeout: 20000, cwd: "/tmp" });
   return { code: ran.status, out: (ran.stdout || "").trim(), err: (ran.stderr || "").trim() };
 };
 // What is wanted within the time, or what there was last.
@@ -42,6 +42,9 @@ const until = async (read, wanted, seconds = 20) => {
     await sleep(300);
   }
 };
+
+// As a click in the menu of the applications. What it starts lives on and must not hold our end of its output.
+const launch = entry => anna(`gio launch ${entry} >/dev/null 2>&1`);
 
 // ---- the icon, as the panel sees it ----
 const ask = (to, at, call) => anna(`gdbus call --session --dest ${to} --object-path ${at} --method ${call}`).out;
@@ -68,13 +71,27 @@ const icons = () => root(`pgrep -u ${PERSON} -x matgate-agent`).out.split("\n").
 const service = () => root("systemctl show matgate-agent --property=MainPID --value").out;
 const active = () => root("systemctl is-active matgate-agent").out;
 const windows = () => anna("xdotool search --onlyvisible --name '^MatGate Agent' getwindowname %@ 2>/dev/null").out.split("\n").filter(Boolean).sort();
-const closeWindows = async () => { anna("for w in $(xdotool search --onlyvisible --name '^MatGate Agent' 2>/dev/null); do xdotool windowactivate --sync $w key Escape; sleep 0.2; done"); await until(windows, [], 5); };
+const closeWindows = async () => { anna("for w in $(xdotool search --onlyvisible --name '^MatGate Agent' 2>/dev/null); do timeout 3 xdotool windowactivate --sync $w key Escape; sleep 0.2; done"); await until(windows, [], 5); };
 const picture = name => {
   anna(`import -window root /tmp/${name}.png`);
   root(`mkdir -p '${PICTURES}' && mv /tmp/${name}.png '${PICTURES}/'`);
 };
 // Everything set, without the token (it stays, but nobody needs to read it here).
 const settings = () => root("grep -v '\"Token\"' /etc/matgate-agent/matgate-agent.json | sha256sum").out;
+
+// The end, or a step without which the rest would only wait for what cannot come.
+const finish = () => {
+  if (failures.length > 0) {
+    picture("failed");
+    for (const command of ["loginctl list-sessions --no-pager", "systemctl status anna-desktop matgate-agent --no-pager -n 25", `journalctl _UID=${uid} --no-pager | tail -30`, `ps -u ${PERSON} -o pid,args`]) {
+      const said = root(command);
+      console.log("--- " + command + "\n" + said.out + said.err);
+    }
+  }
+  root(`rm -f ${RULE} /tmp/matgate-agent-next; systemctl stop anna-desktop; [ ! -f /tmp/environment.before ] || cp /tmp/environment.before /etc/environment; chmod -R a+rX '${PICTURES}'`);
+  console.log(failures.length === 0 ? "ALL OK" : failures.length + " FAILED: " + failures.join(", "));
+  process.exit(failures.length === 0 ? 0 : 1);
+};
 
 const DESKTOP = `#!/bin/bash
 export DISPLAY=:7 LANG=C.UTF-8 DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
@@ -113,18 +130,21 @@ wait
   root(`id ${PERSON} || useradd --create-home --shell /bin/bash ${PERSON}`);
   uid = root(`id -u ${PERSON}`).out;
   fs.writeFileSync("/tmp/anna-desktop.sh", DESKTOP, { mode: 0o755 });
+  // GitHub's machines name the folders of their own user (XDG_CONFIG_HOME, XDG_RUNTIME_DIR) for everybody who signs in.
+  root("cp /etc/environment /tmp/environment.before; sed -i /^XDG_/d /etc/environment");
   // A session of logind's, as a display manager opens one.
   root(`systemctl reset-failed anna-desktop 2>/dev/null; systemd-run --unit=anna-desktop --uid=${PERSON} --property=PAMName=login --setenv=XDG_SESSION_CLASS=user --setenv=XDG_SESSION_TYPE=x11 --working-directory=/home/${PERSON} /tmp/anna-desktop.sh`);
   const watching = await until(() => ask("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.freedesktop.DBus.Peer.Ping"), "()", 30);
   check("a desktop with a notification area", watching, "()");
-  if (watching !== "()") console.log(root("journalctl -u anna-desktop --no-pager | tail -30; loginctl list-sessions").out);
+  if (watching !== "()") finish();
 
   // ---- setup: the icon is there at once, whatever umask the administrator has ----
   const setup = (program, options) => root(`umask 077; cd /tmp; '${program}' setup ${options}`);
   const first = setup(PROGRAM, "--port 7600 --tunnel --no-claude --matgate-url https://matgate.example.com");
   check("the setup", first.code, 0);
-  if (first.code !== 0) console.log(first.out + "\n" + first.err);
+  if (first.code !== 0) { console.log(first.out + "\n" + first.err); finish(); }
   check("the icon comes with the setup, for who is signed in", (await until(icon, item => item !== null, 25)) !== null, true);
+  if (!icon()) finish();
   check("and says that the agent runs", await until(state, "Läuft"), "Läuft");
   check("one icon, the person's own", icons().length, 1);
   check("its menu", entries().map(entry => entry.text).slice(1), ["Läuft", "MatGate Agent öffnen", "Verbindungsdaten …", "Info …", "Einrichten …", "Log-Ordner öffnen", "Dienst starten …", "Dienst beenden …", "Dienst neu starten …", "Beenden"]);
@@ -138,7 +158,7 @@ wait
   anna("xdotool key Escape; xdotool mousemove 600 400");
 
   // ---- the entry in the menu of the applications ----
-  anna(`gio launch ${MENU_ENTRY}`);
+  launch(MENU_ENTRY);
   check("the menu entry opens Info of the icon that runs", await until(windows, ["MatGate Agent – Info"]), ["MatGate Agent – Info"]);
   check("still one icon", (await until(icons, all => all.length === 1, 8)).length, 1);
   await sleep(700);
@@ -207,7 +227,7 @@ wait
   anna("pkill -x xfce4-panel");
   await until(() => ask("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.freedesktop.DBus.Peer.Ping"), "", 10);
   check("without a notification area nothing ends", [icons().length, active()], [1, "active"]);
-  anna(`gio launch ${MENU_ENTRY}`);
+  launch(MENU_ENTRY);
   check("Info opens all the same", await until(windows, ["MatGate Agent – Info"]), ["MatGate Agent – Info"]);
   await sleep(700);
   picture("6-no-panel");
@@ -218,7 +238,7 @@ wait
   // ---- signing in again ----
   root(`pkill -u ${PERSON} -x matgate-agent`);
   await until(icons, []);
-  anna(`gio launch ${AUTOSTART}`);
+  launch(AUTOSTART);
   check("the autostart brings the icon", await until(state, "Läuft", 25), "Läuft");
   check("and no window", windows(), []);
 
@@ -226,7 +246,7 @@ wait
   const bare = anna(`${AGENT} tray`, "");
   check("without a display it says so", [bare.code, bare.err], [2, ""]);
   const gone = anna(`${AGENT} tray`, "DISPLAY=:55");
-  check("with a display that is gone it says so", [gone.code, gone.err], [icons().length === 1 ? 0 : 2, ""]);
+  check("with a display that is gone it says so", [gone.code, gone.err], [2, ""]);
   await closeWindows();
 
   // ---- without the icon, and with it again ----
@@ -241,11 +261,5 @@ wait
   check("the icon ends with it", await until(icons, []), []);
   check("nothing is left", [MENU_ENTRY, AUTOSTART, "/opt/matgate-agent", "/etc/matgate-agent", "/etc/systemd/system/matgate-agent.service"].filter(file => fs.existsSync(file)), []);
 
-  if (failures.length > 0) {
-    console.log(root("journalctl -u matgate-agent --no-pager | tail -20").out);
-    console.log(root(`journalctl _UID=${uid} --no-pager | tail -30`).out);
-  }
-  root(`rm -f ${RULE} /tmp/matgate-agent-next; systemctl stop anna-desktop; chmod -R a+rX '${PICTURES}'`);
-  console.log(failures.length === 0 ? "ALL OK" : failures.length + " FAILED: " + failures.join(", "));
-  process.exit(failures.length === 0 ? 0 : 1);
+  finish();
 })();

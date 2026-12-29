@@ -58,6 +58,15 @@ public sealed class LinuxDesktopTests
         Assert.Equal(asked, LinuxDesktop.Refusal(said, TimeSpan.FromSeconds(seconds)).ToString());
 
     [Theory]
+    [InlineData(":0", ":0")]
+    [InlineData(":0.0", ":0")]
+    [InlineData("localhost:10.0", "localhost:10")]
+    [InlineData("10.0.0.5:1", "10.0.0.5:1")]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_screen_has_one_name(string? display, string? screen) => Assert.Equal(OperatingSystem.IsLinux() ? screen : null, TrayPlace.Screen(display));
+
+    [Theory]
     [InlineData("", "root")]
     [InlineData("anna", "anna")]
     public void The_window_names_who_the_programs_run_as(string shown, string said)
@@ -72,15 +81,18 @@ public sealed class LinuxDesktopTests
         var folder = Directory.CreateTempSubdirectory("matgate-agent-test-").FullName;
         try
         {
-            Assert.True(TrayPlace.Take(folder, out var first));
+            Assert.True(TrayPlace.Take(folder, ":0", out var first));
             Assert.NotNull(first);
-            Assert.False(TrayPlace.Take(folder, out var second));
+            Assert.False(TrayPlace.Take(folder, ":0", out var second));
             Assert.Null(second);
+            // Signed in at a second desktop: that one has its own.
+            Assert.True(TrayPlace.Take(folder, ":10", out var other));
+            other!.Dispose();
             first.Dispose();
-            Assert.True(TrayPlace.Take(folder, out var third));
+            Assert.True(TrayPlace.Take(folder, ":0", out var third));
             third!.Dispose();
             // No folder to lock in: the icon comes up all the same.
-            Assert.True(TrayPlace.Take(Path.Combine(folder, "gone"), out var none));
+            Assert.True(TrayPlace.Take(Path.Combine(folder, "gone"), ":0", out var none));
             Assert.Null(none);
         }
         finally
