@@ -355,7 +355,7 @@ jobs:
           ls -la release
           version="$(sed -n 's/.*"version":"\([^"]*\)".*/\1/p' release/matgate-agent.json)"
           gh release view agent-latest >/dev/null 2>&1 || \
-            gh release create agent-latest --title "MatGate agent (latest)" --prerelease \
+            gh release create agent-latest --title "MatGate Agent for Windows, macOS and Linux" \
               --notes "The newest agent from main."
           # The programs first, then what names them: a manifest never points at a file that is not there yet.
           gh release upload agent-latest release/matgate-agent.exe release/matgate-agent.exe.sha256 --clobber
@@ -367,10 +367,35 @@ jobs:
             if [ -f "$image" ]; then gh release upload agent-latest "$image" --clobber; else echo "not built: $image"; fi
           done
           gh release upload agent-latest release/*.json --clobber
-          gh release edit agent-latest --title "MatGate agent (latest)" --notes "MatGate agent ${version} (${GITHUB_SHA::7}).
+          gh release edit agent-latest --title "MatGate Agent for Windows, macOS and Linux" --notes "The program for a computer you want to reach through [MatGate](https://github.com/Real-TTX/MatGate): its screen, files and terminals.
 
-          **Windows:** download matgate-agent.exe, double-click it and press Install. Uninstall: Settings > Apps > Installed apps > MatGate Agent.
+          | Your computer | Download |
+          |---|---|
+          | 🪟 **Windows** | [matgate-agent.exe](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent.exe) |
+          | 🍎 **Mac with an Apple chip** (M1 or newer) | [matgate-agent-osx-arm64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-arm64.dmg) |
+          | 🍎 **Mac with Intel** | [matgate-agent-osx-x64.dmg](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-osx-x64.dmg) |
+          | 🐧 **Linux x64** | [matgate-agent-linux-x64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-x64) |
+          | 🐧 **Linux ARM64** | [matgate-agent-linux-arm64](https://github.com/Real-TTX/MatGate/releases/download/agent-latest/matgate-agent-linux-arm64) |
 
-          **macOS with a window** (optional): download matgate-agent-osx-arm64.dmg (Apple chip) or matgate-agent-osx-x64.dmg (Intel), open it and double-click MatGate Agent. The app is not notarised by Apple: the first time, macOS refuses it - System Settings > Privacy & Security > Open Anyway. Afterwards allow matgate-agent under Screen & System Audio Recording and Accessibility (macOS asks). Uninstall: MatGate Agent entfernen from the same disk image.
+          ## Installing it
 
-          **Linux and macOS** (as the system's service): download the program for the machine (matgate-agent-linux-x64, -linux-arm64, -osx-arm64, -osx-x64), then \`chmod +x matgate-agent-* && sudo ./matgate-agent-* setup\`. Uninstall: \`sudo matgate-agent uninstall\` (the program is in /opt/matgate-agent, on macOS in /usr/local/lib/matgate-agent)."
+          **Windows:** double-click the file and press **Install**.
+
+          **Mac:**
+          1. Open the disk image and double-click **MatGate Agent**.
+          2. The first time, macOS refuses the app, because it is not notarised by Apple. Go to **System Settings > Privacy & Security** and click **Open Anyway**.
+          3. When macOS asks, allow \`matgate-agent\` under **Screen & System Audio Recording** and **Accessibility**.
+
+          **Linux:** in the folder of the download, run \`chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup\`.
+
+          At the end the setup shows host, port, token and fingerprint. Enter them in MatGate as a new connection of the type **Agent**.
+
+          ## Uninstalling it
+
+          - **Windows:** Settings > Apps > Installed apps > MatGate Agent
+          - **Mac:** **MatGate Agent entfernen** on the same disk image
+          - **Linux:** \`sudo matgate-agent uninstall\`
+
+          On a Mac without a window, use \`matgate-agent-osx-arm64\` or \`matgate-agent-osx-x64\` in a terminal, the same way as on Linux. The \`.json\` and \`.sha256\` files are for MatGate's own updates.
+
+          [Agent documentation](https://github.com/Real-TTX/MatGate/blob/main/agent/README.md) · Version ${version} (${GITHUB_SHA::7})"
