@@ -4,22 +4,25 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using MatDesktop;
+using Matgate.Agent.Setup;
 
 namespace Matgate.Agent.Ui;
 
-// The two permissions a Mac's screen needs, on the setup's last page: which are there, and for each that is missing a button
-// that opens its place in System Settings. It follows along - switched on there, it is ticked here.
+// The two permissions a Mac's screen needs, on the setup's last page and in the window of the icon: which are there, and for each
+// that is missing a button that opens its place in System Settings. It follows along - switched on there, it is ticked here.
 internal sealed class MacPermissionCard : Border
 {
     private const string Settings = "x-apple.systempreferences:com.apple.preference.security?";
 
     private readonly StackPanel _rows = new();
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly bool _finder;
     private (bool Screen, bool Input)? _shown;
 
-    // ask: what the agent has now, null when it is not known yet.
-    public MacPermissionCard(Func<(bool Screen, bool Input)?> ask)
+    // ask: what the agent has now, null when it is not known yet. finder: also a way for a Mac whose list does not name the agent.
+    public MacPermissionCard(Func<(bool Screen, bool Input)?> ask, bool finder = false)
     {
+        _finder = finder;
         this.Themed("MatCard");
         Padding = new Thickness(16, 0);
         Margin = new Thickness(0, 0, 0, 8);
@@ -53,7 +56,20 @@ internal sealed class MacPermissionCard : Border
         _shown = now;
         _rows.Children.Clear();
         _rows.Children.Add(Row("Bildschirm zeigen", "„matgate-agent“ unter Bildschirm- & Systemaudioaufnahme einschalten", now.Screen, "Privacy_ScreenCapture", last: false));
-        _rows.Children.Add(Row("Maus und Tastatur", "„matgate-agent“ unter Bedienungshilfen einschalten", now.Input, "Privacy_Accessibility", last: true));
+        _rows.Children.Add(Row("Maus und Tastatur", "„matgate-agent“ unter Bedienungshilfen einschalten", now.Input, "Privacy_Accessibility", last: !_finder || now is { Screen: true, Input: true }));
+        if (_finder && now is not { Screen: true, Input: true })
+        {
+            var show = new Button { Content = "Im Finder zeigen" };
+            // The file itself is selected: it lies in a folder Finder does not show by itself, beside the version before.
+            show.Click += (_, _) => Open("-R", AgentInstall.InstalledProgram);
+            _rows.Children.Add(new MatSettingRow
+            {
+                Title = "Steht nicht in der Liste?",
+                Description = "„matgate-agent“ aus dem Finder in die Liste ziehen",
+                Content = show,
+                BorderThickness = new Thickness(0),
+            });
+        }
     }
 
     private static MatSettingRow Row(string title, string how, bool allowed, string pane, bool last)
@@ -68,7 +84,7 @@ internal sealed class MacPermissionCard : Border
         {
             var open = new Button { Content = "Erlauben …" };
             AutomationProperties.SetName(open, title + " erlauben");
-            open.Click += (_, _) => Open(pane);
+            open.Click += (_, _) => Open(Settings + pane);
             right = open;
         }
 
@@ -81,15 +97,15 @@ internal sealed class MacPermissionCard : Border
         };
     }
 
-    private static void Open(string pane)
+    private static void Open(params string[] what)
     {
         try
         {
-            Process.Start(new ProcessStartInfo("/usr/bin/open", [Settings + pane]) { UseShellExecute = false })?.Dispose();
+            Process.Start(new ProcessStartInfo("/usr/bin/open", what) { UseShellExecute = false })?.Dispose();
         }
         catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
-            // No System Settings to open: the row says where it is.
+            // Nothing opened: the row says where it is.
         }
     }
 }

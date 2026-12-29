@@ -431,7 +431,7 @@ internal static class MacPermissions
 
         while (clock.Elapsed < TimeSpan.FromMinutes(20))
         {
-            var state = AskFresh();
+            var state = Fresh();
             if (state.Length > 0 && state != said)
             {
                 Console.WriteLine(state);
@@ -458,7 +458,8 @@ internal static class MacPermissions
         return 0;
     }
 
-    private static string AskFresh()
+    // The state as a new process sees it; empty when it did not answer. Who asks has to be started by launchd: macOS answers for the program that is responsible for the process.
+    public static string Fresh()
     {
         using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["mac-permissions", "--state"]) { UseShellExecute = false, RedirectStandardOutput = true });
         if (process is null)
