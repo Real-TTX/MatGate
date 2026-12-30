@@ -213,7 +213,25 @@ internal static unsafe class Mac
     public static extern int CGGetActiveDisplayList(uint most, uint* displays, out uint count);
 
     [DllImport(CoreGraphics)]
+    public static extern int CGGetOnlineDisplayList(uint most, uint* displays, out uint count);
+
+    [DllImport(CoreGraphics)]
     public static extern CGRect CGDisplayBounds(uint display);
+
+    [DllImport(CoreGraphics)]
+    public static extern int CGBeginDisplayConfiguration(out nint change);
+
+    [DllImport(CoreGraphics)]
+    public static extern int CGConfigureDisplayOrigin(nint change, uint display, int x, int y);
+
+    [DllImport(CoreGraphics)]
+    public static extern int CGConfigureDisplayMirrorOfDisplay(nint change, uint display, uint master);
+
+    [DllImport(CoreGraphics)]
+    public static extern int CGCompleteDisplayConfiguration(nint change, int option);
+
+    [DllImport(CoreGraphics)]
+    public static extern int CGCancelDisplayConfiguration(nint change);
 
     [DllImport(CoreGraphics)]
     public static extern nint CGDisplayCopyDisplayMode(uint display);
@@ -339,6 +357,11 @@ internal static unsafe class Mac
 
     [DllImport(CoreFoundation)]
     public static extern void CFRelease(nint value);
+
+    [DllImport(CoreFoundation)]
+    public static extern int CFRunLoopRunInMode(nint mode, double seconds, byte returnAfterSource);
+
+    public static nint DefaultRunLoopMode => Constant(CoreFoundation, "kCFRunLoopDefaultMode");
 
     [DllImport(CoreFoundation)]
     public static extern nint CFDataGetBytePtr(nint data);
@@ -504,6 +527,13 @@ internal static unsafe class Mac
 
     [DllImport(ObjC, EntryPoint = "objc_msgSend")]
     public static extern void Send(nint receiver, nint selector, CMTime time);
+
+    // A CGPoint or a CGSize: both are two doubles.
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")]
+    public static extern void Send(nint receiver, nint selector, CGPoint pair);
+
+    [DllImport(ObjC, EntryPoint = "objc_msgSend")]
+    public static extern nint Send(nint receiver, nint selector, uint first, uint second, double third);
 
     [DllImport(ObjC)]
     public static extern nint objc_allocateClassPair(nint superclass, string name, nint extraBytes);

@@ -6,7 +6,8 @@ namespace Matgate.Agent.Unix.Screen;
 // fits into the viewer's window. A mode is a size in pixels and a size in points; a Retina mode has twice as
 // many pixels as points, so the same pixels come as a large or as a small desktop. Of the modes with the
 // pixels asked for, the one as large as what the monitor was set to before is taken, so the desktop keeps the
-// size of its text. The change belongs to this process: macOS puts the mode back when the process ends (and
+// size of its text. The main monitor does better: one made in exactly the viewer's size stands in for it
+// (MacVirtualDisplay), and the modes are for a resolution chosen by hand. The change belongs to this process: macOS puts the mode back when the process ends (and
 // when Restore asks for what is set in the system's settings).
 internal sealed unsafe class MacDisplay : IDisplayControl
 {
@@ -21,14 +22,80 @@ internal sealed unsafe class MacDisplay : IDisplayControl
         public double Scale => PointWidth > 0 ? (double)Width / PointWidth : 1;
     }
 
+    // The monitor made in the viewer's size, and the real one it stands in for.
+    private MacVirtualDisplay? _made;
+    private uint _real;
+    private bool _failed;
+
+    // Only the main monitor: the one made takes its place. It has one pixel to a point, right for a phone or a tablet; a computer's large window on a Retina Mac would show tiny
+    // text with it - there that monitor's own modes are better.
+    public bool TakesAnySize(MonitorInfo monitor, int width, int height) =>
+        monitor.Primary && !_failed && MacVirtualDisplay.Available && (width < 2048 || height < 1200 || (Current(IdOf(monitor))?.Scale ?? 1) < 1.5);
+
+    public bool ApplyAnySize(MonitorInfo monitor, int width, int height)
+    {
+        try
+        {
+            if (_made is not null)
+            {
+                if (_made.Resize(width, height))
+                {
+                    return true;
+                }
+            }
+            else
+            {
+                var real = IdOf(monitor);
+                if (_saved.Remove(real))
+                {
+                    Mac.CGRestorePermanentDisplayConfiguration();
+                }
+
+                _made = MacVirtualDisplay.Create(real, width, height);
+                if (_made is not null)
+                {
+                    _real = real;
+                    MacScreenStream.Move(real, _made.Id);
+                    return true;
+                }
+            }
+
+            _failed = true;
+            Unmake();
+            return false;
+        }
+        finally
+        {
+            Interlocked.Increment(ref Changes);
+        }
+    }
+
+    // The real monitor is back in its place.
+    private void Unmake()
+    {
+        if (_made is { } made)
+        {
+            _made = null;
+            MacScreenStream.Move(made.Id, _real);
+            made.Dispose();
+            Interlocked.Increment(ref Changes);
+        }
+    }
+
     public IReadOnlyList<(int Width, int Height)> Modes(MonitorInfo monitor)
     {
         var id = IdOf(monitor);
+        // Not the ones that are only there with more pixels to a point than the monitor has now: on an ordinary monitor 2048x1152 would be a desktop of 1024x576, everything huge.
+        var most = (_saved.TryGetValue(id, out var saved) ? saved.Scale : Current(id)?.Scale ?? 1) + 0.1;
         var sizes = WithModes(id, modes => modes
-            .Where(mode => mode.Usable && mode.Width >= 800 && mode.Height >= 600)
+            .Where(mode => mode.Usable && mode.Width >= 800 && mode.Height >= 600 && mode.Scale <= most)
             .Select(mode => (mode.Width, mode.Height))
             .ToHashSet());
-        sizes.Add((monitor.Width, monitor.Height));
+        if (_made is null)
+        {
+            sizes.Add((monitor.Width, monitor.Height));
+        }
+
         return sizes.OrderByDescending(size => size.Width).ThenByDescending(size => size.Height).ToList();
     }
 
@@ -45,6 +112,7 @@ internal sealed unsafe class MacDisplay : IDisplayControl
     public bool Apply(MonitorInfo monitor, int width, int height)
     {
         var id = IdOf(monitor);
+        Unmake();
         if (Current(id) is not { } now)
         {
             return false;
@@ -83,6 +151,7 @@ internal sealed unsafe class MacDisplay : IDisplayControl
 
     public void Restore(MonitorInfo monitor)
     {
+        Unmake();
         if (_saved.Remove(IdOf(monitor)))
         {
             // What the person set in the system's settings, for every monitor.
@@ -103,8 +172,13 @@ internal sealed unsafe class MacDisplay : IDisplayControl
             .ToList());
     }
 
-    private static uint IdOf(MonitorInfo monitor)
+    private uint IdOf(MonitorInfo monitor)
     {
+        if (_made is not null && monitor.Primary)
+        {
+            return _real;
+        }
+
         var monitors = MacMonitors.List();
         return monitors.FirstOrDefault(each => each.Info.Index == monitor.Index)?.Id ?? monitors[0].Id;
     }

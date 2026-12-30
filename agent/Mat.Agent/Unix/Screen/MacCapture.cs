@@ -12,7 +12,18 @@ internal static unsafe class MacMonitors
     public static IReadOnlyList<MacMonitor> List()
     {
         var ids = stackalloc uint[16];
-        if (Mac.CGGetActiveDisplayList(16, ids, out var count) != 0 || count == 0)
+        if (Mac.CGGetActiveDisplayList(16, ids, out var count) == 0 && count == 0 && Mac.CGGetOnlineDisplayList(16, ids, out var asleep) == 0 && asleep > 0)
+        {
+            // The screen sleeps: woken, it is a monitor again a moment later.
+            MacAwake.Wake();
+            for (var wait = 0; wait < 60 && Mac.CGGetActiveDisplayList(16, ids, out count) == 0 && count == 0; wait++)
+            {
+                Mac.CFRunLoopRunInMode(Mac.DefaultRunLoopMode, 0.01, 0);
+                Thread.Sleep(40);
+            }
+        }
+
+        if (count == 0)
         {
             throw new InvalidOperationException("The Mac names no monitor - the agent is not in a session that has a screen.");
         }
@@ -21,6 +32,11 @@ internal static unsafe class MacMonitors
         var list = new List<MacMonitor>();
         for (var i = 0; i < count; i++)
         {
+            if (MacVirtualDisplay.IsGone(ids[i]))
+            {
+                continue;
+            }
+
             var points = Mac.CGDisplayBounds(ids[i]);
             var width = points.Width;
             var height = points.Height;

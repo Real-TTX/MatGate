@@ -19,6 +19,36 @@ public interface IDisplayControl
     bool Apply(MonitorInfo monitor, int width, int height);
 
     void Restore(MonitorInfo monitor);
+
+    // Whether the monitor can take a viewer's size exactly, not only one of its modes (a Mac: MacVirtualDisplay).
+    bool TakesAnySize(MonitorInfo monitor, int width, int height) => false;
+
+    // Such a size, from AnySize.Fit. False when it did not work: everything is as before, and TakesAnySize says no from then on.
+    bool ApplyAnySize(MonitorInfo monitor, int width, int height) => false;
+}
+
+// The size of a monitor that can have any: the viewer's picture area itself. One too small to work in, or too large, keeps its shape.
+public static class AnySize
+{
+    public const int Longest = 3840;
+    private const int ShortestWidth = 640;
+    private const int ShortestHeight = 480;
+
+    public static (int Width, int Height)? Fit(int width, int height)
+    {
+        if (width <= 0 || height <= 0)
+        {
+            return null;
+        }
+
+        var scale = Math.Max(1.0, Math.Max((double)ShortestWidth / width, (double)ShortestHeight / height));
+        scale = Math.Min(scale, (double)Longest / Math.Max(width, height));
+        // Even: H.264 has a colour for every two pixels.
+        return (Math.Max(2, (int)Math.Round(width * scale) & ~1), Math.Max(2, (int)Math.Round(height * scale) & ~1));
+    }
+
+    // From upright to lying or back: somebody turned the phone. A picture chasing itself only gets smaller.
+    public static bool Turned((int Width, int Height) before, (int Width, int Height) now) => before.Width > before.Height != now.Width > now.Height;
 }
 
 public static class Resolution
