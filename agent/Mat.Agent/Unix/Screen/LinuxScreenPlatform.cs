@@ -344,7 +344,7 @@ internal static unsafe class UnixScreenProbe
 
             if (OperatingSystem.IsMacOS() && args.Contains("--no-picture"))
             {
-                return MacProbe.AnySizes(capture: false);
+                return MacProbe.AnySizes(capture: false, beside: args.Contains("--beside"));
             }
 
             using var source = platform.Source(0);

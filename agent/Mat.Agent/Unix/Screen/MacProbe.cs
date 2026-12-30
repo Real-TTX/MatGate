@@ -26,7 +26,7 @@ internal static class MacProbe
 
         if (args.Contains("--any-size"))
         {
-            failed += AnySizes(capture: !args.Contains("--no-picture"));
+            failed += AnySizes(capture: !args.Contains("--no-picture"), beside: args.Contains("--beside"));
         }
 
         if (args.Contains("--audio"))
@@ -149,10 +149,11 @@ internal static class MacProbe
         return ok ? 0 : 1;
     }
 
-    // A phone upright, turned and turned back, as a session does it; then the real monitor again. "--no-picture": without recording it (macOS asks the person at the Mac).
-    public static int AnySizes(bool capture)
+    // A phone upright, turned and turned back, as a session does it; then the real monitor again. "--beside": without the mirroring. "--no-picture": without recording it (macOS asks the person at the Mac).
+    public static int AnySizes(bool capture, bool beside)
     {
         var before = ScreenPlatform.Current.Monitors()[0];
+        MacVirtualDisplay.Beside = beside;
         var count = ScreenPlatform.Current.Monitors().Count;
         var display = new MacDisplay();
         if (!display.TakesAnySize(before, 786, 1398))

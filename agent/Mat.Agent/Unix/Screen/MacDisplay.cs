@@ -160,6 +160,12 @@ internal sealed unsafe class MacDisplay : IDisplayControl
         }
     }
 
+    public static (int Width, int Height) PixelsOf(uint id) => Current(id) is { } now ? (now.Width, now.Height) : (0, 0);
+
+    public static bool Set(uint id, int width, int height) => WithModes(id, modes =>
+        modes.Where(mode => mode.Usable && mode.Width == width && mode.Height == height).OrderBy(mode => mode.Scale).Select(mode => mode.Handle).FirstOrDefault() is not 0 and var mode
+        && Mac.CGDisplaySetDisplayMode(id, mode, 0) == 0);
+
     // What the probe says: every mode a monitor has, and which one it is in.
     public static IEnumerable<string> Describe(uint id)
     {

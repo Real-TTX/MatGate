@@ -19,13 +19,19 @@ internal sealed unsafe class MacVirtualDisplay : IDisposable
     private static readonly ConcurrentDictionary<uint, bool> Released = new();
 
     private readonly uint _real;
+    private readonly (int Width, int Height) _before;
     private nint _display;
     private nint _queue;
+    private int _answer;
+    private int _width;
     private IDisposable? _awake;
 
-    private MacVirtualDisplay(uint real) => _real = real;
+    private MacVirtualDisplay(uint real) => (_real, _before) = (real, MacDisplay.PixelsOf(real));
 
     public uint Id { get; private set; }
+
+    // For the probe on a Mac that is a virtual machine, where macOS refuses to mirror: the monitor made becomes the main one beside the real one.
+    public static bool Beside { get; set; }
 
     // One that was let go. macOS removes it at once, but goes on naming it to the process that made it.
     public static bool IsGone(uint display) => Released.ContainsKey(display);
@@ -46,10 +52,13 @@ internal sealed unsafe class MacVirtualDisplay : IDisposable
         try
         {
             made._awake = MacAwake.Keep();
-            if (made.Make() && made.Size(width, height) && made.Mirror(width, height))
+            var step = !made.Make() ? "make it" : !made.Size(width, height) ? "give it its size" : !made.Mirror(width, height) ? "put it in the main monitor's place" : null;
+            if (step is null)
             {
                 return made;
             }
+
+            AgentLog.Write($"Screen: a monitor of {width}x{height} for the viewer - macOS did not {step} (last answer {made._answer}).");
         }
         finally
         {
@@ -105,6 +114,7 @@ internal sealed unsafe class MacVirtualDisplay : IDisposable
 
     private bool Size(int width, int height)
     {
+        _width = width;
         var mode = Mac.Send(Mac.Call(Mac.objc_getClass("CGVirtualDisplayMode"), "alloc"), Mac.sel_registerName("initWithWidth:height:refreshRate:"), (uint)width, (uint)height, 60.0);
         var settings = Mac.New("CGVirtualDisplaySettings");
         try
@@ -147,13 +157,19 @@ internal sealed unsafe class MacVirtualDisplay : IDisposable
             Mac.CGConfigureDisplayOrigin(change, Id, 0, 0);
         }
 
-        if (Mac.CGConfigureDisplayMirrorOfDisplay(change, _real, on ? Id : 0) != 0)
+        if (Beside)
+        {
+            Mac.CGConfigureDisplayOrigin(change, _real, on ? _width : 0, 0);
+        }
+
+        if (!Beside && (_answer = Mac.CGConfigureDisplayMirrorOfDisplay(change, _real, on ? Id : 0)) != 0)
         {
             Mac.CGCancelDisplayConfiguration(change);
             return false;
         }
 
-        return Mac.CGCompleteDisplayConfiguration(change, ForThisProcess) == 0;
+        _answer = Mac.CGCompleteDisplayConfiguration(change, ForThisProcess);
+        return _answer == 0;
     }
 
     private bool Listed()
@@ -194,6 +210,17 @@ internal sealed unsafe class MacVirtualDisplay : IDisposable
                 if (!Within(3000, () => Mac.CGMainDisplayID() != Id))
                 {
                     AgentLog.Write("Screen: the monitor made for the viewer still is the main one; it goes when this process ends.");
+                }
+
+                // The real one may come out of the mirroring in another resolution than it went in.
+                if (_before.Width > 0 && !Within(500, () => MacDisplay.PixelsOf(_real) == _before))
+                {
+                    Mac.CGRestorePermanentDisplayConfiguration();
+                    if (!Within(2000, () => MacDisplay.PixelsOf(_real) == _before))
+                    {
+                        MacDisplay.Set(_real, _before.Width, _before.Height);
+                        Within(1000, () => MacDisplay.PixelsOf(_real) == _before);
+                    }
                 }
             }
 

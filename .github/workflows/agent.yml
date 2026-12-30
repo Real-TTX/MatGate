@@ -260,6 +260,10 @@ jobs:
           note "questions macOS asked for the probe" "$asked"
           [ "${asked:-0}" -le 4 ] || echo "::error title=Screen recording::macOS asked $asked times - a stream is asked about once"
           note "screen-probe as $(whoami) on macOS $(sw_vers -productVersion)" "$out"
+          # GitHub's Macs are virtual machines and refuse to mirror a monitor: the monitor in the viewer's size is tried beside the real one, its picture included.
+          sizes="$(limited "$agent" screen-probe --any-size --beside 2>&1 | grep -E '^(any size|Screen)')"; echo "$sizes"
+          note "a monitor in the viewer's size" "$sizes"
+          case "$sizes" in *"not as"*|"") echo "::error title=Any size::the monitor in the viewer's size does not work here" ;; esac
           user="$(id -u)"
           printf '%s\n' '#!/bin/sh' \
             "/bin/launchctl asuser $user '$agent' screen-probe > /tmp/probe-root.txt 2>&1; echo \"exit \$?\" >> /tmp/probe-root.txt" \
