@@ -13,7 +13,7 @@ internal sealed unsafe class MacScreenStream : MacScreenKit.Receiver
     private static readonly Dictionary<uint, MacScreenStream> Running = [];
     private static readonly RestartPause Pause = new();
 
-    private readonly uint _display;
+    private uint _display;
     private readonly object _frameGate = new();
     private readonly long _startedAt = Environment.TickCount64;
     private nint _stream;
@@ -67,6 +67,47 @@ internal sealed unsafe class MacScreenStream : MacScreenKit.Receiver
                 stream._users++;
                 stream._leases++;
                 return stream;
+            }
+            finally
+            {
+                Mac.objc_autoreleasePoolPop(pool);
+            }
+        }
+    }
+
+    // Another display takes this one's place (MacVirtualDisplay): the stream goes on with that one's picture instead of a new one that macOS would ask about again.
+    public static void Move(uint from, uint to)
+    {
+        lock (Gate)
+        {
+            if (!Running.TryGetValue(from, out var stream))
+            {
+                return;
+            }
+
+            var pool = Mac.objc_autoreleasePoolPush();
+            try
+            {
+                var filter = MacScreenKit.Filter(to, wait: true);
+                try
+                {
+                    MacScreenKit.Ask("updateContentFilter:completionHandler:", stream._stream, withContent: false, TimeSpan.FromSeconds(5), filter);
+                }
+                finally
+                {
+                    Mac.Call(filter, "release");
+                }
+
+                Running.Remove(from);
+                stream._display = to;
+                // Asked for its size again: the picture in it is the other display's.
+                stream._size = default;
+                Running[to] = stream;
+            }
+            catch (Exception exception) when (exception is InvalidOperationException or MacScreenKit.NoAnswerException)
+            {
+                AgentLog.Write("Screen: the recording could not go on with the other display, a new one is started - " + exception.Message);
+                stream.Close();
             }
             finally
             {

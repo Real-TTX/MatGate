@@ -254,12 +254,16 @@ jobs:
           osascript -e 'tell application "Finder" to make new Finder window' || true
           sleep 3
           (for i in 1 2 3 4 5 6 7 8; do afplay /System/Library/Sounds/Ping.aiff; done) >/dev/null 2>&1 &
-          out="$(limited "$agent" screen-probe --windows --display --audio 2>&1; echo "exit $?")"; echo "$out"
+          out="$(limited "$agent" screen-probe --windows --display --any-size --audio 2>&1; echo "exit $?")"; echo "$out"
           # From macOS 15 on the Mac asks the person when a program records by itself: once for a stream, never for every picture (Unix/Screen/MacScreenStream.cs).
           asked="$(log show --last 3m --style compact --predicate 'process == "replayd" AND eventMessage CONTAINS "showAlertWithTitle"' 2>/dev/null | grep -c showAlert || true)"
           note "questions macOS asked for the probe" "$asked"
           [ "${asked:-0}" -le 4 ] || echo "::error title=Screen recording::macOS asked $asked times - a stream is asked about once"
           note "screen-probe as $(whoami) on macOS $(sw_vers -productVersion)" "$out"
+          # GitHub's Macs are virtual machines and refuse to mirror a monitor: the monitor in the viewer's size is tried beside the real one, its picture included.
+          sizes="$(limited "$agent" screen-probe --any-size --beside 2>&1 | grep -E '^(any size|Screen)')"; echo "$sizes"
+          note "a monitor in the viewer's size" "$sizes"
+          case "$sizes" in *"not as"*|"") echo "::error title=Any size::the monitor in the viewer's size does not work here" ;; esac
           user="$(id -u)"
           printf '%s\n' '#!/bin/sh' \
             "/bin/launchctl asuser $user '$agent' screen-probe > /tmp/probe-root.txt 2>&1; echo \"exit \$?\" >> /tmp/probe-root.txt" \
