@@ -602,6 +602,11 @@ Anmeldebildschirm. Etappen:
   `IScreenBackend.CanResize`), bekommt sein Bild in Matgate auf das Fenster verkleinert, Zoom eingerechnet
   (`Mat.Remote/Video/Downscaler.cs`, `ScreenSession.PictureSize`); „Wie am Rechner“ schickt jedes Pixel. Die Seite
   nennt die Freigaben des Macs in der Sprache des Benutzers, „Hierher holen“ übernimmt die Größe des neuen Geräts.
+- **Agent 0.29.9 - jede Größe (Wunsch vom 2026-12-30: „Ich will das es auf meinem Handy passt“):** „Auflösung des PCs anpassen“ legt auf dem Mac einen virtuellen Monitor genau in
+  der Größe des Betrachters an (`MacVirtualDisplay`, CoreGraphics' nicht dokumentiertes `CGVirtualDisplay`); der echte Hauptmonitor spiegelt ihn, also ziehen alle Fenster mit um. Beim
+  Drehen wird das Spiegeln gelöst, die Größe geändert und wieder gespiegelt (rund 1 s) - ein gespiegelter Monitor ändert seine Größe nicht. Der Strom der Aufnahme zieht mit um
+  (`MacScreenStream.Move`). Ein schlafender Bildschirm wird geweckt (`MacAwake`): macOS nennt sonst keinen Monitor und schiebt Änderungen auf. Endet der Prozess, auch durch Absturz,
+  ist alles wie vorher. Rückfall: die Auflösungen des Monitors; Nebenmonitore und große Fenster auf Retina-Macs nehmen immer diese. Test: `screen-probe --any-size [--no-picture]`.
 - **Offen:** Änderungen statt Vergleich, echte Zeigerform, Mikrofon (bräuchte ein virtuelles Audiogerät als
   Treiber), Controller (virtuelle Gamecontroller erlaubt macOS nur mit einer Berechtigung von Apple).
 

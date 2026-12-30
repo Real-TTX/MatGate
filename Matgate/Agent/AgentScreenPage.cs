@@ -1000,11 +1000,11 @@ public static class AgentScreenPage
                     if (!fitWanted(now)) {
                         return;
                     }
-                    if (kind === 'agent' && performance.now() - monitorChangedAt < 3000) {
+                    if (kind === 'agent' && !coarse && performance.now() - monitorChangedAt < 3000) {
                         fitSkipped();
                         return;
                     }
-                    if (kind === 'agent' && displayChanged) {
+                    if (kind === 'agent' && !coarse && displayChanged) {
                         // This device's screen changed: the machine's own change (this is the PC shown), or the window went to another screen of this device and was made
                         // to fit there. Looked at once more when things have settled - the machine's change has said itself by then (screen.monitor), the person's has not.
                         fitSkipped();
@@ -1018,7 +1018,8 @@ public static class AgentScreenPage
                         }, 1200);
                         return;
                     }
-                    sendResolution(resized || moved);
+                    // A phone or a tablet is never the PC it shows: its size is the person's, turned or not.
+                    sendResolution(resized || moved || coarse);
                 }, 700);
             }).observe(stage);
             // The monitor: the primary one unless the person chose one here (kept per connection; "v2": before, every monitor shown was stored, chosen or not).

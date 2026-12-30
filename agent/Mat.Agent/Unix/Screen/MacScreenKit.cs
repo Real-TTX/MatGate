@@ -32,7 +32,23 @@ internal static unsafe class MacScreenKit
     public static bool IsAvailable => NativeLibrary.TryLoad(Mac.ScreenCaptureKit, out _) && Mac.objc_getClass("SCStream") != 0;
 
     // A filter for one whole display (the main one when `display` is not there); to be released.
-    public static nint Filter(uint display)
+    // `wait`: a display that was only just made may not be in the list yet.
+    public static nint Filter(uint display, bool wait = false)
+    {
+        for (var tries = 0; wait && tries < 10; tries++)
+        {
+            if (Find(display, exactly: true) is not 0 and var there)
+            {
+                return there;
+            }
+
+            Thread.Sleep(100);
+        }
+
+        return Find(display, exactly: false);
+    }
+
+    private static nint Find(uint display, bool exactly)
     {
         var content = Ask("getShareableContentWithCompletionHandler:", Mac.objc_getClass("SCShareableContent"), withContent: true, TimeSpan.FromSeconds(10));
         try
@@ -43,13 +59,13 @@ internal static unsafe class MacScreenKit
             for (var index = 0; index < count; index++)
             {
                 var one = Mac.Call(displays, "objectAtIndex:", index);
-                if (index == 0 || (uint)Mac.Call(one, "displayID") == display)
+                if ((index == 0 && !exactly) || (uint)Mac.Call(one, "displayID") == display)
                 {
                     found = one;
                 }
             }
 
-            return found == 0
+            return found == 0 && exactly ? 0 : found == 0
                 ? throw new InvalidOperationException("ScreenCaptureKit names no display.")
                 : Mac.Send(Mac.Call(Mac.objc_getClass("SCContentFilter"), "alloc"), Mac.sel_registerName("initWithDisplay:excludingWindows:"), found, Mac.Call(Mac.objc_getClass("NSArray"), "array"));
         }

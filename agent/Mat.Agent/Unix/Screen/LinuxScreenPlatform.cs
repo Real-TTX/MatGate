@@ -342,6 +342,11 @@ internal static unsafe class UnixScreenProbe
                 Console.WriteLine($"monitor:  {monitor.Index} {monitor.Name} {monitor.Width}x{monitor.Height} at {monitor.Left},{monitor.Top}" + (monitor.Primary ? " (primary)" : ""));
             }
 
+            if (OperatingSystem.IsMacOS() && args.Contains("--no-picture"))
+            {
+                return MacProbe.AnySizes(capture: false, beside: args.Contains("--beside"));
+            }
+
             using var source = platform.Source(0);
             var (width, height) = Nv12.Scaled(source.Monitor.Width, source.Monitor.Height, 1);
             var picture = new byte[Nv12.Size(width, height)];

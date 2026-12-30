@@ -59,6 +59,28 @@ public sealed class ScreenRulesTests
         Assert.Equal(AutoResolutionGuard.Verdict.Same, guard.Decide((1024, 768), (1024, 768), 200_000));
     }
 
+    [Theory]
+    // A phone upright and turned: exactly its picture area.
+    [InlineData(786, 1398, 786, 1398)]
+    [InlineData(1492, 700, 1492, 700)]
+    // Even numbers only.
+    [InlineData(787, 1399, 786, 1398)]
+    // Too small to work in, or larger than a picture may be: another size of the same shape.
+    [InlineData(393, 700, 640, 1140)]
+    [InlineData(900, 300, 1440, 480)]
+    [InlineData(5120, 2880, 3840, 2160)]
+    public void A_monitor_that_takes_any_size_gets_the_viewers(int width, int height, int fittedWidth, int fittedHeight) =>
+        Assert.Equal((fittedWidth, fittedHeight), AnySize.Fit(width, height));
+
+    [Fact]
+    public void Without_a_picture_area_there_is_no_size_and_a_turned_phone_is_known()
+    {
+        Assert.Null(AnySize.Fit(0, 700));
+        Assert.True(AnySize.Turned((786, 1398), (1492, 700)));
+        Assert.True(AnySize.Turned((1492, 700), (786, 1398)));
+        Assert.False(AnySize.Turned((1600, 900), (1280, 720)));
+    }
+
     [Fact]
     public void Changing_one_monitor_of_several_keeps_every_place()
     {

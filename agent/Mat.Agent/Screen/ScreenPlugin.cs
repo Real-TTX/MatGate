@@ -1643,10 +1643,13 @@ internal sealed unsafe class ScreenSession
         // The viewer sits at this PC: "auto" would chase itself - it counts as "native" for the rest of the session. A mode chosen by hand still applies.
         var held = automatic && _selfSeen ? "self" : "";
         (int Width, int Height)? target;
+        var anySize = false;
         try
         {
+            anySize = automatic && held.Length == 0 && _display.TakesAnySize(monitor, _fitWidth, _fitHeight);
             target = held.Length > 0 ? null : resolution switch
             {
+                "auto" when anySize => AnySize.Fit(_fitWidth, _fitHeight),
                 "auto" => Resolution.Pick(_display.Modes(monitor), _fitWidth, _fitHeight),
                 "native" => null,
                 _ => Resolution.Parse(resolution) is { } size && _display.Modes(monitor).Contains(size) ? size : null,
@@ -1660,6 +1663,11 @@ internal sealed unsafe class ScreenSession
         var current = (monitor.Width, monitor.Height);
         if (automatic && held.Length == 0 && target is { } wanted)
         {
+            if (anySize && _changedDisplay is not null && AnySize.Turned(current, wanted))
+            {
+                _guard.Asked(true);
+            }
+
             // "auto" only follows what the guard lets through - also back to the size Windows has saved.
             switch (_guard.Decide(current, wanted, now))
             {
@@ -1698,7 +1706,17 @@ internal sealed unsafe class ScreenSession
             return false;
         }
 
-        if (!_display.Apply(monitor, target.Value.Width, target.Value.Height))
+        if (anySize)
+        {
+            if (!_display.ApplyAnySize(monitor, target.Value.Width, target.Value.Height))
+            {
+                // Once more, with the modes the monitor has. What it was shown in may be gone: captured afresh in any case.
+                AgentLog.Write($"Screen: no monitor of {Resolution.Text(target.Value)} could be made; the monitor's own resolutions are used.");
+                _resolutionDirty = true;
+                return true;
+            }
+        }
+        else if (!_display.Apply(monitor, target.Value.Width, target.Value.Height))
         {
             AgentLog.Write($"Screen: the monitor does not take {Resolution.Text(target.Value)}.");
             return false;
