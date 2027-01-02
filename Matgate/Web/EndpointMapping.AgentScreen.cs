@@ -415,11 +415,11 @@ public static partial class EndpointMapping
                 noSound = de ? "Der Rechner hat keine Tonausgabe." : "The machine has no sound output.",
                 // A Mac whose person has not allowed the agent yet (the agent's own sentences are English).
                 noInput = de
-                    ? "macOS lässt den Agent Maus und Tastatur noch nicht bedienen - das Bild ist nur zu sehen. Am Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen „matgate-agent“ einschalten (macOS hat dort gerade danach gefragt), dann neu verbinden."
-                    : "macOS does not let the agent use mouse and keyboard yet - the picture can only be watched. On the Mac, switch on \"matgate-agent\" under System Settings > Privacy & Security > Accessibility (macOS just asked there), then connect again.",
+                    ? "macOS lässt den Agent Maus und Tastatur noch nicht bedienen - das Bild ist nur zu sehen. Am Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bedienungshilfen „MatGate Agent“ einschalten (macOS hat dort gerade danach gefragt), dann neu verbinden."
+                    : "macOS does not let the agent use mouse and keyboard yet - the picture can only be watched. On the Mac, switch on \"MatGate Agent\" under System Settings > Privacy & Security > Accessibility (macOS just asked there), then connect again.",
                 macScreen = de
-                    ? "macOS lässt den Agent den Bildschirm noch nicht sehen. Am Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirm- & Systemaudioaufnahme „matgate-agent“ einschalten (macOS hat dort gerade danach gefragt), dann neu verbinden."
-                    : "macOS does not let the agent see the screen yet. On the Mac, switch on \"matgate-agent\" under System Settings > Privacy & Security > Screen & System Audio Recording (macOS just asked there), then connect again.",
+                    ? "macOS lässt den Agent den Bildschirm noch nicht sehen. Am Mac unter Systemeinstellungen > Datenschutz & Sicherheit > Bildschirm- & Systemaudioaufnahme „MatGate Agent“ einschalten (macOS hat dort gerade danach gefragt), dann neu verbinden."
+                    : "macOS does not let the agent see the screen yet. On the Mac, switch on \"MatGate Agent\" under System Settings > Privacy & Security > Screen & System Audio Recording (macOS just asked there), then connect again.",
                 // Shown only when the sign-in window cannot be reached: right after installing, macOS starts the agent
                 // for it the next time it shows the window.
                 macNobody = de

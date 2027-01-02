@@ -237,7 +237,7 @@ internal sealed unsafe class VideoToolboxEncoder : IVideoEncoder
 // Like on Windows: the resolution follows the viewer's window (MacDisplay), the windows are a list to pick
 // from (MacWindowList), the sound comes along (MacSound, ScreenCaptureKit). macOS lets a program do that only
 // with two permissions a person gives it at the Mac - "Screen & System Audio Recording" and "Accessibility",
-// for the program /usr/local/lib/matgate-agent/matgate-agent; the agent asks for both when it starts.
+// for the app the helper runs as (MacScreenApp); the agent asks for both when it starts.
 internal sealed class MacScreenPlatform : ScreenPlatform
 {
     private readonly int _consoleAtStart = Mac.ConsoleUser();
@@ -248,26 +248,15 @@ internal sealed class MacScreenPlatform : ScreenPlatform
 
     public override Process StartHelper(string arguments)
     {
-        var start = new ProcessStartInfo { UseShellExecute = false };
-        if (Machine.IsRoot)
+        // Started by somebody in their own session, the helper is simply theirs.
+        var console = Machine.IsRoot ? Mac.ConsoleUser() : 0;
+        if (Machine.IsRoot && console <= 0)
         {
-            var console = Mac.ConsoleUser();
-            if (console <= 0)
-            {
-                // Nobody signed in: the sign-in window, through the agent macOS starts in its session.
-                return MacLoginWindow.StartHelper(arguments);
-            }
+            // Nobody signed in: the sign-in window, through the agent macOS starts in its session.
+            return MacLoginWindow.StartHelper(arguments);
+        }
 
-            start.FileName = "/bin/launchctl";
-            start.ArgumentList.Add("asuser");
-            start.ArgumentList.Add(console.ToString(System.Globalization.CultureInfo.InvariantCulture));
-            start.ArgumentList.Add(Environment.ProcessPath!);
-        }
-        else
-        {
-            // Started by somebody in their own session: the helper is simply theirs.
-            start.FileName = Environment.ProcessPath!;
-        }
+        var start = MacScreenApp.InSession(MacScreenApp.Choose(console), console);
 
         foreach (var argument in arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {
@@ -335,11 +324,9 @@ internal sealed class MacScreenPlatform : ScreenPlatform
                     return;
                 }
 
-                var start = new ProcessStartInfo("/bin/launchctl") { UseShellExecute = false, RedirectStandardOutput = true };
-                foreach (var argument in new[] { "asuser", Mac.ConsoleUser().ToString(System.Globalization.CultureInfo.InvariantCulture), Environment.ProcessPath!, "mac-permissions" })
-                {
-                    start.ArgumentList.Add(argument);
-                }
+                var start = MacScreenApp.InSession(MacScreenApp.Asking, Mac.ConsoleUser());
+                start.ArgumentList.Add("mac-permissions");
+                start.RedirectStandardOutput = true;
 
                 using var process = Process.Start(start);
                 if (process is null)
@@ -386,6 +373,7 @@ internal sealed class MacScreenPlatform : ScreenPlatform
     public override IEnumerable<string> Describe()
     {
         yield return "console:  user " + Mac.ConsoleUser() + ", agent runs as " + Environment.UserName;
+        yield return "asked as: " + MacScreenApp.Describe();
         yield return "allowed:  " + MacPermissions.State();
         foreach (var monitor in MacMonitors.List())
         {
@@ -461,7 +449,7 @@ internal static class MacPermissions
     // The state as a new process sees it; empty when it did not answer. Who asks has to be started by launchd: macOS answers for the program that is responsible for the process.
     public static string Fresh()
     {
-        using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, ["mac-permissions", "--state"]) { UseShellExecute = false, RedirectStandardOutput = true });
+        using var process = Process.Start(new ProcessStartInfo(MacScreenApp.Asking, ["mac-permissions", "--state"]) { UseShellExecute = false, RedirectStandardOutput = true });
         if (process is null)
         {
             return "";

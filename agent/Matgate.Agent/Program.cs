@@ -43,6 +43,14 @@ Matgate.Agent.MacSignals.HearChildren();
 #endif
 // A Mac started from Finder may add a "-psn_..." of its own: that is no command.
 args = args.Where(argument => !argument.StartsWith("-psn_", StringComparison.Ordinal)).ToArray();
+#if AGENT_UNIX
+// The screen's helper on a Mac runs as an app of its own; opened by hand, that app is the installed agent.
+MacApp.Begin(args);
+if (args.Length == 0 && MacApp.OpenInstalled())
+{
+    return 0;
+}
+#endif
 var command = args.FirstOrDefault() ?? "";
 if (args.Length > 0)
 {
@@ -859,7 +867,20 @@ static async Task RunAgentAsync(string[] args, string version)
         // A Mac asks the person at it for what the screen needs, now rather than when somebody first looks - unless the setup's
         // window does that right now.
 #if AGENT_UNIX
-        if (!UnixInstaller.WindowAsksNow())
+        var ask = !UnixInstaller.WindowAsksNow();
+        if (OperatingSystem.IsMacOS() && Environment.ProcessPath == UnixInstaller.InstalledProgram)
+        {
+            // First the app macOS gives the permissions to: after an update it is not there yet, or an older one.
+            _ = Task.Run(() =>
+            {
+                MacApp.Ensure(AgentLog.Write);
+                if (ask)
+                {
+                    Matgate.Agent.Screen.ScreenPlatform.Current.Prepare();
+                }
+            });
+        }
+        else if (ask)
 #endif
         {
             Matgate.Agent.Screen.ScreenPlatform.Current.Prepare();

@@ -55,17 +55,19 @@ internal sealed class MacPermissionCard : Border
 
         _shown = now;
         _rows.Children.Clear();
-        _rows.Children.Add(Row("Bildschirm zeigen", "„matgate-agent“ unter Bildschirm- & Systemaudioaufnahme einschalten", now.Screen, "Privacy_ScreenCapture", last: false));
-        _rows.Children.Add(Row("Maus und Tastatur", "„matgate-agent“ unter Bedienungshilfen einschalten", now.Input, "Privacy_Accessibility", last: !_finder || now is { Screen: true, Input: true }));
+        _rows.Children.Add(Row("Bildschirm zeigen", "„MatGate Agent“ unter Bildschirm- & Systemaudioaufnahme einschalten", now.Screen, "Privacy_ScreenCapture", last: false));
+        _rows.Children.Add(Row("Maus und Tastatur", "„MatGate Agent“ unter Bedienungshilfen einschalten", now.Input, "Privacy_Accessibility", last: !_finder || now is { Screen: true, Input: true }));
         if (_finder && now is not { Screen: true, Input: true })
         {
             var show = new Button { Content = "Im Finder zeigen" };
-            // The file itself is selected: it lies in a folder Finder does not show by itself, beside the version before.
-            show.Click += (_, _) => Open("-R", AgentInstall.InstalledProgram);
+            // The app itself is selected: it lies in a folder Finder does not show by itself, beside the version before.
+#if AGENT_UNIX
+            show.Click += (_, _) => Open("-R", Directory.Exists(MacApp.Folder) ? MacApp.Folder : AgentInstall.InstalledProgram);
+#endif
             _rows.Children.Add(new MatSettingRow
             {
                 Title = "Steht nicht in der Liste?",
-                Description = "„matgate-agent“ aus dem Finder in die Liste ziehen",
+                Description = "„MatGate Agent“ aus dem Finder in die Liste ziehen",
                 Content = show,
                 BorderThickness = new Thickness(0),
             });
