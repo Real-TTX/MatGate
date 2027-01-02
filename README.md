@@ -183,7 +183,7 @@ curl -fsSL -o /tmp/matgate-agent "https://github.com/Real-TTX/MatGate/releases/d
 
 **Mac, with the disk image:** double-click **MatGate Agent**. The first time, macOS refuses it, because it is not notarised by Apple: go to **System Settings > Privacy & Security** and click **Open Anyway**.
 
-Either way, allow `matgate-agent` at the end under **Screen & System Audio Recording** and **Accessibility**.
+Either way, allow **MatGate Agent** at the end under **Screen & System Audio Recording** and **Accessibility**.
 
 **Linux:** in the folder of the download, run `chmod +x matgate-agent-linux-* && sudo ./matgate-agent-linux-* setup`.
 

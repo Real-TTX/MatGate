@@ -75,7 +75,7 @@ internal static partial class MacLoginWindow
             return;
         }
 
-        var start = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+        var start = MacScreenApp.InSession(MacScreenApp.Choose(0), 0);
         foreach (var argument in new[] { "session-host", "--role", "screen", "--pipe", match.Groups[1].Value })
         {
             start.ArgumentList.Add(argument);

@@ -36,7 +36,7 @@ internal sealed class MacSession : IDisposable
         }
     }
 
-    // Starts the installed agent as "mac-permissions --watch" (Mat.Agent's MacPermissions); it ends by itself.
+    // Starts the installed agent (its app, which the permissions are for) as "mac-permissions --watch" (Mat.Agent's MacPermissions); it ends by itself.
     public bool WatchPermissions()
     {
         var job = Path.Combine(_folder, PermissionsLabel + ".plist");
@@ -48,7 +48,7 @@ internal sealed class MacSession : IDisposable
                 <key>Label</key><string>{PermissionsLabel}</string>
                 <key>ProgramArguments</key>
                 <array>
-                    <string>{UnixInstaller.InstalledProgram}</string>
+                    <string>{(File.Exists(MacApp.Program) ? MacApp.Program : UnixInstaller.InstalledProgram)}</string>
                     <string>mac-permissions</string>
                     <string>--watch</string>
                 </array>

@@ -83,6 +83,44 @@ internal static class MacSigning
         }
     }
 
+    // Signs an app that is not in place yet, the program in it as another one than the agent itself (`identifier`). Without this Mac's certificate it is signed without an identity:
+    // it has to be signed anew in any case, the copied program's signature knows nothing of the app around it. False: it does not start, and is of no use.
+    public static bool SignApp(string app, string program, string identifier, Action<string> log)
+    {
+        var signed = false;
+        try
+        {
+            var (identity, secret) = Identity(log);
+            AddToSearchList();
+            Tool(Security, "unlock-keychain", "-p", secret, Keychain);
+            var result = Tool(Codesign, "--force", "--sign", identity, "--keychain", Keychain, "--identifier", identifier, "--timestamp=none", app);
+            signed = result.Code == 0;
+            if (!signed)
+            {
+                log("The app is not signed with this Mac's own certificate (codesign: " + FirstLine(result) + ") - macOS asks for its permissions again after this version.");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or CryptographicException or InvalidOperationException or System.ComponentModel.Win32Exception or PlatformNotSupportedException)
+        {
+            log("The app is not signed with this Mac's own certificate: " + exception.Message);
+        }
+
+        if (!signed && Tool(Codesign, "--force", "--sign", "-", "--identifier", identifier, app) is { Code: not 0 } refused)
+        {
+            log("The app was not signed (codesign: " + FirstLine(refused) + ").");
+            return false;
+        }
+
+        var started = Tool(program, "--version");
+        if (started.Code == 0 && Version.TryParse(started.Output.Trim(), out _))
+        {
+            return true;
+        }
+
+        log("The app did not start (" + FirstLine(started) + ").");
+        return false;
+    }
+
     // The keychain goes with the settings (uninstalled without keeping them): out of root's search list, off the disk.
     public static void Forget()
     {

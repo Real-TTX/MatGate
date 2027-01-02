@@ -236,7 +236,7 @@ setup prints host, port, connection password and the certificate's fingerprint f
   session (`LimitLoadToSessionType LoginWindow`, `matgate-agent login-window`) waits on a socket only root
   may open and starts the helper when the service asks (`Unix/Screen/MacLoginWindow.cs`). macOS loads it the
   next time it shows the sign-in window - right after installing, after the next restart or sign-out.
-  **macOS asks a person for two permissions**, for the program `/usr/local/lib/matgate-agent/matgate-agent`:
+  **macOS asks a person for two permissions**, for the app **MatGate Agent** (`MatGateAgent.app` beside the program):
   **Screen & System Audio Recording** (picture and sound; "Screen Recording" before macOS 15) and
   **Accessibility** (mouse, keys, windows). The setup window asks for them (`Unix/MacSession.cs`); set up in a terminal,
   the agent asks right after it starts, on the screen of whoever is signed in - switch them on under System Settings > Privacy & Security.
@@ -248,7 +248,9 @@ setup prints host, port, connection password and the certificate's fingerprint f
   installation, kept in a keychain in the settings folder (root only), the key never leaves the Mac; the
   setup and every update sign the new program with it (`Unix/MacSigning.cs`). Should that fail, the program
   stays as it came and macOS asks again after that update. Recent macOS versions also ask every month
-  whether the recording may go on - Apple's rule for every program that records the screen.
+  whether the recording may go on - Apple's rule for every program that records the screen. They remember the answer only for
+  an app: so the screen's helper runs from one, a copy of the program the setup and the service make (`Unix/MacApp.cs`,
+  `Unix/Screen/MacScreenApp.cs`). A Mac set up before 0.29.10 allows that app once more; until then the screen is shown as before.
   `sudo matgate-agent screen-probe [--windows] [--display] [--audio] [--login-window]` says what the agent
   sees and is allowed, and tries the list of windows, another mode, the sound and the way to the sign-in
   window's helper. **What is known:** GitHub's macOS 26 runner captures, encodes, lists and switches in the

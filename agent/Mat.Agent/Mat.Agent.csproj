@@ -45,6 +45,7 @@
     <!-- The agent's own program reaches the internals (the screen's platform, the helper link) - they are not a public surface. -->
     <InternalsVisibleTo Include="matgate-agent" />
     <InternalsVisibleTo Include="DeskHost.Tests" />
+    <InternalsVisibleTo Include="Agent.Tests" />
   </ItemGroup>
 
   <ItemGroup>

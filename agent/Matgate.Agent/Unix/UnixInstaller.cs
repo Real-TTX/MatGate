@@ -362,6 +362,8 @@ public static class UnixInstaller
             // The screen at the sign-in window too: macOS starts this agent there from the next time it shows the window.
             if (options.Screen)
             {
+                // Before the service starts and before the setup's window asks for the permissions: they are the app's.
+                MacApp.Ensure(log);
                 Directory.CreateDirectory(Path.GetDirectoryName(LoginWindowAgentPath)!);
                 File.WriteAllText(LoginWindowAgentPath, LoginWindowAgent());
             }

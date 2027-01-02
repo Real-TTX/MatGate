@@ -116,7 +116,7 @@ const startAgent = async extra => {
     }));
     // The page speaks the language of the user's settings: German or English.
     check("a notice says that macOS blocks mouse and keys, and where to allow them",
-      [blocked.shown, /Bedienungshilfen|Accessibility/.test(blocked.text) && /matgate-agent/.test(blocked.text), /^(Verstanden|Got it)$/.test(blocked.action)], [true, true, true]);
+      [blocked.shown, /Bedienungshilfen|Accessibility/.test(blocked.text) && /MatGate Agent/.test(blocked.text), /^(Verstanden|Got it)$/.test(blocked.action)], [true, true, true]);
     check("and the status line says it too", /Maus und Tastatur|mouse and keyboard/.test(blocked.status), true);
     await view.screenshot({ path: path.join(work, "mac-no-input.png") });
     await view.click("#notice-action");
@@ -138,7 +138,7 @@ const startAgent = async extra => {
       await sleep(300);
       said = await refused.evaluate(() => document.getElementById("notice").classList.contains("hidden") ? "" : document.getElementById("notice-text").textContent);
     }
-    check("the notice is the page's own, naming the permission", /Bildschirm- & Systemaudioaufnahme|Screen & System Audio Recording/.test(said) && /matgate-agent/.test(said) && !/allow it under/.test(said), true);
+    check("the notice is the page's own, naming the permission", /Bildschirm- & Systemaudioaufnahme|Screen & System Audio Recording/.test(said) && /MatGate Agent/.test(said) && !/allow it under/.test(said), true);
     check("and offers to connect again", /^(Neu verbinden|Connect again)$/.test(await refused.evaluate(() => document.getElementById("notice-action").textContent)), true);
     await refused.screenshot({ path: path.join(work, "mac-no-screen.png") });
     await refused.close();
